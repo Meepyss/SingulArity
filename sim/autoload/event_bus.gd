@@ -1,0 +1,26 @@
+extends Node
+## Barramento de sinais entre sistemas (autoload "EventBus").
+##
+## Sistemas e telas se conectam aqui em vez de se conhecerem diretamente. O
+## custo: fica mais difícil seguir "quem chama quem" só lendo o código. Por isso
+## a regra é declarar todo sinal neste arquivo, com comentário do que significa.
+
+## Partida nova criada ou partida carregada. `loaded` é true quando veio de um save.
+signal game_started(loaded: bool)
+
+## Tempo (repassados do SimClock pelo GameState).
+signal day_passed(date: SimDate)
+signal month_passed(date: SimDate)
+signal year_passed(date: SimDate)
+signal speed_changed(speed_index: int)
+signal paused_changed(paused: bool)
+
+## Fechamento do mês, com as métricas que vão para a telemetria.
+signal month_closed(row: Dictionary)
+
+## Save e load concluídos (ok=false traz a mensagem de erro).
+signal game_saved(path: String, ok: bool, message: String)
+signal game_loaded(path: String, ok: bool, message: String)
+
+## Mensagem para o jogador. level: "info", "warning" ou "error".
+signal notify(message: String, level: String)

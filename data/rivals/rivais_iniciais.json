@@ -1,0 +1,23 @@
+{
+	"type": "rival",
+	"items": [
+		{
+			"id": "helix",
+			"name": "Helix Dynamics",
+			"archetype": "big_tech",
+			"start_cash": 200000000
+		},
+		{
+			"id": "vanta",
+			"name": "Vanta Labs",
+			"archetype": "startup_agressiva",
+			"start_cash": 20000000
+		},
+		{
+			"id": "meridian",
+			"name": "Open Meridian",
+			"archetype": "pesquisa_aberta",
+			"start_cash": 8000000
+		}
+	]
+}

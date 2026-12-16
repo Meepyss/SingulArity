@@ -1,0 +1,30 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.6-stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar Godot
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot
+          chmod +x godot
+
+      - name: Importar projeto (gera o cache de classes)
+        run: ./godot --headless --import
+
+      - name: Rodar testes
+        run: ./godot --headless -s tests/run_tests.gd
+
+      - name: Simulação de fumaça (3 seeds, 24 meses)
+        run: ./godot --headless -s tools/simulate.gd -- --seeds=1,2,3 --months=24 --out=telemetry_out
