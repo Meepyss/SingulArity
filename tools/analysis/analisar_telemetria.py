@@ -23,9 +23,10 @@ import pandas as pd
 
 
 def carregar(pasta: Path) -> pd.DataFrame:
-    arquivos = sorted(pasta.glob("*.csv"))
+    # Uma partida encerrada antes do primeiro mês fechar deixa um CSV vazio.
+    arquivos = [a for a in sorted(pasta.glob("*.csv")) if a.stat().st_size > 0]
     if not arquivos:
-        raise SystemExit(f"Nenhum CSV em {pasta}")
+        raise SystemExit(f"Nenhum CSV com dados em {pasta}")
     df = pd.concat((pd.read_csv(a) for a in arquivos), ignore_index=True)
     df["month"] = pd.to_datetime(df["month"], format="%Y-%m")
     return df
