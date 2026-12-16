@@ -1,0 +1,361 @@
+{
+  "type": "glossary_term",
+  "_comentario": "Glossário do jogo. 'short' vira tooltip; 'long', 'formula', 'gains' e 'pays' aparecem na aba Glossário. Em qualquer texto, {cfg:caminho} é trocado pelo valor atual de balance.json (ex.: {cfg:market.price_elasticity}) e {pct:caminho} pelo valor em porcentagem; caminhos de estrategia.json começam com strategy. Assim o texto não desatualiza quando o balanceamento muda. 'tech' liga o verbete a uma técnica: os efeitos aparecem tirados do próprio dado da técnica.",
+  "items": [
+    {
+      "id": "llm", "term": "LLM (modelo de linguagem)", "category": "basico",
+      "short": "Programa treinado para prever o próximo pedaço de texto. É o produto do seu lab.",
+      "long": "Um modelo de linguagem grande lê muito texto durante o treino e aprende a prever o próximo token. Quanto maior e mais bem treinado, mais coisas ele consegue fazer. No jogo, cada modelo tem capacidade, segurança e custo de inferência, e você ganha dinheiro servindo ele pela API.",
+      "related": ["token", "parametros", "capacidade", "api"], "tab": "Modelos"
+    },
+    {
+      "id": "token", "term": "Token", "category": "basico", "aliases": ["tokens"],
+      "short": "Pedaço de texto (mais ou menos ¾ de uma palavra). A API cobra por milhão de tokens.",
+      "long": "O modelo não lê letras nem palavras, lê tokens: pedaços de palavra. O mercado mede a demanda em tokens servidos e o preço é por milhão de tokens. Os dados de treino também são medidos em tokens (bilhões).",
+      "related": ["preco_api", "dados_treino", "llm"]
+    },
+    {
+      "id": "parametros", "term": "Parâmetros (tamanho do modelo)", "category": "basico", "aliases": ["tamanho"],
+      "short": "Quantos números o modelo ajusta no treino. Mais parâmetros dão mais capacidade, mas custam mais para treinar e servir.",
+      "long": "O tamanho vai de 100 milhões a 1 trilhão de parâmetros, e os maiores destravam com os anos. O ganho de capacidade é logarítmico: cada 10x de tamanho soma o mesmo tanto. Já o custo de treino e de inferência cresce quase em linha com o tamanho.",
+      "formula": "Parcela do tamanho na capacidade = {cfg:training.size_weight} × log10(parâmetros em bilhões ÷ 0,1 + 1)",
+      "gains": "Capacidade", "pays": "PF-dias de treino, custo de inferência e mais dados para cobrir o modelo",
+      "related": ["capacidade", "pf_dias", "custo_inferencia", "leis_de_escala"], "tab": "Modelos"
+    },
+    {
+      "id": "compute", "term": "Compute", "category": "compute",
+      "short": "Poder de cálculo das GPUs alugadas, medido em PFLOPS. É dividido entre treino e inferência.",
+      "long": "Compute é o recurso mais caro do lab. Você aluga GPUs na nuvem e paga por dia de uso. O mesmo compute é dividido entre treinar o próximo modelo e servir o modelo atual na API (inferência). Gerações novas de GPU saem com os anos e custam menos por PFLOPS.",
+      "gains": "Treinos mais rápidos e mais clientes atendidos", "pays": "É o maior custo fixo do lab: alugar demais queima o caixa",
+      "related": ["pflops", "divisao_compute", "pf_dias", "runway"], "tab": "Compute"
+    },
+    {
+      "id": "pflops", "term": "PFLOPS", "category": "compute",
+      "short": "Petaflops: mil trilhões de operações por segundo. É a velocidade do seu compute.",
+      "long": "Mede quanto cálculo suas GPUs fazem por segundo. No treino, PFLOPS dividem os PF-dias necessários (mais PFLOPS, treino mais curto). Na inferência, definem quantos tokens você consegue servir por mês.",
+      "related": ["pf_dias", "compute", "capacidade_atendimento"], "tab": "Compute"
+    },
+    {
+      "id": "pf_dias", "term": "PF-dias", "category": "compute", "aliases": ["PF-dia"],
+      "short": "Quantidade de cálculo de um treino: 1 PFLOPS rodando por 1 dia. Define o prazo do treino.",
+      "long": "Cada tamanho de modelo tem um número de PF-dias de referência. O orçamento de compute multiplica esse número, e técnicas com custo de treino somam mais. O prazo é esse total dividido pelo compute de treino que você tem.",
+      "formula": "Prazo do treino = PF-dias necessários ÷ (PFLOPS de treino × eficiência da equipe de treino × bônus de infraestrutura)",
+      "related": ["orcamento_compute", "pflops", "equipes"], "tab": "Modelos"
+    },
+    {
+      "id": "divisao_compute", "term": "Treino x inferência", "category": "compute", "aliases": ["inferência", "treino"],
+      "short": "Quanto do compute vai para treinar o próximo modelo e quanto vai para servir a API. Muda na hora.",
+      "long": "Treino é ensinar um modelo novo; inferência é usar o modelo pronto para responder clientes. Sem compute de inferência, o modelo lançado não atende ninguém e a receita some. Sem compute de treino, o próximo modelo não anda.",
+      "gains": "Mais treino: próximo modelo sai antes. Mais inferência: mais tokens vendidos agora",
+      "pays": "O que vai para um lado sai do outro",
+      "related": ["compute", "capacidade_atendimento"], "tab": "Compute"
+    },
+    {
+      "id": "creditos_nuvem", "term": "Créditos de nuvem", "category": "compute",
+      "short": "Saldo que paga o compute antes de sair do caixa. Vem da proposta da aceleradora na rodada seed.",
+      "related": ["compute", "rodada_seed"], "tab": "Compute"
+    },
+    {
+      "id": "pontos_pesquisa", "term": "Pontos de pesquisa", "category": "pesquisa",
+      "short": "O que a equipe de pesquisa produz por dia. Cada técnica custa um número de pontos.",
+      "long": "Cada pessoa na equipe de pesquisa gera cerca de {cfg:research.points_per_person_day} pontos por dia, ajustados pela habilidade, pela moral, pelo ritmo de trabalho e pela filosofia do lab. Os pontos vão para a primeira técnica da fila.",
+      "related": ["tecnica_global_modelo", "equipes", "moral"], "tab": "Pesquisa"
+    },
+    {
+      "id": "tecnica_global_modelo", "term": "Técnica global x técnica de modelo", "category": "pesquisa", "aliases": ["global", "técnica de modelo"],
+      "short": "Global vale para todo modelo depois de pesquisada. De modelo é escolhida na spec de cada treino, e quase sempre tem custo.",
+      "long": "Técnicas globais (atenção, precisão mista, quantização...) melhoram tudo de graça depois de pesquisadas. Técnicas de modelo (mistura de especialistas, contexto longo, RLHF...) são opcionais: você marca na spec quando quer usar, porque trazem um ganho e um custo.",
+      "related": ["moe", "contexto_longo", "rlhf"], "tab": "Pesquisa"
+    },
+    {
+      "id": "ramo_exclusivo", "term": "Ramo exclusivo", "category": "pesquisa",
+      "short": "Pares de linhas de pesquisa rivais: escolher um encarece ou fecha o outro. A escolha vale no primeiro ponto gasto.",
+      "long": "Alguns ramos competem entre si, como Interpretabilidade x Escala agressiva. Começar a pesquisar uma técnica do ramo escolhe o ramo; o rival fica mais caro ou fecha de vez. Pôr na fila não compromete, só gastar pontos.",
+      "gains": "Técnicas fortes do ramo escolhido", "pays": "O ramo rival fica mais caro ou fechado",
+      "related": ["filosofia", "pontos_pesquisa"], "tab": "Estratégia"
+    },
+    {
+      "id": "moe", "term": "MoE (mistura de especialistas)", "category": "pesquisa", "tech": "mixture_of_experts", "aliases": ["mistura de especialistas", "mixture of experts"],
+      "short": "O modelo é dividido em vários 'especialistas' e só alguns trabalham em cada token: mais capacidade e inferência mais barata, treino mais caro.",
+      "long": "Em vez de usar o modelo inteiro em cada token, um roteador escolhe poucos especialistas. O modelo fica grande em conhecimento, mas cada resposta usa só uma parte dele. Por isso a inferência barateia. O treino fica mais caro e mais difícil de equilibrar.",
+      "gains": "Capacidade e custo de inferência menor", "pays": "Treino mais caro (mais PF-dias)",
+      "related": ["tecnica_global_modelo", "custo_inferencia", "pf_dias"], "tab": "Modelos"
+    },
+    {
+      "id": "contexto_longo", "term": "Contexto longo", "category": "pesquisa", "tech": "long_context",
+      "short": "O modelo lê documentos inteiros de uma vez. Ganha capacidade, mas cada chamada fica mais cara de servir.",
+      "long": "Contexto é quanto texto o modelo consegue considerar numa resposta. Com contexto longo ele lê contratos, livros e bases de código inteiras. O custo é que processar mais texto por chamada aumenta o custo de inferência, então você serve menos tokens com o mesmo compute.",
+      "gains": "Capacidade", "pays": "Custo de inferência maior",
+      "related": ["custo_inferencia", "capacidade_atendimento", "tecnica_global_modelo"], "tab": "Modelos"
+    },
+    {
+      "id": "rlhf", "term": "RLHF (feedback humano)", "category": "pesquisa", "tech": "rlhf",
+      "short": "Pessoas avaliam respostas e o modelo aprende com isso. Fica mais útil e muito mais seguro, mas o treino demora mais.",
+      "gains": "Segurança e um pouco de capacidade", "pays": "Treino mais longo",
+      "related": ["seguranca", "alinhamento"], "tab": "Modelos"
+    },
+    {
+      "id": "destilacao", "term": "Destilação", "category": "pesquisa", "tech": "distillation",
+      "short": "Um modelo menor aprende a imitar um maior. Inferência bem mais barata, um pouco menos de capacidade.",
+      "gains": "Custo de inferência bem menor", "pays": "Um pouco de capacidade",
+      "related": ["custo_inferencia"], "tab": "Modelos"
+    },
+    {
+      "id": "quantizacao", "term": "Quantização", "category": "pesquisa", "tech": "quantization",
+      "short": "Guardar os pesos com menos bits na hora de servir. Técnica global: barateia a inferência de todos os modelos.",
+      "related": ["custo_inferencia", "tecnica_global_modelo"], "tab": "Pesquisa"
+    },
+    {
+      "id": "multimodalidade", "term": "Multimodalidade", "category": "pesquisa", "tech": "multimodality",
+      "short": "O modelo entende imagens além de texto. Grande ganho de capacidade, treino e inferência mais caros.",
+      "related": ["custo_inferencia", "pf_dias"], "tab": "Modelos"
+    },
+    {
+      "id": "modelos_raciocinio", "term": "Modelos de raciocínio", "category": "pesquisa", "tech": "reasoning_models",
+      "short": "O modelo 'pensa' por mais tokens antes de responder. O maior salto de capacidade, com inferência muito mais cara.",
+      "related": ["custo_inferencia", "capacidade"], "tab": "Modelos"
+    },
+    {
+      "id": "leis_de_escala", "term": "Leis de escala", "category": "pesquisa", "tech": "scaling_laws",
+      "short": "Regras que dizem quanto compute e dados dar a cada tamanho de modelo. Técnica global que aproveita melhor o orçamento.",
+      "related": ["parametros", "orcamento_compute", "dados_treino"], "tab": "Pesquisa"
+    },
+    {
+      "id": "capacidade", "term": "Capacidade", "category": "modelos",
+      "short": "Quão bom o modelo é. Move a demanda, os benchmarks, o valuation e os dados sintéticos.",
+      "long": "É a nota principal de um modelo. Vem do tamanho, do orçamento de compute (com retorno decrescente), das técnicas, da qualidade da equipe de treino e dos dados. O mesmo cálculo vale para os rivais, então o leaderboard é comparável.",
+      "formula": "Capacidade = ({cfg:training.base_capability} + {cfg:training.size_weight}·log10(parâmetros/0,1 + 1) + {cfg:training.budget_weight}·log2(orçamento × (1 − alinhamento)) + técnicas) × qualidade da equipe de treino (de {cfg:training.team_quality_min} até {cfg:training.team_quality_min} + {cfg:training.team_quality_range}, pela habilidade média) × fator de dados",
+      "related": ["parametros", "orcamento_compute", "alinhamento", "dados_treino", "benchmark", "demanda"], "tab": "Modelos"
+    },
+    {
+      "id": "seguranca", "term": "Segurança", "category": "modelos",
+      "short": "Quão confiável e difícil de usar para o mal o modelo é. Pesa na demanda, na reputação e em filosofias e investidores.",
+      "formula": "Segurança = {cfg:training.safety_base} + técnicas + {cfg:training.team_safety_weight} × habilidade média de segurança da equipe de treino + {cfg:training.alignment_safety_weight} × fração de alinhamento (máximo 100)",
+      "related": ["alinhamento", "rlhf", "reputacao", "filosofia"], "tab": "Modelos"
+    },
+    {
+      "id": "alinhamento", "term": "Alinhamento", "category": "modelos",
+      "short": "Fração do compute do treino desviada do pré-treino para deixar o modelo seguro. Sobe a segurança e tira um pouco de capacidade.",
+      "long": "Vai de 0% a {pct:training.max_alignment_share}. Cada ponto percentual soma segurança, mas o compute de alinhamento não entra no orçamento efetivo de capacidade.",
+      "gains": "Segurança", "pays": "Capacidade (o orçamento efetivo encolhe)",
+      "related": ["seguranca", "capacidade"], "tab": "Modelos"
+    },
+    {
+      "id": "orcamento_compute", "term": "Orçamento de compute", "category": "modelos", "aliases": ["orçamento"],
+      "short": "Quantas vezes os PF-dias de referência o treino vai usar (0,5x a 4x). Mais orçamento rende capacidade, com retorno decrescente.",
+      "long": "Dobrar o orçamento soma sempre o mesmo tanto de capacidade ({cfg:training.budget_weight} pontos), mas dobra o prazo e o custo do treino. É a escolha entre lançar rápido um modelo mediano ou esperar por um melhor.",
+      "gains": "Capacidade", "pays": "Prazo e custo do treino",
+      "related": ["pf_dias", "capacidade"], "tab": "Modelos"
+    },
+    {
+      "id": "custo_inferencia", "term": "Custo de inferência", "category": "modelos", "aliases": ["custo infer."],
+      "short": "Quanto compute cada token servido consome. Quanto maior, menos clientes você atende com as mesmas GPUs.",
+      "long": "Vem do tamanho do modelo e das técnicas: quantização, destilação e MoE baixam; contexto longo, multimodalidade e raciocínio sobem.",
+      "related": ["capacidade_atendimento", "moe", "contexto_longo", "destilacao", "quantizacao"], "tab": "Modelos"
+    },
+    {
+      "id": "benchmark", "term": "Benchmark", "category": "modelos", "aliases": ["benchmarks"],
+      "short": "Prova pública que mede modelos. As notas saturam perto de 100 e provas mais difíceis aparecem com os anos.",
+      "formula": "Nota = 100 × (1 − e^(−capacidade ÷ dificuldade)) + ruído fixo do modelo",
+      "related": ["capacidade", "leaderboard"], "tab": "Mercado"
+    },
+    {
+      "id": "leaderboard", "term": "Leaderboard", "category": "modelos",
+      "short": "Ranking público de todos os modelos lançados, seus e dos rivais, com as notas de benchmark.",
+      "related": ["benchmark", "capacidade"], "tab": "Mercado"
+    },
+    {
+      "id": "pesos_abertos", "term": "Pesos abertos", "category": "estrategia", "aliases": ["lançar aberto", "liberar pesos"],
+      "short": "Lançar o modelo para qualquer um baixar. Rende reputação e ecossistema, mas a receita da API desse modelo cai pela metade.",
+      "long": "Os pesos são os números que formam o modelo. Liberá-los deixa a comunidade usar e construir em cima, o que aumenta o ecossistema e a reputação científica. Se a segurança do modelo for baixa (abaixo de {cfg:strategy.openness.weights_safe_threshold}), o governo reage mal.",
+      "gains": "Reputação científica e pública, ecossistema", "pays": "Receita da API daquele modelo × {cfg:strategy.openness.weights_revenue_mult}; governo desconfia se a segurança for baixa",
+      "related": ["ecossistema", "reputacao", "paper", "veto"], "tab": "Estratégia"
+    },
+    {
+      "id": "dados_treino", "term": "Dados de treino", "category": "modelos", "aliases": ["fator de dados", "dados"],
+      "short": "Texto usado para treinar. Pouco dado ou dado ruim reduz a capacidade; dado limpo aumenta a segurança.",
+      "long": "Pela regra de Chinchilla, um modelo precisa de cerca de {cfg:strategy.data.tokens_per_param} tokens por parâmetro. Se você tem menos, o fator de dados cai até {cfg:strategy.data.factor_min}x; com dados bons e suficientes, chega a mais de 1x. Dados não se gastam: o mesmo corpus serve vários modelos.",
+      "related": ["fontes_dados", "capacidade", "seguranca"], "tab": "Estratégia"
+    },
+    {
+      "id": "fontes_dados", "term": "Fontes de dados", "category": "estrategia",
+      "short": "Web (barata, baixa qualidade, risco de processo), licenciada (cara, sem risco) e sintética (exige um modelo forte já lançado).",
+      "related": ["dados_treino", "processos"], "tab": "Estratégia"
+    },
+    {
+      "id": "processos", "term": "Processos e acordos", "category": "estrategia",
+      "short": "Custo jurídico de usar dados da web sem licença. Aparece como linha própria na DRE.",
+      "related": ["fontes_dados", "dre"], "tab": "Finanças"
+    },
+    {
+      "id": "api", "term": "API", "category": "mercado",
+      "short": "O serviço pelo qual clientes usam seu modelo e pagam por token. É a principal fonte de receita.",
+      "related": ["preco_api", "demanda", "capacidade_atendimento"], "tab": "Mercado"
+    },
+    {
+      "id": "preco_api", "term": "Preço por milhão de tokens", "category": "mercado", "aliases": ["preço"],
+      "short": "Quanto você cobra. Preço alto aumenta a margem e afasta clientes; baixo atrai clientes e aperta a margem.",
+      "long": "O preço de referência começa em ${cfg:market.reference_price} e cai com os anos. A demanda reage ao preço pela elasticidade ({cfg:market.price_elasticity}): dobrar o preço tira bastante utilidade do seu modelo na escolha do cliente.",
+      "related": ["demanda", "market_share"], "tab": "Mercado"
+    },
+    {
+      "id": "demanda", "term": "Demanda", "category": "mercado",
+      "short": "Quantos tokens os clientes querem do seu modelo. Depende de capacidade, segurança, preço, reputação e equipe de produto.",
+      "long": "Cada cliente compara todos os modelos e também a opção de não usar IA. A chance de escolher cada um segue um logit multinomial: quem tem mais utilidade leva mais, mas ninguém leva tudo. A fatia anda {pct:market.share_inertia} do caminho até o alvo por mês, porque clientes migram aos poucos.",
+      "formula": "Utilidade = {cfg:market.capability_weight}·capacidade + {cfg:market.safety_weight}·segurança − {cfg:market.price_elasticity}·ln(preço ÷ preço de referência) + bônus da equipe de produto + reputação pública + ecossistema",
+      "related": ["market_share", "preco_api", "capacidade", "capacidade_atendimento"], "tab": "Mercado"
+    },
+    {
+      "id": "capacidade_atendimento", "term": "Capacidade de atendimento", "category": "mercado",
+      "short": "Quantos tokens por mês suas GPUs de inferência conseguem servir. Demanda acima disso é perdida.",
+      "formula": "Tokens servidos por mês = PFLOPS de inferência × {cfg:market.tokens_m_per_pflops_month} milhões de tokens ÷ custo de inferência do modelo",
+      "related": ["divisao_compute", "custo_inferencia", "demanda"], "tab": "Mercado"
+    },
+    {
+      "id": "market_share", "term": "Market share", "category": "mercado", "aliases": ["fatia de mercado"],
+      "short": "Sua fatia dos tokens servidos no mercado no mês. Os rivais disputam a mesma demanda.",
+      "related": ["demanda", "leaderboard"], "tab": "Painel"
+    },
+    {
+      "id": "ecossistema", "term": "Ecossistema", "category": "mercado",
+      "short": "Comunidade construindo em cima dos seus modelos abertos. Aumenta a utilidade no mercado e atrai talento; cai aos poucos se você parar de abrir.",
+      "related": ["pesos_abertos", "demanda", "talento_estrela"], "tab": "Estratégia"
+    },
+    {
+      "id": "holofote", "term": "Holofote", "category": "mercado", "aliases": ["atenção"],
+      "short": "Quanto o mundo está olhando para o seu lab agora (0 a 100). Cai todo mês; vem de papers, lançamentos, recordes, pesos abertos e marcos.",
+      "long": "Holofote é diferente de reputação: reputação é o que pensam de você e muda devagar; holofote é atenção do momento e decai rápido (cerca de 12% ao mês). Cada lab tem o seu, e a fatia de atenção divide bolsas de pesquisa e pesa em rodadas, valuation e talento. No começo da partida, quando quase ninguém paga por IA, ele substitui a receita.",
+      "gains": "Bolsas, rodadas melhores, valuation e talento", "pays": "Exige ação constante: papers, lançamentos e marcos",
+      "related": ["maturidade_mercado", "reputacao", "paper", "valuation"]
+    },
+    {
+      "id": "maturidade_mercado", "term": "Maturidade do mercado", "category": "mercado",
+      "short": "Quanto o mundo já paga por IA (0 a 100). Sobe com os anos e salta em marcos; multiplica o tamanho do mercado da API e a cobrança do board.",
+      "long": "Em 2017 quase ninguém paga por modelos de linguagem. A maturidade segue uma curva por ano e ganha saltos quando algum lab bate um marco histórico. Com maturidade baixa, prejuízo é normal e o board cobra pouco; com maturidade alta, receita passa a ser o que importa.",
+      "related": ["holofote", "demanda", "board"]
+    },
+    {
+      "id": "equipes", "term": "Equipes", "category": "pessoas", "aliases": ["equipe de pesquisa", "equipe de treino", "equipe de produto"],
+      "short": "Pesquisa gera pontos; treino acelera e melhora modelos; produto atrai clientes e serve mais tokens por GPU.",
+      "related": ["pontos_pesquisa", "pf_dias", "demanda"], "tab": "Pessoas"
+    },
+    {
+      "id": "moral", "term": "Moral", "category": "pessoas",
+      "short": "Ânimo de cada pessoa (0 a 100). Moral baixa reduz a produtividade e, abaixo de {cfg:people.morale_quit_threshold}, faz gente pedir demissão.",
+      "long": "Depende do salário comparado ao mercado, do ritmo de trabalho e da personalidade. Demissões e trocas de filosofia derrubam a moral de todos.",
+      "related": ["ritmo", "equipes"], "tab": "Pessoas"
+    },
+    {
+      "id": "ritmo", "term": "Ritmo de trabalho", "category": "pessoas", "aliases": ["crunch"],
+      "short": "Tranquilo, normal ou crunch. Crunch rende mais agora e derruba a moral; tranquilo é o inverso.",
+      "gains": "Crunch: produtividade ×{cfg:people.work_paces.crunch.productivity}", "pays": "Crunch: moral {cfg:people.work_paces.crunch.morale}",
+      "related": ["moral"], "tab": "Pessoas"
+    },
+    {
+      "id": "talento_estrela", "term": "Talento estrela", "category": "pessoas",
+      "short": "Candidato raro e muito acima da média. A chance sobe com reputação científica, papers recentes, ecossistema e filosofia.",
+      "related": ["reputacao", "paper", "ecossistema"], "tab": "Pessoas"
+    },
+    {
+      "id": "caixa", "term": "Caixa", "category": "financas",
+      "short": "Dinheiro no banco. Caixa negativo por mais de {cfg:bankruptcy.grace_months} meses seguidos é falência.",
+      "related": ["runway", "falencia", "dre"], "tab": "Finanças"
+    },
+    {
+      "id": "runway", "term": "Runway", "category": "financas",
+      "short": "Quantos meses o caixa dura no ritmo atual de gasto, descontada a receita do último mês.",
+      "formula": "Runway = caixa ÷ (custos fixos do mês − receita do último mês)",
+      "related": ["caixa", "falencia"], "tab": "Painel"
+    },
+    {
+      "id": "dre", "term": "DRE", "category": "financas", "aliases": ["demonstrativo de resultado"],
+      "short": "Demonstrativo de resultado: receita menos custos de cada mês, linha por linha (salários, compute, escritório, dados...).",
+      "related": ["caixa", "runway"], "tab": "Finanças"
+    },
+    {
+      "id": "falencia", "term": "Falência", "category": "financas",
+      "short": "Fim de jogo: caixa negativo por mais de {cfg:bankruptcy.grace_months} meses seguidos.",
+      "related": ["caixa", "runway", "afastamento"]
+    },
+    {
+      "id": "rodada_seed", "term": "Rodada seed", "category": "investidores",
+      "short": "Primeiro dinheiro do lab. Três propostas: anjos (pouco dinheiro, pouca diluição), aceleradora (créditos de nuvem) e VC (muito dinheiro, mais diluição).",
+      "related": ["diluicao", "creditos_nuvem", "rodada"]
+    },
+    {
+      "id": "rodada", "term": "Rodada de investimento", "category": "investidores", "aliases": ["Série A", "Série B"],
+      "short": "Venda de parte da empresa por caixa (Série A a D). Cada rodada exige receita mínima e traz diluição, metas e às vezes vetos.",
+      "gains": "Caixa grande", "pays": "Diluição, metas do board e possíveis vetos",
+      "related": ["diluicao", "valuation", "board", "veto"], "tab": "Investidores"
+    },
+    {
+      "id": "valuation", "term": "Valuation", "category": "investidores", "aliases": ["valuation pré", "pre-money"],
+      "short": "Quanto o mercado acha que seu lab vale. Define quanto da empresa você entrega por cada dólar captado.",
+      "long": "Valuation pré (pre-money) é o valor antes do aporte. Quanto maior o valuation, menor a diluição para captar o mesmo dinheiro.",
+      "formula": "Valuation = receita anualizada × {cfg:strategy.investors.revenue_multiple} + melhor capacidade lançada × ${cfg:strategy.investors.value_per_capability} (mínimo de ${cfg:strategy.investors.min_valuation})",
+      "related": ["diluicao", "rodada", "ipo"], "tab": "Investidores"
+    },
+    {
+      "id": "diluicao", "term": "Diluição", "category": "investidores",
+      "short": "Fatia da empresa que você entrega numa rodada. Sua participação encolhe a cada rodada; abaixo de 50% o board pode te afastar.",
+      "long": "Se você tem 80% e aceita uma rodada com 20% de diluição, fica com 80% × (1 − 0,20) = 64%. A diluição se acumula rodada após rodada.",
+      "formula": "Nova participação = participação atual × (1 − diluição)",
+      "gains": "Caixa da rodada", "pays": "Controle da empresa",
+      "related": ["controle", "rodada", "valuation"], "tab": "Investidores"
+    },
+    {
+      "id": "controle", "term": "Controle (maioria do fundador)", "category": "investidores", "aliases": ["participação do fundador"],
+      "short": "Com mais de {pct:strategy.investors.founder_control_equity} da empresa, o board pressiona e trava ações, mas não pode te afastar.",
+      "related": ["diluicao", "board", "afastamento"], "tab": "Investidores"
+    },
+    {
+      "id": "board", "term": "Board (conselho)", "category": "investidores", "aliases": ["conselho"],
+      "short": "Investidores com assento que cobram metas e podem vetar ações. Metas perdidas e vetos ignorados aumentam a pressão.",
+      "related": ["pressao_board", "veto", "metas_board", "controle"], "tab": "Investidores"
+    },
+    {
+      "id": "pressao_board", "term": "Pressão do board", "category": "investidores",
+      "short": "Impaciência do board (0 a {cfg:strategy.investors.pressure_max}). Em {cfg:strategy.investors.pressure_lockdown} trava ações vetáveis; em {cfg:strategy.investors.pressure_max}, sem maioria, você é afastado.",
+      "long": "Sobe com metas perdidas e vetos ignorados ({cfg:strategy.investors.disobey_pressure} por veto) e cai {cfg:strategy.investors.pressure_relief_per_month} por mês e com metas cumpridas.",
+      "related": ["board", "metas_board", "veto", "afastamento"], "tab": "Investidores"
+    },
+    {
+      "id": "metas_board", "term": "Metas do board", "category": "investidores",
+      "short": "Alvos com prazo que cada investidor cobra (receita, modelos lançados, segurança...). Cumprir alivia a pressão; perder aumenta.",
+      "related": ["board", "pressao_board"], "tab": "Investidores"
+    },
+    {
+      "id": "veto", "term": "Veto", "category": "investidores",
+      "short": "Ação que um investidor proíbe (liberar pesos, publicar paper, trocar de filosofia). Dá para fazer mesmo assim, pagando pressão do board.",
+      "related": ["board", "pressao_board", "pesos_abertos", "paper"], "tab": "Investidores"
+    },
+    {
+      "id": "ipo", "term": "IPO", "category": "investidores", "aliases": ["abrir capital"],
+      "short": "Vender ações na bolsa. É o maior caixa do jogo, mas o mercado passa a cobrar crescimento todo trimestre.",
+      "gains": "O maior caixa do jogo", "pays": "Mais diluição ({pct:strategy.investors.ipo.float}) e cobrança de +{pct:strategy.investors.ipo.quarterly_growth_expected} de receita por trimestre",
+      "related": ["valuation", "diluicao"], "tab": "Investidores"
+    },
+    {
+      "id": "afastamento", "term": "Afastamento do CEO", "category": "investidores",
+      "short": "Fim de jogo: a pressão do board chega a {cfg:strategy.investors.pressure_max} e o fundador tem menos da metade da empresa.",
+      "related": ["pressao_board", "controle", "falencia"]
+    },
+    {
+      "id": "filosofia", "term": "Filosofia do lab", "category": "estrategia",
+      "short": "A identidade do lab (segurança, ciência aberta ou comercial). Dá bônus e impõe restrições; trocar custa reputação e moral.",
+      "related": ["reputacao", "ramo_exclusivo"], "tab": "Estratégia"
+    },
+    {
+      "id": "reputacao", "term": "Reputação", "category": "estrategia", "aliases": ["reputação pública", "reputação científica", "reputação no governo"],
+      "short": "O que público, cientistas e governo pensam do lab (0 a 100 cada). Volta devagar para 50 se você não fizer nada.",
+      "long": "Pública pesa na demanda; científica, no talento; governo, no risco jurídico e no IPO. Todo mês cada eixo anda {pct:strategy.reputation.drift_per_month} da distância até {cfg:strategy.reputation.baseline}, então uma boa ação antiga perde efeito.",
+      "related": ["holofote", "filosofia", "paper", "pesos_abertos"], "tab": "Estratégia"
+    },
+    {
+      "id": "paper", "term": "Paper", "category": "estrategia", "aliases": ["publicar paper", "papers"],
+      "short": "Publicar uma técnica pesquisada. Rende reputação científica e talento por {cfg:strategy.openness.paper_talent_months} meses, mas os rivais usam a técnica {cfg:strategy.openness.paper_rival_lag_months} meses depois.",
+      "gains": "Reputação científica, talento e holofote", "pays": "Rivais ganham a técnica mais cedo",
+      "related": ["reputacao", "talento_estrela", "holofote"], "tab": "Estratégia"
+    }
+  ]
+}

@@ -12,8 +12,13 @@ func rebuild() -> void:
 		return
 	var s := sim.state
 
-	var head := UIKit.card("Pesquisa")
+	var head := Glossary.title(UIKit.card("Pesquisa"), "pontos_pesquisa")
 	head.add_child(UIKit.wrap("Clique numa técnica para colocá-la na fila (os pré-requisitos entram junto). Clicar de novo leva ao topo. Técnicas \"global\" valem para todo modelo; técnicas \"modelo\" são escolhidas na spec de cada treino e quase sempre têm um custo."))
+	var hints := UIKit.hbox(2)
+	for term_id in ["tecnica_global_modelo", "ramo_exclusivo", "pontos_pesquisa"]:
+		hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
+		hints.add_child(Glossary.help_button(term_id))
+	head.add_child(hints)
 	var row := UIKit.hbox(12)
 	_progress_label = UIKit.label("")
 	_progress_label.custom_minimum_size.x = 520

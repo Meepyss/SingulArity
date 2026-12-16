@@ -15,6 +15,7 @@ const PANELS := [
 	["Finanças", "res://ui/panels/finance_panel.gd"],
 	["Estratégia", "res://ui/panels/strategy_panel.gd"],
 	["Investidores", "res://ui/panels/investors_panel.gd"],
+	["Glossário", "res://ui/panels/glossary_panel.gd"],
 ]
 
 var _tabs: TabContainer
@@ -35,6 +36,7 @@ var _overlay: Control
 func _ready() -> void:
 	theme = UIKit.build_theme()
 	_build_ui()
+	Glossary.opener = open_glossary
 	EventBus.day_passed.connect(func(_d): _on_day())
 	EventBus.paused_changed.connect(func(_p): _refresh_top())
 	EventBus.speed_changed.connect(func(_s): _refresh_top())
@@ -136,7 +138,7 @@ func _build_top_bar() -> Control:
 	_date_label = UIKit.label("", 19)
 	row.add_child(_date_label)
 	_cash_label = UIKit.label("", 19)
-	row.add_child(_cash_label)
+	row.add_child(Glossary.attach(_cash_label, "caixa"))
 	row.add_child(UIKit.spacer())
 
 	_pause_button = UIKit.button("Pausar", GameClock.toggle_pause, "Espaço")
@@ -177,6 +179,15 @@ func _on_game_started(_loaded: bool) -> void:
 		_show_game_over()
 	elif not GameState.sim.state.is_funded():
 		_show_funding()
+
+
+## Troca para a aba Glossário já no termo pedido (botões "?" de qualquer aba).
+func open_glossary(term_id: String) -> void:
+	for i in _panels.size():
+		if _panels[i].has_method("focus_term"):
+			_tabs.current_tab = i
+			_panels[i].focus_term(term_id)
+			return
 
 
 func _on_day() -> void:
@@ -261,16 +272,16 @@ func _show_funding() -> void:
 		var c := UIKit.card(offer.name)
 		c.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.add_child(UIKit.label(UIKit.money(offer.amount), 24))
-		c.add_child(UIKit.label("por %s da empresa" % UIKit.pct(float(offer.equity), 0), 15))
+		c.add_child(Glossary.attach(UIKit.label("por %s da empresa" % UIKit.pct(float(offer.equity), 0), 15), "diluicao"))
 		if float(offer.compute_credit) > 0:
-			c.add_child(UIKit.label("+ %s em créditos de nuvem" % UIKit.money(offer.compute_credit), 14, UIKit.GOOD))
+			c.add_child(Glossary.attach(UIKit.label("+ %s em créditos de nuvem" % UIKit.money(offer.compute_credit), 14, UIKit.GOOD), "creditos_nuvem"))
 		c.add_child(UIKit.wrap(offer.get("description", ""), 13))
 		c.add_child(UIKit.button("Aceitar", func():
 			if UIKit.act(GameState.sim.accept_funding(offer.id)):
 				_close_overlay()))
 		row.add_child(c.get_parent())
 	box.add_child(row)
-	box.add_child(UIKit.wrap("Depois: contrate na aba Pessoas, alugue GPUs em Compute, escolha pesquisas e treine o primeiro modelo. Espaço pausa; teclas 1, 2 e 3 mudam a velocidade.", 13))
+	box.add_child(UIKit.wrap("Depois: contrate na aba Pessoas, alugue GPUs em Compute, escolha pesquisas e treine o primeiro modelo. Espaço pausa; teclas 1, 2 e 3 mudam a velocidade. Passe o mouse sobre um termo para ver o que ele significa; nas abas, o ? ao lado abre a explicação completa na aba Glossário.", 13))
 
 
 func _show_game_over() -> void:

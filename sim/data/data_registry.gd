@@ -133,6 +133,13 @@ const SCHEMAS := {
 		"fail_pressure": TYPE_FLOAT,
 		"success_relief": TYPE_FLOAT,
 	},
+	# --- Glossário (termos explicados na interface) ---------------------------
+	"glossary_term": {
+		"id": TYPE_STRING,
+		"term": TYPE_STRING,
+		"category": TYPE_STRING,
+		"short": TYPE_STRING,
+	},
 }
 
 ## Campos opcionais: só checa o tipo quando o campo existe.
@@ -147,6 +154,8 @@ const OPTIONAL := {
 		"acquire_reputation_per_100b": TYPE_DICTIONARY, "requires_capability": TYPE_FLOAT},
 	"investor": {"description": TYPE_STRING, "requires_philosophy": TYPE_ARRAY, "requires_reputation": TYPE_DICTIONARY},
 	"board_goal": {"recurring": TYPE_BOOL},
+	"glossary_term": {"long": TYPE_STRING, "formula": TYPE_STRING, "gains": TYPE_STRING, "pays": TYPE_STRING,
+		"aliases": TYPE_ARRAY, "related": TYPE_ARRAY, "tab": TYPE_STRING, "tech": TYPE_STRING},
 }
 
 ## Listas fechadas da Fase 2. Mesma ideia de TECH_EFFECTS: um nome fora da
@@ -244,6 +253,8 @@ func _register_item(type: String, item, source: String, allow_override: bool) ->
 			ok = false
 	if ok and type == "tech":
 		ok = _check_tech(item, source)
+	if ok and type == "glossary_term":
+		ok = _check_glossary_term(item, source)
 	if ok:
 		ok = _check_strategy_item(type, item, source)
 	if not ok:
@@ -368,6 +379,7 @@ func validate_references() -> void:
 	for id in techs:
 		_find_cycle(id, techs, state, [])
 	_validate_strategy_references()
+	_validate_glossary_references()
 
 
 func _find_cycle(id: String, techs: Dictionary, state: Dictionary, path: Array) -> void:
@@ -424,3 +436,31 @@ static func _list_json_files(root: String) -> Array[String]:
 	for sub in subdirs:
 		out.append_array(_list_json_files(root.path_join(sub)))
 	return out
+
+
+# --- Glossário -------------------------------------------------------------------
+
+## Categorias do glossário, na ordem em que aparecem na aba. Lista fechada pelo
+## mesmo motivo de TECH_EFFECTS: um erro de digitação criaria uma categoria solta.
+const GLOSSARY_CATEGORIES := ["basico", "compute", "pesquisa", "modelos", "mercado", "pessoas",
+	"financas", "investidores", "estrategia"]
+
+
+func _check_glossary_term(item: Dictionary, source: String) -> bool:
+	var n := errors.size()
+	_check_value(item.category, GLOSSARY_CATEGORIES, source, "category")
+	return errors.size() == n
+
+
+## Termos relacionados e técnicas ligadas precisam existir. Roda depois de tudo
+## carregado, porque um verbete pode citar outro de um arquivo carregado depois.
+func _validate_glossary_references() -> void:
+	var terms: Dictionary = _items.get("glossary_term", {})
+	var techs: Dictionary = _items.get("tech", {})
+	for id in terms:
+		for rel in terms[id].get("related", []):
+			if not terms.has(str(rel)):
+				errors.append("glossary_term \"%s\": termo relacionado \"%s\" não existe" % [id, rel])
+		var tech := str(terms[id].get("tech", ""))
+		if tech != "" and not techs.has(tech):
+			errors.append("glossary_term \"%s\": técnica \"%s\" não existe" % [id, tech])
