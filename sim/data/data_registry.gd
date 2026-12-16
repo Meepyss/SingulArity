@@ -42,6 +42,23 @@ const SCHEMAS := {
 		"monthly_cost": TYPE_FLOAT,
 		"unlock_year": TYPE_FLOAT,
 	},
+	"datacenter": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"unlock_year": TYPE_FLOAT,
+		"build_cost": TYPE_FLOAT,
+		"build_months": TYPE_FLOAT,
+		"power_kw": TYPE_FLOAT,
+		"monthly_fixed": TYPE_FLOAT,
+	},
+	"energy_contract": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"price_mult": TYPE_FLOAT,
+		"months": TYPE_FLOAT,
+	},
 	"model_size": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -212,6 +229,8 @@ const SCHEMAS := {
 
 ## Campos opcionais: só checa o tipo quando o campo existe.
 const OPTIONAL := {
+	"gpu": {"power_kw": TYPE_FLOAT},
+	"energy_contract": {"reputation": TYPE_DICTIONARY},
 	"tech": {"kind": TYPE_STRING, "description": TYPE_STRING, "effects": TYPE_DICTIONARY, "tier": TYPE_FLOAT, "risk": TYPE_FLOAT},
 	"research_area": {"description": TYPE_STRING},
 	"world_event": {"to_year": TYPE_FLOAT, "every_years": TYPE_FLOAT},

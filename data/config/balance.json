@@ -34,6 +34,17 @@
 			"chance_max": 0.95
 		},
 
+		"infra": {
+			"purchase_months": 18,
+			"maintenance_share": 0.15,
+			"depreciation_years": 4,
+			"resale_floor": 0.1,
+			"energy_price_mwh": 60,
+			"energy_growth_per_year": 0.05,
+			"spot_swing": 0.25,
+			"hours_per_month": 730
+		},
+
 		"incidents": {
 			"base_chance": 0.12,
 			"safety_exponent": 2,

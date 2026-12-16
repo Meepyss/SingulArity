@@ -1,0 +1,11 @@
+{
+	"type": "datacenter",
+	"items": [
+		{"id": "sala_servidores", "name": "Sala de servidores", "unlock_year": 2017, "build_cost": 300000, "build_months": 2, "power_kw": 400, "monthly_fixed": 10000,
+		 "description": "Uma sala refrigerada no escritório. Cabe pouco, mas sai rápido e barato."},
+		{"id": "datacenter_pequeno", "name": "Datacenter próprio", "unlock_year": 2019, "build_cost": 3000000, "build_months": 6, "power_kw": 5000, "monthly_fixed": 60000,
+		 "description": "Um prédio com subestação e refrigeração industrial. Seis meses de obra."},
+		{"id": "campus", "name": "Campus de compute", "unlock_year": 2023, "build_cost": 40000000, "build_months": 12, "power_kw": 60000, "monthly_fixed": 400000,
+		 "description": "Vários prédios e contrato direto com a rede elétrica. Um ano de obra e uma aposta de longo prazo."}
+	]
+}

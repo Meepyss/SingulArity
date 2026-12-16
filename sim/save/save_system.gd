@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 9
+const CURRENT_SAVE_VERSION := 10
 const SAVE_DIR := "user://saves"
 
 
@@ -167,6 +167,15 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 					st8[key] = ""
 			if not st8.has("incidents_total"):
 				st8["incidents_total"] = 0
+		9:
+			# Compute avançado: sem datacenter nem hardware próprio. O contrato
+			# de energia (mercado livre) entra no InfraSystem.ensure_state.
+			var st9: Dictionary = d.get("sim", {}).get("state", {})
+			for key in ["datacenters", "owned_gpus"]:
+				if not st9.has(key):
+					st9[key] = []
+			if not st9.has("energy"):
+				st9["energy"] = {}
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

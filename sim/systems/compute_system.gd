@@ -66,7 +66,7 @@ static func set_training_share(sim: Simulation, share: float) -> String:
 
 
 static func total_pflops(sim: Simulation) -> float:
-	var total := 0.0
+	var total := InfraSystem.owned_pflops(sim)
 	for c in sim.state.clusters:
 		total += c.qty * c.pflops_each
 	return total

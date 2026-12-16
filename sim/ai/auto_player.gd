@@ -75,7 +75,7 @@ func _budget_ok(sim: Simulation, extra_monthly: int) -> bool:
 	if not s.statements.is_empty():
 		revenue = int(s.statements.back().revenue)
 	var burn := FinanceSystem.run_rate(sim) + extra_monthly - revenue
-	return burn <= 0 or burn <= float(s.cash) * float(style.max_burn_share)
+	return burn <= 0 or burn <= float(s.cash - InfraSystem.committed(sim)) * float(style.max_burn_share)
 
 
 func _manage_people(sim: Simulation) -> void:
@@ -114,9 +114,11 @@ func _best_candidate(sim: Simulation, team: String) -> Dictionary:
 func _manage_compute(sim: Simulation) -> void:
 	var offers := ComputeSystem.available_offers(sim)
 	var best: Dictionary = offers.back()
+	# Mês de compra de hardware não aluga mais: a compra substitui aluguel.
+	var bought := _manage_infra(sim, best)
 	_split_compute(sim)
 	var guard := 0
-	while _budget_ok(sim, int(best.monthly_cost)) and guard < 20:
+	while bought == 0 and _budget_ok(sim, int(best.monthly_cost)) and guard < 20:
 		sim.rent_compute(best.id, 1)
 		guard += 1
 	# Aperto de caixa: primeiro para de treinar e põe todo o compute na API
@@ -130,6 +132,45 @@ func _manage_compute(sim: Simulation) -> void:
 			for c in sim.state.clusters.duplicate():
 				if c.qty > 1:
 					sim.release_compute(c.id, int(c.qty / 4) + 1)
+			# Último recurso: vende um quarto do hardware próprio, mais velho primeiro.
+			if not sim.state.owned_gpus.is_empty():
+				var lot: Dictionary = sim.state.owned_gpus[0]
+				sim.sell_gpus(lot.id, int(lot.qty / 4) + 1)
+
+
+## Datacenter próprio: o bot só troca aluguel por hardware próprio, nunca
+## aumenta o parque. Constrói quando já aluga 10+ unidades da geração mais nova
+## e o caixa paga a obra, esse primeiro lote e ainda guarda 6 meses de gasto
+## (prédio vazio é só custo). Pronto, compra uma unidade por vez e devolve uma
+## alugada, enquanto houver energia e o caixa cobrir 6 meses de gasto.
+func _manage_infra(sim: Simulation, best: Dictionary) -> int:
+	var tier := sim.data.get_item("datacenter", "datacenter_pequeno")
+	var reserve := FinanceSystem.run_rate(sim) * 6
+	var rented := 0
+	for c in sim.state.clusters:
+		if c.gpu_id == best.id:
+			rented += int(c.qty)
+	if sim.state.datacenters.is_empty() and not tier.is_empty() and int(tier.unlock_year) <= sim.clock.date.year:
+		var first_lot := InfraSystem.unit_price(sim, best) * 10
+		if rented >= 10 and sim.state.cash - InfraSystem.committed(sim) - int(tier.build_cost) - first_lot >= reserve:
+			sim.build_datacenter(tier.id)
+		return 0
+	var bought := 0
+	var guard := 0
+	while guard < 10 and rented > 0:
+		guard += 1
+		var price := InfraSystem.unit_price(sim, best)
+		if sim.state.cash - InfraSystem.committed(sim) - price < reserve:
+			break
+		if sim.buy_gpus(best.id, 1) != "":
+			break
+		bought += 1
+		for c in sim.state.clusters:
+			if c.gpu_id == best.id:
+				sim.release_compute(c.id, 1)
+				rented -= 1
+				break
+	return bought
 
 
 ## Reserva para a API o compute que a demanda do último mês pediria (+20% de

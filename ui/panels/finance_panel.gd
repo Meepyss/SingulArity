@@ -15,9 +15,12 @@ const LINES := [
 	["events", "(-) Eventos (conferências, feiras)", true],
 	["intel", "(-) Inteligência e parcerias", true],
 	["incidents", "(-) Respostas a incidentes", true],
+	["infra", "(-) Datacenter próprio (energia, manutenção)", true],
+	["depreciation", "(-) Depreciação do hardware", true],
 	["total_costs", "= Custos totais", true],
 	["net_income", "= Resultado do mês", false],
 	["funding", "Aportes de investidores", false],
+	["capex", "Investimento (obras e hardware)", true],
 	["cash_end", "Caixa no fim do mês", false],
 ]
 

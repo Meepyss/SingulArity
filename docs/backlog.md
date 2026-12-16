@@ -3,7 +3,7 @@
 > **Cópia em Markdown para agents.** Origem: [Claude Doc](https://claude.ai/artifact/ECu2xCbzDPMCTaVVChQ4YS), exportado e atualizado em 2026-12-16 (autor: Rodrigo).
 > Esta cópia é um retrato daquela data. Se ela contradizer o código ou o `README.md`, o código vale. Veja `AGENTS.md`.
 
-Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 7 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória, inteligência e relações com rivais). Depois do plano de ritmo veio o épico de segurança e incidentes; faltam compute avançado, produtos e pessoas avançado. A Fase 4 tem um protótipo descartável; a interface em painéis vai virar a interface dentro do mundo 3D.
+Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 7 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória, inteligência e relações com rivais). Depois do plano de ritmo vieram os épicos de segurança e incidentes e de compute avançado; faltam produtos e pessoas avançado. A Fase 4 tem um protótipo descartável; a interface em painéis vai virar a interface dentro do mundo 3D.
 
 ## Pilares de design
 
@@ -110,9 +110,11 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 
 ### Compute avançado
 
-- [ ] Construir datacenter próprio: investimento alto, custo mensal menor, tempo de obra (só a regra na simulação; a construção física em 3D é da Fase 4)
-- [ ] Energia como custo e limite, com contratos de fornecimento
-- [ ] Gerações de GPU que destravam com o tempo
+- [x] Construir datacenter próprio: investimento alto, custo mensal menor, tempo de obra (só a regra na simulação; a construção física em 3D é da Fase 4)
+- [x] Energia como custo e limite, com contratos de fornecimento
+- [x] Gerações de GPU que destravam com o tempo (já existiam como ofertas da nuvem por ano; agora o hardware comprado fica preso à geração e deprecia)
+- [ ] Construção física do datacenter no mundo 3D (Fase 4), usando as leituras prontas do `InfraSystem`
+- [ ] Escassez de GPUs da geração nova (fila de entrega) e eventos de preço de energia
 
 ### Segurança e incidentes
 

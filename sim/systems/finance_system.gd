@@ -29,7 +29,7 @@ static func office_cost(sim: Simulation) -> int:
 
 
 static func run_rate(sim: Simulation) -> int:
-	return PeopleSystem.total_salaries(sim) + ComputeSystem.monthly_cost(sim) + office_cost(sim)
+	return PeopleSystem.total_salaries(sim) + ComputeSystem.monthly_cost(sim) + office_cost(sim) + InfraSystem.monthly_operating(sim)
 
 
 static func accrue_day(sim: Simulation, date: SimDate) -> void:
@@ -40,6 +40,7 @@ static func accrue_day(sim: Simulation, date: SimDate) -> void:
 		days = SimDate.days_in_month(prev.year, prev.month)
 	sim.state.month_acc.salaries += float(PeopleSystem.total_salaries(sim)) / days
 	sim.state.month_acc.compute += float(ComputeSystem.monthly_cost(sim)) / days
+	sim.state.month_acc["infra"] = float(sim.state.month_acc.get("infra", 0.0)) + float(InfraSystem.monthly_operating(sim)) / days
 	sim.state.monthly_fixed_costs = run_rate(sim)
 
 
@@ -59,12 +60,17 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 	var events := int(acc.get("events", 0))
 	var intel := int(acc.get("intel", 0)) + IntelSystem.monthly_cost(sim)
 	var incidents := int(acc.get("incidents", 0))
-	var total := salaries + compute + office + severance + data_cost + legal + events + intel + incidents
+	# Infraestrutura própria: operação (por dia) e depreciação entram na DRE; a
+	# obra e a compra de hardware (capex) só mexem no caixa.
+	var infra := int(roundf(float(acc.get("infra", 0.0))))
+	var depreciation := InfraSystem.depreciation(sim)
+	var capex := int(acc.get("capex", 0))
+	var total := salaries + compute + office + severance + data_cost + legal + events + intel + incidents + infra + depreciation
 	var grants := int(acc.get("grants", 0))
 	var awards := int(acc.get("awards", 0))
 	var contracts := ThresholdSystem.monthly_contracts(sim)
 	var net := revenue + grants + awards + contracts - total
-	s.cash += net
+	s.cash += net + depreciation - capex
 	var row := {
 		"month": closed.to_year_month(),
 		"revenue": revenue,
@@ -81,6 +87,9 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 		"events": events,
 		"intel": intel,
 		"incidents": incidents,
+		"infra": infra,
+		"depreciation": depreciation,
+		"capex": capex,
 		"total_costs": total,
 		"net_income": net,
 		"funding": int(acc.funding),
@@ -125,7 +134,9 @@ static func runway_months(sim: Simulation) -> float:
 		burn -= int(s.statements.back().revenue) + int(s.statements.back().get("grants", 0))
 	if burn <= 0:
 		return -1.0
-	return maxf(0.0, float(s.cash) / burn)
+	# Obras e hardware comprados no mês só saem do caixa no fechamento, mas o
+	# dinheiro já está comprometido.
+	return maxf(0.0, float(s.cash - InfraSystem.committed(sim)) / burn)
 
 
 ## 1234567 -> "$1.234.567" (separador de milhar no padrão brasileiro).

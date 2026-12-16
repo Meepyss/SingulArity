@@ -1,0 +1,11 @@
+{
+	"type": "energy_contract",
+	"items": [
+		{"id": "spot", "name": "Mercado livre", "price_mult": 1.0, "months": 0,
+		 "description": "Paga o preço do mês. Mais barato na média, mas oscila."},
+		{"id": "fixo", "name": "Contrato fixo", "price_mult": 1.1, "months": 36,
+		 "description": "Trava o preço de hoje com 10% a mais por 3 anos. Protege contra alta e contra a oscilação."},
+		{"id": "renovavel", "name": "Energia renovável", "price_mult": 1.3, "months": 36, "reputation": {"public": 3, "government": 2},
+		 "description": "Contrato de 3 anos com parques solares e eólicos. Mais caro, mas público e governo veem com bons olhos."}
+	]
+}
