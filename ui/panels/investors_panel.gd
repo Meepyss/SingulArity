@@ -11,16 +11,16 @@ func rebuild() -> void:
 
 	var kpis := UIKit.hbox(12)
 	var control := InvestorSystem.has_control(sim)
-	kpis.add_child(UIKit.kpi("Valor de mercado" if InvestorSystem.is_public(sim) else "Valuation estimado",
+	kpis.add_child(Glossary.kpi(UIKit.kpi("Valor de mercado" if InvestorSystem.is_public(sim) else "Valuation estimado",
 		UIKit.money_short(s.valuation if InvestorSystem.is_public(sim) else InvestorSystem.valuation(sim)),
-		"capital aberto" if InvestorSystem.is_public(sim) else "receita anualizada x%s + capacidade" % UIKit.num(float(c.revenue_multiple), 0)))
-	kpis.add_child(UIKit.kpi("Participação do fundador", UIKit.pct(s.founder_equity),
+		"capital aberto" if InvestorSystem.is_public(sim) else "receita anualizada x%s + capacidade" % UIKit.num(float(c.revenue_multiple), 0)), "valuation"))
+	kpis.add_child(Glossary.kpi(UIKit.kpi("Participação do fundador", UIKit.pct(s.founder_equity),
 		"com maioria: o board não pode te afastar" if control else "sem maioria: o board pode te afastar",
-		UIKit.GOOD if control else UIKit.WARN))
+		UIKit.GOOD if control else UIKit.WARN), "controle"))
 	var p := s.board_pressure
-	kpis.add_child(UIKit.kpi("Pressão do board", "%d / %d" % [int(p), int(c.pressure_max)],
+	kpis.add_child(Glossary.kpi(UIKit.kpi("Pressão do board", "%d / %d" % [int(p), int(c.pressure_max)],
 		"crise: ações vetáveis travadas" if InvestorSystem.is_locked_down(sim) else ("impaciente" if p >= float(c.pressure_warning) else "tranquilo"),
-		UIKit.BAD if InvestorSystem.is_locked_down(sim) else (UIKit.WARN if p >= float(c.pressure_warning) else UIKit.GOOD)))
+		UIKit.BAD if InvestorSystem.is_locked_down(sim) else (UIKit.WARN if p >= float(c.pressure_warning) else UIKit.GOOD)), "pressao_board"))
 	content.add_child(kpis)
 
 	content.add_child(_round_card())
@@ -30,7 +30,7 @@ func rebuild() -> void:
 
 func _round_card() -> Control:
 	var s := sim.state
-	var box := UIKit.card("Rodadas de investimento")
+	var box := Glossary.title(UIKit.card("Rodadas de investimento"), "rodada")
 	box.add_child(UIKit.wrap("Dinheiro agora em troca de parte da empresa, metas e, às vezes, vetos. Recusar é sempre uma opção: crescer só com receita mantém o controle.", 13))
 	if not s.round_offers.is_empty():
 		var rows := []
@@ -52,7 +52,7 @@ func _round_card() -> Control:
 				UIKit.wrap("; ".join(terms) if not terms.is_empty() else "sem exigências", 13, UIKit.TEXT),
 				UIKit.button("Aceitar", func(): UIKit.act(sim.accept_round_offer(idx)))])
 		box.add_child(UIKit.label("%s: propostas válidas até %s" % [s.round_offers[0].round_name, UIKit.date_br(s.round_offers[0].expires)], 15))
-		box.add_child(UIKit.table(["Investidor", "Aporte", "Diluição", "Valuation pré", "Condições", ""], rows, 4))
+		box.add_child(UIKit.table(["Investidor", "Aporte", Glossary.label("Diluição", "diluicao", 13), Glossary.label("Valuation pré", "valuation", 13), "Condições", ""], rows, 4))
 		box.add_child(UIKit.button("Recusar todas", func(): UIKit.act(sim.decline_round_offers())))
 	else:
 		var st := InvestorSystem.round_status(sim)
@@ -74,7 +74,7 @@ func _round_card() -> Control:
 
 func _board_card() -> Control:
 	var s := sim.state
-	var box := UIKit.card("Board")
+	var box := Glossary.title(UIKit.card("Board"), "board")
 	if s.board.is_empty():
 		box.add_child(UIKit.muted("Nenhum investidor com assento no board. Por enquanto, só você decide."))
 		return box.get_parent()
@@ -84,7 +84,7 @@ func _board_card() -> Control:
 		var names := InvestorSystem.vetoed_by(sim, action)
 		if not names.is_empty():
 			vetoes.append("%s (%s)" % [InvestorSystem.ACTION_NAMES[action], ", ".join(names)])
-	box.add_child(UIKit.muted("Vetos: %s" % ("; ".join(vetoes) if not vetoes.is_empty() else "nenhum")))
+	box.add_child(Glossary.label("Vetos: %s" % ("; ".join(vetoes) if not vetoes.is_empty() else "nenhum"), "veto", 13))
 	if s.board_goals.is_empty():
 		box.add_child(UIKit.muted("Sem metas ativas."))
 	else:
@@ -100,13 +100,13 @@ func _board_card() -> Control:
 				return UIKit.num(v, 0)
 			var bar := UIKit.progress(clampf(cur, 0.0, float(g.target)), maxf(float(g.target), 0.0001))
 			rows.append([g.name, sim.data.get_item("investor", g.investor_id).get("name", ""), "%s / %s" % [fmt.call(cur), fmt.call(float(g.target))], bar, UIKit.date_br(g.deadline)])
-		box.add_child(UIKit.table(["Meta", "Quem cobra", "Atual / alvo", "", "Prazo"], rows))
+		box.add_child(UIKit.table([Glossary.label("Meta", "metas_board", 13), "Quem cobra", "Atual / alvo", "", "Prazo"], rows))
 	box.add_child(UIKit.wrap("Meta cumprida alivia a pressão; prazo perdido aumenta. Ignorar um veto também. Em %d o board entra em crise; em %d, sem maioria, você é afastado." % [int(sim.cfg.strategy.investors.pressure_lockdown), int(sim.cfg.strategy.investors.pressure_max)], 12))
 	return box.get_parent()
 
 
 func _ipo_card() -> Control:
-	var box := UIKit.card("IPO")
+	var box := Glossary.title(UIKit.card("IPO"), "ipo")
 	if InvestorSystem.is_public(sim):
 		box.add_child(UIKit.label("Capital aberto desde %s. Levantou %s." % [UIKit.date_br(sim.state.ipo.date), UIKit.money_short(sim.state.ipo.amount)], 15))
 		box.add_child(UIKit.muted("Todo trimestre o mercado espera receita +%s sobre o trimestre anterior." % UIKit.pct(float(sim.cfg.strategy.investors.ipo.quarterly_growth_expected), 0)))

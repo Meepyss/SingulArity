@@ -53,6 +53,7 @@ ui/                  Interface por painéis, montada em código
   panels/            Uma aba por arquivo (Painel, Pessoas, Compute, Pesquisa...)
   widgets/           LineChart (gráfico de linhas) e TechTreeView (árvore)
   ui_kit.gd          Tema, cores, cards, tabelas e formatação pt-BR
+  glossary.gd        Tooltips e botões "?" ligados ao glossário
 data/                Conteúdo do jogo em JSON
   config/            balance.json (todos os números de balanceamento) e nomes
   techs/             Árvore de tecnologia (20 técnicas, 2017 a 2024)
@@ -64,6 +65,7 @@ data/                Conteúdo do jogo em JSON
   funding/           Propostas da rodada seed
   strategy/          Fase 2: filosofias, ramos exclusivos, fontes de dados,
                      investidores, metas do board e o config "strategy"
+  glossary/          Termos explicados na interface (tooltips e aba Glossário)
 tests/               Executor de testes headless + testes unitários
 tools/               simulate.gd, ui_smoke.gd e análise em Python
 ```
@@ -142,6 +144,32 @@ O `DataRegistry` valida campos obrigatórios e tipos (o esquema está em `SCHEMA
 - No Godot, todo número de JSON chega como `float`. Converta com `int()` ao ler campos inteiros.
 - Campos extras são aceitos (compatibilidade para frente). Um erro de digitação num campo opcional passa calado.
 - O carregamento com `allow_override = true` já existe para os mods da Fase 3: um id repetido substitui o anterior.
+
+### Glossário e explicações na interface
+
+Os termos do jogo (compute, PF-dias, MoE, contexto longo, diluição, board, runway, holofote...) estão em `data/glossary/glossario.json`, tipo `glossary_term`. Cada verbete tem `term`, `category` e `short` (o tooltip), e opcionalmente `long`, `formula`, `gains`, `pays`, `aliases`, `related`, `tab` e `tech`.
+
+Na interface, `Glossary` (em `ui/glossary.gd`) liga um rótulo a um termo:
+
+```gdscript
+grid.add_child(Glossary.label("Alinhamento", "alinhamento"))      # rótulo + "?"
+var box := Glossary.title(UIKit.card("Board"), "board")            # "?" no título do card
+kpis.add_child(Glossary.kpi(UIKit.kpi("Valuation", ...), "valuation"))
+Glossary.attach(botao, "pesos_abertos")                            # só tooltip
+```
+
+Passar o mouse mostra o resumo; clicar no "?" abre o verbete completo na aba Glossário, que tem busca (sem acento) e categorias.
+
+- **Números sempre atuais:** nos textos, `{cfg:market.price_elasticity}` vira o valor do balanceamento da partida e `{pct:caminho}` vira porcentagem (caminhos de `estrategia.json` começam com `strategy.`). Um caminho errado aparece como "?" e quebra um teste.
+- **Técnicas:** um verbete com `tech` mostra os efeitos tirados do próprio dado da técnica, então não há número de efeito escrito à mão.
+- **Testes** (`tests/unit/test_glossario.gd`): categoria fora da lista, termo relacionado ou técnica inexistente, caminho de config inválido e id usado na interface que não existe no JSON.
+
+**Por que em dados:** dá para corrigir uma explicação sem mexer em código, e um mod ou tradução troca só o JSON.
+**Custo:** a prosa (o que não é número) ainda pode ficar para trás quando uma mecânica muda. Ao mudar uma regra, procure o termo no glossário.
+**Pontos de atenção:**
+- Tooltip só existe com mouse. Por isso todo termo importante também tem o "?" clicável e a aba Glossário.
+- O tooltip padrão do Godot não quebra linha; `Glossary.wrap_text` quebra em 64 caracteres.
+- Na janela da rodada seed os termos só têm tooltip, sem "?", porque a janela cobre as abas.
 
 ### Aleatoriedade com seed
 

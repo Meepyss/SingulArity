@@ -11,7 +11,7 @@ func rebuild() -> void:
 		return
 	var s := sim.state
 
-	var split := UIKit.card("Divisão do compute")
+	var split := Glossary.title(UIKit.card("Divisão do compute"), "divisao_compute")
 	split.add_child(UIKit.wrap("Treino usa compute para terminar modelos mais rápido. Inferência serve a API: sem ela, um modelo lançado não atende ninguém. A mudança vale na hora."))
 	var row := UIKit.hbox(12)
 	row.add_child(UIKit.label("Treino"))
@@ -40,12 +40,12 @@ func rebuild() -> void:
 			rows.append([c.name, str(c.qty), UIKit.num(c.qty * c.pflops_each), UIKit.money(c.monthly_cost), UIKit.date_br(c.since),
 				UIKit.button("Devolver 1", func(): UIKit.act(sim.release_compute(c.id, 1))),
 				UIKit.button("Devolver tudo", func(): UIKit.act(sim.release_compute(c.id, 0)))])
-		contracts.add_child(UIKit.table(["Oferta", "Unidades", "PFLOPS", "Custo/mês", "Desde", "", ""], rows))
+		contracts.add_child(UIKit.table(["Oferta", "Unidades", Glossary.label("PFLOPS", "pflops", 13), "Custo/mês", "Desde", "", ""], rows))
 	if s.compute_credit > 0:
-		contracts.add_child(UIKit.label("Créditos de nuvem restantes: %s (pagam o compute antes do caixa)" % UIKit.money(s.compute_credit), 14, UIKit.GOOD))
+		contracts.add_child(Glossary.label("Créditos de nuvem restantes: %s (pagam o compute antes do caixa)" % UIKit.money(s.compute_credit), "creditos_nuvem", 14, UIKit.GOOD))
 	content.add_child(contracts.get_parent())
 
-	var offers := UIKit.card("Ofertas de nuvem")
+	var offers := Glossary.title(UIKit.card("Ofertas de nuvem"), "compute")
 	offers.add_child(UIKit.wrap("Cobrança por dia de uso. Gerações novas destravam com o tempo e custam menos por PFLOPS."))
 	var orows := []
 	for g in ComputeSystem.all_offers(sim):
@@ -62,7 +62,7 @@ func rebuild() -> void:
 			UIKit.label(g.name, 0, UIKit.TEXT if unlocked else UIKit.MUTED),
 			UIKit.num(float(g.pflops)), UIKit.money(g.monthly_cost), UIKit.money(int(per_pf)),
 			"agora" if unlocked else str(int(g.unlock_year)), qty, rent])
-	offers.add_child(UIKit.table(["Oferta", "PFLOPS/un.", "Custo/mês", "Custo por PFLOPS", "Disponível", "Qtd.", ""], orows))
+	offers.add_child(UIKit.table(["Oferta", Glossary.label("PFLOPS/un.", "pflops", 13), "Custo/mês", "Custo por PFLOPS", "Disponível", "Qtd.", ""], orows))
 	content.add_child(offers.get_parent())
 
 
