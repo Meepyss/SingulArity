@@ -58,6 +58,28 @@ Outros números:
 - **Bake da navegação:** cerca de 1 ms na sala do protótipo e 18 a 23 ms num andar de 60 x 60 m com 120 mesas, síncrono.
 - **Código:** cerca de 1.000 linhas de GDScript para sala, câmera, construção, avatares, fumaça e benchmark, sem nenhum asset.
 
+### Renderers numa GPU real (notebook do Rodrigo)
+
+Intel Iris Xe integrada (Alder Lake GT2), Mesa 25.2.8, Zorin OS 18.2 com Wayland, **Godot 4.8** (não o 4.6 do projeto), commit `585fb5d`. Nenhum fallback: Mobile e Forward+ rodaram em Vulkan 1.4, Compatibility em OpenGL 4.6. Uma rodada por caso, com o PC em uso; três casos do Forward+ não terminaram porque as janelas foram fechadas.
+
+FPS médio (maior é melhor):
+
+| Avatares / racks | Modo | Sombra | Compatibility | Mobile | Forward+ |
+| --- | --- | --- | ---: | ---: | ---: |
+| 50 / 500 | nós | sim | 435 | 399 | 346 |
+| 50 / 500 | nós | não | 862 | 778 | 493 |
+| 50 / 500 | `MultiMesh` | sim | 603 | 452 | 349 |
+| 50 / 500 | `MultiMesh` | não | 1.035 | 882 | 593 |
+| 200 / 2.000 | nós | sim | 245 | 265 | 210 |
+| 200 / 2.000 | nós | não | 418 | 475 | sem dado |
+| 200 / 2.000 | `MultiMesh` | sim | 401 | 377 | sem dado |
+| 200 / 2.000 | `MultiMesh` | não | 719 | 643 | sem dado |
+
+- Forward+ foi o mais lento nos cinco casos comparáveis; Compatibility venceu o Mobile em seis de oito.
+- Todos os casos passaram de 200 fps, inclusive a meta do backlog (200 avatares e 2.000 racks) com sombra, num vídeo integrado.
+- A cena é simples (primitivas, uma luz). Forward+ só compensaria com muitas luzes, GI ou pós-processo, que o estilo proposto não usa.
+- Diferenças pequenas entre Compatibility e Mobile podem ser ruído; os FPS absolutos podem mudar no 4.6.
+
 ### O que os números dizem
 
 1. **Draw call é o gargalo estrutural, não a física.** Cada objeto com malha e material próprios vira uma chamada, e a sombra direcional multiplica isso por cerca de 3,5 no Compatibility. Só as 120 mesas soltas já custam 120 chamadas. No jogo, mobília igual precisa ser agrupada (`MultiMesh` por tipo de item ou malha mesclada por sala), e não um nó por móvel.
@@ -88,7 +110,7 @@ O projeto usa Compatibility hoje. O protótipo roda bem nele com o estilo propos
 | Mobile | Vulkan com custo moderado; mais luzes | Não exporta para web; exige Vulkan ou D3D12 |
 | Forward+ | Melhor iluminação (muitas luzes, SSAO, GI); lida melhor com muitas chamadas | Não exporta para web; pesa em máquina fraca; muda a cara dos painéis já feitos |
 
-**Proposta:** manter Compatibility até rodar o `bench_matriz.sh` numa máquina com GPU real. Se Compatibility segurar 60 fps com 200 avatares e 2.000 racks usando `MultiMesh`, não há motivo para perder o build web. Essa decisão é do Rodrigo e fica registrada no PR.
+**Proposta:** manter Compatibility. Na Iris Xe ele segurou mais de 400 fps com 200 avatares e 2.000 racks por `MultiMesh` com sombra e foi o mais rápido na maior parte dos casos, então não há motivo para perder o build web. Reavaliar só se o guia visual pedir muitas luzes dinâmicas ou GI. A decisão final é do Rodrigo.
 
 ### Modo automático
 
@@ -112,7 +134,7 @@ Com o que o protótipo mostrou, os itens mais caros da Fase 4 são, em ordem: ar
 
 ## Próximos passos sugeridos
 
-1. Rodar `bench_matriz.sh` numa máquina com GPU e decidir o renderer.
+1. Confirmar a escolha do renderer (a medição na Iris Xe favorece Compatibility).
 2. Fechar o guia visual (moodboard no Figma) antes de qualquer asset.
 3. Modelo de layout e catálogo de itens na simulação, com testes headless, sem cena.
 4. Só então a camada `world3d/` definitiva, já com `MultiMesh` para mobília e avatares.

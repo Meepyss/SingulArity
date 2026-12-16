@@ -13,11 +13,13 @@ const TEAM_COLORS := {
 }
 const SPEED := 1.6
 const SIT_DROP := 0.35
+const ARRIVE_TOLERANCE := 0.5
 
 var employee_id: String = ""
 var target: Vector3 = Vector3.ZERO
 var has_target: bool = false
 var sitting: bool = false
+var stuck: bool = false
 var look_point: Vector3 = Vector3.ZERO
 
 var _agent: NavigationAgent3D
@@ -96,6 +98,7 @@ func go_to(point: Vector3, look_at_point: Vector3, force: bool = false) -> void:
 	look_point = look_at_point
 	has_target = true
 	sitting = false
+	stuck = false
 	_agent.target_position = point
 
 
@@ -110,11 +113,20 @@ func _physics_process(delta: float) -> void:
 	# O mapa de navegação só fica pronto depois da primeira sincronização.
 	if NavigationServer3D.map_get_iteration_id(_agent.get_navigation_map()) == 0:
 		return
+	if stuck:
+		return
 	if sitting:
 		# "Digitando": balanço curto, sem esqueleto nem animação importada.
 		_body.position.y = 0.55 - SIT_DROP + sin(_time * 12.0) * 0.01
 		return
 	if _agent.is_navigation_finished():
+		# Só senta se chegou de fato; se o destino ficou inalcançável, fica parado
+		# em pé e conta como falha (stuck) para a fumaça.
+		var gap := target - global_position
+		gap.y = 0.0
+		if gap.length() > ARRIVE_TOLERANCE:
+			stuck = true
+			return
 		sitting = true
 		var face := look_point - global_position
 		face.y = 0.0
