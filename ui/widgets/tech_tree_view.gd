@@ -79,7 +79,10 @@ func _add_node(sim: Simulation, t: Dictionary, pos: Vector2) -> void:
 				line2 += "  ·  fila #%d" % (queued + 1)
 	var kind := "modelo" if t.get("kind", "global") == "model" else "global"
 	b.text = "%s\n%s · %s" % [t.name, kind, line2]
-	b.tooltip_text = "%s\n\n%s\n\nEfeitos: %s%s" % [t.name, t.get("description", ""), effects_text(t), branch_text(sim, t.id)]
+	b.tooltip_text = "%s\n\n%s\n\nEfeitos: %s%s" % [t.name, Glossary.wrap_text(t.get("description", "")), Glossary.wrap_text(effects_text(t)), Glossary.wrap_text(branch_text(sim, t.id))]
+	var term_id := Glossary.for_tech(t.id)
+	if term_id != "":
+		b.tooltip_text += "\n\n" + Glossary.wrap_text(Glossary.field(Glossary.get_term(term_id), "short")) + "\n(Mais na aba Glossário.)"
 	var box := UIKit._box(STATUS_COLORS[st], UIKit.ACCENT if st == ResearchSystem.Status.RESEARCHING else UIKit.BORDER, 6, 8)
 	b.add_theme_stylebox_override("normal", box)
 	b.add_theme_font_size_override("font_size", 13)

@@ -162,7 +162,8 @@ static func table(headers: Array, rows: Array, expand_col: int = 0) -> GridConta
 	g.add_theme_constant_override("h_separation", 16)
 	g.add_theme_constant_override("v_separation", 6)
 	for i in headers.size():
-		var h := muted(str(headers[i]))
+		# Cabeçalho pode ser um Control (ex.: Glossary.label com "?").
+		var h: Control = headers[i] if headers[i] is Control else muted(str(headers[i]))
 		if i == expand_col:
 			h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		g.add_child(h)

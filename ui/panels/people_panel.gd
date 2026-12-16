@@ -8,7 +8,7 @@ func rebuild() -> void:
 		return
 	var s := sim.state
 
-	var top := UIKit.card("Ritmo de trabalho")
+	var top := Glossary.title(UIKit.card("Ritmo de trabalho"), "ritmo")
 	top.add_child(UIKit.wrap("Crunch rende mais agora e derruba a moral. Tranquilo protege a moral e rende menos. A moral baixa reduz a produtividade e faz gente pedir demissão."))
 	var paces: Dictionary = sim.cfg.people.work_paces
 	var items := []
@@ -22,17 +22,23 @@ func rebuild() -> void:
 
 	var team := UIKit.card("Equipe (%d pessoas · folha %s/mês)" % [s.employees.size(), UIKit.money(PeopleSystem.total_salaries(sim))])
 	team.add_child(UIKit.wrap("Pesquisa gera pontos para a árvore. Treino acelera e melhora os modelos. Produto melhora a API (atrai clientes e serve mais tokens por GPU)."))
+	var hints := UIKit.hbox(2)
+	for term_id in ["equipes", "moral", "pontos_pesquisa"]:
+		hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
+		hints.add_child(Glossary.help_button(term_id))
+	team.add_child(hints)
 	if s.employees.is_empty():
 		team.add_child(UIKit.muted("Ninguém contratado ainda."))
 	else:
 		var rows := []
 		for e in s.employees:
 			rows.append(_person_row(e, true))
-		team.add_child(UIKit.table(["Nome", "Pesq.", "Eng.", "Dados", "Seg.", "Personalidade", "Moral", "Salário", "Equipe", "", ""], rows))
+		team.add_child(UIKit.table(["Nome", "Pesq.", "Eng.", "Dados", "Seg.", "Personalidade", Glossary.label("Moral", "moral", 13), "Salário", Glossary.label("Equipe", "equipes", 13), "", ""], rows))
 	content.add_child(team.get_parent())
 
 	var cand := UIKit.card("Candidatos do mês")
 	cand.add_child(UIKit.wrap("A lista muda todo mês. Estrelas (★) são raras. O salário pedido varia com a personalidade."))
+	cand.add_child(Glossary.label("De onde vêm as estrelas", "talento_estrela", 13))
 	var crows := []
 	for c in s.candidates:
 		crows.append(_person_row(c, false))

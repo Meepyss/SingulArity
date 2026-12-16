@@ -41,7 +41,7 @@ func vetoable_button(text: String, action: String, call: Callable) -> Control:
 
 
 func _identity_card() -> Control:
-	var box := UIKit.card("Identidade do lab")
+	var box := Glossary.title(UIKit.card("Identidade do lab"), "filosofia")
 	var cur := IdentitySystem.current(sim)
 	if cur.is_empty():
 		box.add_child(UIKit.wrap("O lab ainda não tem filosofia: nenhum bônus e nenhuma restrição. Escolher agora é de graça; trocar depois custa reputação nos três eixos e moral da equipe.", 14, UIKit.TEXT))
@@ -89,7 +89,7 @@ func _philosophy_effects(p: Dictionary) -> String:
 
 
 func _reputation_card() -> Control:
-	var box := UIKit.card("Reputação")
+	var box := Glossary.title(UIKit.card("Reputação"), "reputacao")
 	box.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var effects := {
 		"public": "Mercado: %s%s de utilidade" % ["+" if ReputationSystem.market_utility(sim) >= 0 else "", UIKit.num(ReputationSystem.market_utility(sim), 2)],
@@ -113,7 +113,7 @@ func _reputation_card() -> Control:
 
 
 func _branches_card() -> Control:
-	var box := UIKit.card("Ramos exclusivos da pesquisa")
+	var box := Glossary.title(UIKit.card("Ramos exclusivos da pesquisa"), "ramo_exclusivo")
 	box.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(UIKit.wrap("O primeiro ponto de pesquisa numa técnica de um ramo escolhe o ramo. O rival fica mais caro ou fechado de vez.", 12))
 	var labels := {"open": ["em aberto", UIKit.MUTED], "chosen": ["escolhido", UIKit.GOOD], "delayed": ["atrasado", UIKit.WARN], "locked": ["fechado", UIKit.BAD]}
@@ -133,13 +133,13 @@ func _branches_card() -> Control:
 func _openness_card() -> Control:
 	var s := sim.state
 	var c: Dictionary = sim.cfg.strategy.openness
-	var box := UIKit.card("Aberto ou fechado")
+	var box := Glossary.title(UIKit.card("Aberto ou fechado"), "pesos_abertos")
 	box.add_child(UIKit.wrap("Publicar dá reputação científica e atrai talento, mas os rivais passam a usar a técnica em %d meses. Liberar pesos cria ecossistema e reputação, mas a receita da API daquele modelo cai para %d%%. As duas coisas não têm volta." % [int(c.paper_rival_lag_months), int(100 * float(c.weights_revenue_mult))], 13))
-	box.add_child(UIKit.label("Ecossistema aberto: %s de 100 · bônus de mercado +%s · talento +%s" % [UIKit.num(s.ecosystem, 0), UIKit.num(OpennessSystem.market_utility(sim), 2), UIKit.pct(OpennessSystem.talent_bonus(sim), 0)], 14))
+	box.add_child(Glossary.label("Ecossistema aberto: %s de 100 · bônus de mercado +%s · talento +%s" % [UIKit.num(s.ecosystem, 0), UIKit.num(OpennessSystem.market_utility(sim), 2), UIKit.pct(OpennessSystem.talent_bonus(sim), 0)], "ecossistema", 14, UIKit.TEXT))
 	var cols := UIKit.hbox(16)
 	var papers := UIKit.vbox(6)
 	papers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	papers.add_child(UIKit.label("Papers", 15, UIKit.ACCENT))
+	papers.add_child(Glossary.label("Papers", "paper", 15, UIKit.ACCENT))
 	var rows := []
 	for id in s.researched:
 		var t := sim.data.get_item("tech", id)
@@ -155,7 +155,7 @@ func _openness_card() -> Control:
 	cols.add_child(papers)
 	var weights := UIKit.vbox(6)
 	weights.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	weights.add_child(UIKit.label("Pesos dos modelos", 15, UIKit.ACCENT))
+	weights.add_child(Glossary.label("Pesos dos modelos", "pesos_abertos", 15, UIKit.ACCENT))
 	rows = []
 	for m in s.models:
 		if not m.launched:
@@ -174,7 +174,7 @@ func _openness_card() -> Control:
 
 
 func _data_card() -> Control:
-	var box := UIKit.card("Dados de treino")
+	var box := Glossary.title(UIKit.card("Dados de treino"), "dados_treino")
 	var biggest := {}
 	for z in sim.data.get_all("model_size"):
 		if int(z.unlock_year) <= sim.clock.date.year and (biggest.is_empty() or z.params_b > biggest.params_b):
@@ -210,7 +210,7 @@ func _data_card() -> Control:
 			UIKit.num(held, 0),
 			UIKit.label(UIKit.pct(risk, 1) if risk > 0 else "-", 14, UIKit.BAD if risk > 0.03 else UIKit.TEXT),
 			buys])
-	box.add_child(UIKit.table(["Fonte", "Custo", "Qualidade", "Cota do mês (bi)", "Estoque (bi)", "Risco de processo/mês", "Comprar"], rows))
+	box.add_child(UIKit.table([Glossary.label("Fonte", "fontes_dados", 13), "Custo", "Qualidade", "Cota do mês (bi)", "Estoque (bi)", Glossary.label("Risco de processo/mês", "processos", 13), "Comprar"], rows))
 	if not sim.state.lawsuits.is_empty():
 		var last: Dictionary = sim.state.lawsuits.back()
 		box.add_child(UIKit.muted("%d processos até agora. Último: %s, %s." % [sim.state.lawsuits.size(), UIKit.month_br(last.date), UIKit.money(last.cost)]))

@@ -176,6 +176,8 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Finais múltiplos: dominância de mercado, AGI segura, código aberto vencedor, falência, intervenção do governo
 - [ ] Configuração de partida: ano inicial, dificuldade, seed, número de rivais
 - [ ] Cenários com objetivos próprios
+- [x] Glossário no jogo: termos em JSON, tooltips com "?" nas abas e aba Glossário com busca e fórmulas
+- [ ] "Por que esse número?": decomposição das fórmulas nos painéis (capacidade, demanda, valuation, runway)
 - [ ] Tutorial e metas progressivas que destravam sistemas aos poucos
 - [ ] Suporte a mods carregando os arquivos de dados de uma pasta externa (o carregamento com override já existe)
 - [ ] Rodada de balanceamento guiada pela telemetria, incluindo o caixa das rodadas de investimento, que hoje está alto para a economia

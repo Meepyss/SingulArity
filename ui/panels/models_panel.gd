@@ -22,8 +22,13 @@ func rebuild() -> void:
 		_train_bar = UIKit.progress(0, 1.0)
 		_train_bar.custom_minimum_size.x = 600
 		tr.add_child(_train_bar)
+		var hints := UIKit.hbox(2)
+		for term_id in ["capacidade", "seguranca", "custo_inferencia", "pf_dias"]:
+			hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
+			hints.add_child(Glossary.help_button(term_id))
 		tr.add_child(UIKit.muted("Previsto: capacidade %s · segurança %s · custo de inferência %s. Mais compute de treino ou uma equipe maior encurtam o prazo." % [
 			UIKit.num(s.training.capability), UIKit.num(s.training.safety), UIKit.num(s.training.inference_cost, 2)]))
+		tr.add_child(hints)
 		tr.add_child(UIKit.button("Cancelar treino (perde o compute gasto)", func(): UIKit.act(sim.cancel_training())))
 		content.add_child(tr.get_parent())
 	else:
@@ -40,15 +45,15 @@ func rebuild() -> void:
 			var action: Control = Control.new()
 			if not m.launched:
 				action = UIKit.hbox(6)
-				action.add_child(UIKit.button("Lançar", func(): UIKit.act(sim.launch_model(m.id)), "Publica no leaderboard e passa a servir na API"))
+				action.add_child(Glossary.attach(UIKit.button("Lançar", func(): UIKit.act(sim.launch_model(m.id)), "Publica no leaderboard e passa a servir na API"), "leaderboard"))
 				var vetoed := not InvestorSystem.vetoed_by(sim, "release_weights").is_empty()
-				action.add_child(UIKit.button("Lançar aberto" + (" (contra o veto)" if vetoed else ""), func(): UIKit.act(sim.launch_model(m.id, true, vetoed)),
-					"Lança com pesos abertos: reputação e ecossistema, mas a receita da API deste modelo cai. Detalhes na aba Estratégia."))
+				action.add_child(Glossary.attach(UIKit.button("Lançar aberto" + (" (contra o veto)" if vetoed else ""), func(): UIKit.act(sim.launch_model(m.id, true, vetoed))), "pesos_abertos"))
 			elif m.id != s.active_model_id:
 				action = UIKit.button("Pôr na API", func(): UIKit.act(sim.set_active_model(m.id)))
 			rows.append([m.name, m.size_name, UIKit.num(m.capability), UIKit.num(m.safety), UIKit.num(m.inference_cost, 2),
 				UIKit.date_br(m.trained), UIKit.label(status, 0, UIKit.GOOD if m.id == s.active_model_id else UIKit.TEXT), action])
-		list.add_child(UIKit.table(["Nome", "Tamanho", "Capacidade", "Segurança", "Custo infer.", "Treinado em", "Status", ""], rows))
+		list.add_child(UIKit.table(["Nome", Glossary.label("Tamanho", "parametros", 13), Glossary.label("Capacidade", "capacidade", 13),
+			Glossary.label("Segurança", "seguranca", 13), Glossary.label("Custo infer.", "custo_inferencia", 13), "Treinado em", "Status", ""], rows))
 	content.add_child(list.get_parent())
 	refresh_live()
 
@@ -69,7 +74,7 @@ func _build_spec() -> Control:
 	name_edit.text_changed.connect(func(t): _spec.name = t)
 	grid.add_child(name_edit)
 
-	grid.add_child(UIKit.muted("Tamanho", 14))
+	grid.add_child(Glossary.label("Tamanho", "parametros"))
 	var sizes := []
 	var sel := 0
 	var year := sim.clock.date.year
@@ -83,7 +88,7 @@ func _build_spec() -> Control:
 		sizes.append(["%s parâmetros (%s PF-dias de referência)" % [z.name, UIKit.big(float(z.base_pflop_days))], z.id])
 	grid.add_child(UIKit.option(sizes, sel, func(id): _spec.size_id = id; _update_estimate()))
 
-	grid.add_child(UIKit.muted("Orçamento de compute", 14))
+	grid.add_child(Glossary.label("Orçamento de compute", "orcamento_compute"))
 	var budgets := []
 	var bsel := 0
 	for b in sim.cfg.training.budget_options:
@@ -92,7 +97,7 @@ func _build_spec() -> Control:
 		budgets.append(["%sx da referência" % UIKit.num(float(b), 1), float(b)])
 	grid.add_child(UIKit.option(budgets, bsel, func(v): _spec.budget_mult = v; _update_estimate()))
 
-	grid.add_child(UIKit.muted("Alinhamento", 14))
+	grid.add_child(Glossary.label("Alinhamento", "alinhamento"))
 	var arow := UIKit.hbox()
 	var slider := HSlider.new()
 	slider.max_value = float(sim.cfg.training.max_alignment_share) * 100
@@ -105,7 +110,7 @@ func _build_spec() -> Control:
 	arow.add_child(alabel)
 	grid.add_child(arow)
 
-	grid.add_child(UIKit.muted("Técnicas de modelo", 14))
+	grid.add_child(Glossary.label("Técnicas de modelo", "tecnica_global_modelo"))
 	var techs := ResearchSystem.model_techs(sim, sim.state.researched)
 	_spec.techs = _spec.techs.filter(func(id): return id in techs)
 	if techs.is_empty():
@@ -117,6 +122,10 @@ func _build_spec() -> Control:
 			var cb := CheckBox.new()
 			cb.text = "%s  (%s)" % [t.name, TechTreeView.effects_text(t)]
 			cb.button_pressed = id in _spec.techs
+			if Glossary.for_tech(id) != "":
+				Glossary.attach(cb, Glossary.for_tech(id))
+			else:
+				cb.tooltip_text = Glossary.wrap_text(t.get("description", ""))
 			cb.toggled.connect(func(on):
 				if on and not id in _spec.techs:
 					_spec.techs.append(id)
@@ -150,10 +159,16 @@ func _update_estimate() -> void:
 		UIKit.num(est.capability), UIKit.num(best), UIKit.num(est.safety), UIKit.num(est.inference_cost, 2)], 15))
 	var days := maxf(est.eta_days, 0)
 	var cost := ComputeSystem.monthly_cost(sim) * sim.state.training_share * days / 30.0
+	var hints := UIKit.hbox(2)
+	hints.add_child(UIKit.muted("Entenda:", 12))
+	for term_id in ["capacidade", "seguranca", "custo_inferencia", "pf_dias", "dados_treino"]:
+		hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
+		hints.add_child(Glossary.help_button(term_id))
 	_estimate_box.add_child(UIKit.label("Compute: %s PF-dias · prazo com o compute de treino atual: %s · custo aproximado: %s" % [
 		UIKit.big(est.compute_pflop_days), eta, UIKit.money_short(cost)], 15))
 	_estimate_box.add_child(UIKit.muted("Dados de treino: capacidade x%s · segurança %s%s pela qualidade dos dados. Compre dados na aba Estratégia." % [
 		UIKit.num(float(est.get("data_factor", 1.0)), 2), "+" if DataSystem.safety_delta(sim) >= 0 else "", UIKit.num(DataSystem.safety_delta(sim))]))
+	_estimate_box.add_child(hints)
 	var launch_err := IdentitySystem.check_launch(sim, est)
 	if launch_err != "":
 		_estimate_box.add_child(UIKit.label(launch_err, 14, UIKit.WARN))
