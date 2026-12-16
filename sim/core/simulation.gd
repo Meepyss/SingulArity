@@ -109,7 +109,7 @@ func _on_year_passed(date: SimDate) -> void:
 		notify("Novo ano, novas ideias: %s já podem ser pesquisadas." % ", ".join(fresh.map(func(t): return t.name)), "info")
 	for g in data.get_all("gpu"):
 		if int(g.unlock_year) == date.year:
-			notify("Nova oferta de nuvem: %s (%s PFLOPS por unidade)." % [g.name, str(g.pflops)], "info")
+			notify("Nova oferta de nuvem: %s (%s PFLOPS por unidade)." % [g.name, Simulation.fmt(float(g.pflops))], "info")
 	for s in data.get_all("model_size"):
 		if int(s.unlock_year) == date.year:
 			notify("Modelos de %s parâmetros agora são viáveis." % s.name, "info")
@@ -130,6 +130,11 @@ func build_metrics_row(closed_month: SimDate) -> Dictionary:
 	row.merge(state.metrics())
 	row["game_over"] = state.is_game_over()
 	return row
+
+
+## Número com vírgula decimal, para mensagens ao jogador.
+static func fmt(value: float, decimals: int = 1) -> String:
+	return String.num(value, decimals).replace(".", ",")
 
 
 func notify(message: String, level: String = "info") -> void:

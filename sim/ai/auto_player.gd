@@ -113,7 +113,7 @@ func _split_compute(sim: Simulation) -> void:
 	if total <= 0.0 or model.is_empty():
 		sim.set_training_share(1.0)
 		return
-	var demand := float(sim.state.last_market.get("player_demand", 0.0))
+	var demand := maxf(float(sim.state.last_market.get("player_demand", 0.0)), float(sim.state.last_market.get("player_demand_target", 0.0)))
 	var per_pflops := MarketSystem.player_capacity(sim, model) / maxf(ComputeSystem.inference_pflops(sim), 0.0001)
 	if ComputeSystem.inference_pflops(sim) <= 0.0:
 		sim.set_training_share(0.5)

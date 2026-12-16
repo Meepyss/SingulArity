@@ -1,136 +1,302 @@
 extends Control
-## Tela de debug da Fase 0: prova que relógio, estado, save e telemetria
-## funcionam juntos. Será substituída pelo dashboard da Fase 1.
+## Tela principal da Fase 1: barra superior (data, caixa, tempo, save), abas de
+## gestão à esquerda e notificações à direita. Janelas de rodada seed e de fim
+## de jogo aparecem por cima.
 ##
-## A interface é montada em código para não depender de layout no editor.
-## Telas de verdade (desenhadas no Figma) vão virar cenas .tscn em ui/.
+## A interface é montada em código (ver UIKit). Cada aba é um GamePanel.
+
+const PANELS := [
+	["Painel", "res://ui/panels/dashboard_panel.gd"],
+	["Pessoas", "res://ui/panels/people_panel.gd"],
+	["Compute", "res://ui/panels/compute_panel.gd"],
+	["Pesquisa", "res://ui/panels/research_panel.gd"],
+	["Modelos", "res://ui/panels/models_panel.gd"],
+	["Mercado", "res://ui/panels/market_panel.gd"],
+	["Finanças", "res://ui/panels/finance_panel.gd"],
+]
+
+var _tabs: TabContainer
+var _panels: Array[GamePanel] = []
+var _dirty: Dictionary = {}  # índice da aba -> precisa de rebuild
 
 var _date_label: Label
 var _cash_label: Label
-var _info_label: Label
-var _status_label: Label
-var _seed_input: LineEdit
 var _speed_buttons: Array[Button] = []
+var _pause_button: Button
+var _seed_input: LineEdit
+var _toast: Label
+var _toast_timer: float = 0.0
+var _notif_list: VBoxContainer
+var _overlay: Control
 
 
 func _ready() -> void:
+	theme = UIKit.build_theme()
 	_build_ui()
-	EventBus.day_passed.connect(func(_d): _refresh())
-	EventBus.paused_changed.connect(func(_p): _refresh())
-	EventBus.speed_changed.connect(func(_s): _refresh())
-	EventBus.game_started.connect(func(_l): _refresh())
-	EventBus.game_saved.connect(_on_saved)
-	EventBus.game_loaded.connect(_on_loaded)
+	EventBus.day_passed.connect(func(_d): _on_day())
+	EventBus.paused_changed.connect(func(_p): _refresh_top())
+	EventBus.speed_changed.connect(func(_s): _refresh_top())
+	EventBus.game_started.connect(_on_game_started)
+	EventBus.month_closed.connect(func(_r): _mark_all_dirty())
+	EventBus.sim_changed.connect(_mark_all_dirty)
+	EventBus.sim_notification.connect(_on_sim_notification)
+	EventBus.game_over.connect(func(_i): _show_game_over())
+	EventBus.notify.connect(_show_toast)
+	EventBus.game_saved.connect(func(path, ok, msg): _show_toast(("Salvo em " + path) if ok else ("Erro ao salvar: " + msg), "info" if ok else "error"))
+	EventBus.game_loaded.connect(func(path, ok, msg): _show_toast(("Carregado de " + path) if ok else ("Erro ao carregar: " + msg), "info" if ok else "error"))
 	if GameState.data.has_errors():
-		_set_status("Erros nos dados do jogo:\n" + "\n".join(GameState.data.errors), true)
+		_show_toast("Erros nos dados do jogo:\n" + "\n".join(GameState.data.errors), "error")
 	GameState.new_game()
-	_refresh()
+
+
+func _process(delta: float) -> void:
+	if _toast_timer > 0.0:
+		_toast_timer -= delta
+		if _toast_timer <= 0.0:
+			_toast.visible = false
+	# Reconstrói só a aba visível; as outras esperam ficar visíveis.
+	var current := _tabs.current_tab
+	if _dirty.get(current, false):
+		_dirty[current] = false
+		_panels[current].rebuild()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_accept") or (event is InputEventKey and event.pressed and event.keycode == KEY_SPACE):
-		GameClock.toggle_pause()
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_SPACE:
+				GameClock.toggle_pause()
+			KEY_1, KEY_2, KEY_3:
+				GameClock.set_speed(event.keycode - KEY_1)
+			_:
+				return
 		get_viewport().set_input_as_handled()
 
 
+# --- Montagem ---------------------------------------------------------------------
+
 func _build_ui() -> void:
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 32)
-	add_child(margin)
+	var bg := ColorRect.new()
+	bg.color = UIKit.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
 
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	margin.add_child(box)
+	var root := UIKit.vbox(0)
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	root.add_child(_build_top_bar())
 
-	var title := Label.new()
-	title.text = "SingulArity · Fase 0 (debug)"
-	title.add_theme_font_size_override("font_size", 28)
-	box.add_child(title)
+	var split := HSplitContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(split)
 
-	_date_label = _big_label(box)
-	_cash_label = _big_label(box)
-	_info_label = Label.new()
-	box.add_child(_info_label)
+	_tabs = TabContainer.new()
+	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tabs.tab_changed.connect(func(_i): _dirty[_tabs.current_tab] = true)
+	split.add_child(_tabs)
+	for i in PANELS.size():
+		var panel: GamePanel = load(PANELS[i][1]).new()
+		panel.name = PANELS[i][0]
+		_tabs.add_child(panel)
+		_panels.append(panel)
 
-	var time_row := HBoxContainer.new()
-	box.add_child(time_row)
-	time_row.add_child(_button("Pausar / seguir (espaço)", GameClock.toggle_pause))
+	var side := PanelContainer.new()
+	side.custom_minimum_size.x = 340
+	var sbox := UIKit.vbox(6)
+	side.add_child(sbox)
+	sbox.add_child(UIKit.label("Notificações", 17, UIKit.ACCENT))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_notif_list = UIKit.vbox(8)
+	_notif_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_notif_list)
+	sbox.add_child(scroll)
+	split.add_child(side)
+
+	_toast = UIKit.wrap("", 15, UIKit.TEXT)
+	_toast.visible = false
+	_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_toast.position.y -= 60
+	var toast_bg := UIKit._box(Color("2b1d1d"), UIKit.BAD, 6, 12)
+	_toast.add_theme_stylebox_override("normal", toast_bg)
+	_toast.custom_minimum_size.x = 600
+	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_toast)
+
+
+func _build_top_bar() -> Control:
+	var bar := PanelContainer.new()
+	var row := UIKit.hbox(14)
+	bar.add_child(row)
+	row.add_child(UIKit.label("SingulArity", 22, UIKit.ACCENT))
+	_date_label = UIKit.label("", 19)
+	row.add_child(_date_label)
+	_cash_label = UIKit.label("", 19)
+	row.add_child(_cash_label)
+	row.add_child(UIKit.spacer())
+
+	_pause_button = UIKit.button("Pausar", GameClock.toggle_pause, "Espaço")
+	_pause_button.custom_minimum_size.x = 96
+	row.add_child(_pause_button)
 	for i in 3:
-		var b := _button("%dx" % (i + 1), GameClock.set_speed.bind(i))
+		var b := UIKit.button("%dx" % (i + 1), GameClock.set_speed.bind(i), "Tecla %d" % (i + 1))
 		b.toggle_mode = true
 		_speed_buttons.append(b)
-		time_row.add_child(b)
-
-	var game_row := HBoxContainer.new()
-	box.add_child(game_row)
+		row.add_child(b)
+	row.add_child(VSeparator.new())
 	_seed_input = LineEdit.new()
 	_seed_input.placeholder_text = "seed (vazio = aleatória)"
-	_seed_input.custom_minimum_size.x = 220
-	game_row.add_child(_seed_input)
-	game_row.add_child(_button("Novo jogo", _on_new_game))
-	game_row.add_child(_button("Salvar", func(): GameState.save_game("slot1")))
-	game_row.add_child(_button("Carregar", func(): GameState.load_game("slot1")))
-	game_row.add_child(_button("Abrir pasta da telemetria", func(): OS.shell_open(Telemetry.folder_absolute_path())))
-
-	_status_label = Label.new()
-	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_status_label)
+	_seed_input.custom_minimum_size.x = 190
+	row.add_child(_seed_input)
+	row.add_child(UIKit.button("Novo jogo", _on_new_game))
+	row.add_child(UIKit.button("Salvar", func(): GameState.save_game("slot1")))
+	row.add_child(UIKit.button("Carregar", func(): GameState.load_game("slot1")))
+	row.add_child(UIKit.button("Telemetria", func(): OS.shell_open(Telemetry.folder_absolute_path()), "Abre a pasta dos CSVs"))
+	return bar
 
 
-func _big_label(parent: Node) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", 22)
-	parent.add_child(l)
-	return l
-
-
-func _button(text: String, callback: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.pressed.connect(callback)
-	return b
-
+# --- Eventos ----------------------------------------------------------------------
 
 func _on_new_game() -> void:
 	var text := _seed_input.text.strip_edges()
 	GameState.new_game(text.to_int() if text.is_valid_int() else -1)
-	_set_status("Partida nova com seed %d" % GameState.sim.rng.master_seed)
 
 
-func _on_saved(path: String, ok: bool, message: String) -> void:
-	_set_status(("Salvo em " + path) if ok else ("Erro ao salvar: " + message), not ok)
+func _on_game_started(_loaded: bool) -> void:
+	_close_overlay()
+	UIKit.clear(_notif_list)
+	for entry in GameState.sim.state.notifications:
+		_add_notification(entry)
+	_mark_all_dirty()
+	_refresh_top()
+	if GameState.sim.state.is_game_over():
+		_show_game_over()
+	elif not GameState.sim.state.is_funded():
+		_show_funding()
 
 
-func _on_loaded(path: String, ok: bool, message: String) -> void:
-	_set_status(("Carregado de " + path) if ok else ("Erro ao carregar: " + message), not ok)
+func _on_day() -> void:
+	_refresh_top()
+	_panels[_tabs.current_tab].refresh_live()
 
 
-func _set_status(text: String, is_error: bool = false) -> void:
-	_status_label.text = text
-	_status_label.modulate = Color(1, 0.5, 0.5) if is_error else Color(1, 1, 1)
+func _mark_all_dirty() -> void:
+	for i in _panels.size():
+		_dirty[i] = true
+	_refresh_top()
 
 
-func _refresh() -> void:
+func _on_sim_notification(entry: Dictionary) -> void:
+	_add_notification(entry)
+
+
+func _add_notification(entry: Dictionary) -> void:
+	var box := UIKit.vbox(0)
+	box.add_child(UIKit.muted(UIKit.date_br(entry.date), 12))
+	box.add_child(UIKit.wrap(entry.message, 14, UIKit.LEVEL_COLORS.get(entry.level, UIKit.TEXT)))
+	_notif_list.add_child(box)
+	_notif_list.move_child(box, 0)
+	while _notif_list.get_child_count() > 60:
+		_notif_list.get_child(_notif_list.get_child_count() - 1).queue_free()
+		_notif_list.remove_child(_notif_list.get_child(_notif_list.get_child_count() - 1))
+
+
+func _refresh_top() -> void:
 	if not GameState.has_game():
 		return
 	var sim := GameState.sim
 	var clock := sim.clock
-	_date_label.text = "Data: %s%s" % [clock.date.to_iso(), "  (pausado)" if clock.paused else ""]
-	_cash_label.text = "Caixa: %s   ·   Custo fixo: %s/mês" % [format_money(sim.state.cash), format_money(sim.state.monthly_fixed_costs)]
-	_info_label.text = "%s · seed %d · %d meses · %d tecnologias e %d rivais nos dados" % [
-		sim.state.company_name, sim.rng.master_seed, clock.months_elapsed(),
-		GameState.data.count("tech"), GameState.data.count("rival")]
+	_date_label.text = UIKit.date_br(clock.date.to_iso())
+	_cash_label.text = "Caixa %s" % UIKit.money(sim.state.cash)
+	_cash_label.add_theme_color_override("font_color", UIKit.BAD if sim.state.cash < 0 else UIKit.TEXT)
+	_pause_button.text = "Seguir" if clock.paused else "Pausar"
 	for i in _speed_buttons.size():
 		_speed_buttons[i].button_pressed = (i == clock.speed_index and not clock.paused)
 
 
-## 1234567 -> "$1.234.567" (separador de milhar no padrão brasileiro).
-static func format_money(value: int) -> String:
-	var digits := str(absi(value))
-	var out := ""
-	while digits.length() > 3:
-		out = "." + digits.right(3) + out
-		digits = digits.left(digits.length() - 3)
-	return ("-$" if value < 0 else "$") + digits + out
+func _show_toast(message: String, level: String) -> void:
+	_toast.text = message
+	var color: Color = UIKit.LEVEL_COLORS.get(level, UIKit.TEXT)
+	_toast.add_theme_stylebox_override("normal", UIKit._box(UIKit.CARD, color, 6, 12))
+	_toast.visible = true
+	_toast_timer = 4.0
+
+
+# --- Janelas ----------------------------------------------------------------------
+
+func _open_overlay(width: float = 760) -> VBoxContainer:
+	_close_overlay()
+	GameClock.set_paused(true)
+	_overlay = ColorRect.new()
+	(_overlay as ColorRect).color = Color(0, 0, 0, 0.7)
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.add_child(center)
+	var box := UIKit.card()
+	box.get_parent().custom_minimum_size.x = width
+	center.add_child(box.get_parent())
+	return box
+
+
+func _close_overlay() -> void:
+	if _overlay != null and is_instance_valid(_overlay):
+		_overlay.queue_free()
+	_overlay = null
+
+
+func _show_funding() -> void:
+	var sim := GameState.sim
+	var box := _open_overlay(900)
+	box.add_child(UIKit.label("Rodada seed", 26, UIKit.ACCENT))
+	box.add_child(UIKit.wrap("Janeiro de 2017. Você tem %s no banco e uma ideia: modelos de linguagem vão mudar tudo. Escolha quem financia o começo do %s. Não há resposta certa: menos diluição significa menos dinheiro para errar." % [
+		UIKit.money(sim.state.cash), sim.state.company_name], 15, UIKit.TEXT))
+	var row := UIKit.hbox(12)
+	for offer in sim.data.get_all("funding_offer"):
+		var c := UIKit.card(offer.name)
+		c.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.add_child(UIKit.label(UIKit.money(offer.amount), 24))
+		c.add_child(UIKit.label("por %s da empresa" % UIKit.pct(float(offer.equity), 0), 15))
+		if float(offer.compute_credit) > 0:
+			c.add_child(UIKit.label("+ %s em créditos de nuvem" % UIKit.money(offer.compute_credit), 14, UIKit.GOOD))
+		c.add_child(UIKit.wrap(offer.get("description", ""), 13))
+		c.add_child(UIKit.button("Aceitar", func():
+			if UIKit.act(GameState.sim.accept_funding(offer.id)):
+				_close_overlay()))
+		row.add_child(c.get_parent())
+	box.add_child(row)
+	box.add_child(UIKit.wrap("Depois: contrate na aba Pessoas, alugue GPUs em Compute, escolha pesquisas e treine o primeiro modelo. Espaço pausa; teclas 1, 2 e 3 mudam a velocidade.", 13))
+
+
+func _show_game_over() -> void:
+	var sim := GameState.sim
+	var s := sim.state
+	var box := _open_overlay(640)
+	box.add_child(UIKit.label(s.game_over.get("title", "Fim de jogo"), 28, UIKit.BAD))
+	box.add_child(UIKit.wrap(s.game_over.get("message", ""), 15, UIKit.TEXT))
+	var best := {}
+	for m in s.models:
+		if best.is_empty() or m.capability > best.capability:
+			best = m
+	var peak_share := 0.0
+	for v in s.share_history.get("player", []):
+		peak_share = maxf(peak_share, v)
+	var revenue := 0
+	for row in s.statements:
+		revenue += int(row.revenue)
+	var lines := [
+		"Duração: %d meses (até %s)" % [sim.clock.months_elapsed(), UIKit.date_br(s.game_over.get("date", ""))],
+		"Melhor modelo: %s" % ("%s, capacidade %s" % [best.name, UIKit.num(best.capability)] if not best.is_empty() else "nenhum"),
+		"Maior market share: %s" % UIKit.pct(peak_share),
+		"Receita acumulada: %s" % UIKit.money(revenue),
+		"Técnicas pesquisadas: %d" % s.researched.size(),
+	]
+	for l in lines:
+		box.add_child(UIKit.label(l, 15))
+	var row := UIKit.hbox(12)
+	row.add_child(UIKit.button("Novo jogo", _on_new_game))
+	row.add_child(UIKit.button("Ver a partida", _close_overlay, "Fecha esta janela; a partida fica parada"))
+	box.add_child(row)

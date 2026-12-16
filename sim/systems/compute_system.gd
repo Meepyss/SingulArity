@@ -7,9 +7,16 @@ extends RefCounted
 ## próprio e energia entram na Fase 2.
 
 
+## Todas as ofertas, da geração mais antiga para a mais nova.
+static func all_offers(sim: Simulation) -> Array:
+	var offers := sim.data.get_all("gpu")
+	offers.sort_custom(func(a, b): return a.unlock_year < b.unlock_year or (a.unlock_year == b.unlock_year and a.id < b.id))
+	return offers
+
+
 static func available_offers(sim: Simulation) -> Array:
 	var year := sim.clock.date.year
-	return sim.data.get_all("gpu").filter(func(g): return int(g.unlock_year) <= year)
+	return all_offers(sim).filter(func(g): return int(g.unlock_year) <= year)
 
 
 static func rent(sim: Simulation, gpu_id: String, qty: int) -> String:

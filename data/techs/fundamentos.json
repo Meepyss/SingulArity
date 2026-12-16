@@ -13,7 +13,7 @@
 		 "kind": "global", "description": "Prever o próximo token em muito texto ensina quase tudo.", "effects": {"capability": 6}},
 		{"id": "mixed_precision", "name": "Precisão mista", "category": "infraestrutura", "research_cost": 250, "unlock_year": 2018, "requires": ["distributed_training"],
 		 "kind": "global", "description": "Números menores, contas mais rápidas.", "effects": {"training_speed": 0.3, "inference": -0.1}},
-		{"id": "rlhf", "name": "Aprendizado por reforço com feedback humano", "category": "alinhamento", "research_cost": 450, "unlock_year": 2019, "requires": ["scaling_laws"],
+		{"id": "rlhf", "name": "RLHF (feedback humano)", "category": "alinhamento", "research_cost": 450, "unlock_year": 2019, "requires": ["scaling_laws"],
 		 "kind": "model", "description": "Modelo mais útil e mais seguro, mas o treino fica mais longo.", "effects": {"capability": 4, "safety": 20, "train_cost": 0.15}},
 		{"id": "data_filtering", "name": "Filtragem de dados", "category": "dados", "research_cost": 350, "unlock_year": 2019, "requires": ["generative_pretraining"],
 		 "kind": "global", "description": "Menos lixo no corpus: melhora qualidade e segurança.", "effects": {"capability": 3, "safety": 4}},

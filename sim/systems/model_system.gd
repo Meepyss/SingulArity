@@ -165,7 +165,7 @@ static func tick_day(sim: Simulation) -> void:
 	}
 	sim.state.models.append(model)
 	sim.state.training = {}
-	sim.notify("Treino concluído: %s (capacidade %.1f, segurança %.1f). Lance na aba Modelos." % [model.name, model.capability, model.safety], "success")
+	sim.notify("Treino concluído: %s (capacidade %s, segurança %s). Lance na aba Modelos." % [model.name, Simulation.fmt(model.capability), Simulation.fmt(model.safety)], "success")
 
 
 ## Dias até o fim do treino atual no ritmo de hoje (-1 = parado).

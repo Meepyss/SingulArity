@@ -2,7 +2,7 @@
 
 Tycoon de laboratório de LLM em Godot 4. O foco é profundidade e liberdade de escolha: toda decisão grande tem pelo menos dois caminhos viáveis, cada um com custo claro.
 
-Este repositório está na **Fase 0 (fundação)**: ainda não há nada jogável, mas a arquitetura que as próximas fases usam já está pronta e testada.
+Estado: **Fase 1 (MVP do loop principal)**. Dá para jogar uma partida completa a partir de janeiro de 2017: captar a rodada seed, contratar, alugar GPUs, pesquisar, treinar um modelo, lançar na API e disputar mercado com três labs rivais, até a falência ou enquanto o caixa aguentar.
 
 ## Como rodar
 
@@ -12,7 +12,7 @@ Requisitos: [Godot 4.6](https://godotengine.org/download) (versão padrão, não
 # Abrir no editor
 godot -e
 
-# Rodar o jogo (tela de debug da Fase 0)
+# Jogar
 godot
 
 # Testes, sem janela (na primeira vez rode o --import antes)
@@ -20,9 +20,14 @@ godot --headless --import
 godot --headless -s tests/run_tests.gd
 godot --headless -s tests/run_tests.gd -- --filter=rng
 
-# Simular partidas sem interface e gerar telemetria
-godot --headless -s tools/simulate.gd -- --seed-range=1-50 --months=60
-godot --headless -s tools/simulate.gd -- --seeds=7 --set=monthly_fixed_costs:300000
+# Simular partidas sem interface (um bot joga) e gerar telemetria
+godot --headless -s tools/simulate.gd -- --seed-range=1-50 --months=96
+godot --headless -s tools/simulate.gd -- --seeds=7 --bot=agressivo --leaderboard
+godot --headless -s tools/simulate.gd -- --seeds=7 --set=market.growth_per_year:3
+
+# Fumaça da interface (abre todas as abas); com janela, salva screenshots
+godot --headless -s tools/ui_smoke.gd
+xvfb-run godot -s tools/ui_smoke.gd -- --screenshots=/tmp/telas
 
 # Analisar a telemetria
 pip install -r tools/analysis/requirements.txt
@@ -34,15 +39,42 @@ python tools/analysis/analisar_telemetria.py telemetry_out
 ```
 sim/                 Simulação (sem dependência de cena)
   core/              SimDate, SimClock, SeededRng, WorldState, Simulation
+  systems/           Regras da Fase 1: pessoas, compute, pesquisa, modelos,
+                     mercado, rivais e finanças (funções estáticas)
+  ai/                AutoPlayer: bot que joga pelas mesmas ações da interface
   data/              DataRegistry: carrega e valida os JSON de data/
   save/              SaveSystem: save em JSON com versão e migrações
   telemetry/         TelemetryWriter: CSV por partida, uma linha por mês
   autoload/          EventBus, GameState, GameClock, Telemetry
-ui/                  Telas (hoje só a tela de debug)
-data/                Conteúdo do jogo em JSON (tecnologias, rivais, balance)
+ui/                  Interface por painéis, montada em código
+  main.gd            Barra superior, abas, notificações, rodada seed, fim de jogo
+  panels/            Uma aba por arquivo (Painel, Pessoas, Compute, Pesquisa...)
+  widgets/           LineChart (gráfico de linhas) e TechTreeView (árvore)
+  ui_kit.gd          Tema, cores, cards, tabelas e formatação pt-BR
+data/                Conteúdo do jogo em JSON
+  config/            balance.json (todos os números de balanceamento) e nomes
+  techs/             Árvore de tecnologia (20 técnicas, 2017 a 2024)
+  compute/           Ofertas de GPU na nuvem, por geração
+  models/            Tamanhos de modelo (100M a 1T)
+  market/            Benchmarks
+  people/            Personalidades e nomes de candidatos
+  rivals/            Labs rivais e os parâmetros de cada arquétipo
+  funding/           Propostas da rodada seed
 tests/               Executor de testes headless + testes unitários
-tools/               simulate.gd (lotes headless) e scripts de análise em Python
+tools/               simulate.gd, ui_smoke.gd e análise em Python
 ```
+
+## Como se joga (Fase 1)
+
+1. **Rodada seed.** Três propostas, nenhuma dominante: anjos (pouco dinheiro, pouca diluição), aceleradora (créditos de nuvem) e fundo de VC (muito dinheiro, 25% da empresa).
+2. **Pessoas.** Candidatos com quatro habilidades (pesquisa, engenharia, dados, segurança), salário e personalidade. Cada pessoa vai para uma equipe: pesquisa (gera pontos), treino (acelera e melhora modelos) ou produto (atrai clientes e serve mais tokens por GPU). Moral depende de salário comparado ao mercado, ritmo de trabalho e personalidade; moral baixa reduz produtividade e faz gente pedir demissão.
+3. **Compute.** GPUs alugadas na nuvem, cobradas por dia de uso. Um controle divide o compute entre treino e inferência.
+4. **Pesquisa.** Fila de prioridades na árvore. Técnicas "global" valem para todo modelo; técnicas "modelo" são escolhidas na spec e quase sempre têm custo (ex.: mistura de especialistas encarece o treino; contexto longo encarece a inferência).
+5. **Modelos.** Spec com tamanho, orçamento de compute (0,5x a 4x), fração de alinhamento (0 a 30%) e técnicas. A tela mostra a previsão de capacidade, segurança, custo de inferência e prazo antes de começar.
+6. **Mercado.** Lançar publica o modelo no leaderboard (com benchmarks) e coloca na API. O jogador define o preço por milhão de tokens e vê a previsão de demanda e receita.
+7. **Fim de jogo.** Caixa negativo por mais de 2 meses seguidos (configurável) é falência.
+
+Atalhos: espaço pausa, 1/2/3 mudam a velocidade.
 
 ## Arquitetura
 
@@ -77,7 +109,7 @@ Cada arquivo em `data/` tem um `type`:
 {"type": "config", "id": "balance", "values": {"start_cash": 5000000}}
 ```
 
-O `DataRegistry` valida campos obrigatórios e tipos (o esquema está em `SCHEMAS`), detecta ids duplicados, pré-requisitos inexistentes e ciclos na árvore de tecnologia. Erros não derrubam o jogo: ficam numa lista e aparecem na tela de debug.
+O `DataRegistry` valida campos obrigatórios e tipos (o esquema está em `SCHEMAS`), detecta ids duplicados, pré-requisitos inexistentes e ciclos na árvore de tecnologia. Erros não derrubam o jogo: ficam numa lista e aparecem como aviso na abertura do jogo.
 
 **Por que JSON e não `.tres`:** abre o jogo para mods, dá para gerar e revisar dados em Python e o diff no Git é legível.
 **Custo:** não há editor visual no Godot nem checagem de tipo em tempo de edição. A validação no carregamento compensa parte disso.
@@ -99,7 +131,9 @@ O `DataRegistry` valida campos obrigatórios e tipos (o esquema está em `SCHEMA
 - JSON com `save_version`, `game_version` e data. Fica em `user://saves/<slot>.json`.
 - Gravação atômica: escreve num `.tmp` e só depois troca. O save anterior vira `.bak`.
 - Ao mudar o formato, suba `SaveSystem.CURRENT_SAVE_VERSION` e adicione o passo em `_migrate_step()`. Saves de versão mais nova que a suportada são recusados com mensagem clara.
-- Um teste garante que salvar no meio e continuar dá exatamente o mesmo resultado que nunca ter salvo.
+- Um teste garante que salvar no meio e continuar (com o bot jogando) dá o mesmo resultado que nunca ter salvo: textos, inteiros e decisões idênticos, floats iguais até 1e-9.
+- **Ponto de atenção:** o `String.to_float` do Godot 4.6 não arredonda certo, e cerca de 27% dos doubles voltam do JSON com 1 ulp de diferença, mesmo com `full_precision`. Na prática não muda nenhuma decisão, mas o save não é bit a bit idêntico. Se isso virar problema (replays, multiplayer), a saída é gravar floats como texto hexadecimal.
+- Save da Fase 0 (versão 1) abre na Fase 1 como uma partida sem rodada seed captada.
 
 ### Telemetria
 
@@ -113,7 +147,51 @@ run_id,seed,game_version,from_save,month_index,month,cash,monthly_fixed_costs,co
 - `run_id` e `seed` se repetem em toda linha, então dá para juntar centenas de arquivos com `pd.concat` ou `read_csv_auto('pasta/*.csv')` no DuckDB, sem join.
 - Separador decimal é ponto. Para abrir no Excel em português, importe indicando o ponto como decimal.
 - As colunas são fixadas pela primeira linha. Para adicionar uma métrica, inclua em `WorldState.metrics()`; partidas antigas terão um CSV sem a coluna nova.
-- Na Fase 0, `compute_pflops`, `market_share` e os scores ficam em zero: eles já existem para o formato do CSV não mudar quando a Fase 1 os preencher.
+- Colunas da Fase 1, depois das seis originais: `revenue`, `costs`, `net_income`, `headcount`, `avg_morale`, `research_points`, `techs_researched`, `models_launched`, `tokens_served_m`, `api_price`, `founder_equity`, `game_over`. `capability_score` e `safety_score` são do modelo que está na API.
+
+### Sistemas da Fase 1
+
+Cada sistema é uma classe com funções estáticas que recebem a `Simulation` (ex.: `PeopleSystem.hire(sim, id)`). A interface chama as ações pelos métodos da `Simulation` (`sim.hire()`, `sim.start_training()`...), que devolvem `""` ou a mensagem de erro e emitem `changed`.
+
+**Por que funções estáticas:** um sistema que guardasse referência para a `Simulation` criaria um ciclo de `RefCounted`, que o Godot não libera sozinho. Também deixa cada regra testável isolada.
+**Custo:** não há estado privado por sistema; tudo mora no `WorldState`.
+
+Entidades (funcionários, clusters, modelos, linhas da DRE) são `Dictionary`, como linhas de uma tabela. O save vira cópia direta e a migração de versão é mexer em chaves. O custo é perder checagem de tipo no compilador; cada entidade tem um construtor único no sistema dono e os testes comparam o estado inteiro antes e depois do save.
+
+Ordem do fechamento do mês: mercado do mês que acabou, DRE e caixa, moral e candidatos, e só então os rivais lançam (valendo para o mês novo). Pesquisa, treino e custos de salário e compute andam por dia.
+
+### Fórmulas principais
+
+Todos os pesos estão em `data/config/balance.json`.
+
+- **Capacidade** = (base + 20·log10(params/0,1 + 1) + 6·log2(orçamento × (1 − alinhamento)) + bônus das técnicas) × qualidade da equipe de treino (0,8 a 1,2). O mesmo cálculo vale para os rivais, então o leaderboard é comparável.
+- **Segurança** = base + técnicas + 0,25 × habilidade média de segurança da equipe + 100 × fração de alinhamento (limite 100).
+- **Prazo do treino** = PF-dias necessários ÷ (PFLOPS de treino × eficiência da equipe × bônus de infraestrutura).
+- **Demanda** = logit multinomial com uma "opção de fora" (não usar LLM): utilidade = 0,05·capacidade + 0,01·segurança − 1,2·ln(preço/preço de referência) + bônus da equipe de produto. A fatia de cada lab anda 50% do caminho até o alvo a cada mês (clientes migram aos poucos).
+- **Capacidade de atendimento** = PFLOPS de inferência × 1,3 milhão de M tokens ÷ custo de inferência do modelo. O que passa disso não é atendido.
+
+**Pontos de atenção:**
+- A demanda que o jogador não atende some, não vai para os rivais. Churn e ecossistema são Fase 2.
+- Rivais não têm caixa próprio na Fase 1: lançam por calendário (intervalo do JSON com variação sorteada) e não reagem ao jogador.
+- Benchmarks saturam: `100 × (1 − e^(−capacidade/dificuldade))` mais um ruído fixo por modelo. Testes difíceis aparecem com os anos.
+
+### Bot e balanceamento
+
+`AutoPlayer` (em `sim/ai`) joga usando só as ações públicas, em três estilos: cauteloso, equilibrado e agressivo. Serve de teste de integração e gera telemetria para balancear. Resultado com 8 seeds e 96 meses (jan/2017 a dez/2024) no balance atual:
+
+| Estilo | Sobreviveram | Observação |
+|---|---|---|
+| cauteloso | 7 de 8 | Share baixo (3 a 6%), caixa positivo |
+| equilibrado | 3 de 8 | Share maior (8 a 20%), quebras em 2023-24 |
+| agressivo | 0 de 8 | Share de até 26%, mas gasta mais do que fatura |
+
+Leitura: o jogo pune quem escala compute mais rápido do que a receita, que é o dilema pretendido. Mas o bot é ingênuo (aluga até o limite de queima e não prevê lançamentos rivais), então esses números medem o bot tanto quanto o jogo. A rodada de balanceamento guiada por telemetria está na Fase 3.
+
+### Interface
+
+Painéis montados em código com o `UIKit` (tema escuro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.
+
+Gráficos (`LineChart`) e a árvore (`TechTreeView`) são desenhados com `_draw`, sem plugins. Quando o layout do Figma existir, os painéis podem virar cenas `.tscn` sem mexer na simulação.
 
 ### Testes
 

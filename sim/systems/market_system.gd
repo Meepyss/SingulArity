@@ -8,9 +8,13 @@ extends RefCounted
 ## u_0 é a "opção de fora" (não usar LLM). Com modelos fracos, muita gente fica
 ## de fora; conforme a capacidade sobe, o mercado todo adota.
 ## Por quê: é barato de rodar, fácil de balancear e já cria o dilema preço vs.
-## volume. Custo: clientes não têm memória (trocam de modelo na hora) e a
-## demanda que o jogador não atende por falta de compute some, não vai para os
-## rivais. As duas coisas entram na Fase 2 (churn e ecossistema).
+## volume.
+## Inércia: clientes não trocam de fornecedor de uma vez. A fatia de cada lab
+## anda `share_inertia` (padrão 50%) do caminho por mês em direção ao alvo do
+## logit. Um lançamento rival tira metade do efeito no primeiro mês, o que dá
+## tempo de reagir. Custo: um modelo novo também demora para pegar tração.
+## Limite conhecido: a demanda que o jogador não atende por falta de compute
+## some, não vai para os rivais. Churn e ecossistema entram na Fase 2.
 
 const PLAYER := "player"
 
@@ -82,12 +86,20 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 		utils[o.lab_id] = u
 		exp_sum += exp(u)
 	var potential := potential_tokens(sim, date)
+	var inertia := float(c.get("share_inertia", 0.0))
+	var prev: Dictionary = sim.state.last_market.get("fractions", {})
+	var fractions := {}
+	var targets := {}
 	var demand := {}
 	var served := {}
 	var revenue := {}
 	var total_served := 0.0
 	for o in offers:
-		var d: float = potential * exp(utils[o.lab_id]) / exp_sum
+		var target: float = exp(utils[o.lab_id]) / exp_sum
+		var frac: float = inertia * float(prev.get(o.lab_id, 0.0)) + (1.0 - inertia) * target
+		fractions[o.lab_id] = frac
+		targets[o.lab_id] = potential * target
+		var d: float = potential * frac
 		var sv := d
 		if o.lab_id == PLAYER:
 			sv = minf(d, player_capacity(sim, o.model))
@@ -106,7 +118,9 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 		"revenue": revenue,
 		"shares": shares,
 		"adoption": (exp_sum - exp(float(c.outside_option_utility))) / exp_sum,
+		"fractions": fractions,
 		"player_demand": demand.get(PLAYER, 0.0),
+		"player_demand_target": targets.get(PLAYER, 0.0),
 		"player_served": served.get(PLAYER, 0.0),
 		"player_capacity": player_capacity(sim, sim.state.active_model()),
 		"player_revenue": int(roundf(revenue.get(PLAYER, 0.0))),

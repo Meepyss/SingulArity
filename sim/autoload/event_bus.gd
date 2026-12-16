@@ -22,5 +22,16 @@ signal month_closed(row: Dictionary)
 signal game_saved(path: String, ok: bool, message: String)
 signal game_loaded(path: String, ok: bool, message: String)
 
-## Mensagem para o jogador. level: "info", "warning" ou "error".
+## Mensagem rápida da interface (ex.: erro de uma ação). level: "info", "warning" ou "error".
+## Não fica no histórico da partida.
 signal notify(message: String, level: String)
+
+## Notificação da simulação (lançamento de rival, treino concluído, caixa baixo...).
+## Fica salva em state.notifications. entry = {date, message, level}.
+signal sim_notification(entry: Dictionary)
+
+## O jogador fez uma ação que mudou o estado (a interface redesenha mesmo pausada).
+signal sim_changed
+
+## Fim de jogo (falência). info = state.game_over.
+signal game_over(info: Dictionary)

@@ -58,6 +58,7 @@
 			"safety_weight": 0.01,
 			"price_elasticity": 1.2,
 			"outside_option_utility": 3.0,
+			"share_inertia": 0.5,
 			"tokens_m_per_pflops_month": 1300000,
 			"product_bonus_per_person": 0.1,
 			"product_bonus_max": 0.5,

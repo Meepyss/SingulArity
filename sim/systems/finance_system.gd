@@ -96,7 +96,7 @@ static func _check_cash(sim: Simulation, net: int) -> void:
 	s.months_negative = 0
 	var months := runway_months(sim)
 	if months >= 0 and months < float(c.low_runway_months):
-		sim.notify("Caixa baixo: dura cerca de %.1f meses no ritmo atual." % months, "warning")
+		sim.notify("Caixa baixo: dura cerca de %s meses no ritmo atual." % Simulation.fmt(months), "warning")
 
 
 ## Meses até o caixa acabar com o resultado do último mês (-1 = não está queimando).

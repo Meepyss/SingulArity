@@ -50,7 +50,7 @@ static func release(sim: Simulation, rival: Dictionary, st: Dictionary, date: Si
 	for i in maxi(interval, 1):
 		next = _add_month(next)
 	st.next_release = next.to_iso()
-	sim.notify("%s lançou %s (capacidade %.1f, $%.2f/M tokens)." % [rival.name, model.name, model.capability, price], "rival")
+	sim.notify("%s lançou %s (capacidade %s, $%s por milhão de tokens)." % [rival.name, model.name, Simulation.fmt(model.capability), Simulation.fmt(price, 2)], "rival")
 
 
 static func _add_month(d: SimDate) -> SimDate:

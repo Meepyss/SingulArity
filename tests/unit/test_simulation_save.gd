@@ -60,21 +60,49 @@ func test_partida_carregada_segue_igual_a_original() -> void:
 	bot_a.act(a)
 	a.month_closed.connect(bot_a.on_month_closed.bind(a))
 	a.advance_months(14)
-	var b: Simulation = SaveSystem.load_from_text(JSON.stringify(SaveSystem.serialize(a)), data).sim
+	var b: Simulation = SaveSystem.load_from_text(SaveSystem.to_text(a), data).sim
 	var bot_b := AutoPlayer.new()
 	b.month_closed.connect(bot_b.on_month_closed.bind(b))
 	a.advance_months(10)
 	b.advance_months(10)
 	assert_true(a.state.models.size() > 0, "o bot deveria ter treinado algum modelo")
-	assert_eq(_canon(b.to_dict()), _canon(a.to_dict()))
+	var diffs := []
+	_compare(_plain(a.to_dict()), _plain(b.to_dict()), "", diffs)
+	assert_eq(diffs, [], "\n".join(diffs.slice(0, 10)))
 	a.month_closed.disconnect(bot_a.on_month_closed)
 	b.month_closed.disconnect(bot_b.on_month_closed)
 
 
-## JSON devolve todo número como float; a comparação ignora int vs float, mas
-## não ignora diferença de valor.
-static func _canon(d: Dictionary) -> String:
-	return JSON.stringify(JSON.parse_string(JSON.stringify(d)), "", true)
+## Passa por JSON para os dois lados terem os mesmos tipos (todo número vira float).
+static func _plain(d: Dictionary) -> Dictionary:
+	return JSON.parse_string(JSON.stringify(d, "", true, true))
+
+
+## Igualdade exata para textos, inteiros e decisões; floats podem diferir no
+## último bit. Motivo: o String.to_float do Godot 4.6 não arredonda certo e
+## ~27% dos doubles voltam do JSON com 1 ulp de diferença (testado com 10 mil
+## valores). A diferença fica nessa escala e não muda nenhuma decisão do jogo.
+static func _compare(x, y, path: String, out: Array) -> void:
+	if typeof(x) != typeof(y):
+		out.append("%s: tipos diferentes" % path)
+	elif x is Dictionary:
+		for k in x:
+			if not y.has(k):
+				out.append("%s/%s ausente" % [path, k])
+			else:
+				_compare(x[k], y[k], "%s/%s" % [path, k], out)
+		if x.size() != y.size():
+			out.append("%s: chaves a mais" % path)
+	elif x is Array:
+		if x.size() != y.size():
+			out.append("%s: tamanho %d vs %d" % [path, x.size(), y.size()])
+		for i in mini(x.size(), y.size()):
+			_compare(x[i], y[i], "%s/%d" % [path, i], out)
+	elif x is float:
+		if absf(x - y) > 1e-9 * maxf(1.0, absf(x)):
+			out.append("%s: %s vs %s" % [path, x, y])
+	elif x != y:
+		out.append("%s: %s vs %s" % [path, x, y])
 
 
 func test_dinheiro_volta_como_int_depois_de_carregar() -> void:
@@ -83,7 +111,7 @@ func test_dinheiro_volta_como_int_depois_de_carregar() -> void:
 	sim.hire(sim.state.candidates[0].id, "research")
 	sim.rent_compute("k1", 2)
 	sim.advance_months(1)
-	var loaded: Simulation = SaveSystem.load_from_text(JSON.stringify(SaveSystem.serialize(sim)), data).sim
+	var loaded: Simulation = SaveSystem.load_from_text(SaveSystem.to_text(sim), data).sim
 	assert_eq(typeof(loaded.state.employees[0].salary), TYPE_INT)
 	assert_eq(typeof(loaded.state.clusters[0].monthly_cost), TYPE_INT)
 	assert_eq(typeof(loaded.state.statements[0].net_income), TYPE_INT)

@@ -23,6 +23,13 @@ static func serialize(sim: Simulation) -> Dictionary:
 	}
 
 
+## Texto do save. full_precision: sem ele o Godot grava floats com ~15 dígitos
+## e a partida carregada diverge da original depois de alguns meses (a moral de
+## alguém fica 1e-13 diferente, um sorteio de demissão muda de lado...).
+static func to_text(sim: Simulation) -> String:
+	return JSON.stringify(serialize(sim), "\t", true, true)
+
+
 ## Grava de forma atômica: escreve num .tmp e só então troca pelo arquivo
 ## final. Se o jogo fechar no meio, o save anterior continua inteiro.
 ## O save anterior também fica como .bak.
@@ -32,7 +39,7 @@ static func save_to_file(sim: Simulation, path: String) -> Error:
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
-	f.store_string(JSON.stringify(serialize(sim), "\t"))
+	f.store_string(to_text(sim))
 	f.flush()
 	var write_err := f.get_error()
 	f.close()
