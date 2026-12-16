@@ -139,20 +139,22 @@ func _manage_compute(sim: Simulation) -> void:
 
 
 ## Datacenter próprio: o bot só troca aluguel por hardware próprio, nunca
-## aumenta o parque. Constrói quando já aluga 10+ unidades da geração mais nova
-## e o caixa paga a obra, esse primeiro lote e ainda guarda 6 meses de gasto
+## aumenta o parque. Constrói quando já aluga `bot_min_rented` unidades da geração mais
+## nova e o caixa paga a obra, um lote de `bot_first_lot` e ainda guarda
+## `bot_reserve_months` meses de gasto
 ## (prédio vazio é só custo). Pronto, compra uma unidade por vez e devolve uma
-## alugada, enquanto houver energia e o caixa cobrir 6 meses de gasto.
+## alugada, enquanto houver energia e o caixa cobrir a reserva.
 func _manage_infra(sim: Simulation, best: Dictionary) -> int:
 	var tier := sim.data.get_item("datacenter", "datacenter_pequeno")
-	var reserve := FinanceSystem.run_rate(sim) * 6
+	var icfg := InfraSystem.cfg(sim)
+	var reserve := FinanceSystem.run_rate(sim) * int(icfg.bot_reserve_months)
 	var rented := 0
 	for c in sim.state.clusters:
 		if c.gpu_id == best.id:
 			rented += int(c.qty)
 	if sim.state.datacenters.is_empty() and not tier.is_empty() and int(tier.unlock_year) <= sim.clock.date.year:
-		var first_lot := InfraSystem.unit_price(sim, best) * 10
-		if rented >= 10 and sim.state.cash - InfraSystem.committed(sim) - int(tier.build_cost) - first_lot >= reserve:
+		var first_lot := InfraSystem.unit_price(sim, best) * int(icfg.bot_first_lot)
+		if rented >= int(icfg.bot_min_rented) and sim.state.cash - InfraSystem.committed(sim) - int(tier.build_cost) - first_lot >= reserve:
 			sim.build_datacenter(tier.id)
 		return 0
 	var bought := 0

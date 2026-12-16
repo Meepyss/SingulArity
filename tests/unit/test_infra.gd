@@ -82,6 +82,23 @@ func test_depreciacao_na_dre_e_caixa_so_no_investimento() -> void:
 	assert_eq(int(row.capex), price + 300000)
 
 
+func test_depreciacao_soma_o_preco_em_48_parcelas() -> void:
+	_ready_room()
+	sim.buy_gpus("k1", 10)
+	var price := float(InfraSystem.unit_price(sim, data.get_item("gpu", "k1")) * 10)
+	var months := int(float(sim.cfg.infra.depreciation_years) * 12.0)
+	var start := sim.state.statements.size()
+	sim.advance_months(months + 2)
+	var total := 0.0
+	var charged := 0
+	for row in sim.state.statements.slice(start):
+		total += float(row.depreciation)
+		if int(row.depreciation) > 0:
+			charged += 1
+	assert_eq(charged, months, "uma parcela por mês, nem mais nem menos")
+	assert_almost_eq(total, price, float(months))
+
+
 func test_revenda_cai_com_a_idade() -> void:
 	_ready_room()
 	sim.buy_gpus("k1", 2)
@@ -116,6 +133,15 @@ func test_renovavel_da_reputacao() -> void:
 	assert_eq(sim.sign_energy_contract("renovavel"), "")
 	assert_true(ReputationSystem.value(sim, "government") > before)
 	assert_true(InfraSystem.energy_price(sim) > InfraSystem.base_energy_price(sim, sim.clock.date) * 1.2)
+
+
+func test_contrato_com_prazo_nao_troca_antes_de_vencer() -> void:
+	assert_eq(sim.sign_energy_contract("renovavel"), "")
+	var gov := ReputationSystem.value(sim, "government")
+	assert_ne(sim.sign_energy_contract("spot"), "", "renovável é compromisso de 3 anos")
+	assert_ne(sim.sign_energy_contract("fixo"), "")
+	assert_eq(sim.state.energy.contract_id, "renovavel")
+	assert_almost_eq(ReputationSystem.value(sim, "government"), gov, 0.0001)
 
 
 func test_contrato_vence_e_volta_ao_mercado_livre() -> void:

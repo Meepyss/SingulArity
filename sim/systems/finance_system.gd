@@ -63,7 +63,7 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 	# Infraestrutura própria: operação (por dia) e depreciação entram na DRE; a
 	# obra e a compra de hardware (capex) só mexem no caixa.
 	var infra := int(roundf(float(acc.get("infra", 0.0))))
-	var depreciation := InfraSystem.depreciation(sim)
+	var depreciation := InfraSystem.depreciation(sim, closed)
 	var capex := int(acc.get("capex", 0))
 	var total := salaries + compute + office + severance + data_cost + legal + events + intel + incidents + infra + depreciation
 	var grants := int(acc.get("grants", 0))

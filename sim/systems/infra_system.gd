@@ -54,6 +54,11 @@ static func sign_contract(sim: Simulation, contract_id: String) -> String:
 		return "Contrato de energia não encontrado."
 	if contract_id == str(sim.state.energy.get("contract_id", "")):
 		return "Esse já é o contrato atual."
+	# Contrato com prazo é compromisso: só troca depois que vence. Sem isso,
+	# alternar renovável e mercado livre dava reputação de graça.
+	var until_now := SimDate.from_iso(str(sim.state.energy.get("until", "")))
+	if until_now != null and sim.clock.date.months_since(until_now) < 0:
+		return "O contrato atual vale até %s." % until_now.to_iso()
 	var until := ""
 	if int(c.months) > 0:
 		var d := sim.clock.date.copy()
@@ -213,12 +218,15 @@ static func monthly_operating(sim: Simulation) -> int:
 	return int(roundf(energy_cost(sim) + maintenance_cost(sim) + fixed_cost(sim)))
 
 
-## Depreciação do mês: linear até `depreciation_years`, depois zero.
-static func depreciation(sim: Simulation) -> int:
+## Depreciação do mês `date` (o mês que fecha; padrão: o mês atual): linear,
+## uma parcela por mês desde o mês da compra, `depreciation_years` * 12 parcelas.
+static func depreciation(sim: Simulation, date: SimDate = null) -> int:
+	var ref := sim.clock.date if date == null else date
 	var total := 0.0
 	var years := float(cfg(sim).depreciation_years)
 	for lot in sim.state.owned_gpus:
-		if age_years(sim, lot) < years:
+		var bought := SimDate.from_iso(str(lot.bought))
+		if bought != null and ref.months_since(bought) < int(years * 12.0):
 			total += float(lot.qty) * float(lot.unit_price) / (years * 12.0)
 	return int(roundf(total))
 

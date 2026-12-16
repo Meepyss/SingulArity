@@ -42,7 +42,10 @@
 			"energy_price_mwh": 60,
 			"energy_growth_per_year": 0.05,
 			"spot_swing": 0.25,
-			"hours_per_month": 730
+			"hours_per_month": 730,
+			"bot_reserve_months": 6,
+			"bot_first_lot": 10,
+			"bot_min_rented": 10
 		},
 
 		"incidents": {

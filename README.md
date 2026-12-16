@@ -618,7 +618,7 @@ Até aqui todo compute era alugado na nuvem. Agora o lab pode construir um datac
 
 - **Hardware próprio:** cada unidade custa 18 meses do aluguel da mesma GPU e fica presa à sua geração. Por mês, paga só manutenção (15% do aluguel), energia e o fixo do datacenter. A troca se paga em uns 22 meses, perto do intervalo entre gerações, então comprar é uma aposta: barato por mês, mas o caixa fica preso e a geração seguinte chega.
 - **Energia é limite e custo:** cada GPU consome kW (`power_kw` em `nuvem.json`). Só cabe o que a soma dos datacenters prontos aguenta. O preço sobe 5% ao ano.
-- **Contratos de energia:** mercado livre (preço do mês, oscila até 25%), contrato fixo (trava o preço com 10% a mais por 3 anos) ou renovável (30% a mais por 3 anos, dá reputação com público e governo). No fim do contrato volta ao mercado livre.
+- **Contratos de energia:** mercado livre (preço do mês, oscila até 25%), contrato fixo (trava o preço com 10% a mais por 3 anos) ou renovável (30% a mais por 3 anos, dá reputação com público e governo). Contrato com prazo é compromisso: não dá para trocar antes de vencer. No fim do contrato volta ao mercado livre.
 - **Contabilidade:** obra e compra são investimento (capex). Saem do caixa no fechamento do mês, mas não entram na DRE de uma vez: o hardware deprecia em linha reta por 4 anos. Vender devolve o valor depreciado, com piso de 10%. O runway já desconta o que foi comprado no mês.
 - **Leituras para o 3D:** `power_capacity`, `power_used`, `owned_pflops`, `monthly_operating`, `depreciation`, `resale_value` e os datacenters com data de pronto ficam prontos para a camada 3D.
 
@@ -628,7 +628,7 @@ Até aqui todo compute era alugado na nuvem. Agora o lab pode construir um datac
 | Comprar | Custo mensal bem menor | Caixa preso, obra demorada, hardware que envelhece |
 | Contrato fixo ou renovável | Preço previsível (e reputação, no renovável) | Prêmio de 10% ou 30% por 3 anos |
 
-O bot só troca aluguel por hardware, nunca aumenta o parque comprando. Ele constrói quando já aluga 10 ou mais unidades da geração mais nova e o caixa paga a obra, um lote de 10 e ainda guarda 6 meses de gasto. No aperto, vende hardware como último recurso.
+O bot só troca aluguel por hardware, nunca aumenta o parque comprando. Ele constrói quando já aluga 10 ou mais unidades da geração mais nova e o caixa paga a obra, um lote de 10 e ainda guarda 6 meses de gasto. No aperto, vende hardware como último recurso. Esses limites do bot ficam em `infra.bot_*` no `balance.json`.
 
 Medido com o bot, 8 seeds e 96 meses, contra a main de antes deste épico:
 
