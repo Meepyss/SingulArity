@@ -1,0 +1,50 @@
+{
+	"type": "milestone",
+	"items": [
+		{
+			"id": "texto_coerente",
+			"name": "Texto coerente",
+			"description": "Um modelo escreve parágrafos que parecem de gente. A imprensa de tecnologia começa a prestar atenção.",
+			"earliest": "2018-01",
+			"capability": 45,
+			"maturity_boost": 3,
+			"spotlight": 20
+		},
+		{
+			"id": "conversa_util",
+			"name": "Conversa útil",
+			"description": "Pela primeira vez dá para conversar com um modelo e sair com uma resposta útil. Empresas começam a testar.",
+			"earliest": "2019-06",
+			"capability": 75,
+			"maturity_boost": 5,
+			"spotlight": 25
+		},
+		{
+			"id": "assistente_popular",
+			"name": "Assistente popular",
+			"description": "Um assistente vira assunto de jantar de família. Investidores, governo e imprensa descobrem a IA ao mesmo tempo.",
+			"earliest": "2021-06",
+			"capability": 100,
+			"maturity_boost": 8,
+			"spotlight": 35
+		},
+		{
+			"id": "raciocinio",
+			"name": "Raciocínio em várias etapas",
+			"description": "Modelos resolvem problemas que pedem planejar antes de responder. O uso profissional explode.",
+			"earliest": "2023-01",
+			"capability": 125,
+			"maturity_boost": 5,
+			"spotlight": 25
+		},
+		{
+			"id": "agente_util",
+			"name": "Agente útil",
+			"description": "Um modelo executa tarefas longas sozinho, com ferramentas. A discussão passa a ser sobre empregos e regulação.",
+			"earliest": "2025-01",
+			"capability": 150,
+			"maturity_boost": 4,
+			"spotlight": 25
+		}
+	]
+}

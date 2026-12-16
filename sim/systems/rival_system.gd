@@ -236,11 +236,15 @@ static func release(sim: Simulation, rival: Dictionary, st: Dictionary, date: Si
 		"inference_cost": scores.inference_cost,
 	}
 	var price := snappedf(base_price(sim, rival, date), 0.01)
+	var previous_best := SpotlightSystem.best_capability(sim)
 	MarketSystem.publish(sim, model, rival.name, price)
+	SpotlightSystem.on_launch(sim, rival.id, model, previous_best)
+	SpotlightSystem.check_milestones(sim, rival.id, model)
 	st.price = price
 	var open := bool(arch.open_weights)
 	if open:
 		sim.state.leaderboard.back().open_weights = true
+		SpotlightSystem.on_open_weights(sim, rival.id, model.name)
 	var interval := int(rival.release_interval_months) + rng.randi_range(-1, 2)
 	var next := date.copy()
 	for i in maxi(interval, 1):
@@ -299,6 +303,7 @@ static func _publish_paper(sim: Simulation, rival: Dictionary, techs: Array) -> 
 	fresh.sort_custom(func(a, b): return int(sim.data.get_item("tech", a).unlock_year) > int(sim.data.get_item("tech", b).unlock_year))
 	var id: String = fresh[0]
 	sim.state.rival_papers.append(id)
+	SpotlightSystem.on_paper(sim, rival.id, sim.data.get_item("tech", id).name)
 	var note := "" if id in sim.state.researched else " Pesquisar essa técnica fica %d%% mais barato para você." % int(100 * float(cfg(sim).paper_discount))
 	sim.notify("%s publicou um paper sobre %s.%s" % [rival.name, sim.data.get_item("tech", id).name, note], "rival")
 

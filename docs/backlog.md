@@ -150,11 +150,13 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 
 Princípio de design: no começo a IA é assunto de laboratório, quase ninguém paga por ela e o prejuízo é normal. Sobrevive quem consegue mais atenção, porque atenção vira bolsa, contrato de pesquisa e rodada. A cada marco histórico, mercado, mídia e investidores passam a ver a IA como produto. Detalhes e trade-offs em [`plano-ritmo-fase2.md`](plano-ritmo-fase2.md).
 
-- [ ] Maturidade do mercado (0 a 100) que sobe por era e salta em marcos históricos; quem bate o marco primeiro puxa a maturidade
-- [ ] Holofote como recurso separado da reputação, que decai todo mês (papers, recordes de benchmark, demos, pesos abertos, ser o primeiro num marco)
-- [ ] Holofote vira bolsas, contratos de pesquisa, investidores anjo, rodadas maiores e candidatos melhores; com a maturidade alta o peso passa para a receita
-- [ ] Prejuízo aceitável no início: cobrança do board atrelada à maturidade
-- [ ] Rivais disputam o mesmo holofote e entram no mercado conforme a maturidade
+- [x] Maturidade do mercado (0 a 100) que sobe por era e salta em marcos históricos; quem bate o marco primeiro puxa a maturidade
+- [x] Holofote como recurso separado da reputação, que decai todo mês (papers, lançamentos, recordes de capacidade, pesos abertos, ser o primeiro num marco)
+- [ ] Demos públicas e entrevistas como fonte de holofote para labs fechados (com o calendário do mundo)
+- [x] Holofote vira bolsas e contratos de pesquisa, rodadas (por holofote ou receita), valuation e candidatos melhores; com a maturidade alta o peso passa para a receita
+- [x] Prejuízo aceitável no início: cobrança do board atrelada à maturidade
+- [x] Rivais disputam o mesmo holofote (e recebem bolsas pela fatia de atenção)
+- [ ] Rivais novos entram no mercado conforme a maturidade, não por data fixa
 
 ### Mercado avançado
 

@@ -198,13 +198,18 @@ static func launch(sim: Simulation, model_id: String, open_weights: bool = false
 			return err
 	m.launched = true
 	m.launch_date = sim.clock.date.to_iso()
+	var previous_best := SpotlightSystem.best_capability(sim)
 	MarketSystem.publish(sim, m, sim.state.company_name)
 	sim.state.active_model_id = model_id
 	sim.notify("%s lançado e servindo na API." % m.name, "success")
+	SpotlightSystem.on_launch(sim, SpotlightSystem.PLAYER, m, previous_best)
+	SpotlightSystem.check_milestones(sim, SpotlightSystem.PLAYER, m)
 	IdentitySystem.on_launch(sim, m, open_weights)
 	RivalSystem.on_player_launch(sim, m)
 	if open_weights:
 		OpennessSystem.release_weights(sim, model_id, override)
+		if m.get("open_weights", false):
+			SpotlightSystem.on_open_weights(sim, SpotlightSystem.PLAYER, m.name)
 	return ""
 
 
