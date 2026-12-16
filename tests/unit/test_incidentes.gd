@@ -74,6 +74,19 @@ func test_tirar_do_ar_zera_a_oferta_do_jogador() -> void:
 	assert_false(IncidentSystem.is_offline(sim), "volta depois do prazo")
 
 
+## O incidente nasce no fechamento (dia 1); o mês seguinte inteiro fica sem
+## receita da API, mesmo que o prazo termine no dia do fechamento.
+func test_mes_fora_do_ar_nao_tem_receita() -> void:
+	var m := _model(40.0)
+	sim.state.cash = 100000000
+	sim.advance_months(1)
+	assert_true(sim.state.last_market.get("fractions", {}).has("player"), "antes do incidente o jogador está no mercado")
+	var p := _force("jailbreak", m)
+	sim.respond_incident(p.key, "tirar_do_ar")
+	sim.advance_months(1)
+	assert_false(sim.state.last_market.get("fractions", {}).has("player"), "o mês fechado não teve oferta do jogador")
+
+
 func test_sem_resposta_vale_a_padrao() -> void:
 	var m := _model(40.0)
 	_force("alucinacao_publica", m)

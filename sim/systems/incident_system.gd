@@ -43,9 +43,14 @@ static func weights_chance(sim: Simulation, safety: float) -> float:
 	return float(cfg(sim).open_weights_chance) * gap * exposure(sim)
 
 
-static func is_offline(sim: Simulation) -> bool:
+## A API está fora do ar no mês de `date` (padrão: hoje)? O fechamento passa o
+## mês que está sendo fechado: o incidente nasce no dia 1 e o prazo acaba no
+## dia 1 de outro mês, então comparar com "hoje" no fechamento devolveria a
+## oferta antes de cobrar o mês parado.
+static func is_offline(sim: Simulation, date: SimDate = null) -> bool:
 	var until := str(sim.state.model_offline_until)
-	return until != "" and sim.clock.date.to_iso() < until
+	var when := date if date != null else sim.clock.date
+	return until != "" and when.to_iso() < until
 
 
 static func response_of(sim: Simulation, incident_id: String, response_id: String) -> Dictionary:
