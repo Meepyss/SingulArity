@@ -1,0 +1,59 @@
+{
+	"type": "research_branch",
+	"items": [
+		{
+			"id": "interpretabilidade",
+			"name": "Interpretabilidade",
+			"description": "Entender o que acontece dentro do modelo antes de escalar. Modelos mais seguros, ganho de capacidade pequeno.",
+			"techs": ["interpretabilidade_mecanicista", "supervisao_escalavel"],
+			"excludes": ["escala_agressiva"],
+			"exclusion": "delay",
+			"delay_cost_mult": 2.0
+		},
+		{
+			"id": "escala_agressiva",
+			"name": "Escala agressiva",
+			"description": "Treinar mais rápido e maior, cortando etapas de verificação. Capacidade e velocidade, com custo em segurança.",
+			"techs": ["treino_acelerado", "pre_treino_massivo"],
+			"excludes": ["interpretabilidade"],
+			"exclusion": "delay",
+			"delay_cost_mult": 2.0
+		},
+		{
+			"id": "modelos_compactos",
+			"name": "Modelos compactos",
+			"description": "Destilar e comprimir: modelos baratos de servir, que rodam até no laptop do cliente.",
+			"techs": ["destilacao_avancada"],
+			"excludes": ["fronteira_densa"],
+			"exclusion": "delay",
+			"delay_cost_mult": 1.6
+		},
+		{
+			"id": "fronteira_densa",
+			"name": "Fronteira densa",
+			"description": "Modelos enormes e densos: o topo do leaderboard, com inferência cara.",
+			"techs": ["densidade_extrema"],
+			"excludes": ["modelos_compactos"],
+			"exclusion": "delay",
+			"delay_cost_mult": 1.6
+		},
+		{
+			"id": "agentes_autonomos",
+			"name": "Agentes autônomos",
+			"description": "Modelos que agem sozinhos por horas. Muito capazes e difíceis de controlar. Escolher este caminho fecha o outro de vez.",
+			"techs": ["autonomia_agentica"],
+			"excludes": ["assistentes_supervisionados"],
+			"exclusion": "lock",
+			"delay_cost_mult": 1.0
+		},
+		{
+			"id": "assistentes_supervisionados",
+			"name": "Assistentes supervisionados",
+			"description": "Ferramentas poderosas com um humano no circuito em cada passo. Menos capazes, bem mais seguros. Escolher este caminho fecha o outro de vez.",
+			"techs": ["supervisao_humana"],
+			"excludes": ["agentes_autonomos"],
+			"exclusion": "lock",
+			"delay_cost_mult": 1.0
+		}
+	]
+}

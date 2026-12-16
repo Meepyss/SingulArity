@@ -22,7 +22,12 @@ func _hire(team: String) -> Dictionary:
 func test_arvore_tem_entre_15_e_20_tecnicas_validas() -> void:
 	data.validate_references()
 	assert_eq(data.errors, [] as Array[String], "\n".join(data.errors))
-	assert_true(data.count("tech") >= 15 and data.count("tech") <= 20, "%d técnicas" % data.count("tech"))
+	# A Fase 2 acrescenta as técnicas dos ramos exclusivos; o tronco comum segue com 15 a 20.
+	var branch_techs := 0
+	for b in data.get_all("research_branch"):
+		branch_techs += b.techs.size()
+	var base := data.count("tech") - branch_techs
+	assert_true(base >= 15 and base <= 20, "%d técnicas no tronco comum" % base)
 	assert_true(data.count("funding_offer") >= 2, "rodada seed precisa de escolha")
 
 

@@ -60,7 +60,7 @@ func _initialize() -> void:
 			for m in sim.state.leaderboard:
 				print("   %s  %-22s %-12s %-5s cap %5.1f  seg %5.1f  inf %7.2f  $%.2f" % [m.date, m.lab_name, m.name, m.size_name, m.capability, m.safety, m.inference_cost, m.price])
 		var s := sim.state
-		var fim := "FALÊNCIA em %s" % s.game_over.date if s.is_game_over() else "ativo"
+		var fim := "%s em %s" % [str(s.game_over.get("title", "Fim")).to_upper(), s.game_over.date] if s.is_game_over() else "ativo"
 		print("seed %d (%s): %d meses, caixa %s, share %.1f%%, %d modelos, %d técnicas, %s -> %s" % [
 			seed_value, opts.bot, sim.clock.months_elapsed(), FinanceSystem.format_money(s.cash),
 			100.0 * s.market_share, s.models.size(), s.researched.size(), fim, writer.path])

@@ -13,6 +13,8 @@ const PANELS := [
 	["Modelos", "res://ui/panels/models_panel.gd"],
 	["Mercado", "res://ui/panels/market_panel.gd"],
 	["Finanças", "res://ui/panels/finance_panel.gd"],
+	["Estratégia", "res://ui/panels/strategy_panel.gd"],
+	["Investidores", "res://ui/panels/investors_panel.gd"],
 ]
 
 var _tabs: TabContainer

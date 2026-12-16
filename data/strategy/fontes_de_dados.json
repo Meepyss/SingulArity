@@ -1,0 +1,71 @@
+{
+	"type": "data_source",
+	"items": [
+		{
+			"id": "dados_publicos",
+			"name": "Dados públicos",
+			"description": "Wikipédia, livros em domínio público e repositórios abertos. Todo lab começa com isso. Grátis e seguro, mas pequeno e de qualidade média.",
+			"kind": "public",
+			"cost_per_btoken": 0,
+			"quality": 0.5,
+			"max_btokens_per_month": 0,
+			"unlock_year": 2017,
+			"legal_risk_per_100b": 0
+		},
+		{
+			"id": "coleta_web",
+			"name": "Coleta da web",
+			"description": "Raspar a web em escala. Barato e quase sem limite, mas de qualidade baixa. A partir de 2020 os detentores de direitos autorais começam a processar, e quanto mais dado raspado você guarda, maior a chance.",
+			"kind": "web",
+			"cost_per_btoken": 400,
+			"quality": 0.4,
+			"max_btokens_per_month": 500,
+			"unlock_year": 2017,
+			"legal_risk_per_100b": 0.004,
+			"risk_from_year": 2020,
+			"lawsuit_cost_min": 1000000,
+			"lawsuit_cost_max": 6000000,
+			"lawsuit_reputation": {"public": -5, "government": -4},
+			"acquire_reputation_per_100b": {"public": -0.3}
+		},
+		{
+			"id": "parcerias_foruns",
+			"name": "Parcerias com fóruns e sites",
+			"description": "Acordos com comunidades online. Preço médio, qualidade boa e risco jurídico pequeno.",
+			"kind": "licensed",
+			"cost_per_btoken": 2500,
+			"quality": 0.65,
+			"max_btokens_per_month": 60,
+			"unlock_year": 2019,
+			"legal_risk_per_100b": 0.0005,
+			"risk_from_year": 2020,
+			"lawsuit_cost_min": 300000,
+			"lawsuit_cost_max": 1500000,
+			"lawsuit_reputation": {"public": -2}
+		},
+		{
+			"id": "licenca_editoras",
+			"name": "Licença de editoras",
+			"description": "Livros, jornais e artigos científicos com contrato. Caro e limitado, mas excelente e sem risco. Bem visto pelo governo.",
+			"kind": "licensed",
+			"cost_per_btoken": 8000,
+			"quality": 0.9,
+			"max_btokens_per_month": 25,
+			"unlock_year": 2018,
+			"legal_risk_per_100b": 0,
+			"acquire_reputation_per_100b": {"government": 1.0}
+		},
+		{
+			"id": "sinteticos",
+			"name": "Dados sintéticos",
+			"description": "Seu melhor modelo lançado gera dados para treinar o próximo. Barato e sem risco jurídico, mas a qualidade depende da capacidade do modelo: precisa de um modelo bom de verdade.",
+			"kind": "synthetic",
+			"cost_per_btoken": 1200,
+			"quality": 0.92,
+			"max_btokens_per_month": 200,
+			"unlock_year": 2021,
+			"legal_risk_per_100b": 0,
+			"requires_capability": 60
+		}
+	]
+}

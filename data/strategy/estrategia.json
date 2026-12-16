@@ -1,0 +1,77 @@
+{
+	"type": "config",
+	"id": "strategy",
+	"values": {
+		"reputation": {
+			"start": {"public": 30, "scientific": 30, "government": 50},
+			"baseline": 50,
+			"drift_per_month": 0.02,
+			"public_market_utility": 0.15,
+			"scientific_talent_range": 0.5,
+			"government_legal_range": 0.5
+		},
+		"identity": {
+			"switch_cooldown_months": 24,
+			"switch_reputation": {"public": -5, "scientific": -5, "government": -3},
+			"switch_morale_hit": 10
+		},
+		"openness": {
+			"paper_reputation_base": 3,
+			"paper_reputation_per_cost": 0.003,
+			"paper_reputation_max": 10,
+			"paper_public_reputation": 1,
+			"paper_talent_bonus": 0.15,
+			"paper_talent_months": 12,
+			"paper_rival_lag_months": 2,
+			"weights_reputation": {"scientific": 4, "public": 3},
+			"weights_safe_threshold": 50,
+			"weights_government_safe": 1,
+			"weights_government_unsafe": -8,
+			"weights_revenue_mult": 0.5,
+			"ecosystem_gain_per_capability": 0.02,
+			"ecosystem_decay": 0.04,
+			"ecosystem_max": 100,
+			"ecosystem_market_utility": 0.004,
+			"ecosystem_talent": 0.005
+		},
+		"data": {
+			"tokens_per_param": 20,
+			"public_btokens_start": 40,
+			"public_growth_per_year": 1.3,
+			"factor_min": 0.85,
+			"factor_range": 0.3,
+			"quality_safety_weight": 10,
+			"quality_safety_pivot": 0.6,
+			"lawsuit_purge_fraction": 0.5,
+			"synthetic_quality_per_capability": 0.008
+		},
+		"investors": {
+			"revenue_multiple": 6,
+			"value_per_capability": 100000,
+			"min_valuation": 8000000,
+			"offers_per_round": 3,
+			"offer_valid_months": 1,
+			"pressure_relief_per_month": 1,
+			"pressure_warning": 50,
+			"pressure_lockdown": 75,
+			"pressure_max": 100,
+			"founder_control_equity": 0.5,
+			"disobey_pressure": 20,
+			"rounds": [
+				{"id": "serie_a", "name": "Série A", "min_month": 9, "min_annual_revenue": 1000000, "dilution": 0.2},
+				{"id": "serie_b", "name": "Série B", "min_month": 12, "min_annual_revenue": 10000000, "dilution": 0.15},
+				{"id": "serie_c", "name": "Série C", "min_month": 12, "min_annual_revenue": 40000000, "dilution": 0.12},
+				{"id": "serie_d", "name": "Série D", "min_month": 12, "min_annual_revenue": 100000000, "dilution": 0.1}
+			],
+			"ipo": {
+				"min_valuation": 1000000000,
+				"min_annual_revenue": 50000000,
+				"min_government": 40,
+				"float": 0.15,
+				"quarterly_growth_expected": 0.05,
+				"miss_pressure": 10,
+				"miss_valuation_drop": 0.15
+			}
+		}
+	}
+}

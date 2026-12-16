@@ -7,6 +7,8 @@ const LINES := [
 	["compute", "(-) Compute (nuvem)", true],
 	["office", "(-) Escritório e administrativo", true],
 	["severance", "(-) Rescisões", true],
+	["data", "(-) Dados de treino", true],
+	["legal", "(-) Processos e acordos", true],
 	["total_costs", "= Custos totais", true],
 	["net_income", "= Resultado do mês", false],
 	["funding", "Aportes de investidores", false],
@@ -48,5 +50,9 @@ func rebuild() -> void:
 	var offer := sim.data.get_item("funding_offer", s.funding_offer_id)
 	cap.add_child(UIKit.label("Rodada seed: %s" % (offer.get("name", "não captada")), 15))
 	cap.add_child(UIKit.label("Participação do fundador: %s" % UIKit.pct(s.founder_equity, 1), 15))
-	cap.add_child(UIKit.muted("Novas rodadas, valuation e board entram na Fase 2.", 13))
+	for r in s.funding_rounds:
+		cap.add_child(UIKit.label("%s: %s (%s da empresa)" % [r.round_name, sim.data.get_item("investor", r.investor_id).get("name", ""), UIKit.pct(float(r.dilution))], 15))
+	if not s.ipo.is_empty():
+		cap.add_child(UIKit.label("IPO em %s" % UIKit.date_br(s.ipo.date), 15))
+	cap.add_child(UIKit.muted("Rodadas, board e IPO ficam na aba Investidores.", 13))
 	content.add_child(cap.get_parent())

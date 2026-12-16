@@ -1,0 +1,10 @@
+{
+	"type": "board_goal",
+	"items": [
+		{"id": "receita_1_5x_12m", "name": "Receita anual 1,5x maior em 12 meses", "metric": "annual_revenue", "mode": "multiply", "target": 1.5, "months": 12, "fail_pressure": 15, "success_relief": 10, "recurring": true},
+		{"id": "receita_2x_18m", "name": "Dobrar a receita anual em 18 meses", "metric": "annual_revenue", "mode": "multiply", "target": 2.0, "months": 18, "fail_pressure": 20, "success_relief": 12, "recurring": true},
+		{"id": "lancar_modelo_9m", "name": "Lançar um modelo novo em 9 meses", "metric": "models_launched", "mode": "add", "target": 1, "months": 9, "fail_pressure": 12, "success_relief": 6, "recurring": true},
+		{"id": "seguranca_60_12m", "name": "Modelo ativo com segurança 60+ em 12 meses", "metric": "safety", "mode": "at_least", "target": 60, "months": 12, "fail_pressure": 15, "success_relief": 8, "recurring": true},
+		{"id": "share_15_24m", "name": "15% de market share em 24 meses", "metric": "market_share", "mode": "at_least", "target": 0.15, "months": 24, "fail_pressure": 15, "success_relief": 10, "recurring": false}
+	]
+}

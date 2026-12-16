@@ -1,0 +1,29 @@
+{
+	"type": "tech",
+	"items": [
+		{"id": "interpretabilidade_mecanicista", "name": "Interpretabilidade mecanicista", "category": "alinhamento", "kind": "global", "research_cost": 800, "unlock_year": 2021, "requires": ["red_teaming"],
+			"description": "Ramo Interpretabilidade. Ler os circuitos internos do modelo para achar comportamentos perigosos antes do lançamento.",
+			"effects": {"safety": 10}},
+		{"id": "supervisao_escalavel", "name": "Supervisão escalável", "category": "alinhamento", "kind": "model", "research_cost": 1600, "unlock_year": 2023, "requires": ["interpretabilidade_mecanicista", "principled_alignment"],
+			"description": "Ramo Interpretabilidade. Modelos ajudam a fiscalizar modelos maiores que eles.",
+			"effects": {"capability": 2, "safety": 18, "train_cost": 0.1}},
+		{"id": "treino_acelerado", "name": "Treino acelerado", "category": "infraestrutura", "kind": "global", "research_cost": 700, "unlock_year": 2021, "requires": ["mixed_precision", "scaling_laws"],
+			"description": "Ramo Escala agressiva. Pula etapas de avaliação para encurtar o ciclo de treino.",
+			"effects": {"training_speed": 0.35, "safety": -4}},
+		{"id": "pre_treino_massivo", "name": "Pré-treino massivo", "category": "treino", "kind": "model", "research_cost": 1500, "unlock_year": 2023, "requires": ["treino_acelerado"],
+			"description": "Ramo Escala agressiva. Mais dados e mais passos, com menos filtro.",
+			"effects": {"capability": 9, "safety": -6, "train_cost": 0.25}},
+		{"id": "destilacao_avancada", "name": "Destilação avançada", "category": "eficiência", "kind": "model", "research_cost": 1000, "unlock_year": 2022, "requires": ["distillation", "quantization"],
+			"description": "Ramo Modelos compactos. Um professor grande ensina um aluno pequeno quase tão bom.",
+			"effects": {"capability": 4, "inference": -0.35}},
+		{"id": "densidade_extrema", "name": "Densidade extrema", "category": "arquitetura", "kind": "model", "research_cost": 1100, "unlock_year": 2022, "requires": ["mixture_of_experts"],
+			"description": "Ramo Fronteira densa. Todos os parâmetros ativos o tempo todo: mais capaz e bem mais caro de servir.",
+			"effects": {"capability": 10, "inference": 0.5, "train_cost": 0.3}},
+		{"id": "autonomia_agentica", "name": "Autonomia agêntica", "category": "produto", "kind": "model", "research_cost": 2000, "unlock_year": 2024, "requires": ["tool_use"],
+			"description": "Ramo Agentes autônomos. O modelo planeja e executa tarefas longas sem pedir confirmação.",
+			"effects": {"capability": 12, "safety": -10}},
+		{"id": "supervisao_humana", "name": "Supervisão humana", "category": "produto", "kind": "model", "research_cost": 1600, "unlock_year": 2024, "requires": ["tool_use"],
+			"description": "Ramo Assistentes supervisionados. Cada ação relevante passa por um humano.",
+			"effects": {"capability": 5, "safety": 8}}
+	]
+}

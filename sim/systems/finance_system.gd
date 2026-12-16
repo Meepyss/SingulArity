@@ -54,7 +54,9 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 	var compute := compute_gross - credit_used
 	var office := office_cost(sim)
 	var severance: int = acc.severance
-	var total := salaries + compute + office + severance
+	var data_cost := int(acc.get("data", 0))
+	var legal := int(acc.get("legal", 0))
+	var total := salaries + compute + office + severance + data_cost + legal
 	var net := revenue - total
 	s.cash += net
 	var row := {
@@ -65,6 +67,8 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 		"compute_credit_used": credit_used,
 		"office": office,
 		"severance": severance,
+		"data": data_cost,
+		"legal": legal,
 		"total_costs": total,
 		"net_income": net,
 		"funding": int(acc.funding),

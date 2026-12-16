@@ -10,9 +10,9 @@ extends RefCounted
 ##   agressivo: contrata e aluga mais, aposta em modelos grandes
 
 const STYLES := {
-	"cauteloso": {"funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120},
-	"equilibrado": {"funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100},
-	"agressivo": {"funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90},
+	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120},
+	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100},
+	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90},
 }
 
 var style: Dictionary
@@ -40,6 +40,7 @@ func act(sim: Simulation) -> void:
 	_manage_compute(sim)
 	_manage_research(sim)
 	_manage_models(sim)
+	_manage_strategy(sim)
 
 
 func _budget_ok(sim: Simulation, extra_monthly: int) -> bool:
@@ -149,8 +150,52 @@ func _manage_models(sim: Simulation) -> void:
 	var sizes := sim.data.get_all("model_size").filter(func(z): return int(z.unlock_year) <= sim.clock.date.year)
 	sizes.sort_custom(func(a, b): return a.params_b > b.params_b)
 	for z in sizes:
-		var spec := {"size_id": z.id, "budget_mult": style.budget, "alignment_share": 0.1, "techs": techs}
+		var spec := {"size_id": z.id, "budget_mult": style.budget, "alignment_share": style.alignment, "techs": techs}
 		var est := ModelSystem.estimate(sim, spec)
 		if est.errors.is_empty() and est.eta_days <= int(style.max_eta) and est.capability > s.active_model().get("capability", 0.0) + 3.0:
 			sim.start_training(spec)
 			return
+
+
+## Fase 2, no básico: filosofia do estilo, dados até cobrir o maior modelo
+## viável (da fonte mais barata que der), rodadas quando abrirem e IPO.
+func _manage_strategy(sim: Simulation) -> void:
+	var s := sim.state
+	if style.philosophy != "" and s.philosophy == "":
+		sim.choose_philosophy(style.philosophy)
+	_manage_data(sim)
+	if s.round_offers.is_empty() and InvestorSystem.round_status(sim).errors.is_empty():
+		sim.open_funding_round()
+	if not s.round_offers.is_empty():
+		var pick := -1
+		for i in s.round_offers.size():
+			var inv := sim.data.get_item("investor", s.round_offers[i].investor_id)
+			if style.accept_vetoes or inv.vetoes.is_empty():
+				pick = i
+				break
+		if pick >= 0:
+			sim.accept_round_offer(pick)
+		else:
+			sim.decline_round_offers()
+	if style.ipo and InvestorSystem.ipo_errors(sim).is_empty():
+		sim.go_public()
+
+
+func _manage_data(sim: Simulation) -> void:
+	var sizes := sim.data.get_all("model_size").filter(func(z): return int(z.unlock_year) <= sim.clock.date.year)
+	var biggest := 0.0
+	for z in sizes:
+		biggest = maxf(biggest, float(z.params_b))
+	var gap := DataSystem.needed_btokens(sim, biggest) - DataSystem.total_btokens(sim)
+	var budget := float(sim.state.cash) * float(style.data_budget_share)
+	var sources := sim.data.get_all("data_source").filter(func(src): return src.kind != "public")
+	sources.sort_custom(func(a, b): return float(a.cost_per_btoken) < float(b.cost_per_btoken))
+	for src in sources:
+		if gap <= 1.0 or budget <= 0.0:
+			return
+		var amount := floorf(minf(minf(gap, DataSystem.available_this_month(sim, src)), budget / maxf(float(src.cost_per_btoken), 1.0)))
+		if amount < 1.0 or not DataSystem.quote(sim, src.id, amount).errors.is_empty():
+			continue
+		if sim.buy_data(src.id, amount) == "":
+			gap -= amount
+			budget -= amount * float(src.cost_per_btoken)
