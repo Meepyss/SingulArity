@@ -168,8 +168,21 @@ Etapa 3 do [plano de ritmo](plano-ritmo-fase2.md): desacelerar pelo conteúdo, n
 - [x] Red teaming opcional antes do lançamento, com retorno decrescente
 - [x] Anúncio opcional: holofote agora, cobrança se o lançamento atrasar
 - [x] Pausa automática quando algo pede decisão (desligável)
-- [ ] Custos de pesquisa maiores, junto com a árvore nova (etapa de pesquisa em profundidade)
+- [x] Custos de pesquisa maiores, junto com a árvore nova (etapa de pesquisa em profundidade)
 - [ ] Vazar uma prévia do modelo (holofote e risco), com o calendário do mundo
+
+### Pesquisa em profundidade
+
+Etapa 4 do [plano de ritmo](plano-ritmo-fase2.md).
+
+- [x] Áreas de pesquisa (arquitetura, treino, dados, alinhamento, eficiência, produto) com nível 0 a 5 pela experiência
+- [x] Técnicas com nível (tier) que pedem a área no nível anterior
+- [x] Projetos com incerteza: chance de sucesso, falha que guarda metade do progresso e descoberta com holofote
+- [x] Pesquisadores com área de interesse (rendem mais nela); estrela da área conta como um nível a mais
+- [x] Árvore com 61 técnicas até 2030 e custos 2,5x
+- [x] Técnicas profundas chegam aos rivais mais tarde
+- [ ] Projetos paralelos (mais de uma pesquisa ao mesmo tempo, dividindo a equipe)
+- [ ] Pesquisadores alocados a uma área específica, em vez da fila decidir
 
 ### Mercado avançado
 

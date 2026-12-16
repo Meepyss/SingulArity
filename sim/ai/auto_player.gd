@@ -126,13 +126,23 @@ func _split_compute(sim: Simulation) -> void:
 func _manage_research(sim: Simulation) -> void:
 	if ResearchSystem.current_target(sim) != "":
 		return
-	var cheapest := {}
+	# Melhor valor por ponto: capacidade pesa mais; segurança, custo e
+	# velocidade entram com pesos menores. Assim o bot não gasta a equipe só
+	# nas técnicas baratas e fracas da árvore maior.
+	var best := {}
+	var best_score := -1.0
 	for t in sim.data.get_all("tech"):
 		if ResearchSystem.status(sim, t.id) == ResearchSystem.Status.AVAILABLE:
-			if cheapest.is_empty() or t.research_cost < cheapest.research_cost:
-				cheapest = t
-	if not cheapest.is_empty():
-		sim.enqueue_research(cheapest.id)
+			var fx: Dictionary = t.get("effects", {})
+			var value := 1.0 + maxf(float(fx.get("capability", 0.0)), 0.0) + 0.3 * maxf(float(fx.get("safety", 0.0)), 0.0) \
+				+ 10.0 * maxf(-float(fx.get("inference", 0.0)), 0.0) + 10.0 * float(fx.get("training_speed", 0.0)) \
+				+ 10.0 * maxf(-float(fx.get("train_cost", 0.0)), 0.0)
+			var score := value / ResearchSystem.cost_of(sim, t.id)
+			if score > best_score:
+				best_score = score
+				best = t
+	if not best.is_empty():
+		sim.enqueue_research(best.id)
 
 
 func _manage_models(sim: Simulation) -> void:

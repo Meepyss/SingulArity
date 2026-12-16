@@ -75,6 +75,22 @@
       "related": ["filosofia", "pontos_pesquisa"], "tab": "Estratégia"
     },
     {
+      "id": "area_pesquisa", "term": "Área de pesquisa", "category": "pesquisa", "aliases": ["área", "nível da área"],
+      "short": "Arquitetura, treino, dados, alinhamento, eficiência e produto, cada uma do nível 0 ao 5. Técnicas profundas pedem a área num nível mínimo.",
+      "long": "Toda técnica pertence a uma área e tem um nível de 1 a 5. Concluir uma técnica dá à área uma experiência igual ao custo base dela; ao passar dos limites, a área sobe de nível. Uma técnica de nível N só pode ser pesquisada com a área no nível N-1. Cada pesquisador tem uma área de interesse e rende mais nela; uma estrela da área conta como um nível a mais.",
+      "formula": "nível = quantos limites (50, 400, 1.200, 3.000, 6.000) a experiência já passou",
+      "gains": "Especializar abre técnicas profundas e aumenta a chance de sucesso", "pays": "As outras áreas ficam para trás",
+      "related": ["projeto_pesquisa", "pontos_pesquisa"], "tab": "Pesquisa"
+    },
+    {
+      "id": "projeto_pesquisa", "term": "Projeto de pesquisa (incerteza)", "category": "pesquisa", "aliases": ["chance de sucesso", "descoberta", "falha de pesquisa"],
+      "short": "Ao chegar no custo, a pesquisa pode falhar (metade do progresso fica) ou virar descoberta (experiência extra e holofote).",
+      "long": "Pesquisar não é garantido. Cada técnica tem um risco que cresce com o nível dela. A chance de dar certo sobe com o nível da área acima do mínimo, com a fração da equipe que é da área e a cada tentativa que falhou. Se falhar, metade do progresso fica. Se der certo, há uma chance de descoberta: a área ganha 50% a mais de experiência e o lab ganha holofote.",
+      "formula": "chance = 1 - risco + 4% por nível acima do mínimo + 12% x fração da equipe da área + 15% por tentativa anterior (entre 40% e 97%)",
+      "gains": "Equipe da área e especialização deixam o resultado mais previsível", "pays": "Técnicas profundas atrasam quando falham",
+      "related": ["area_pesquisa", "holofote"], "tab": "Pesquisa"
+    },
+    {
       "id": "moe", "term": "MoE (mistura de especialistas)", "category": "pesquisa", "tech": "mixture_of_experts", "aliases": ["mistura de especialistas", "mixture of experts"],
       "short": "O modelo é dividido em vários 'especialistas' e só alguns trabalham em cada token: mais capacidade e inferência mais barata, treino mais caro.",
       "long": "Em vez de usar o modelo inteiro em cada token, um roteador escolhe poucos especialistas. O modelo fica grande em conhecimento, mas cada resposta usa só uma parte dele. Por isso a inferência barateia. O treino fica mais caro e mais difícil de equilibrar.",

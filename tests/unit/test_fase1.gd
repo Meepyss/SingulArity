@@ -19,15 +19,16 @@ func _hire(team: String) -> Dictionary:
 
 # --- Dados ---------------------------------------------------------------------
 
-func test_arvore_tem_entre_15_e_20_tecnicas_validas() -> void:
+func test_arvore_tem_cerca_de_60_tecnicas_validas() -> void:
 	data.validate_references()
 	assert_eq(data.errors, [] as Array[String], "\n".join(data.errors))
-	# A Fase 2 acrescenta as técnicas dos ramos exclusivos; o tronco comum segue com 15 a 20.
+	# Pesquisa em profundidade: árvore até 2030, com cerca de 60 técnicas no total.
 	var branch_techs := 0
 	for b in data.get_all("research_branch"):
 		branch_techs += b.techs.size()
 	var base := data.count("tech") - branch_techs
-	assert_true(base >= 15 and base <= 20, "%d técnicas no tronco comum" % base)
+	assert_true(data.count("tech") >= 55 and data.count("tech") <= 65, "%d técnicas" % data.count("tech"))
+	assert_true(base >= 45, "%d técnicas no tronco comum" % base)
 	assert_true(data.count("funding_offer") >= 2, "rodada seed precisa de escolha")
 
 

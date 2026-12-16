@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 4
+const CURRENT_SAVE_VERSION := 5
 const SAVE_DIR := "user://saves"
 
 
@@ -123,6 +123,13 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			if not job.is_empty() and not job.has("min_days"):
 				job["min_days"] = 0
 				job["days"] = 0
+		4:
+			# Pesquisa em profundidade: experiência por área e tentativas. Sem
+			# "area_xp" o Simulation.from_dict refaz a experiência pelas técnicas
+			# já pesquisadas (precisa dos dados, que a migração não vê).
+			var st4: Dictionary = d.get("sim", {}).get("state", {})
+			if not st4.has("research_attempts"):
+				st4["research_attempts"] = {}
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

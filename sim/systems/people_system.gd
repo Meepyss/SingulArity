@@ -55,6 +55,10 @@ static func generate_candidate(sim: Simulation) -> Dictionary:
 	}
 	var ask := float(get_trait(sim, person).get("salary_ask", 1.0)) * rng.randf_range(0.92, 1.1)
 	person["salary"] = int(roundf(market_salary(sim, person) * ask / 100.0) * 100)
+	# Área de pesquisa de interesse: sorteada por último para não mudar os
+	# outros sorteios do candidato.
+	var areas := sim.data.get_all("research_area")
+	person["research_area"] = areas[rng.randi_range(0, areas.size() - 1)].id if not areas.is_empty() else ""
 	return person
 
 

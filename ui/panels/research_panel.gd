@@ -15,13 +15,13 @@ func rebuild() -> void:
 	var head := Glossary.title(UIKit.card("Pesquisa"), "pontos_pesquisa")
 	head.add_child(UIKit.wrap("Clique numa técnica para colocá-la na fila (os pré-requisitos entram junto). Clicar de novo leva ao topo. Técnicas \"global\" valem para todo modelo; técnicas \"modelo\" são escolhidas na spec de cada treino e quase sempre têm um custo."))
 	var hints := UIKit.hbox(2)
-	for term_id in ["tecnica_global_modelo", "ramo_exclusivo", "pontos_pesquisa"]:
+	for term_id in ["area_pesquisa", "projeto_pesquisa", "tecnica_global_modelo", "ramo_exclusivo", "pontos_pesquisa"]:
 		hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
 		hints.add_child(Glossary.help_button(term_id))
 	head.add_child(hints)
 	var row := UIKit.hbox(12)
 	_progress_label = UIKit.label("")
-	_progress_label.custom_minimum_size.x = 520
+	_progress_label.custom_minimum_size.x = 640
 	row.add_child(_progress_label)
 	_progress = UIKit.progress(0)
 	_progress.custom_minimum_size.x = 300
@@ -49,6 +49,7 @@ func rebuild() -> void:
 		flow.add_theme_constant_override("h_separation", 18)
 		head.add_child(flow)
 	content.add_child(head.get_parent())
+	content.add_child(_areas_card())
 
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.y = 560
@@ -60,14 +61,41 @@ func rebuild() -> void:
 	_tree.build(sim)
 
 	var legend := UIKit.hbox(16)
-	for st in [ResearchSystem.Status.DONE, ResearchSystem.Status.RESEARCHING, ResearchSystem.Status.AVAILABLE, ResearchSystem.Status.LOCKED_PREREQ, ResearchSystem.Status.LOCKED_YEAR, ResearchSystem.Status.LOCKED_BRANCH]:
+	for st in [ResearchSystem.Status.DONE, ResearchSystem.Status.RESEARCHING, ResearchSystem.Status.AVAILABLE, ResearchSystem.Status.LOCKED_PREREQ, ResearchSystem.Status.LOCKED_YEAR, ResearchSystem.Status.LOCKED_BRANCH, ResearchSystem.Status.LOCKED_AREA]:
 		var sw := ColorRect.new()
 		sw.color = TechTreeView.STATUS_COLORS[st]
 		sw.custom_minimum_size = Vector2(14, 14)
 		legend.add_child(sw)
-		legend.add_child(UIKit.muted(["Concluída", "Pesquisando", "Disponível", "Falta pré-requisito", "Ainda não inventada", "Ramo fechado"][st], 13))
+		legend.add_child(UIKit.muted(["Concluída", "Pesquisando", "Disponível", "Falta pré-requisito", "Ainda não inventada", "Ramo fechado", "Falta nível na área"][st], 13))
 	content.add_child(legend)
 	refresh_live()
+
+
+## Áreas de pesquisa: nível, experiência até o próximo e quem pesquisa nelas.
+func _areas_card() -> Control:
+	var card := Glossary.title(UIKit.card("Áreas de pesquisa"), "area_pesquisa")
+	card.add_child(UIKit.wrap("Cada técnica concluída dá experiência à área dela. Técnicas de nível N pedem a área no nível N-1, então especializar abre técnicas profundas e deixa as outras áreas para trás. Pesquisadores da área rendem mais e aumentam a chance de sucesso; uma estrela da área conta como um nível a mais."))
+	var rows := []
+	for a in sim.data.get_all("research_area"):
+		var level := ResearchSystem.area_level(sim, a.id)
+		var eff := ResearchSystem.effective_area_level(sim, a.id)
+		var xp := float(sim.state.area_xp.get(a.id, 0.0))
+		var next := ResearchSystem.next_level_xp(sim, a.id)
+		var bar := UIKit.progress(xp, maxf(next, 1.0))
+		bar.custom_minimum_size.x = 160
+		if next <= 0.0:
+			bar.max_value = 1.0
+			bar.value = 1.0
+		var people := PeopleSystem.team(sim, "research").filter(func(e): return e.get("research_area", "") == a.id)
+		var stars := people.filter(func(e): return e.get("star", false)).size()
+		var name := UIKit.label(a.name)
+		name.tooltip_text = a.get("description", "")
+		name.mouse_filter = Control.MOUSE_FILTER_PASS
+		rows.append([name, UIKit.label("%d/5%s" % [level, " (+1 estrela)" if eff > level else ""], 0, UIKit.ACCENT if level > 0 else UIKit.MUTED), bar,
+			UIKit.muted("máximo" if next <= 0.0 else "%s / %s" % [UIKit.num(xp, 0), UIKit.num(next, 0)]),
+			UIKit.label("%d%s" % [people.size(), " ★%d" % stars if stars > 0 else ""])])
+	card.add_child(UIKit.table(["Área", "Nível", "Experiência", "", "Pesquisadores"], rows, 3))
+	return card.get_parent()
 
 
 func _on_tech_clicked(id: String) -> void:
@@ -92,5 +120,7 @@ func refresh_live() -> void:
 	_progress.max_value = cost
 	_progress.value = done
 	var eta := ResearchSystem.eta_days(sim)
-	_progress_label.text = "%s: %s/%d · %s pontos/dia · %s" % [t.name, UIKit.num(done, 0), int(cost), UIKit.num(ppd),
-		"sem equipe de pesquisa" if eta < 0 else "faltam " + UIKit.days(eta)]
+	var tries := int(sim.state.research_attempts.get(target, 0))
+	_progress_label.text = "%s: %s/%d · %s pontos/dia · %s · chance de dar certo %d%%%s" % [t.name, UIKit.num(done, 0), int(cost), UIKit.num(ppd),
+		"sem equipe de pesquisa" if eta < 0 else "faltam " + UIKit.days(eta), int(roundf(100 * ResearchSystem.success_chance(sim, target))),
+		" (tentativa %d)" % (tries + 1) if tries > 0 else ""]

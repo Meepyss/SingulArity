@@ -338,6 +338,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	if sim.state.rivals.is_empty():
 		RivalSystem.init_rivals(sim)
 	RivalSystem.ensure_all(sim)
+	ResearchSystem.ensure_state(sim, not d.get("state", {}).has("area_xp"))
 	if sim.state.reputation.is_empty():
 		ReputationSystem.init(sim)
 	sim._connect_clock()

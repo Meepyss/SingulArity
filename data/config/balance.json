@@ -30,7 +30,23 @@
 		},
 
 		"research": {
-			"points_per_person_day": 3.5
+			"points_per_person_day": 3.5,
+			"cost_mult": 2.5,
+			"area_level_xp": [50, 400, 1200, 3000, 6000],
+			"area_match_bonus": 0.5,
+			"star_opens_area": 1,
+			"tier_risk": [0.05, 0.1, 0.18, 0.26, 0.35],
+			"success_min": 0.4,
+			"success_max": 0.97,
+			"success_per_level_above": 0.04,
+			"success_fit_bonus": 0.12,
+			"retry_bonus": 0.15,
+			"fail_keep": 0.5,
+			"breakthrough_base": 0.06,
+			"breakthrough_fit_bonus": 0.1,
+			"breakthrough_xp_share": 0.5,
+			"breakthrough_spotlight": 5,
+			"rival_months_per_tier": 9
 		},
 
 		"training": {
