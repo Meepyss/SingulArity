@@ -12,7 +12,13 @@
 			"drift_per_month": 0.02,
 			"public_market_utility": 0.15,
 			"scientific_talent_range": 0.5,
-			"government_legal_range": 0.5
+			"government_legal_range": 0.5,
+			"gain_diminishing": 0.5,
+			"scar_threshold": 4,
+			"scar_share": 1.5,
+			"scar_heal_per_month": 0.5,
+			"log_size": 60,
+			"threshold_hysteresis": 3
 		},
 		"identity": {
 			"switch_cooldown_months": 24,

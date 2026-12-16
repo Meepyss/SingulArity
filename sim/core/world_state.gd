@@ -52,6 +52,11 @@ var era_history: Array = []           # [{era_id, done, total, ended}]
 var pending_events: Array = []        # [{key, event_id, created}] decisões do calendário em aberto
 var event_log: Array = []             # [{date, event_id, choice_id, success}] (últimos 40, para a tela)
 var events_joined: int = 0            # eventos em que o lab participou, desde o começo
+# Reputação com memória, limiares e imprensa
+var reputation_log: Array = []       # [{date, axis, delta, source}]
+var reputation_scars: Array = []     # [{axis, amount, source, date}] tetos abaixo de 100
+var thresholds_active: Dictionary = {} # limiar -> data em que ligou
+var press: Array = []                 # [{date, kind, tone, text}] manchetes
 var area_xp: Dictionary = {}          # área -> experiência (custo base das técnicas concluídas + descobertas)
 var research_attempts: Dictionary = {} # tech id -> tentativas que falharam (zera ao concluir)
 
@@ -252,6 +257,8 @@ func metrics() -> Dictionary:
 		"area_xp_total": area_xp.values().reduce(func(a, b): return a + float(b), 0.0),
 		"era_goals_done": era_goals.size() + era_history.reduce(func(a, e): return a + int(e.get("done", 0)), 0),
 		"world_events_joined": events_joined,
+		"thresholds_active": thresholds_active.size(),
+		"reputation_scars": reputation_scars.reduce(func(a, sc): return a + float(sc.amount), 0.0),
 	}
 
 
@@ -276,4 +283,5 @@ const _FIELDS := [
 	"rival_papers", "maturity_bonus", "maturity", "spotlight", "spotlight_log", "milestones", "auto_pause",
 	"area_xp", "research_attempts",
 	"era_id", "era_goals", "era_history", "pending_events", "event_log", "events_joined",
+	"reputation_log", "reputation_scars", "thresholds_active", "press",
 ]

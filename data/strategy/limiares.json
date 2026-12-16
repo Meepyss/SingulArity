@@ -1,0 +1,13 @@
+{
+	"type": "reputation_threshold",
+	"items": [
+		{"id": "contrato_governo", "name": "Contratos com o governo", "axis": "government", "min": 65, "effect": "government_contract", "value": 120000,
+		 "description": "Com o governo confiando no lab, órgãos públicos contratam estudos e avaliações todo mês."},
+		{"id": "convite_conferencia", "name": "Convite da conferência", "axis": "scientific", "min": 65, "effect": "event_chance", "value": 0.2, "event": "conferencia_pesquisa",
+		 "description": "A comunidade científica conhece o lab: papers submetidos à conferência têm mais chance de serem aceitos."},
+		{"id": "parceria_editoras", "name": "Parceria com editoras", "axis": "public", "min": 60, "effect": "data_discount", "value": 0.2, "data_kind": "licensed",
+		 "description": "Editoras e bancos de imagem confiam no lab e licenciam dados mais barato."},
+		{"id": "investidores_premium", "name": "Investidores de primeira linha", "axis": "scientific", "min": 70, "effect": "valuation_mult", "value": 1.1,
+		 "description": "Fundos que só entram em labs respeitados passam a olhar para você: valuation maior nas rodadas."}
+	]
+}

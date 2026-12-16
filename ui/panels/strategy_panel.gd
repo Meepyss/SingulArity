@@ -108,7 +108,23 @@ func _reputation_card() -> Control:
 		h.add_child(UIKit.label(UIKit.num(v, 0), 14, UIKit.GOOD if v >= 60 else (UIKit.BAD if v < 35 else UIKit.TEXT)))
 		box.add_child(h)
 		box.add_child(UIKit.muted(effects[axis], 12))
-	box.add_child(UIKit.wrap("Todo mês cada eixo anda um pouco em direção a 50: reputação precisa ser mantida.", 12))
+		var top := ReputationSystem.ceiling(sim, axis)
+		if top < 100.0:
+			box.add_child(UIKit.muted("Teto atual: %s (cicatrizes de perdas grandes, curam devagar)" % UIKit.num(top, 0), 12))
+		var causes := ReputationSystem.recent_causes(sim, axis, 3)
+		if not causes.is_empty():
+			var parts := []
+			for c in causes:
+				parts.append("%s%s %s" % ["+" if float(c.delta) > 0 else "", UIKit.num(float(c.delta), 1), c.source])
+			box.add_child(UIKit.muted("Recentes: " + " · ".join(parts), 12))
+	box.add_child(UIKit.wrap("Todo mês cada eixo anda um pouco em direção a 50. Ganhar fica mais difícil perto do topo, e perdas grandes deixam cicatriz.", 12))
+	var head := UIKit.hbox(4)
+	head.add_child(UIKit.label("Limiares", 14, UIKit.ACCENT))
+	head.add_child(Glossary.help_button("limiar_reputacao"))
+	box.add_child(head)
+	for t in sim.data.get_all("reputation_threshold"):
+		var on := ThresholdSystem.is_active(sim, t.id)
+		box.add_child(UIKit.muted("%s %s · %s ≥ %d · %s" % ["✓" if on else "○", t.name, ReputationSystem.NAMES[t.axis].to_lower(), int(t.min), t.description], 12))
 	return box.get_parent()
 
 

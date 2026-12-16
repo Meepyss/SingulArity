@@ -479,6 +479,48 @@ Medido com o bot, 8 seeds e 96 meses, contra a main de antes desta etapa:
 
 **Save versão 6:** saves antigos entram na era da data atual, sem decisões abertas nem histórico.
 
+### Reputação com memória, limiares e imprensa
+
+Etapa 6 do [plano de ritmo](docs/plano-ritmo-fase2.md). A regra continua em `ReputationSystem`; os limiares ficam em `ThresholdSystem` (`data/strategy/limiares.json`) e as manchetes em `PressSystem` (`data/world/manchetes.json`). Os números estão em `reputation` (`estrategia.json`) e `press` (`balance.json`).
+
+1. **Memória.** Toda chamada a `ReputationSystem.apply(sim, deltas, fonte)` grava a causa em `state.reputation_log` (últimas 60). A aba Estratégia mostra as 3 mais recentes de cada eixo. `ReputationSystem.recent_causes(sim, eixo, n)` é a leitura pronta para qualquer interface.
+2. **Assimetria.**
+   - Ganho: multiplicado por `1 - valor/100 × 0,5`. Em 80, um +5 vira +3.
+   - Perda de 4 pontos ou mais: deixa uma cicatriz de 1,5 vez a perda. O eixo não passa de 100 menos as cicatrizes, que encolhem 0,5 por mês.
+3. **Limiares** (com histerese de 3 pontos para não piscar com o desvio mensal):
+
+   | Limiar | Exige | Destrava |
+   |---|---|---|
+   | Contratos com o governo | Governo 65 | $120 mil por mês na DRE ("Contratos com o governo") |
+   | Convite da conferência | Científica 65 | +20 pontos de chance para o paper na conferência |
+   | Parceria com editoras | Público 60 | Dados licenciados 20% mais baratos |
+   | Investidores de primeira linha | Científica 70 | Valuation 10% maior |
+
+4. **Imprensa.** Lançamentos, recordes, papers, pesos abertos, marcos, processos, eventos do calendário, limiares, troca de filosofia e falências de rivais viram manchete em `state.press` (últimas 30). O tom sobre o jogador segue a reputação pública: simpático a partir de 60, desconfiado abaixo de 35. A aba Mundo mostra as 10 mais recentes.
+
+| Decisão | Ganha | Paga |
+|---|---|---|
+| Subir um eixo até o limiar | Renda, chance ou desconto permanentes enquanto ficar lá | Cada ponto perto do topo custa mais |
+| Arriscar algo que pode dar errado em público | Holofote e reputação se der certo | Uma perda grande deixa cicatriz por meses |
+| Manter a imprensa simpática | Manchetes boas a cada lançamento | Não rende nada direto; é o termômetro do público |
+
+Medido com o bot, 8 seeds e 96 meses, contra a main de antes desta etapa:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Sobreviventes (cauteloso / equilibrado / agressivo) | 6 / 8 / 6 | 6 / 8 / 6 |
+| Governo no fim (cauteloso / equilibrado / agressivo) | 66 / 60 / 54 | 59 / 54 / 51 |
+| Limiares ativos no fim (média) | - | 0,4 / 0 / 0 |
+| Pontos de cicatriz abertos no fim (média) | - | 8 / 8 / 9 |
+
+**Pontos de atenção:**
+- O bot quase nunca chega a um limiar: ele não mira reputação. Os limiares são recompensa para quem joga de propósito por um eixo, e o bot não mede isso.
+- A reputação pública do bot fica baixa (20 a 30), então a imprensa sobre ele tende a ser desconfiada. Isso já acontecia antes; agora fica visível.
+- A reputação é guardada com 4 casas decimais para o save carregar idêntico ao jogo que continuou rodando.
+- A interface desta etapa é mínima de propósito: a aba atual vai virar a interface do mundo 3D, que lê os mesmos campos do estado.
+
+**Save versão 7:** saves antigos começam sem memória nem cicatrizes, e os limiares que a reputação já cumpre ligam sem aviso.
+
 ### Interface
 
 Painéis montados em código com o `UIKit` (tema escuro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.

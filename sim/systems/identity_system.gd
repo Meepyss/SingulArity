@@ -64,9 +64,10 @@ static func choose(sim: Simulation, philosophy_id: String, override: bool = fals
 	var c: Dictionary = sim.cfg.strategy.identity
 	var msg := "O lab agora segue a filosofia %s." % p.name
 	if switching:
-		var applied := ReputationSystem.apply(sim, c.switch_reputation)
+		var applied := ReputationSystem.apply(sim, c.switch_reputation, "Troca de filosofia para %s" % p.name)
 		for e in s.employees:
 			e.morale = maxf(0.0, e.morale - float(c.switch_morale_hit))
+		PressSystem.report(sim, "philosophy", {"lab": s.company_name, "name": p.name})
 		msg = "Mudança de rumo: o lab troca para %s. Quem acreditava na filosofia anterior se sente traído (%s; moral da equipe -%d)." % [p.name, ReputationSystem.describe(applied), int(c.switch_morale_hit)]
 	s.philosophy = philosophy_id
 	s.philosophy_since = sim.clock.date.to_iso()
@@ -153,5 +154,5 @@ static func on_launch(sim: Simulation, model: Dictionary, open_weights: bool) ->
 	var penalty = restriction(sim, "closed_launch_reputation")
 	if open_weights or penalty == null:
 		return
-	var applied := ReputationSystem.apply(sim, penalty)
+	var applied := ReputationSystem.apply(sim, penalty, "%s lançado fechado" % model.name)
 	sim.notify("%s saiu fechado. A comunidade cobra a promessa de ciência aberta (%s)." % [model.name, ReputationSystem.describe(applied)], "warning")

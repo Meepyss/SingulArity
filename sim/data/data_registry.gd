@@ -129,6 +129,22 @@ const SCHEMAS := {
 		"demand_mult": TYPE_FLOAT,
 		"valuation_mult": TYPE_FLOAT,
 	},
+	# --- Reputação com memória e imprensa ----------------------------------
+	"reputation_threshold": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"axis": TYPE_STRING,
+		"min": TYPE_FLOAT,
+		"effect": TYPE_STRING,
+		"value": TYPE_FLOAT,
+		"description": TYPE_STRING,
+	},
+	"headline": {
+		"id": TYPE_STRING,
+		"kind": TYPE_STRING,
+		"tone": TYPE_STRING,
+		"text": TYPE_STRING,
+	},
 	# --- Pesquisa em profundidade -------------------------------------------
 	"research_area": {
 		"id": TYPE_STRING,
@@ -188,6 +204,7 @@ const OPTIONAL := {
 	"research_area": {"description": TYPE_STRING},
 	"world_event": {"to_year": TYPE_FLOAT, "every_years": TYPE_FLOAT},
 	"hype_cycle": {"description": TYPE_STRING},
+	"reputation_threshold": {"event": TYPE_STRING, "data_kind": TYPE_STRING},
 	"rival": {"description": TYPE_STRING, "entry": TYPE_STRING},
 	"rival_archetype": {"description": TYPE_STRING},
 	"philosophy": {"reputation_gain": TYPE_DICTIONARY, "branch_cost_mult": TYPE_DICTIONARY, "restrictions": TYPE_DICTIONARY},
@@ -226,6 +243,11 @@ const WORLD_REQUIRES := ["researched", "launched_model"]
 const HYPE_KINDS := ["hype", "inverno"]
 const TECH_EFFECTS := ["capability", "safety", "inference", "train_cost", "training_speed"]
 const TECH_KINDS := ["global", "model"]
+const THRESHOLD_EFFECTS := ["government_contract", "event_chance", "data_discount", "valuation_mult"]
+const HEADLINE_TONES := ["good", "neutral", "bad", "any"]
+const HEADLINE_KINDS := ["launch", "record", "paper", "open_weights", "milestone", "lawsuit", "event_success",
+	"event_fail", "threshold_gain", "threshold_loss", "rival_bankrupt", "philosophy", "rival_launch",
+	"rival_record", "rival_paper"]
 
 var errors: Array[String] = []
 var warnings: Array[String] = []
@@ -363,6 +385,16 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 			_check_era(item, source)
 		"world_event":
 			_check_world_event(item, source)
+		"reputation_threshold":
+			_check_value(item.axis, REPUTATION_AXES, source, "axis")
+			_check_value(item.effect, THRESHOLD_EFFECTS, source, "effect")
+			if item.effect == "event_chance" and not item.has("event"):
+				errors.append("%s: limiar event_chance precisa de \"event\"" % source)
+			if item.effect == "data_discount":
+				_check_value(item.get("data_kind", ""), DATA_SOURCE_KINDS, source, "data_kind")
+		"headline":
+			_check_value(item.tone, HEADLINE_TONES, source, "tone")
+			_check_value(item.kind, HEADLINE_KINDS, source, "kind")
 		"hype_cycle":
 			_check_value(item.kind, HYPE_KINDS, source, "kind")
 			if SimDate.from_iso(str(item.start) + "-01") == null:
@@ -482,6 +514,10 @@ func validate_references() -> void:
 			errors.append("tech \"%s\": \"tier\" deve ser de 1 a 5" % id)
 	_validate_strategy_references()
 	_validate_glossary_references()
+	var events: Dictionary = _items.get("world_event", {})
+	for t in _items.get("reputation_threshold", {}).values():
+		if t.effect == "event_chance" and not events.is_empty() and not events.has(str(t.get("event", ""))):
+			errors.append("limiar \"%s\": evento \"%s\" não existe" % [t.id, t.get("event", "")])
 
 
 func _find_cycle(id: String, techs: Dictionary, state: Dictionary, path: Array) -> void:

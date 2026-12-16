@@ -238,7 +238,7 @@ static func _tick_stages(sim: Simulation) -> void:
 		if str(m.get("announced", "")) != "":
 			m.announce_days = int(m.get("announce_days", 0)) + 1
 			if int(m.announce_days) == int(c.announce_window_days):
-				var applied := ReputationSystem.apply(sim, {"public": -float(c.announce_penalty_public)})
+				var applied := ReputationSystem.apply(sim, {"public": -float(c.announce_penalty_public)}, "Anúncio de %s não cumprido" % m.name)
 				sim.notify("%s foi anunciado há %d dias e ainda não saiu. A imprensa cobra (%s)." % [m.name, int(c.announce_window_days), ReputationSystem.describe(applied)], "warning", true)
 		var left := int(m.get("stage_days_left", 0))
 		if left <= 0:

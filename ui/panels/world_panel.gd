@@ -16,6 +16,7 @@ func rebuild() -> void:
 	row2.add_child(_calendar_card())
 	row2.add_child(_history_card())
 	content.add_child(row2)
+	content.add_child(_press_card())
 
 
 func _expand(card: VBoxContainer) -> Control:
@@ -40,7 +41,7 @@ func _pending_card() -> Control:
 			var box := UIKit.card(c.name)
 			box.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			box.add_child(UIKit.wrap(c.get("description", ""), 13))
-			box.add_child(UIKit.wrap(_choice_text(c), 13, UIKit.TEXT))
+			box.add_child(UIKit.wrap(_choice_text(c, ev.id), 13, UIKit.TEXT))
 			if c.id == ev.default_choice:
 				box.add_child(UIKit.muted("Escolha padrão se você não decidir.", 12))
 			var blocked := WorldSystem.choice_blocked(sim, c)
@@ -54,12 +55,12 @@ func _pending_card() -> Control:
 	return card.get_parent()
 
 
-func _choice_text(c: Dictionary) -> String:
+func _choice_text(c: Dictionary, event_id: String) -> String:
 	var parts := []
 	if int(c.get("cost", 0)) > 0:
 		parts.append("Custo %s" % UIKit.money(int(c.cost)))
 	if c.has("chance"):
-		parts.append("chance de dar certo %d%%" % int(roundf(100 * WorldSystem.choice_chance(sim, c))))
+		parts.append("chance de dar certo %d%%" % int(roundf(100 * WorldSystem.choice_chance(sim, c, event_id))))
 		parts.append("se der certo: %s" % _effects_text(c.get("effects", {})))
 		parts.append("se não der: %s" % _effects_text(c.get("fail_effects", {})))
 	else:
@@ -148,3 +149,17 @@ func _history_card() -> Control:
 		card.add_child(UIKit.muted("%s · %s: %s%s%s" % [UIKit.date_br(l.date), ev.get("name", l.event_id), choice.get("name", l.choice_id), tail,
 			" · padrão" if l.get("default", false) else ""], 13))
 	return _expand(card)
+
+
+## Manchetes recentes. Painel provisório: a interface 3D deve ler o mesmo
+## `state.press` (data, tipo, tom, texto).
+func _press_card() -> Control:
+	var card := Glossary.title(UIKit.card("Imprensa"), "imprensa")
+	var feed: Array = sim.state.press
+	if feed.is_empty():
+		card.add_child(UIKit.muted("Nada na imprensa ainda. Lançamentos, papers, marcos e eventos viram manchete."))
+	var colors := {"good": UIKit.GOOD, "bad": UIKit.BAD, "neutral": UIKit.TEXT}
+	for i in range(feed.size() - 1, maxi(feed.size() - 11, -1), -1):
+		var p: Dictionary = feed[i]
+		card.add_child(UIKit.label("%s · %s" % [UIKit.date_br(p.date), p.text], 13, colors.get(p.tone, UIKit.TEXT)))
+	return card.get_parent()

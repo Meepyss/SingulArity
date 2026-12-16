@@ -31,28 +31,87 @@ static func value(sim: Simulation, axis: String) -> float:
 ## Aplica variações. Ganhos (deltas positivos) passam pelo multiplicador da
 ## filosofia; perdas não, para a filosofia não virar escudo. Devolve o que
 ## realmente mudou, já com o limite de 0 a 100.
-static func apply(sim: Simulation, deltas: Dictionary) -> Dictionary:
+##
+## Memória e assimetria (etapa 6 do plano de ritmo):
+## - toda variação entra no histórico com a causa (`source`);
+## - ganhar é lento perto do topo: o ganho encolhe conforme o eixo sobe;
+## - perder é rápido, e uma perda grande deixa uma cicatriz: um teto abaixo de
+##   100 que só some com o tempo.
+## Reputação guardada com 4 casas: o valor sobrevive igual ao JSON do save, e
+## um jogo carregado segue idêntico ao que continuou rodando.
+const PRECISION := 0.0001
+
+
+static func apply(sim: Simulation, deltas: Dictionary, source: String = "Outros") -> Dictionary:
+	var c := cfg(sim)
 	var gains: Dictionary = IdentitySystem.current(sim).get("reputation_gain", {})
 	var applied := {}
 	for axis in deltas:
 		if not axis in AXES:
 			continue
 		var d := float(deltas[axis])
-		if d > 0.0:
-			d *= float(gains.get(axis, 1.0))
 		var before := value(sim, axis)
-		var after := clampf(before + d, 0.0, 100.0)
+		if d > 0.0:
+			d *= float(gains.get(axis, 1.0)) * (1.0 - before / 100.0 * float(c.gain_diminishing))
+		elif -d >= float(c.scar_threshold):
+			_add_scar(sim, axis, -d * float(c.scar_share), source)
+		var after := clampf(before + d, 0.0, ceiling(sim, axis))
+		if d > 0.0 and after < before:
+			after = before
+		after = snappedf(after, PRECISION)
 		sim.state.reputation[axis] = after
 		applied[axis] = after - before
+		if absf(after - before) >= 0.05:
+			_log(sim, axis, after - before, source)
+	ThresholdSystem.check(sim)
 	return applied
+
+
+static func _log(sim: Simulation, axis: String, delta: float, source: String) -> void:
+	var log: Array = sim.state.reputation_log
+	log.append({"date": sim.clock.date.to_iso(), "axis": axis, "delta": snappedf(delta, 0.1), "source": source})
+	while log.size() > int(cfg(sim).log_size):
+		log.pop_front()
+
+
+static func _add_scar(sim: Simulation, axis: String, amount: float, source: String) -> void:
+	sim.state.reputation_scars.append({"axis": axis, "amount": snappedf(amount, 0.1), "source": source,
+		"date": sim.clock.date.to_iso()})
+
+
+## Teto atual do eixo: 100 menos as cicatrizes abertas.
+static func ceiling(sim: Simulation, axis: String) -> float:
+	var total := 0.0
+	for sc in sim.state.reputation_scars:
+		if sc.axis == axis:
+			total += float(sc.amount)
+	return clampf(100.0 - total, 0.0, 100.0)
+
+
+## Causas recentes de um eixo, da mais nova para a mais velha.
+static func recent_causes(sim: Simulation, axis: String, n: int) -> Array:
+	var out := []
+	var log: Array = sim.state.reputation_log
+	for i in range(log.size() - 1, -1, -1):
+		if log[i].axis == axis:
+			out.append(log[i])
+			if out.size() >= n:
+				break
+	return out
 
 
 static func tick_month(sim: Simulation) -> void:
 	var base := float(cfg(sim).baseline)
 	var rate := float(cfg(sim).drift_per_month)
+	# Cicatrizes encolhem devagar; quando somem, o teto volta a 100.
+	var heal := float(cfg(sim).scar_heal_per_month)
+	for sc in sim.state.reputation_scars:
+		sc.amount = snappedf(float(sc.amount) - heal, 0.01)
+	sim.state.reputation_scars = sim.state.reputation_scars.filter(func(sc): return float(sc.amount) > 0.0)
 	for axis in AXES:
 		var v := value(sim, axis)
-		sim.state.reputation[axis] = v + (base - v) * rate
+		sim.state.reputation[axis] = snappedf(minf(v + (base - v) * rate, ceiling(sim, axis)), PRECISION)
+	ThresholdSystem.check(sim)
 
 
 ## Bônus de utilidade no logit do mercado: de -x a +x conforme o público.
