@@ -237,6 +237,13 @@ func test_comprar_dados_melhora_o_fator_e_entra_na_dre() -> void:
 	assert_eq(s.buy_data("licenca_editoras", 10), "", "cota renova no mês seguinte")
 
 
+func test_compras_no_mes_respeitam_o_caixa() -> void:
+	var s := _new_sim({"start_year": 2019})
+	s.state.cash = 80000
+	assert_eq(s.buy_data("coleta_web", 150), "")
+	assert_true(s.buy_data("coleta_web", 150).contains("Caixa"), "a segunda compra soma com a primeira")
+
+
 func test_fontes_tem_requisitos() -> void:
 	assert_true(sim.buy_data("sinteticos", 10).contains("2021"))
 	var s := _new_sim({"start_year": 2021})
@@ -378,6 +385,18 @@ func test_board_afasta_ceo_sem_maioria() -> void:
 	assert_eq(sim.state.game_over.reason, "board")
 
 
+func test_afastamento_por_veto_encerra_na_hora() -> void:
+	_take_helix(sim)
+	sim.state.founder_equity = 0.3
+	sim.state.board_pressure = 95.0
+	sim.state.researched.append("attention")
+	var ended := []
+	sim.game_over.connect(func(info): ended.append(info))
+	assert_eq(sim.publish_paper("attention", true), "")
+	assert_eq(ended.size(), 1, "emite game_over na hora")
+	assert_true(sim.clock.paused)
+
+
 func test_fundador_com_maioria_nao_e_afastado() -> void:
 	_take_helix(sim)
 	sim.state.founder_equity = 0.6
@@ -398,6 +417,9 @@ func test_ipo_tem_requisitos_e_cobra_trimestre() -> void:
 	assert_true(sim.state.cash > cash + 100000000)
 	assert_almost_eq(sim.state.founder_equity, 0.85, 0.0001)
 	assert_true(InvestorSystem.ipo_errors(sim)[0].contains("já é"))
+	sim.state.round_offers = [{"round_id": "serie_a", "round_name": "Série A", "investor_id": "aurora_ventures",
+		"amount": 1, "pre_money": 1, "dilution": 0.1, "expires": "2099-01-01"}]
+	assert_true(sim.accept_round_offer(0).contains("capital aberto"), "proposta privada não vale depois do IPO")
 	var val := sim.state.valuation
 	sim.state.ipo.date = "2016-10-01"
 	_fake_revenue(sim, 10000000, 3)

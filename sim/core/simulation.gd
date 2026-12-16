@@ -196,6 +196,11 @@ func _done(err: String) -> String:
 	if err == "":
 		_update_summary()
 		changed.emit()
+		# Uma ação pode encerrar a partida na hora (ex.: ignorar um veto leva o
+		# board a afastar o CEO). Mesmo tratamento do fim no fechamento do mês.
+		if state.is_game_over():
+			clock.set_paused(true)
+			game_over.emit(state.game_over)
 	return err
 
 

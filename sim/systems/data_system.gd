@@ -117,7 +117,9 @@ static func quote(sim: Simulation, source_id: String, btokens: float) -> Diction
 	elif btokens > available_this_month(sim, src) + 0.001:
 		errors.append("Este mês só dá para comprar mais %s bi de tokens de %s." % [Simulation.fmt(available_this_month(sim, src), 0), src.name])
 	var cost := int(roundf(btokens * float(src.cost_per_btoken)))
-	if cost > sim.state.cash:
+	# Compras do mês só saem do caixa no fechamento: desconta o que já foi comprometido.
+	var committed := int(sim.state.month_acc.get("data", 0))
+	if cost > sim.state.cash - committed:
 		errors.append("Caixa insuficiente.")
 	return {"cost": cost, "quality": source_quality(sim, src), "errors": errors}
 

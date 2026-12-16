@@ -140,6 +140,9 @@ static func accept_offer(sim: Simulation, index: int) -> String:
 	var s := sim.state
 	if index < 0 or index >= s.round_offers.size():
 		return "Proposta não encontrada."
+	if is_public(sim):
+		s.round_offers = []
+		return "A empresa já é de capital aberto: propostas privadas não valem mais."
 	var offer: Dictionary = s.round_offers[index]
 	var inv := sim.data.get_item("investor", offer.investor_id)
 	s.cash += int(offer.amount)
@@ -353,6 +356,7 @@ static func go_public(sim: Simulation) -> String:
 	s.month_acc.funding += amount
 	s.founder_equity *= 1.0 - float(c.float)
 	s.valuation = v + amount
+	s.round_offers = []
 	s.ipo = {"date": sim.clock.date.to_iso(), "amount": amount, "valuation": s.valuation, "last_quarter_revenue": _last_quarter_revenue(sim)}
 	sim.notify("IPO concluído: %s levantados, valor de mercado de %s. Agora o mercado cobra crescimento todo trimestre." % [FinanceSystem.format_money(amount), FinanceSystem.format_money_short(s.valuation)], "success")
 	return ""
