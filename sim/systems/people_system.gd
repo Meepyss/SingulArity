@@ -59,6 +59,7 @@ static func generate_candidate(sim: Simulation) -> Dictionary:
 	# outros sorteios do candidato.
 	var areas := sim.data.get_all("research_area")
 	person["research_area"] = areas[rng.randi_range(0, areas.size() - 1)].id if not areas.is_empty() else ""
+	IntelSystem.maybe_ex_rival(sim, person)
 	return person
 
 
@@ -100,6 +101,7 @@ static func hire(sim: Simulation, candidate_id: String, team: String = "") -> St
 	c.team = team
 	c.hired = sim.clock.date.to_iso()
 	s.employees.append(c)
+	IntelSystem.on_hire(sim, c)
 	return ""
 
 

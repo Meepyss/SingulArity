@@ -55,6 +55,12 @@ static func _new_state(rival: Dictionary) -> Dictionary:
 		"price": -1.0,
 		"budget_boost": 1.0,
 		"last_raise": "",
+		"intel": 0.0,
+		"relation": 0.0,
+		"history": [],
+		"analysts": false,
+		"partner_until": "",
+		"warned_release": "",
 	}
 
 
@@ -148,12 +154,14 @@ static func _finances(sim: Simulation, rival: Dictionary, st: Dictionary, date: 
 				var amount := maxi(burn * int(c.raise_months_of_burn), revenue * 24)
 				st.cash = int(st.cash) + amount
 				sim.notify("%s captou %s com investidores." % [rival.name, FinanceSystem.format_money_short(amount)], "rival")
+				IntelSystem.log_event(sim, rival.id, "Captou %s" % FinanceSystem.format_money_short(amount))
 	if int(st.cash) < 0:
 		st.months_negative = int(st.months_negative) + 1
 		if int(st.months_negative) >= int(c.bankrupt_months):
 			st.alive = false
 			sim.notify("%s quebrou e saiu do mercado. Os clientes dele procuram outro fornecedor." % rival.name, "rival")
 			PressSystem.report(sim, "rival_bankrupt", {"lab": rival.name})
+			IntelSystem.log_event(sim, rival.id, "Quebrou e saiu do mercado")
 	else:
 		st.months_negative = 0
 
@@ -188,13 +196,14 @@ static func _react_price(sim: Simulation, rival: Dictionary, st: Dictionary, dat
 	var shares: Dictionary = sim.state.last_market.get("shares", {})
 	var mine := sim.state.api_price
 	var player_on := not sim.state.active_model().is_empty()
-	var reaction := float(archetype(sim, rival).price_reaction)
+	var reaction := minf(1.0, float(archetype(sim, rival).price_reaction) * IntelSystem.price_reaction_mult(sim, rival.id))
 	var new_price := price
 	if player_on and mine < price and float(shares.get("player", 0.0)) > float(shares.get(rival.id, 0.0)) and reaction > 0.0:
 		var target := maxf(mine * float(c.undercut), MarketSystem.reference_price(sim, date) * float(c.price_floor_mult))
 		new_price = price + (target - price) * reaction
 		if new_price < price * 0.9:
 			sim.notify("%s cortou o preço para $%s por milhão de tokens em resposta ao seu." % [rival.name, Simulation.fmt(new_price, 2)], "rival")
+			IntelSystem.log_event(sim, rival.id, "Cortou o preço para $%s em resposta ao seu" % Simulation.fmt(new_price, 2))
 	else:
 		new_price = price + (base - price) * float(c.price_recovery)
 	entry.price = snappedf(maxf(new_price, 0.01), 0.01)
@@ -252,6 +261,7 @@ static func release(sim: Simulation, rival: Dictionary, st: Dictionary, date: Si
 		next = _add_month(next)
 	st.next_release = next.to_iso()
 	sim.notify("%s lançou %s (capacidade %s, $%s por milhão de tokens%s)." % [rival.name, model.name, Simulation.fmt(model.capability), Simulation.fmt(price, 2), ", pesos abertos" if open else ""], "rival")
+	IntelSystem.log_event(sim, rival.id, "Lançou %s (capacidade %s)" % [model.name, Simulation.fmt(model.capability)])
 	if rng.randf() < float(arch.paper_chance):
 		_publish_paper(sim, rival, techs)
 
@@ -267,7 +277,7 @@ static func techs_for(sim: Simulation, rival: Dictionary, st: Dictionary, date: 
 	var out := known.filter(func(id):
 		var b := IdentitySystem.branch_of(sim, id)
 		return b.is_empty() or (b.id in st.branches and id in branch_known))
-	for id in OpennessSystem.leaked_techs(sim, date):
+	for id in OpennessSystem.leaked_techs(sim, date) + IntelSystem.shared_techs(sim, rival.id):
 		if not id in out:
 			out.append(id)
 	return out
@@ -312,6 +322,17 @@ static func _publish_paper(sim: Simulation, rival: Dictionary, techs: Array) -> 
 ## Resposta a um lançamento do jogador: quem reage antecipa o próximo modelo.
 static func on_player_launch(sim: Simulation, model: Dictionary) -> void:
 	var next_month := _add_month(sim.clock.date)
+	var beaten := []
+	for r in active_rivals(sim):
+		var top := 0.0
+		var has_model := false
+		for e in sim.state.leaderboard:
+			if e.lab_id == r.id:
+				top = maxf(top, float(e.capability))
+				has_model = true
+		if has_model and float(model.capability) > top:
+			beaten.append(r.id)
+	IntelSystem.on_player_launch(sim, model, beaten)
 	for r in active_rivals(sim):
 		var arch := archetype(sim, r)
 		var months := int(arch.launch_reaction_months)

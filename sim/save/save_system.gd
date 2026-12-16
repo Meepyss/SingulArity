@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 7
+const CURRENT_SAVE_VERSION := 8
 const SAVE_DIR := "user://saves"
 
 
@@ -151,6 +151,11 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			for key in ["reputation_log", "reputation_scars", "press"]:
 				if not st6.has(key):
 					st6[key] = []
+		7:
+			# Inteligência e relações com rivais: os campos novos de cada rival
+			# (intel, relation, history...) entram pelo RivalSystem.ensure_all ao
+			# carregar, com inteligência e relação zeradas e histórico vazio.
+			pass
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

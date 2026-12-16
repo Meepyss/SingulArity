@@ -13,6 +13,7 @@ const LINES := [
 	["data", "(-) Dados de treino", true],
 	["legal", "(-) Processos e acordos", true],
 	["events", "(-) Eventos (conferências, feiras)", true],
+	["intel", "(-) Inteligência e parcerias", true],
 	["total_costs", "= Custos totais", true],
 	["net_income", "= Resultado do mês", false],
 	["funding", "Aportes de investidores", false],

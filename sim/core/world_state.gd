@@ -115,7 +115,7 @@ func _init() -> void:
 
 func reset_month_acc() -> void:
 	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0, "grants": 0,
-		"events": 0, "awards": 0}
+		"events": 0, "awards": 0, "intel": 0}
 
 
 func is_funded() -> bool:
@@ -214,6 +214,18 @@ static func _ints(d: Dictionary, keys: Array) -> void:
 
 ## Métricas de negócio do mês, na ordem das colunas do CSV de telemetria.
 ## As seis primeiras vêm da Fase 0 e não mudam de posição.
+## Média de um campo entre os rivais ativos (inteligência, relação).
+func _rival_avg(key: String) -> float:
+	var total := 0.0
+	var n := 0
+	for id in rivals:
+		var st: Dictionary = rivals[id]
+		if bool(st.get("alive", true)):
+			total += float(st.get(key, 0.0))
+			n += 1
+	return snappedf(total / n, 0.01) if n > 0 else 0.0
+
+
 func metrics() -> Dictionary:
 	var last: Dictionary = statements.back() if not statements.is_empty() else {}
 	var morale := 0.0
@@ -258,6 +270,8 @@ func metrics() -> Dictionary:
 		"era_goals_done": era_goals.size() + era_history.reduce(func(a, e): return a + int(e.get("done", 0)), 0),
 		"world_events_joined": events_joined,
 		"thresholds_active": thresholds_active.size(),
+		"intel_avg": _rival_avg("intel"),
+		"relation_avg": _rival_avg("relation"),
 		"reputation_scars": reputation_scars.reduce(func(a, sc): return a + float(sc.amount), 0.0),
 	}
 

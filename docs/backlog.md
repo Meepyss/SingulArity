@@ -3,7 +3,7 @@
 > **Cópia em Markdown para agents.** Origem: [Claude Doc](https://claude.ai/artifact/ECu2xCbzDPMCTaVVChQ4YS), exportado e atualizado em 2026-12-16 (autor: Rodrigo).
 > Esta cópia é um retrato daquela data. Se ela contradizer o código ou o `README.md`, o código vale. Veja `AGENTS.md`.
 
-Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 6 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória). Próxima: inteligência e relações com rivais. A Fase 4 tem um protótipo descartável; a interface em painéis vai virar a interface dentro do mundo 3D.
+Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 7 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória, inteligência e relações com rivais). Próximos: segurança e incidentes, compute avançado, produtos e pessoas avançado. A Fase 4 tem um protótipo descartável; a interface em painéis vai virar a interface dentro do mundo 3D.
 
 ## Pilares de design
 
@@ -210,10 +210,17 @@ Etapa 6 do [plano de ritmo](plano-ritmo-fase2.md).
 
 ### Inteligência e relações com rivais
 
-Etapa 7 do [plano de ritmo](plano-ritmo-fase2.md), a próxima.
+Etapa 7 do [plano de ritmo](plano-ritmo-fase2.md).
 
-- [ ] O que você sabe de cada rival depende de reputação e de contratar gente de lá
-- [ ] Relações com rivais (parcerias, disputas)
+- [x] Inteligência por rival (0 a 100) que vem de reputação científica, ex-funcionários, analistas e parcerias, e revela caixa, pesquisa e próximo lançamento
+- [x] Aviso antes do lançamento do rival quando a inteligência é alta
+- [x] Candidatos que vêm de rivais (salário maior, irritam o rival)
+- [x] Relação por rival (hostil, neutra, cordial) que muda a reação de preço
+- [x] Parceria de pesquisa: pesquisa mais rápida, mas o parceiro usa as suas técnicas
+- [x] Histórico de cada rival (lançamentos, rodadas, cortes de preço, parcerias, falência)
+- [ ] Acordos de compute com big techs (com o épico de compute avançado)
+- [ ] Rivais tentam levar seus talentos (com pessoas avançado)
+- [ ] Bot que usa analistas e parcerias
 
 ### Mercado avançado
 
