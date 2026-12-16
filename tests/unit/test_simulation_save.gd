@@ -24,7 +24,7 @@ func test_overrides_do_balance() -> void:
 
 
 func test_tick_mensal_desconta_custos() -> void:
-	var sim := Simulation.create_new(data, 1, {"start_cash": 1000, "monthly_fixed_costs": 100})
+	var sim := Simulation.create_new(data, 1, {"start_cash": 1000, "office_monthly_cost": 100})
 	var rows := []
 	sim.month_closed.connect(func(r): rows.append(r))
 	sim.advance_months(3)
@@ -53,12 +53,55 @@ func test_salvar_e_carregar_mantem_a_partida() -> void:
 func test_partida_carregada_segue_igual_a_original() -> void:
 	# A garantia central: salvar no meio e continuar dá o mesmo resultado
 	# que nunca ter salvo.
+	# Com um bot jogando, o teste cobre todos os sistemas (pessoas, compute,
+	# pesquisa, treino, mercado e rivais), não só o relógio.
 	var a := Simulation.create_new(data, 5)
-	a.advance_months(2)
+	var bot_a := AutoPlayer.new()
+	bot_a.act(a)
+	a.month_closed.connect(bot_a.on_month_closed.bind(a))
+	a.advance_months(14)
 	var b: Simulation = SaveSystem.load_from_text(JSON.stringify(SaveSystem.serialize(a)), data).sim
-	a.advance_months(4)
-	b.advance_months(4)
-	assert_eq(JSON.stringify(b.to_dict()), JSON.stringify(a.to_dict()))
+	var bot_b := AutoPlayer.new()
+	b.month_closed.connect(bot_b.on_month_closed.bind(b))
+	a.advance_months(10)
+	b.advance_months(10)
+	assert_true(a.state.models.size() > 0, "o bot deveria ter treinado algum modelo")
+	assert_eq(_canon(b.to_dict()), _canon(a.to_dict()))
+	a.month_closed.disconnect(bot_a.on_month_closed)
+	b.month_closed.disconnect(bot_b.on_month_closed)
+
+
+## JSON devolve todo número como float; a comparação ignora int vs float, mas
+## não ignora diferença de valor.
+static func _canon(d: Dictionary) -> String:
+	return JSON.stringify(JSON.parse_string(JSON.stringify(d)), "", true)
+
+
+func test_dinheiro_volta_como_int_depois_de_carregar() -> void:
+	var sim := Simulation.create_new(data, 3)
+	sim.accept_funding("anjos")
+	sim.hire(sim.state.candidates[0].id, "research")
+	sim.rent_compute("k1", 2)
+	sim.advance_months(1)
+	var loaded: Simulation = SaveSystem.load_from_text(JSON.stringify(SaveSystem.serialize(sim)), data).sim
+	assert_eq(typeof(loaded.state.employees[0].salary), TYPE_INT)
+	assert_eq(typeof(loaded.state.clusters[0].monthly_cost), TYPE_INT)
+	assert_eq(typeof(loaded.state.statements[0].net_income), TYPE_INT)
+
+
+func test_save_da_fase_0_migra() -> void:
+	var v1 := {"save_version": 1, "sim": {
+		"clock": {"date": "2017-03-01", "start_date": "2017-01-01", "speed_index": 0},
+		"state": {"company_name": "Antigo", "cash": 4700000, "monthly_fixed_costs": 150000},
+		"rng": {"master_seed": 7, "streams": {}},
+	}}
+	var result := SaveSystem.load_from_text(JSON.stringify(v1), data)
+	assert_true(result.ok, result.error)
+	var sim: Simulation = result.sim
+	assert_eq(sim.state.cash, 4700000)
+	assert_eq(sim.state.rivals.size(), 3, "rivais criados na migração")
+	sim.advance_months(2)
+	assert_eq(sim.state.statements.size(), 2)
 
 
 func test_save_atomico_mantem_backup() -> void:

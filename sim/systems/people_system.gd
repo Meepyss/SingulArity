@@ -1,0 +1,182 @@
+class_name PeopleSystem
+extends RefCounted
+## Candidatos, contratação, demissão, equipes e moral.
+##
+## Todas as funções são estáticas e recebem a Simulation. Assim os sistemas não
+## guardam referência para a simulação (evita ciclo de RefCounted, que vazaria
+## memória) e cada regra fica testável sozinha.
+
+const SKILLS := ["research", "engineering", "data", "safety"]
+const SKILL_NAMES := {"research": "Pesquisa", "engineering": "Engenharia", "data": "Dados", "safety": "Segurança"}
+const TEAMS := ["", "research", "training", "product"]
+const TEAM_NAMES := {"": "Sem equipe", "research": "Pesquisa", "training": "Treino", "product": "Produto"}
+
+
+static func cfg(sim: Simulation) -> Dictionary:
+	return sim.cfg.people
+
+
+# --- Candidatos -------------------------------------------------------------
+
+static func refresh_candidates(sim: Simulation) -> void:
+	var s := sim.state
+	s.candidates.clear()
+	for i in int(cfg(sim).candidate_pool_size):
+		s.candidates.append(generate_candidate(sim))
+
+
+static func generate_candidate(sim: Simulation) -> Dictionary:
+	var rng := sim.rng.stream("people")
+	var names: Dictionary = sim.data.get_config("names")
+	var first: Array = names.get("first", ["Pessoa"])
+	var last: Array = names.get("last", ["Silva"])
+	var traits := sim.data.get_all("trait")
+
+	var specialty: String = SKILLS[rng.randi_range(0, SKILLS.size() - 1)]
+	var star := rng.randf() < float(cfg(sim).star_chance)
+	var skills := {}
+	for k in SKILLS:
+		if k == specialty:
+			# Média de dois sorteios: concentra perto de 65 e deixa os extremos raros.
+			skills[k] = rng.randi_range(88, 100) if star else int((rng.randi_range(35, 95) + rng.randi_range(35, 95)) / 2.0)
+		else:
+			skills[k] = rng.randi_range(10, 55)
+	var trait_id: String = traits[rng.randi_range(0, traits.size() - 1)].id if not traits.is_empty() else ""
+	var person := {
+		"id": sim.state.new_id("p"),
+		"name": "%s %s" % [first[rng.randi_range(0, first.size() - 1)], last[rng.randi_range(0, last.size() - 1)]],
+		"specialty": specialty,
+		"skills": skills,
+		"trait": trait_id,
+		"star": star,
+		"team": "",
+		"morale": float(cfg(sim).morale_start),
+		"hired": "",
+	}
+	var ask := float(get_trait(sim, person).get("salary_ask", 1.0)) * rng.randf_range(0.92, 1.1)
+	person["salary"] = int(roundf(market_salary(sim, person) * ask / 100.0) * 100)
+	return person
+
+
+## Salário de mercado: pesa mais a melhor habilidade (especialistas valem mais)
+## e sobe com a inflação de salários a cada ano.
+static func market_salary(sim: Simulation, person: Dictionary) -> int:
+	var c := cfg(sim)
+	var best := 0.0
+	var total := 0.0
+	for k in SKILLS:
+		best = maxf(best, person.skills[k])
+		total += person.skills[k]
+	var value := 0.6 * best + 0.4 * total / SKILLS.size()
+	var years := sim.clock.date.year - sim.clock.start_date.year
+	var inflation := pow(1.0 + float(c.salary_inflation_per_year), years)
+	return int(roundf((float(c.salary_base) + float(c.salary_per_skill_point) * value) * inflation))
+
+
+static func get_trait(sim: Simulation, person: Dictionary) -> Dictionary:
+	return sim.data.get_item("trait", person.get("trait", ""))
+
+
+# --- Ações do jogador -------------------------------------------------------
+
+static func hire(sim: Simulation, candidate_id: String, team: String = "") -> String:
+	var s := sim.state
+	var c := s.find_by_id(s.candidates, candidate_id)
+	if c.is_empty():
+		return "Candidato não encontrado."
+	if not team in TEAMS:
+		return "Equipe inválida."
+	s.candidates.erase(c)
+	c.team = team
+	c.hired = sim.clock.date.to_iso()
+	s.employees.append(c)
+	return ""
+
+
+static func fire(sim: Simulation, employee_id: String) -> String:
+	var s := sim.state
+	var e := s.find_by_id(s.employees, employee_id)
+	if e.is_empty():
+		return "Funcionário não encontrado."
+	s.employees.erase(e)
+	s.month_acc.severance += int(e.salary * float(cfg(sim).severance_months))
+	# Demitir abala quem fica.
+	for other in s.employees:
+		other.morale = maxf(0.0, other.morale - float(cfg(sim).morale_hit_on_fire))
+	return ""
+
+
+static func assign(sim: Simulation, employee_id: String, team: String) -> String:
+	var e := sim.state.find_by_id(sim.state.employees, employee_id)
+	if e.is_empty():
+		return "Funcionário não encontrado."
+	if not team in TEAMS:
+		return "Equipe inválida."
+	e.team = team
+	return ""
+
+
+static func set_salary(sim: Simulation, employee_id: String, salary: int) -> String:
+	var e := sim.state.find_by_id(sim.state.employees, employee_id)
+	if e.is_empty():
+		return "Funcionário não encontrado."
+	if salary < int(e.salary) * 0.5 or salary <= 0:
+		return "Corte de mais de 50% não é permitido."
+	e.salary = salary
+	return ""
+
+
+static func set_work_pace(sim: Simulation, pace: String) -> String:
+	if not cfg(sim).work_paces.has(pace):
+		return "Ritmo inválido."
+	sim.state.work_pace = pace
+	return ""
+
+
+# --- Produtividade -----------------------------------------------------------
+
+## Multiplicador de produção de uma pessoa: moral (0,6 a 1,2) × ritmo × personalidade.
+static func productivity(sim: Simulation, person: Dictionary) -> float:
+	var pace: Dictionary = cfg(sim).work_paces[sim.state.work_pace]
+	var by_morale: float = 0.6 + 0.6 * person.morale / 100.0
+	return by_morale * float(pace.productivity) * float(get_trait(sim, person).get("productivity", 1.0))
+
+
+static func team(sim: Simulation, team_id: String) -> Array:
+	return sim.state.employees.filter(func(e): return e.team == team_id)
+
+
+static func total_salaries(sim: Simulation) -> int:
+	var total := 0
+	for e in sim.state.employees:
+		total += int(e.salary)
+	return total
+
+
+# --- Mês ---------------------------------------------------------------------
+
+## Moral anda 35% do caminho até o alvo a cada mês. O alvo depende de salário
+## comparado ao mercado, ritmo de trabalho e personalidade.
+static func tick_month(sim: Simulation) -> void:
+	var s := sim.state
+	var c := cfg(sim)
+	var pace: Dictionary = c.work_paces[s.work_pace]
+	var rng := sim.rng.stream("people")
+	var quitters := []
+	for e in s.employees:
+		var t := get_trait(sim, e)
+		var expected := float(market_salary(sim, e))
+		var salary_term := clampf((e.salary / expected - 1.0) * 100.0 * float(t.get("salary_sensitivity", 1.0)), -30.0, 20.0)
+		var pace_term := float(pace.morale)
+		if pace_term < 0:
+			pace_term *= float(t.get("pace_tolerance", 1.0))
+		var idle_term := -float(c.unassigned_morale_penalty) if e.team == "" else 0.0
+		var target := clampf(float(c.morale_base) + salary_term + pace_term + idle_term + float(t.get("morale_base", 0)), 0.0, 100.0)
+		e.morale = clampf(e.morale + (target - e.morale) * float(c.morale_adjust_rate), 0.0, 100.0)
+		var threshold := float(c.morale_quit_threshold)
+		if e.morale < threshold and rng.randf() < (threshold - e.morale) / 100.0 + 0.05:
+			quitters.append(e)
+	for q in quitters:
+		s.employees.erase(q)
+		sim.notify("%s pediu demissão (moral %d)." % [q.name, int(q.morale)], "warning")
+	refresh_candidates(sim)

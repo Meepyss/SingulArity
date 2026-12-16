@@ -26,8 +26,64 @@ const SCHEMAS := {
 		"name": TYPE_STRING,
 		"archetype": TYPE_STRING,
 		"start_cash": TYPE_FLOAT,
+		"first_release": TYPE_STRING,
+		"release_interval_months": TYPE_FLOAT,
+		"size_offset": TYPE_FLOAT,
+		"budget_mult": TYPE_FLOAT,
+		"alignment_share": TYPE_FLOAT,
+		"tech_lag_months": TYPE_FLOAT,
+		"team_quality": TYPE_FLOAT,
+		"price_mult": TYPE_FLOAT,
+	},
+	"gpu": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"pflops": TYPE_FLOAT,
+		"monthly_cost": TYPE_FLOAT,
+		"unlock_year": TYPE_FLOAT,
+	},
+	"model_size": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"params_b": TYPE_FLOAT,
+		"base_pflop_days": TYPE_FLOAT,
+		"inference_cost": TYPE_FLOAT,
+		"unlock_year": TYPE_FLOAT,
+	},
+	"benchmark": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"capability_weight": TYPE_FLOAT,
+		"safety_weight": TYPE_FLOAT,
+		"difficulty": TYPE_FLOAT,
+		"intro_year": TYPE_FLOAT,
+	},
+	"trait": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"productivity": TYPE_FLOAT,
+		"salary_sensitivity": TYPE_FLOAT,
+		"salary_ask": TYPE_FLOAT,
+		"pace_tolerance": TYPE_FLOAT,
+	},
+	"funding_offer": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"amount": TYPE_FLOAT,
+		"equity": TYPE_FLOAT,
+		"compute_credit": TYPE_FLOAT,
 	},
 }
+
+## Campos opcionais: só checa o tipo quando o campo existe.
+const OPTIONAL := {
+	"tech": {"kind": TYPE_STRING, "description": TYPE_STRING, "effects": TYPE_DICTIONARY},
+}
+
+## Efeitos que uma tecnologia pode ter. Um nome fora desta lista é erro, porque
+## um efeito com erro de digitação não faria nada e passaria calado.
+const TECH_EFFECTS := ["capability", "safety", "inference", "train_cost", "training_speed"]
+const TECH_KINDS := ["global", "model"]
 
 var errors: Array[String] = []
 var warnings: Array[String] = []
@@ -100,6 +156,12 @@ func _register_item(type: String, item, source: String, allow_override: bool) ->
 		elif typeof(item[field]) != schema[field]:
 			errors.append("%s: campo \"%s\" deveria ser %s" % [source, field, type_string(schema[field])])
 			ok = false
+	for field in OPTIONAL.get(type, {}):
+		if item.has(field) and typeof(item[field]) != OPTIONAL[type][field]:
+			errors.append("%s: campo \"%s\" deveria ser %s" % [source, field, type_string(OPTIONAL[type][field])])
+			ok = false
+	if ok and type == "tech":
+		ok = _check_tech(item, source)
 	if not ok:
 		return
 	var id: String = item["id"]
@@ -112,6 +174,22 @@ func _register_item(type: String, item, source: String, allow_override: bool) ->
 		warnings.append("%s: \"%s\" substitui a versão de %s" % [source, id, _sources[key]])
 	bucket[id] = item
 	_sources[key] = source
+
+
+func _check_tech(item: Dictionary, source: String) -> bool:
+	var ok := true
+	if not str(item.get("kind", "global")) in TECH_KINDS:
+		errors.append("%s: \"kind\" deve ser um de %s" % [source, TECH_KINDS])
+		ok = false
+	var effects: Dictionary = item.get("effects", {})
+	for key in effects:
+		if not key in TECH_EFFECTS:
+			errors.append("%s: efeito desconhecido \"%s\" (válidos: %s)" % [source, key, ", ".join(TECH_EFFECTS)])
+			ok = false
+		elif typeof(effects[key]) != TYPE_FLOAT:
+			errors.append("%s: efeito \"%s\" deve ser número" % [source, key])
+			ok = false
+	return ok
 
 
 ## Checa referências entre itens depois de tudo carregado: pré-requisitos de

@@ -1,0 +1,14 @@
+{
+	"type": "model_size",
+	"items": [
+		{"id": "s0_1b", "name": "100M", "params_b": 0.1, "base_pflop_days": 6, "inference_cost": 0.1, "unlock_year": 2017},
+		{"id": "s0_3b", "name": "300M", "params_b": 0.3, "base_pflop_days": 20, "inference_cost": 0.3, "unlock_year": 2017},
+		{"id": "s1b", "name": "1B", "params_b": 1, "base_pflop_days": 80, "inference_cost": 1, "unlock_year": 2018},
+		{"id": "s3b", "name": "3B", "params_b": 3, "base_pflop_days": 300, "inference_cost": 3, "unlock_year": 2019},
+		{"id": "s10b", "name": "10B", "params_b": 10, "base_pflop_days": 1200, "inference_cost": 10, "unlock_year": 2019},
+		{"id": "s30b", "name": "30B", "params_b": 30, "base_pflop_days": 5000, "inference_cost": 30, "unlock_year": 2020},
+		{"id": "s100b", "name": "100B", "params_b": 100, "base_pflop_days": 20000, "inference_cost": 100, "unlock_year": 2021},
+		{"id": "s300b", "name": "300B", "params_b": 300, "base_pflop_days": 80000, "inference_cost": 300, "unlock_year": 2023},
+		{"id": "s1t", "name": "1T", "params_b": 1000, "base_pflop_days": 300000, "inference_cost": 1000, "unlock_year": 2025}
+	]
+}

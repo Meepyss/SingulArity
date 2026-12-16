@@ -1,0 +1,10 @@
+{
+	"type": "benchmark",
+	"items": [
+		{"id": "linguabench", "name": "LinguaBench", "capability_weight": 1.0, "safety_weight": 0.0, "difficulty": 30, "intro_year": 2017},
+		{"id": "seguraeval", "name": "SeguraEval", "capability_weight": 0.0, "safety_weight": 1.0, "difficulty": 35, "intro_year": 2017},
+		{"id": "razaoqa", "name": "RazãoQA", "capability_weight": 1.0, "safety_weight": 0.0, "difficulty": 70, "intro_year": 2019},
+		{"id": "codearena", "name": "CodeArena", "capability_weight": 0.9, "safety_weight": 0.1, "difficulty": 120, "intro_year": 2021},
+		{"id": "fronteira", "name": "Fronteira-X", "capability_weight": 1.0, "safety_weight": 0.0, "difficulty": 220, "intro_year": 2023}
+	]
+}

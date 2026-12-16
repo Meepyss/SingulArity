@@ -1,45 +1,45 @@
 {
 	"type": "tech",
 	"items": [
-		{
-			"id": "attention",
-			"name": "Mecanismo de atenção",
-			"category": "arquitetura",
-			"research_cost": 100,
-			"unlock_year": 2017,
-			"requires": []
-		},
-		{
-			"id": "scaling_laws",
-			"name": "Leis de escala",
-			"category": "treino",
-			"research_cost": 250,
-			"unlock_year": 2018,
-			"requires": ["attention"]
-		},
-		{
-			"id": "rlhf",
-			"name": "Aprendizado por reforço com feedback humano",
-			"category": "alinhamento",
-			"research_cost": 400,
-			"unlock_year": 2019,
-			"requires": ["scaling_laws"]
-		},
-		{
-			"id": "mixture_of_experts",
-			"name": "Mistura de especialistas",
-			"category": "arquitetura",
-			"research_cost": 600,
-			"unlock_year": 2020,
-			"requires": ["scaling_laws"]
-		},
-		{
-			"id": "long_context",
-			"name": "Contexto longo",
-			"category": "arquitetura",
-			"research_cost": 800,
-			"unlock_year": 2022,
-			"requires": ["attention", "mixture_of_experts"]
-		}
+		{"id": "attention", "name": "Mecanismo de atenção", "category": "arquitetura", "research_cost": 60, "unlock_year": 2017, "requires": [],
+		 "kind": "global", "description": "A base de todo modelo moderno.", "effects": {"capability": 5}},
+		{"id": "subword_tokens", "name": "Tokenização por subpalavras", "category": "dados", "research_cost": 80, "unlock_year": 2017, "requires": [],
+		 "kind": "global", "description": "Vocabulário menor e melhor cobertura de idiomas.", "effects": {"capability": 2, "inference": -0.05}},
+		{"id": "distributed_training", "name": "Treino distribuído", "category": "infraestrutura", "research_cost": 120, "unlock_year": 2017, "requires": [],
+		 "kind": "global", "description": "Usa vários aceleradores no mesmo treino com menos desperdício.", "effects": {"training_speed": 0.2}},
+		{"id": "scaling_laws", "name": "Leis de escala", "category": "treino", "research_cost": 250, "unlock_year": 2018, "requires": ["attention"],
+		 "kind": "global", "description": "Saber quanto compute dar a cada tamanho aproveita melhor o orçamento.", "effects": {"capability": 3, "training_speed": 0.1}},
+		{"id": "generative_pretraining", "name": "Pré-treino generativo", "category": "treino", "research_cost": 300, "unlock_year": 2018, "requires": ["attention", "subword_tokens"],
+		 "kind": "global", "description": "Prever o próximo token em muito texto ensina quase tudo.", "effects": {"capability": 6}},
+		{"id": "mixed_precision", "name": "Precisão mista", "category": "infraestrutura", "research_cost": 250, "unlock_year": 2018, "requires": ["distributed_training"],
+		 "kind": "global", "description": "Números menores, contas mais rápidas.", "effects": {"training_speed": 0.3, "inference": -0.1}},
+		{"id": "rlhf", "name": "Aprendizado por reforço com feedback humano", "category": "alinhamento", "research_cost": 450, "unlock_year": 2019, "requires": ["scaling_laws"],
+		 "kind": "model", "description": "Modelo mais útil e mais seguro, mas o treino fica mais longo.", "effects": {"capability": 4, "safety": 20, "train_cost": 0.15}},
+		{"id": "data_filtering", "name": "Filtragem de dados", "category": "dados", "research_cost": 350, "unlock_year": 2019, "requires": ["generative_pretraining"],
+		 "kind": "global", "description": "Menos lixo no corpus: melhora qualidade e segurança.", "effects": {"capability": 3, "safety": 4}},
+		{"id": "distillation", "name": "Destilação", "category": "eficiência", "research_cost": 400, "unlock_year": 2019, "requires": ["scaling_laws"],
+		 "kind": "model", "description": "Inferência bem mais barata em troca de um pouco de capacidade.", "effects": {"capability": -4, "inference": -0.4}},
+		{"id": "mixture_of_experts", "name": "Mistura de especialistas", "category": "arquitetura", "research_cost": 650, "unlock_year": 2020, "requires": ["scaling_laws"],
+		 "kind": "model", "description": "Mais capacidade e inferência mais barata, mas o treino custa mais.", "effects": {"capability": 8, "inference": -0.25, "train_cost": 0.2}},
+		{"id": "in_context_learning", "name": "Aprendizado em contexto", "category": "treino", "research_cost": 550, "unlock_year": 2020, "requires": ["generative_pretraining"],
+		 "kind": "global", "description": "O modelo aprende tarefas a partir de exemplos no prompt.", "effects": {"capability": 4}},
+		{"id": "red_teaming", "name": "Red teaming sistemático", "category": "alinhamento", "research_cost": 500, "unlock_year": 2020, "requires": ["rlhf"],
+		 "kind": "global", "description": "Processo para achar falhas antes do lançamento.", "effects": {"safety": 8}},
+		{"id": "instruction_tuning", "name": "Ajuste por instruções", "category": "alinhamento", "research_cost": 700, "unlock_year": 2021, "requires": ["rlhf"],
+		 "kind": "model", "description": "Segue pedidos com mais precisão.", "effects": {"capability": 6, "safety": 5, "train_cost": 0.1}},
+		{"id": "quantization", "name": "Quantização", "category": "eficiência", "research_cost": 600, "unlock_year": 2021, "requires": ["mixed_precision"],
+		 "kind": "global", "description": "Pesos em menos bits na hora de servir.", "effects": {"inference": -0.3}},
+		{"id": "long_context", "name": "Contexto longo", "category": "arquitetura", "research_cost": 900, "unlock_year": 2022, "requires": ["attention", "mixture_of_experts"],
+		 "kind": "model", "description": "Lê documentos inteiros, mas cada chamada custa mais.", "effects": {"capability": 6, "inference": 0.3}},
+		{"id": "principled_alignment", "name": "Alinhamento por princípios", "category": "alinhamento", "research_cost": 900, "unlock_year": 2022, "requires": ["instruction_tuning"],
+		 "kind": "model", "description": "O modelo critica e corrige as próprias respostas a partir de regras escritas.", "effects": {"capability": 1, "safety": 15, "train_cost": 0.1}},
+		{"id": "chain_of_thought", "name": "Cadeia de raciocínio", "category": "treino", "research_cost": 1000, "unlock_year": 2022, "requires": ["in_context_learning"],
+		 "kind": "global", "description": "Pensar passo a passo melhora problemas difíceis.", "effects": {"capability": 6}},
+		{"id": "multimodality", "name": "Multimodalidade", "category": "arquitetura", "research_cost": 1400, "unlock_year": 2023, "requires": ["long_context"],
+		 "kind": "model", "description": "Entende imagens além de texto. Treino e inferência mais caros.", "effects": {"capability": 10, "inference": 0.4, "train_cost": 0.3}},
+		{"id": "tool_use", "name": "Uso de ferramentas", "category": "produto", "research_cost": 1200, "unlock_year": 2023, "requires": ["instruction_tuning", "chain_of_thought"],
+		 "kind": "model", "description": "Chama APIs, busca e calculadora.", "effects": {"capability": 6, "safety": -3}},
+		{"id": "reasoning_models", "name": "Modelos de raciocínio", "category": "treino", "research_cost": 2200, "unlock_year": 2024, "requires": ["chain_of_thought", "rlhf"],
+		 "kind": "model", "description": "Grande salto de capacidade, com inferência muito mais cara.", "effects": {"capability": 14, "inference": 0.8, "train_cost": 0.2}}
 	]
 }
