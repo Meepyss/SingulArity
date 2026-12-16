@@ -103,6 +103,11 @@ const SCHEMAS := {
 		"description": TYPE_STRING,
 		"modifiers": TYPE_DICTIONARY,
 	},
+	# --- Pesquisa em profundidade -------------------------------------------
+	"research_area": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+	},
 	"research_branch": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -153,7 +158,8 @@ const SCHEMAS := {
 
 ## Campos opcionais: só checa o tipo quando o campo existe.
 const OPTIONAL := {
-	"tech": {"kind": TYPE_STRING, "description": TYPE_STRING, "effects": TYPE_DICTIONARY},
+	"tech": {"kind": TYPE_STRING, "description": TYPE_STRING, "effects": TYPE_DICTIONARY, "tier": TYPE_FLOAT, "risk": TYPE_FLOAT},
+	"research_area": {"description": TYPE_STRING},
 	"rival": {"description": TYPE_STRING, "entry": TYPE_STRING},
 	"rival_archetype": {"description": TYPE_STRING},
 	"philosophy": {"reputation_gain": TYPE_DICTIONARY, "branch_cost_mult": TYPE_DICTIONARY, "restrictions": TYPE_DICTIONARY},
@@ -392,6 +398,15 @@ func validate_references() -> void:
 	var state := {}  # id -> 1 visitando, 2 concluído
 	for id in techs:
 		_find_cycle(id, techs, state, [])
+	# Com áreas carregadas, a categoria de cada técnica precisa ser uma área:
+	# um erro de digitação criaria uma área solta, sem nível nem pesquisadores.
+	var areas: Dictionary = _items.get("research_area", {})
+	for id in techs:
+		if not areas.is_empty() and not areas.has(str(techs[id]["category"])):
+			errors.append("tech \"%s\": área \"%s\" não existe" % [id, techs[id]["category"]])
+		var tier := int(techs[id].get("tier", 1))
+		if tier < 1 or tier > 5:
+			errors.append("tech \"%s\": \"tier\" deve ser de 1 a 5" % id)
 	_validate_strategy_references()
 	_validate_glossary_references()
 

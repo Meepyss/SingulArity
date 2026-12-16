@@ -17,6 +17,7 @@ const STATUS_COLORS := {
 	ResearchSystem.Status.LOCKED_PREREQ: Color("1b222b"),
 	ResearchSystem.Status.LOCKED_YEAR: Color("161b21"),
 	ResearchSystem.Status.LOCKED_BRANCH: Color("3a1f24"),
+	ResearchSystem.Status.LOCKED_AREA: Color("2b2618"),
 }
 
 var _positions: Dictionary = {}  # tech id -> Vector2 (canto superior esquerdo)
@@ -72,14 +73,18 @@ func _add_node(sim: Simulation, t: Dictionary, pos: Vector2) -> void:
 			line2 = "Disponível em %d" % int(t.unlock_year)
 		ResearchSystem.Status.LOCKED_BRANCH:
 			line2 = "Ramo fechado"
+		ResearchSystem.Status.LOCKED_AREA:
+			line2 = "Pede %s nível %d" % [ResearchSystem.area_name(sim, t.category), ResearchSystem.required_level(t)]
 		_:
 			var prog: float = sim.state.research_progress.get(t.id, 0.0)
 			line2 = "%s / %d pontos" % [UIKit.num(prog, 0), int(ResearchSystem.cost_of(sim, t.id))]
 			if queued >= 0:
 				line2 += "  ·  fila #%d" % (queued + 1)
 	var kind := "modelo" if t.get("kind", "global") == "model" else "global"
-	b.text = "%s\n%s · %s" % [t.name, kind, line2]
-	b.tooltip_text = "%s\n\n%s\n\nEfeitos: %s%s" % [t.name, Glossary.wrap_text(t.get("description", "")), Glossary.wrap_text(effects_text(t)), Glossary.wrap_text(branch_text(sim, t.id))]
+	var area := ResearchSystem.area_name(sim, t.category)
+	b.text = "%s\n%s %d · %s · %s" % [t.name, area, ResearchSystem.tier_of(t), kind, line2]
+	b.tooltip_text = "%s\n\n%s\n\nEfeitos: %s%s%s" % [t.name, Glossary.wrap_text(t.get("description", "")), Glossary.wrap_text(effects_text(t)),
+		Glossary.wrap_text(project_text(sim, t, st)), Glossary.wrap_text(branch_text(sim, t.id))]
 	var term_id := Glossary.for_tech(t.id)
 	if term_id != "":
 		b.tooltip_text += "\n\n" + Glossary.wrap_text(Glossary.field(Glossary.get_term(term_id), "short")) + "\n(Mais na aba Glossário.)"
@@ -91,6 +96,17 @@ func _add_node(sim: Simulation, t: Dictionary, pos: Vector2) -> void:
 	b.pressed.connect(func(): tech_clicked.emit(t.id))
 	add_child(b)
 	_buttons[t.id] = b
+
+
+## Área, nível e chances do projeto no tooltip.
+static func project_text(sim: Simulation, t: Dictionary, st: ResearchSystem.Status) -> String:
+	var area := ResearchSystem.area_name(sim, t.category)
+	var line := "\n\nÁrea: %s, nível %d (pede a área no nível %d; hoje: %d)." % [area, ResearchSystem.tier_of(t),
+		ResearchSystem.required_level(t), ResearchSystem.effective_area_level(sim, t.category)]
+	if st != ResearchSystem.Status.DONE:
+		line += " Chance de dar certo: %d%%. Chance de descoberta: %d%%." % [int(roundf(100 * ResearchSystem.success_chance(sim, t.id))),
+			int(roundf(100 * ResearchSystem.breakthrough_chance(sim, t.id)))]
+	return line
 
 
 ## Aviso de ramo exclusivo no tooltip (Fase 2).

@@ -246,7 +246,7 @@ Seguem o mesmo padrão da Fase 1 (funções estáticas sobre a `Simulation`, est
 
 Onde a Fase 2 toca a Fase 1:
 
-- **Pesquisa:** custo de cada técnica = base × filosofia × atraso de ramo (`ResearchSystem.cost_of`). Status novo `LOCKED_BRANCH`. Velocidade × filosofia.
+- **Pesquisa:** custo de cada técnica = base × filosofia × atraso de ramo (`ResearchSystem.cost_of`). Status novo `LOCKED_BRANCH`. Velocidade × filosofia. (A etapa de pesquisa em profundidade, mais abaixo, acrescenta áreas, incerteza e o multiplicador de custo.)
 - **Modelos:** capacidade prevista × fator de dados (0,85 a 1,15); segurança + qualidade dos dados + filosofia. Só para o jogador.
 - **Lançamento:** pode sair com pesos abertos (`launch_model(id, true)`); a filosofia pode barrar ou cobrar.
 - **Mercado:** utilidade do jogador + reputação pública + ecossistema; receita × pesos abertos × filosofia.
@@ -387,6 +387,49 @@ Ritmo medido com o bot, 8 seeds e 96 meses, antes e depois desta etapa:
 Com menos modelos, cada lançamento pesa mais, e o holofote cai entre um e outro. O cauteloso perdeu sobreviventes porque paga 30 dias de red teaming em todo modelo. O equilibrado e o agressivo ganharam, porque gastam menos compute em modelos que ficariam pouco tempo no ar. As quebras se dividem entre o vale de 2021-2022 (bolsas encolhendo) e o fim de 2024. Técnicas pesquisadas até 2018 não mudaram (6); os custos de pesquisa sobem na etapa da árvore nova.
 
 **Save versão 4:** modelos de saves antigos ainda não lançados ficam prontos, e um treino em andamento perde o prazo mínimo.
+
+### Pesquisa em profundidade: áreas, projetos com incerteza e árvore até 2030
+
+Etapa 4 do [plano de ritmo](docs/plano-ritmo-fase2.md). A árvore foi de 28 para 61 técnicas, de 2017 a 2030 (`data/techs/arvore_2030.json`), e ganhou três camadas. Números em `research` (`data/config/balance.json`).
+
+1. **Áreas com nível** (`data/research/areas.json`): arquitetura, treino, dados, alinhamento, eficiência e produto. A `category` de cada técnica é a área dela, e o `DataRegistry` recusa área inexistente. Cada técnica tem um `tier` de 1 a 5. Concluir uma técnica dá à área uma experiência igual ao custo base dela, e a área sobe de nível aos 50, 400, 1.200, 3.000 e 6.000 pontos. Uma técnica de nível N pede a área no nível N−1; se faltar, o status novo é `LOCKED_AREA`.
+2. **Projetos com incerteza:** ao chegar no custo, um sorteio (stream `research`) decide o resultado.
+   - A chance de dar certo é 1 − risco, mais 4% por nível da área acima do mínimo, mais 12% × a fração dos pontos que vem de gente da área, mais 15% por tentativa que já falhou. Fica entre 40% e 97%.
+   - O risco padrão por nível é 5%, 10%, 18%, 26% e 35%, e uma técnica pode ter `risk` próprio.
+   - **Se falhar,** metade do progresso fica.
+   - **Se der certo,** há 6% de chance de descoberta, mais 10% × a fração da área. A descoberta rende 50% a mais de experiência e +5 de holofote.
+3. **Pesquisadores por área:** todo candidato tem uma `research_area` de interesse e rende 50% a mais pesquisando técnicas dela. Uma estrela da área conta como um nível a mais para destravar técnicas.
+4. **Custo:** o custo base de cada técnica é o do arquivo × `cost_mult` (2,5). O custo efetivo continua × filosofia × ramo × desconto de paper rival.
+5. **Rivais:** técnicas profundas viram conhecimento comum mais devagar. `ResearchSystem.known_by` soma 9 meses por nível acima de 1 ao atraso de cada rival.
+
+| Decisão | Ganha | Paga |
+|---|---|---|
+| Especializar numa área | Técnicas profundas antes, mais chance de sucesso | As outras áreas ficam no nível baixo e as técnicas delas, travadas |
+| Contratar pesquisadores da área do que vem na fila | +50% de pontos e mais chance de sucesso e de descoberta | Candidato da área certa nem sempre aparece no mês |
+| Ir atrás de uma técnica profunda cedo | Efeito grande antes dos rivais (que só a conhecem bem depois) | Risco alto: uma falha custa metade do progresso |
+| Técnicas baratas de base (agendas, deduplicação, API de completions) | Destravam o nível da área e dão eficiência | Pouca capacidade direta |
+
+**Telas:** a aba Pesquisa tem um card "Áreas de pesquisa" (nível, experiência até o próximo, quem pesquisa ali), a chance de dar certo da pesquisa atual e, na árvore, a área e o nível de cada técnica. O tooltip mostra as chances de sucesso e de descoberta. A aba Pessoas mostra a área de cada pessoa, e o glossário ganhou "Área de pesquisa" e "Projeto de pesquisa".
+
+**Bot:** escolhe a técnica com mais valor por ponto em vez da mais barata. O valor é capacidade + 0,3 × segurança + 10 × ganhos de custo e velocidade. Na árvore maior, a mais barata quase sempre é fraca.
+
+Medido com o bot, 8 seeds e 96 meses, contra a main de antes desta etapa:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Sobreviventes (cauteloso / equilibrado / agressivo) | 3 / 5 / 3 | 4 / 6 / 5 |
+| Técnicas pesquisadas até meados de 2024 (equilibrado) | 12 a 20, de 28 | 15 a 19, de 61 |
+| Capacidade média em julho de 2021 (equilibrado) | 87 | 80 |
+| Primeiro modelo lançado (equilibrado) | setembro ou outubro de 2017 | outubro ou novembro de 2017 |
+
+**Calibragem:** a primeira versão, com custo 3x e rivais 3 meses por nível, quebrou o bot em todas as partidas (0 / 1 / 2). A pesquisa ficava mais lenta só para o jogador, e os rivais seguiam o calendário. Com custo 2,5x e rivais 9 meses por nível, o mundo inteiro desacelera junto.
+
+**Pontos de atenção:**
+- Oito seeds dão muito ruído. A melhora na sobrevivência vem em parte do bot mais esperto, não só do balanço.
+- Rivais conhecem todas as técnicas do mundo, com atraso: eles não têm áreas nem incerteza. A inteligência sobre rivais (etapa 7) é onde isso pode ganhar camadas.
+- Uma falha de pesquisa não pausa o jogo. Só a subida de nível de área pausa, porque abre decisões novas na fila.
+
+**Save versão 5:** a experiência das áreas é refeita pelas técnicas já pesquisadas (em `Simulation.from_dict`, que tem os dados), e cada pessoa sem área recebe uma.
 
 ### Interface
 

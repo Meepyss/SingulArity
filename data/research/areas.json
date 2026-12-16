@@ -1,0 +1,11 @@
+{
+	"type": "research_area",
+	"items": [
+		{"id": "arquitetura", "name": "Arquitetura", "description": "Como o modelo é montado: atenção, especialistas, memória e contexto."},
+		{"id": "treino", "name": "Treino", "description": "Como o modelo aprende: escala, pré-treino, raciocínio e aprendizado contínuo."},
+		{"id": "dados", "name": "Dados", "description": "O que o modelo lê: tokenização, curadoria, corpus multilíngue e dados sintéticos."},
+		{"id": "alinhamento", "name": "Alinhamento", "description": "Como o modelo se comporta: preferências, red teaming, avaliações e controle."},
+		{"id": "eficiencia", "name": "Eficiência", "description": "Quanto custa treinar e servir: infraestrutura, precisão numérica, destilação e kernels."},
+		{"id": "produto", "name": "Produto", "description": "Como o modelo chega ao cliente: API, conversa, ferramentas e agentes."}
+	]
+}

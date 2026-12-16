@@ -45,6 +45,8 @@ var researched: Array = []            # ids, na ordem em que foram concluídos
 var research_progress: Dictionary = {} # tech id -> pontos acumulados
 var research_queue: Array = []        # ids na ordem de prioridade
 var research_points_month: float = 0.0
+var area_xp: Dictionary = {}          # área -> experiência (custo base das técnicas concluídas + descobertas)
+var research_attempts: Dictionary = {} # tech id -> tentativas que falharam (zera ao concluir)
 
 # Modelos e produto
 var training: Dictionary = {}         # treino em andamento (vazio = nenhum)
@@ -239,6 +241,7 @@ func metrics() -> Dictionary:
 		"spotlight": spotlight.get("player", 0.0),
 		"milestones_won": milestones.values().filter(func(m): return m.lab_id == "player").size(),
 		"maturity": maturity,
+		"area_xp_total": area_xp.values().reduce(func(a, b): return a + float(b), 0.0),
 	}
 
 
@@ -261,4 +264,5 @@ const _FIELDS := [
 	"papers", "talent_boosts", "ecosystem", "data_stock", "data_bought_month", "lawsuits",
 	"funding_rounds", "round_offers", "board", "board_goals", "board_pressure", "valuation", "ipo",
 	"rival_papers", "maturity_bonus", "maturity", "spotlight", "spotlight_log", "milestones", "auto_pause",
+	"area_xp", "research_attempts",
 ]

@@ -33,7 +33,7 @@ func rebuild() -> void:
 		var rows := []
 		for e in s.employees:
 			rows.append(_person_row(e, true))
-		team.add_child(UIKit.table(["Nome", "Pesq.", "Eng.", "Dados", "Seg.", "Personalidade", Glossary.label("Moral", "moral", 13), "Salário", Glossary.label("Equipe", "equipes", 13), "", ""], rows))
+		team.add_child(UIKit.table(["Nome", Glossary.label("Área", "area_pesquisa", 13), "Pesq.", "Eng.", "Dados", "Seg.", "Personalidade", Glossary.label("Moral", "moral", 13), "Salário", Glossary.label("Equipe", "equipes", 13), "", ""], rows))
 	content.add_child(team.get_parent())
 
 	var cand := UIKit.card("Candidatos do mês")
@@ -42,7 +42,7 @@ func rebuild() -> void:
 	var crows := []
 	for c in s.candidates:
 		crows.append(_person_row(c, false))
-	cand.add_child(UIKit.table(["Nome", "Pesq.", "Eng.", "Dados", "Seg.", "Personalidade", "Mercado", "Pede", "Contratar para", "", ""], crows))
+	cand.add_child(UIKit.table(["Nome", Glossary.label("Área", "area_pesquisa", 13), "Pesq.", "Eng.", "Dados", "Seg.", "Personalidade", "Mercado", "Pede", "Contratar para", "", ""], crows))
 	content.add_child(cand.get_parent())
 
 
@@ -52,6 +52,10 @@ func _person_row(p: Dictionary, employed: bool) -> Array:
 	name.tooltip_text = "Especialidade: %s" % PeopleSystem.SKILL_NAMES[p.specialty]
 	name.mouse_filter = Control.MOUSE_FILTER_PASS
 	var row: Array = [name]
+	var area := UIKit.label(ResearchSystem.area_name(sim, p.get("research_area", "")), 0, UIKit.MUTED)
+	area.tooltip_text = "Área de pesquisa de interesse: rende %d%% a mais pesquisando técnicas dessa área (na equipe de Pesquisa)." % int(100 * float(sim.cfg.research.area_match_bonus))
+	area.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.append(area)
 	for k in PeopleSystem.SKILLS:
 		var v: int = int(p.skills[k])
 		row.append(UIKit.label(str(v), 0, UIKit.ACCENT if k == p.specialty else UIKit.TEXT))

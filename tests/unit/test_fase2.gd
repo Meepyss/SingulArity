@@ -121,11 +121,12 @@ func test_ramo_escolhido_atrasa_o_rival() -> void:
 	var s := _new_sim({"start_year": 2023})
 	s.state.researched.append_array(["attention", "subword_tokens", "distributed_training", "scaling_laws", "mixed_precision", "generative_pretraining", "rlhf", "red_teaming"])
 	assert_eq(IdentitySystem.branch_state(s, "escala_agressiva"), "open")
-	assert_eq(ResearchSystem.cost_of(s, "interpretabilidade_mecanicista"), 800.0)
+	var base := ResearchSystem.base_cost(s, "interpretabilidade_mecanicista")
+	assert_eq(ResearchSystem.cost_of(s, "interpretabilidade_mecanicista"), base)
 	IdentitySystem.on_research_started(s, "treino_acelerado")
 	assert_eq(IdentitySystem.branch_state(s, "escala_agressiva"), "chosen")
 	assert_eq(IdentitySystem.branch_state(s, "interpretabilidade"), "delayed")
-	assert_eq(ResearchSystem.cost_of(s, "interpretabilidade_mecanicista"), 1600.0, "ramo rival custa 2x")
+	assert_eq(ResearchSystem.cost_of(s, "interpretabilidade_mecanicista"), base * 2.0, "ramo rival custa 2x")
 	IdentitySystem.on_research_started(s, "interpretabilidade_mecanicista")
 	assert_eq(IdentitySystem.branch_state(s, "interpretabilidade"), "delayed", "pesquisar o atrasado não o torna escolhido")
 
@@ -142,6 +143,7 @@ func test_ramo_com_lock_fecha_o_rival() -> void:
 func test_pesquisa_de_ramo_escolhe_o_ramo_no_primeiro_ponto() -> void:
 	var s := _new_sim({"start_year": 2023})
 	s.state.researched.append_array(["attention", "scaling_laws", "mixture_of_experts"])
+	s.state.area_xp["arquitetura"] = 710.0
 	s.state.research_queue.append("densidade_extrema")
 	s.state.employees.append({"id": "e1", "team": "research", "skills": {"research": 80, "data": 50, "engineering": 50, "safety": 50},
 		"salary": 1000, "morale": 70.0, "trait": ""})
