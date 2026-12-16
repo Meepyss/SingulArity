@@ -2,7 +2,7 @@ extends GamePanel
 ## Modelos: spec do próximo treino (com previsão ao vivo), treino em andamento
 ## e os modelos já treinados.
 
-var _spec := {"name": "", "size_id": "", "budget_mult": 1.0, "alignment_share": 0.0, "techs": []}
+var _spec := {"name": "", "size_id": "", "budget_mult": 1.0, "alignment_share": 0.0, "techs": [], "focus": "generalista"}
 var _estimate_box: VBoxContainer
 var _train_bar: ProgressBar
 var _train_label: Label
@@ -120,6 +120,18 @@ func _build_spec() -> Control:
 	arow.add_child(slider)
 	arow.add_child(alabel)
 	grid.add_child(arow)
+
+	grid.add_child(Glossary.label("Foco", "foco_modelo"))
+	var focuses := []
+	var fsel := 0
+	var fopen := ProductSystem.available_focuses(sim)
+	if fopen.filter(func(f): return f.id == str(_spec.get("focus", ""))).is_empty():
+		_spec.focus = ProductSystem.FOCUS_DEFAULT
+	for f in fopen:
+		if f.id == _spec.focus:
+			fsel = focuses.size()
+		focuses.append(["%s (%s da capacidade): %s" % [f.name, UIKit.pct(float(f.capability_mult), 0), f.description], f.id])
+	grid.add_child(UIKit.option(focuses, fsel, func(id): _spec.focus = id; _update_estimate()))
 
 	grid.add_child(Glossary.label("Técnicas de modelo", "tecnica_global_modelo"))
 	var techs := ResearchSystem.model_techs(sim, sim.state.researched)

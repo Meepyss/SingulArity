@@ -1,0 +1,13 @@
+{
+	"type": "model_focus",
+	"items": [
+		{"id": "generalista", "name": "Generalista", "unlock_year": 2017, "capability_mult": 1.0, "chat_appeal": 0.0, "api_utility": 0.0,
+		 "description": "Bom em tudo, sem destaque. Não perde capacidade geral."},
+		{"id": "codigo", "name": "Código", "unlock_year": 2020, "capability_mult": 0.95, "chat_appeal": 0.0, "api_utility": 0.25,
+		 "description": "Treinado com muito código. Desenvolvedores preferem na API e clientes de software exigem."},
+		{"id": "multimodal", "name": "Multimodal", "unlock_year": 2021, "capability_mult": 0.94, "chat_appeal": 0.5, "api_utility": 0.05,
+		 "description": "Entende imagem e áudio. O público do chat adora; estúdios de mídia exigem."},
+		{"id": "agentes", "name": "Agentes", "unlock_year": 2023, "capability_mult": 0.92, "chat_appeal": 0.15, "api_utility": 0.15,
+		 "description": "Executa tarefas em várias etapas com ferramentas. Abre os contratos de automação mais caros."}
+	]
+}

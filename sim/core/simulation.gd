@@ -69,6 +69,7 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	RivalSystem.init_rivals(sim)
 	WorldSystem.ensure_state(sim)
 	InfraSystem.ensure_state(sim)
+	ProductSystem.ensure_state(sim)
 	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
 	sim._connect_clock()
 	return sim
@@ -96,6 +97,7 @@ func _on_month_passed(date: SimDate) -> void:
 		return
 	var closed := date.previous_month()
 	var revenue := MarketSystem.tick_month(self, closed)
+	ProductSystem.tick_month(self, closed, date)
 	SpotlightSystem.tick_month(self, closed)
 	DataSystem.tick_month(self, closed)
 	FinanceSystem.close_month(self, closed, revenue)
@@ -262,6 +264,18 @@ func sell_gpus(lot_id: String, qty: int = 0) -> String:
 func sign_energy_contract(contract_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else InfraSystem.sign_contract(self, contract_id))
 
+func launch_chat(price: float) -> String:
+	return _done(_blocked() if _blocked() != "" else ProductSystem.launch_chat(self, price))
+
+func set_chat_price(price: float) -> String:
+	return _done(_blocked() if _blocked() != "" else ProductSystem.set_chat_price(self, price))
+
+func accept_enterprise(offer_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else ProductSystem.accept_offer(self, offer_id))
+
+func decline_enterprise(offer_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else ProductSystem.decline_offer(self, offer_id))
+
 func release_compute(cluster_id: String, qty: int = 0) -> String:
 	return _done(_blocked() if _blocked() != "" else ComputeSystem.release(self, cluster_id, qty))
 
@@ -374,6 +388,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	if sim.state.reputation.is_empty():
 		ReputationSystem.init(sim)
 	InfraSystem.ensure_state(sim)
+	ProductSystem.ensure_state(sim)
 	if not d.get("state", {}).has("thresholds_active"):
 		ThresholdSystem.init_silent(sim)
 	sim._connect_clock()

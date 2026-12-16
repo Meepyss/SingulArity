@@ -1,0 +1,26 @@
+{
+	"type": "enterprise_client",
+	"items": [
+		{"id": "varejista", "name": "Rede varejista Alvorada", "unlock_year": 2019, "min_capability": 40, "min_safety": 25,
+		 "months": 12, "monthly_value": 120000, "tokens_m": 20000, "penalty": 200000,
+		 "description": "Atendimento ao cliente automatizado em lojas e no site."},
+		{"id": "banco", "name": "Banco Meridiano", "unlock_year": 2020, "min_capability": 55, "min_safety": 50,
+		 "months": 18, "monthly_value": 350000, "tokens_m": 40000, "penalty": 900000, "reputation_done": {"government": 2},
+		 "description": "Análise de documentos e atendimento. Exige segurança alta: um vazamento seria um desastre."},
+		{"id": "software", "name": "Fábrica de software Quanta", "unlock_year": 2020, "min_capability": 55, "min_safety": 30, "focus": "codigo",
+		 "months": 12, "monthly_value": 300000, "tokens_m": 60000, "penalty": 500000,
+		 "description": "Assistente de código para 3 mil desenvolvedores. Só aceita modelo especializado em código."},
+		{"id": "hospital", "name": "Rede hospitalar Santa Lúcia", "unlock_year": 2021, "min_capability": 70, "min_safety": 60,
+		 "months": 24, "monthly_value": 600000, "tokens_m": 50000, "penalty": 1500000, "reputation_done": {"public": 3, "government": 2},
+		 "description": "Triagem e resumo de prontuários. Segurança acima de tudo."},
+		{"id": "estudio", "name": "Estúdio de mídia Prisma", "unlock_year": 2022, "min_capability": 75, "min_safety": 35, "focus": "multimodal",
+		 "months": 12, "monthly_value": 800000, "tokens_m": 120000, "penalty": 1200000,
+		 "description": "Legendas, roteiros e storyboards. Só aceita modelo multimodal."},
+		{"id": "orgao_publico", "name": "Agência federal de serviços", "unlock_year": 2022, "min_capability": 80, "min_safety": 65,
+		 "months": 24, "monthly_value": 1200000, "tokens_m": 150000, "penalty": 3000000, "reputation_done": {"government": 5},
+		 "description": "Atendimento ao cidadão em escala nacional. Exige segurança alta e não tolera o modelo fora do ar."},
+		{"id": "logistica", "name": "Operadora logística Rota Norte", "unlock_year": 2024, "min_capability": 95, "min_safety": 50, "focus": "agentes",
+		 "months": 18, "monthly_value": 2500000, "tokens_m": 300000, "penalty": 4000000,
+		 "description": "Agentes que planejam rotas e negociam fretes sozinhos. Só aceita modelo de agentes."}
+	]
+}

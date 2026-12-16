@@ -1,6 +1,6 @@
 extends GamePanel
-## Mercado: preço da API com previsão de demanda, leaderboard com benchmarks e
-## participação de cada lab.
+## Mercado: preço da API com previsão de demanda, produtos (chat, contratos
+## enterprise, apps), leaderboard com benchmarks e participação de cada lab.
 
 var _price_edit: SpinBox
 var _preview: VBoxContainer
@@ -32,6 +32,8 @@ func rebuild() -> void:
 	content.add_child(api.get_parent())
 	_update_preview()
 
+	content.add_child(_chat_card().get_parent())
+	content.add_child(_enterprise_card().get_parent())
 	content.add_child(_spotlight_card().get_parent())
 	content.add_child(_rivals_card().get_parent())
 	content.add_child(_intel_card().get_parent())
@@ -212,3 +214,59 @@ func _intel_card() -> VBoxContainer:
 				parts.append("%s %s" % [UIKit.month_br(str(e.date).substr(0, 7)), e.text])
 			card.add_child(UIKit.muted("Recentes: " + " · ".join(parts), 12))
 	return card
+
+
+## Chat para consumidor: lançar, preço da assinatura e usuários.
+func _chat_card() -> VBoxContainer:
+	var s := sim.state
+	var c := ProductSystem.cfg(sim)
+	var box := UIKit.card("Produto: chat para consumidor")
+	box.add_child(UIKit.wrap("Assinatura mensal para o público. Os usuários vêm com capacidade acima dos rivais, holofote e reputação pública, e cada um consome compute de inferência antes da API. Sem compute para todos, parte cancela."))
+	var row := UIKit.hbox(12)
+	if not s.chat.get("launched", false):
+		var why := ProductSystem.chat_block_reason(sim)
+		row.add_child(UIKit.button("Lançar chat ($%s/mês)" % UIKit.num(float(c.chat_reference_price), 0),
+			func(): UIKit.act(sim.launch_chat(float(c.chat_reference_price))),
+			"Custa %s para lançar e %s por mês de operação." % [UIKit.money(int(c.chat_launch_cost)), UIKit.money(int(c.chat_monthly_fixed))]))
+		if why != "":
+			row.add_child(UIKit.muted(why, 14))
+	else:
+		var price := float(s.chat.price)
+		row.add_child(UIKit.label("Assinatura: $%s/mês" % UIKit.num(price, 1)))
+		row.add_child(UIKit.button("-$5", func(): UIKit.act(sim.set_chat_price(maxf(5.0, price - 5.0)))))
+		row.add_child(UIKit.button("+$5", func(): UIKit.act(sim.set_chat_price(price + 5.0))))
+		box.add_child(row)
+		var target := ProductSystem.chat_target(sim, sim.clock.date, price)
+		box.add_child(UIKit.label("%s usuários (alvo hoje: %s) · atendidos %s · receita ~%s/mês" % [
+			UIKit.big(float(s.chat.users)), UIKit.big(target), UIKit.pct(float(s.chat.get("served", 1.0)), 0),
+			UIKit.money_short(float(s.chat.users) * price)], 14))
+		return box
+	box.add_child(row)
+	return box
+
+
+## Contratos enterprise abertos e ativos, mais o ecossistema de apps da API.
+func _enterprise_card() -> VBoxContainer:
+	var s := sim.state
+	var box := UIKit.card("Produto: contratos enterprise e apps")
+	box.add_child(UIKit.wrap("Clientes grandes pagam todo mês, mas exigem capacidade, segurança e às vezes um foco de modelo. Se o modelo na API deixar de cumprir, sair do ar ou faltar compute, o contrato cai com multa e reputação."))
+	if s.enterprise_offers.is_empty():
+		box.add_child(UIKit.muted("Nenhuma proposta aberta.", 14))
+	else:
+		var rows := []
+		for o in s.enterprise_offers:
+			var gap := ProductSystem.requirement_gap(sim, o)
+			var act: Control = UIKit.button("Aceitar", func(): UIKit.act(sim.accept_enterprise(o.id))) if gap == "" else UIKit.muted(gap, 13)
+			rows.append([o.name, "%d / %d" % [int(o.min_capability), int(o.min_safety)], str(sim.data.get_item("model_focus", str(o.get("focus", ""))).get("name", "—")),
+				UIKit.money_short(o.monthly_value), "%d meses" % int(o.months), UIKit.money_short(o.penalty), UIKit.date_br(o.expires), act,
+				UIKit.button("Recusar", func(): UIKit.act(sim.decline_enterprise(o.id)))])
+		box.add_child(UIKit.table(["Proposta", "Cap. / seg.", "Foco", "Por mês", "Prazo", "Multa", "Vale até", "", ""], rows))
+	if not s.enterprise_contracts.is_empty():
+		var rows := []
+		for k in s.enterprise_contracts:
+			var gap := ProductSystem.requirement_gap(sim, k)
+			rows.append([k.name, UIKit.money_short(k.monthly_value), "%d meses" % int(k.months_left),
+				UIKit.label("em dia" if gap == "" else "em risco: " + gap, 0, UIKit.GOOD if gap == "" else UIKit.BAD)])
+		box.add_child(UIKit.table(["Contrato ativo", "Por mês", "Faltam", "Situação"], rows))
+	box.add_child(UIKit.label("Apps sobre a sua API: %s (mais share e preço menor atraem desenvolvedores; cada app deixa a API mais atraente)" % UIKit.num(float(s.api_apps), 0), 14))
+	return box

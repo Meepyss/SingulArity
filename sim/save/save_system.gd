@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 10
+const CURRENT_SAVE_VERSION := 11
 const SAVE_DIR := "user://saves"
 
 
@@ -176,6 +176,17 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 					st9[key] = []
 			if not st9.has("energy"):
 				st9["energy"] = {}
+		10:
+			# Produtos: sem chat, sem contratos enterprise e sem apps. O chat
+			# (preço de referência) entra no ProductSystem.ensure_state.
+			var st10: Dictionary = d.get("sim", {}).get("state", {})
+			for key in ["enterprise_offers", "enterprise_contracts", "enterprise_log"]:
+				if not st10.has(key):
+					st10[key] = []
+			if not st10.has("chat"):
+				st10["chat"] = {}
+			if not st10.has("api_apps"):
+				st10["api_apps"] = 0.0
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

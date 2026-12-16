@@ -65,7 +65,13 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 	var infra := int(roundf(float(acc.get("infra", 0.0))))
 	var depreciation := InfraSystem.depreciation(sim, closed)
 	var capex := int(acc.get("capex", 0))
-	var total := salaries + compute + office + severance + data_cost + legal + events + intel + incidents + infra + depreciation
+	var products := int(acc.get("products", 0))
+	var total := salaries + compute + office + severance + data_cost + legal + events + intel + incidents + infra + depreciation + products
+	# Receita total = API + chat + contratos enterprise; as partes ficam na DRE.
+	var api_revenue := revenue
+	var chat_revenue := int(acc.get("chat_revenue", 0))
+	var enterprise_revenue := int(acc.get("enterprise_revenue", 0))
+	revenue = api_revenue + chat_revenue + enterprise_revenue
 	var grants := int(acc.get("grants", 0))
 	var awards := int(acc.get("awards", 0))
 	var contracts := ThresholdSystem.monthly_contracts(sim)
@@ -74,6 +80,9 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 	var row := {
 		"month": closed.to_year_month(),
 		"revenue": revenue,
+		"api_revenue": api_revenue,
+		"chat_revenue": chat_revenue,
+		"enterprise_revenue": enterprise_revenue,
 		"grants": grants,
 		"awards": awards,
 		"contracts": contracts,
@@ -87,6 +96,7 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 		"events": events,
 		"intel": intel,
 		"incidents": incidents,
+		"products": products,
 		"infra": infra,
 		"depreciation": depreciation,
 		"capex": capex,

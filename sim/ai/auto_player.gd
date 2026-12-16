@@ -10,9 +10,9 @@ extends RefCounted
 ##   agressivo: contrata e aluga mais, aposta em modelos grandes
 
 const STYLES := {
-	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1},
-	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100},
-	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90},
+	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"]},
+	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"]},
+	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"]},
 }
 
 var style: Dictionary
@@ -40,6 +40,7 @@ func act(sim: Simulation) -> void:
 	_manage_compute(sim)
 	_manage_research(sim)
 	_manage_models(sim)
+	_manage_products(sim)
 	_manage_strategy(sim)
 	_manage_world(sim)
 	_manage_incidents(sim)
@@ -188,7 +189,7 @@ func _split_compute(sim: Simulation) -> void:
 	if ComputeSystem.inference_pflops(sim) <= 0.0:
 		sim.set_training_share(0.5)
 		per_pflops = MarketSystem.player_capacity(sim, model) / maxf(ComputeSystem.inference_pflops(sim), 0.0001)
-	var need := demand * 1.2 / maxf(per_pflops, 0.0001)
+	var need := (demand * 1.2 + ProductSystem.reserved_tokens(sim)) / maxf(per_pflops, 0.0001)
 	sim.set_training_share(clampf(1.0 - need / total, 0.0, 0.95))
 
 
@@ -236,11 +237,34 @@ func _manage_models(sim: Simulation) -> void:
 	var sizes := sim.data.get_all("model_size").filter(func(z): return int(z.unlock_year) <= sim.clock.date.year)
 	sizes.sort_custom(func(a, b): return a.params_b > b.params_b)
 	for z in sizes:
-		var spec := {"size_id": z.id, "budget_mult": style.budget, "alignment_share": style.alignment, "techs": techs}
+		var spec := {"size_id": z.id, "budget_mult": style.budget, "alignment_share": style.alignment, "techs": techs, "focus": _focus(sim)}
 		var est := ModelSystem.estimate(sim, spec)
 		if est.errors.is_empty() and est.compute_days <= int(style.max_eta) and est.capability > s.active_model().get("capability", 0.0) + 3.0:
 			sim.start_training(spec)
 			return
+
+
+## Primeiro foco da lista do estilo que já está liberado.
+func _focus(sim: Simulation) -> String:
+	var open := ProductSystem.available_focuses(sim).map(func(f): return f.id)
+	for id in style.focus:
+		if id in open:
+			return id
+	return ProductSystem.FOCUS_DEFAULT
+
+
+## Produtos: lança o chat no preço de referência quando a obra cabe no caixa
+## e o custo fixo cabe no orçamento; aceita contratos que o modelo cumpre e
+## que não tomam mais que `bot_max_capacity_share` da capacidade de inferência.
+func _manage_products(sim: Simulation) -> void:
+	var c := ProductSystem.cfg(sim)
+	if ProductSystem.chat_block_reason(sim) == "" and sim.state.cash > int(c.chat_launch_cost) * int(c.bot_chat_cash_mult) \
+			and _budget_ok(sim, int(c.chat_monthly_fixed)):
+		sim.launch_chat(float(c.chat_reference_price))
+	var capacity := MarketSystem.player_capacity(sim, sim.state.active_model())
+	for o in sim.state.enterprise_offers.duplicate():
+		if ProductSystem.requirement_gap(sim, o) == "" and ProductSystem.reserved_tokens(sim) + float(o.tokens_m) <= capacity * float(c.bot_max_capacity_share):
+			sim.accept_enterprise(o.id)
 
 
 ## Fase 2, no básico: filosofia do estilo, dados até cobrir o maior modelo

@@ -14,7 +14,8 @@ extends RefCounted
 ## logit. Um lançamento rival tira metade do efeito no primeiro mês, o que dá
 ## tempo de reagir. Custo: um modelo novo também demora para pegar tração.
 ## Limite conhecido: a demanda que o jogador não atende por falta de compute
-## some, não vai para os rivais. Churn e ecossistema entram na Fase 2.
+## some, não vai para os rivais. Chat e contratos enterprise usam o compute
+## antes da API (`ProductSystem.api_capacity`).
 
 const PLAYER := "player"
 
@@ -82,7 +83,7 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 		var u: float = float(c.capability_weight) * o.model.capability + float(c.safety_weight) * o.model.safety \
 			- float(c.price_elasticity) * log(maxf(o.price, 0.0001) / ref)
 		if o.lab_id == PLAYER:
-			u += product_bonus(sim) + ReputationSystem.market_utility(sim) + OpennessSystem.market_utility(sim)
+			u += product_bonus(sim) + ReputationSystem.market_utility(sim) + OpennessSystem.market_utility(sim) + ProductSystem.api_utility(sim, o.model)
 		utils[o.lab_id] = u
 		exp_sum += exp(u)
 	var potential := potential_tokens(sim, date)
@@ -102,7 +103,7 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 		var d: float = potential * frac
 		var sv := d
 		if o.lab_id == PLAYER:
-			sv = minf(d, player_capacity(sim, o.model))
+			sv = minf(d, ProductSystem.api_capacity(sim, o.model))
 		demand[o.lab_id] = d
 		served[o.lab_id] = sv
 		revenue[o.lab_id] = sv * o.price
@@ -125,7 +126,8 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 		"player_demand": demand.get(PLAYER, 0.0),
 		"player_demand_target": targets.get(PLAYER, 0.0),
 		"player_served": served.get(PLAYER, 0.0),
-		"player_capacity": player_capacity(sim, sim.state.active_model()),
+		"player_capacity": ProductSystem.api_capacity(sim, sim.state.active_model()),
+		"product_reserved": ProductSystem.reserved_tokens(sim),
 		"player_revenue": int(roundf(revenue.get(PLAYER, 0.0))),
 	}
 
