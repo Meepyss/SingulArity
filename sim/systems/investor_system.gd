@@ -300,7 +300,7 @@ static func _check_goals(sim: Simulation, today: String) -> void:
 			sim.notify("Meta do board cumprida: %s (%s)." % [goal.name, inv.name], "success")
 		elif str(goal.deadline) <= today:
 			add_pressure(sim, float(g.fail_pressure) * pressure_mult(sim, goal.investor_id) * SpotlightSystem.board_mult(sim))
-			sim.notify("Meta do board perdida: %s. %s cobra resultados (pressão %d)." % [goal.name, inv.name, int(s.board_pressure)], "warning")
+			sim.notify("Meta do board perdida: %s. %s cobra resultados (pressão %d)." % [goal.name, inv.name, int(s.board_pressure)], "warning", true)
 		else:
 			keep.append(goal)
 			continue

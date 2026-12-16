@@ -116,7 +116,7 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 
 ### Segurança e incidentes
 
-- [ ] Fase de red teaming antes do lançamento, com custo de tempo
+- [x] Fase de red teaming antes do lançamento, com custo de tempo
 - [ ] Incidentes pós-lançamento (jailbreak, vazamento, alucinação pública) com chance ligada ao score de segurança
 
 ### Produtos
@@ -157,6 +157,19 @@ Princípio de design: no começo a IA é assunto de laboratório, quase ninguém
 - [x] Prejuízo aceitável no início: cobrança do board atrelada à maturidade
 - [x] Rivais disputam o mesmo holofote (e recebem bolsas pela fatia de atenção)
 - [ ] Rivais novos entram no mercado conforme a maturidade, não por data fixa
+
+### Ritmo base
+
+Etapa 3 do [plano de ritmo](plano-ritmo-fase2.md): desacelerar pelo conteúdo, não pelo relógio.
+
+- [x] Pré-treino com prazo mínimo que cresce com o tamanho (compute a mais não encurta)
+- [x] Fundamentos de pesquisa exigidos antes do primeiro treino
+- [x] Avaliação depois do pré-treino, que revela a capacidade real (com margem de erro)
+- [x] Red teaming opcional antes do lançamento, com retorno decrescente
+- [x] Anúncio opcional: holofote agora, cobrança se o lançamento atrasar
+- [x] Pausa automática quando algo pede decisão (desligável)
+- [ ] Custos de pesquisa maiores, junto com a árvore nova (etapa de pesquisa em profundidade)
+- [ ] Vazar uma prévia do modelo (holofote e risco), com o calendário do mundo
 
 ### Mercado avançado
 

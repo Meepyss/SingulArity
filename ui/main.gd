@@ -25,6 +25,7 @@ var _dirty: Dictionary = {}  # índice da aba -> precisa de rebuild
 var _date_label: Label
 var _cash_label: Label
 var _speed_buttons: Array[Button] = []
+var _auto_pause_button: Button
 var _pause_button: Button
 var _seed_input: LineEdit
 var _toast: Label
@@ -149,10 +150,14 @@ func _build_top_bar() -> Control:
 		b.toggle_mode = true
 		_speed_buttons.append(b)
 		row.add_child(b)
+	_auto_pause_button = UIKit.button("Auto-pausa", func(): GameState.sim.set_auto_pause(_auto_pause_button.button_pressed),
+		"Para o relógio quando algo pede decisão: fim de treino e de avaliação, marcos históricos, labs novos, metas do board")
+	_auto_pause_button.toggle_mode = true
+	row.add_child(_auto_pause_button)
 	row.add_child(VSeparator.new())
 	_seed_input = LineEdit.new()
 	_seed_input.placeholder_text = "seed (vazio = aleatória)"
-	_seed_input.custom_minimum_size.x = 190
+	_seed_input.custom_minimum_size.x = 120
 	row.add_child(_seed_input)
 	row.add_child(UIKit.button("Novo jogo", _on_new_game))
 	row.add_child(UIKit.button("Salvar", func(): GameState.save_game("slot1")))
@@ -203,6 +208,10 @@ func _mark_all_dirty() -> void:
 
 func _on_sim_notification(entry: Dictionary) -> void:
 	_add_notification(entry)
+	# Marcos que pedem decisão (fim de etapa do modelo etc.) mudam ações
+	# disponíveis nos painéis: reconstrói para o jogador agir na hora.
+	if entry.get("pause", false):
+		_mark_all_dirty()
 
 
 func _add_notification(entry: Dictionary) -> void:
@@ -227,6 +236,7 @@ func _refresh_top() -> void:
 	_pause_button.text = "Seguir" if clock.paused else "Pausar"
 	for i in _speed_buttons.size():
 		_speed_buttons[i].button_pressed = (i == clock.speed_index and not clock.paused)
+	_auto_pause_button.set_pressed_no_signal(sim.state.auto_pause)
 
 
 func _show_toast(message: String, level: String) -> void:

@@ -26,8 +26,8 @@ func rebuild() -> void:
 		for term_id in ["capacidade", "seguranca", "custo_inferencia", "pf_dias"]:
 			hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
 			hints.add_child(Glossary.help_button(term_id))
-		tr.add_child(UIKit.muted("Previsto: capacidade %s · segurança %s · custo de inferência %s. Mais compute de treino ou uma equipe maior encurtam o prazo." % [
-			UIKit.num(s.training.capability), UIKit.num(s.training.safety), UIKit.num(s.training.inference_cost, 2)]))
+		tr.add_child(UIKit.wrap("Previsto: capacidade %s · segurança %s · custo de inferência %s. Mais compute de treino ou uma equipe maior encurtam o prazo, até o mínimo de %d dias do pré-treino (preparar dados, rodadas de teste e ajustes). Depois vêm %d dias de avaliação, que revelam a capacidade real." % [
+			UIKit.num(s.training.capability), UIKit.num(s.training.safety), UIKit.num(s.training.inference_cost, 2), int(s.training.get("min_days", 0)), int(sim.cfg.training.eval_days)]))
 		tr.add_child(hints)
 		tr.add_child(UIKit.button("Cancelar treino (perde o compute gasto)", func(): UIKit.act(sim.cancel_training())))
 		content.add_child(tr.get_parent())
@@ -41,13 +41,24 @@ func rebuild() -> void:
 		var rows := []
 		for i in range(s.models.size() - 1, -1, -1):
 			var m: Dictionary = s.models[i]
-			var status := "na API" if m.id == s.active_model_id else ("lançado" if m.launched else "pronto para lançar")
+			var status := "na API" if m.id == s.active_model_id else ModelSystem.stage_name(m)
+			if not m.launched and str(m.get("announced", "")) != "":
+				status += " · anunciado"
 			var action: Control = Control.new()
-			if not m.launched:
+			if not m.launched and ModelSystem.stage(m) != "pronto":
+				action = UIKit.muted("aguarde a etapa", 13)
+			elif not m.launched:
 				action = UIKit.hbox(6)
 				action.add_child(Glossary.attach(UIKit.button("Lançar", func(): UIKit.act(sim.launch_model(m.id)), "Publica no leaderboard e passa a servir na API"), "leaderboard"))
 				var vetoed := not InvestorSystem.vetoed_by(sim, "release_weights").is_empty()
 				action.add_child(Glossary.attach(UIKit.button("Lançar aberto" + (" (contra o veto)" if vetoed else ""), func(): UIKit.act(sim.launch_model(m.id, true, vetoed))), "pesos_abertos"))
+				var rt := ModelSystem.next_red_team_gain(sim, m)
+				if rt > 0.0:
+					action.add_child(UIKit.button("Red teaming (+%s seg.)" % UIKit.num(rt), func(): UIKit.act(sim.red_team_model(m.id)),
+						"%d dias de testes adversariais. Mais seguro, mas o holofote cai e os rivais andam enquanto isso." % int(sim.cfg.training.red_team_days)))
+				if str(m.get("announced", "")) == "":
+					action.add_child(UIKit.button("Anunciar", func(): UIKit.act(sim.announce_model(m.id)),
+						"Holofote agora. Lance em até %d dias para ganhar mais; atrasar custa reputação pública." % int(sim.cfg.training.announce_window_days)))
 			elif m.id != s.active_model_id:
 				action = UIKit.button("Pôr na API", func(): UIKit.act(sim.set_active_model(m.id)))
 			rows.append([m.name, m.size_name, UIKit.num(m.capability), UIKit.num(m.safety), UIKit.num(m.inference_cost, 2),
@@ -157,15 +168,17 @@ func _update_estimate() -> void:
 	var eta: String = "—" if est.eta_days < 0 else UIKit.days(est.eta_days)
 	_estimate_box.add_child(UIKit.label("Previsão: capacidade %s (melhor do mercado hoje: %s) · segurança %s · custo de inferência %s" % [
 		UIKit.num(est.capability), UIKit.num(best), UIKit.num(est.safety), UIKit.num(est.inference_cost, 2)], 15))
-	var days := maxf(est.eta_days, 0)
+	var days := maxf(est.compute_days, 0)
 	var cost := ComputeSystem.monthly_cost(sim) * sim.state.training_share * days / 30.0
 	var hints := UIKit.hbox(2)
 	hints.add_child(UIKit.muted("Entenda:", 12))
 	for term_id in ["capacidade", "seguranca", "custo_inferencia", "pf_dias", "dados_treino"]:
 		hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
 		hints.add_child(Glossary.help_button(term_id))
-	_estimate_box.add_child(UIKit.label("Compute: %s PF-dias · prazo com o compute de treino atual: %s · custo aproximado: %s" % [
-		UIKit.big(est.compute_pflop_days), eta, UIKit.money_short(cost)], 15))
+	_estimate_box.add_child(UIKit.label("Compute: %s PF-dias · prazo do pré-treino: %s (mínimo de %s para esse tamanho) · custo aproximado de compute: %s" % [
+		UIKit.big(est.compute_pflop_days), eta, UIKit.days(est.min_days), UIKit.money_short(cost)], 15))
+	_estimate_box.add_child(UIKit.wrap("Depois do pré-treino: %d dias de avaliação. Antes de lançar, dá para fazer red teaming (%d dias por rodada) ou anunciar o modelo." % [
+		int(sim.cfg.training.eval_days), int(sim.cfg.training.red_team_days)]))
 	_estimate_box.add_child(UIKit.muted("Dados de treino: capacidade x%s · segurança %s%s pela qualidade dos dados. Compre dados na aba Estratégia." % [
 		UIKit.num(float(est.get("data_factor", 1.0)), 2), "+" if DataSystem.safety_delta(sim) >= 0 else "", UIKit.num(DataSystem.safety_delta(sim))]))
 	_estimate_box.add_child(hints)

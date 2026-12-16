@@ -146,8 +146,12 @@ static func fmt(value: float, decimals: int = 1) -> String:
 	return String.num(value, decimals).replace(".", ",")
 
 
-func notify(message: String, level: String = "info") -> void:
-	var entry := {"date": clock.date.to_iso(), "message": message, "level": level}
+## `pause`: marco que pede decisão. Com a pausa automática ligada, o relógio
+## para, para o jogador poder correr em 3x sem perder nada.
+func notify(message: String, level: String = "info", pause: bool = false) -> void:
+	var entry := {"date": clock.date.to_iso(), "message": message, "level": level, "pause": pause}
+	if pause and state.auto_pause and not clock.paused:
+		clock.set_paused(true)
 	state.notifications.append(entry)
 	while state.notifications.size() > WorldState.MAX_NOTIFICATIONS:
 		state.notifications.pop_front()
@@ -264,6 +268,15 @@ func cancel_training() -> String:
 ## mas sem a cobrança de filosofias abertas por lançamento fechado).
 func launch_model(model_id: String, open_weights: bool = false, override: bool = false) -> String:
 	return _done(_blocked() if _blocked() != "" else ModelSystem.launch(self, model_id, open_weights, override))
+
+func red_team_model(model_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else ModelSystem.red_team(self, model_id))
+
+func announce_model(model_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else ModelSystem.announce(self, model_id))
+
+func set_auto_pause(value: bool) -> void:
+	state.auto_pause = value
 
 func set_active_model(model_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else ModelSystem.set_active(self, model_id))

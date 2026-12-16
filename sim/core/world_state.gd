@@ -92,6 +92,7 @@ var maturity: float = 0.0             # maturidade do mercado no último mês fe
 var spotlight: Dictionary = {}        # lab id -> holofote (0 a 100)
 var spotlight_log: Array = []         # últimos ganhos de holofote: {date, lab_id, source, amount}
 var milestones: Dictionary = {}       # marco id -> {lab_id, date}
+var auto_pause: bool = true           # pausa o relógio em marcos que pedem decisão
 
 
 func _init() -> void:
@@ -153,6 +154,8 @@ static func from_dict(d: Dictionary) -> WorldState:
 			s.set(key, int(v))
 		elif current is float:
 			s.set(key, float(v))
+		elif current is bool:
+			s.set(key, bool(v))
 		else:
 			s.set(key, str(v))
 	s._normalize_after_load()
@@ -179,6 +182,9 @@ func _normalize_after_load() -> void:
 	for l in lawsuits:
 		_ints(l, ["cost"])
 	_ints(ipo, ["amount", "last_quarter_revenue"])
+	_ints(training, ["min_days", "days"])
+	for m in models:
+		_ints(m, ["stage_days_left", "red_team_rounds", "announce_days"])
 	for k in ["severance", "funding", "data", "legal", "grants"]:
 		month_acc[k] = int(month_acc.get(k, 0))
 	for k in ["salaries", "compute"]:
@@ -254,5 +260,5 @@ const _FIELDS := [
 	"reputation", "philosophy", "philosophy_since", "philosophy_history", "branches",
 	"papers", "talent_boosts", "ecosystem", "data_stock", "data_bought_month", "lawsuits",
 	"funding_rounds", "round_offers", "board", "board_goals", "board_pressure", "valuation", "ipo",
-	"rival_papers", "maturity_bonus", "maturity", "spotlight", "spotlight_log", "milestones",
+	"rival_papers", "maturity_bonus", "maturity", "spotlight", "spotlight_log", "milestones", "auto_pause",
 ]

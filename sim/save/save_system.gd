@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 3
+const CURRENT_SAVE_VERSION := 4
 const SAVE_DIR := "user://saves"
 
 
@@ -112,6 +112,17 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			# em que ninguém bateu marco ainda. Os marcos que a capacidade já
 			# passou são batidos no próximo lançamento, por quem lançar.
 			pass
+		3:
+			# Ritmo base: modelos ganham etapas. Os já treinados e não lançados
+			# ficam prontos; um treino em andamento não tem prazo mínimo.
+			var st3: Dictionary = d.get("sim", {}).get("state", {})
+			for m in st3.get("models", []):
+				if not m.has("stage"):
+					m["stage"] = "pronto"
+			var job: Dictionary = st3.get("training", {})
+			if not job.is_empty() and not job.has("min_days"):
+				job["min_days"] = 0
+				job["days"] = 0
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d
