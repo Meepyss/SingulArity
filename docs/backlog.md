@@ -197,6 +197,35 @@ Trade-offs principais:
 - [ ] Decidir o renderer (Compatibility, Mobile ou Forward+) e aceitar o impacto no build web
 - [ ] Definir o modo automático para quem não quer construir e quanto ele rende a menos
 
+### Referências visuais (Software Inc)
+
+Só links para fontes oficiais; nenhuma imagem do jogo entra no repositório, porque a arte tem direitos autorais. Os pontos marcados com (memória) vêm do conhecimento do jogo e precisam ser conferidos nas imagens.
+
+Fontes:
+
+- [Página do Software Inc no Steam](https://store.steampowered.com/app/362620/Software_Inc): screenshots e imagens da seção "About This Game"
+- Imagens oficiais da página do Steam: [1](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/362620/extras/911f24a3de539eaf964976d85609146a.avif), [2](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/362620/extras/e9d2a8e292e0894862566f94639d1cbf.avif), [3](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/362620/extras/ec77ca492eeb11fc6916d63aad44644a.avif), [4](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/362620/extras/64403df9471c5737ed9c873ad8280afc.avif), [5](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/362620/extras/71f0f2d15d1c70715183265433743051.avif), [6](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/362620/extras/60e4b55c4ce190c9dabc38d9a0c3c046.avif)
+- [Site oficial e "About"](https://softwareinc.coredumping.com/about/)
+- [Canal da Coredumping no YouTube](https://www.youtube.com/@Coredumping): devlogs e vídeos de gameplay
+
+O que vale como referência de mecânica e leitura visual:
+
+- Câmera livre sobre o prédio, com visão de um andar por vez e paredes que abaixam para mostrar o interior (memória)
+- Construção de salas arrastando no grid, com mobília que encaixa no grid e custo mostrado durante a colocação (memória)
+- Leitura rápida de estado: ícones e balões sobre os funcionários e camadas de visualização do ambiente, como temperatura, ruído e iluminação (memória)
+- Servidores como objetos posicionados e ligados entre si, com energia e refrigeração limitando a quantidade (memória)
+- Estilo low-poly simples e legível, que continua claro com muitos funcionários na tela
+
+O que evitar, para não virar cópia:
+
+- Reaproveitar ou imitar de perto modelos 3D, paleta, ícones, avatares, layout dos menus e da HUD
+- Usar screenshots do jogo como textura, placeholder ou material de divulgação
+- Ter o Software Inc como única referência: o moodboard mistura vários jogos de construção e gestão e fotos reais de escritórios de pesquisa e datacenters
+- Datacenter dentro do escritório como no Software Inc: no SingulArity ele é um prédio próprio, em escala industrial, que é o diferencial do tema
+
+- [ ] Montar moodboard próprio no Figma com as referências acima, outros jogos do gênero e fotos reais de laboratórios e datacenters
+- [ ] Definir guia visual do SingulArity (paleta, forma dos móveis, estilo dos avatares) antes de produzir qualquer asset
+
 ### Arquitetura
 
 - [ ] Camada `world3d/` que só lê a `Simulation` via `GameState` e envia ações, sem regra de jogo
