@@ -1,0 +1,7 @@
+# Protótipos descartáveis
+
+Código para medir custo ou testar uma ideia antes de assumir um épico. Nada aqui é importado por `sim/` ou `ui/`, nada entra no save e nada roda na CI. Quando a ideia vira item de verdade, o código definitivo é escrito no lugar certo e o protótipo pode ser apagado.
+
+| Pasta | O que mede | Resultado |
+| --- | --- | --- |
+| [`mundo3d/`](mundo3d/) | Fase 4: sala, mesas no grid, colaboradores andando até a mesa, benchmark de avatares e racks | [`docs/fase4-prototipo.md`](../docs/fase4-prototipo.md) |
