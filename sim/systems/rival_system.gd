@@ -110,7 +110,7 @@ static func tick_month(sim: Simulation, date: SimDate) -> void:
 		if not sim.state.rivals.has(r.id):
 			if has_entered(r, date):
 				sim.state.rivals[r.id] = _new_state(r)
-				sim.notify("Novo lab no mercado: %s (%s). %s" % [r.name, archetype(sim, r).get("name", r.archetype), r.get("description", "")], "rival")
+				sim.notify("Novo lab no mercado: %s (%s). %s" % [r.name, archetype(sim, r).get("name", r.archetype), r.get("description", "")], "rival", true)
 			continue
 		var st: Dictionary = sim.state.rivals[r.id]
 		_ensure(st, r)

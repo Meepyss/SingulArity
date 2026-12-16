@@ -10,7 +10,7 @@ extends RefCounted
 ##   agressivo: contrata e aluga mais, aposta em modelos grandes
 
 const STYLES := {
-	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120},
+	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1},
 	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100},
 	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90},
 }
@@ -139,7 +139,14 @@ func _manage_models(sim: Simulation) -> void:
 	var s := sim.state
 	# Lança o melhor modelo treinado se ele supera o que está no ar.
 	for m in s.models:
-		if not m.launched and m.capability > s.active_model().get("capability", 0.0):
+		if m.launched or ModelSystem.stage(m) != "pronto":
+			continue
+		if m.capability <= s.active_model().get("capability", 0.0):
+			continue
+		# Cauteloso passa por red teaming antes de lançar.
+		if int(m.get("red_team_rounds", 0)) < int(style.get("red_team", 0)):
+			sim.red_team_model(m.id)
+		else:
 			sim.launch_model(m.id)
 	var ref := MarketSystem.reference_price(sim, sim.clock.date)
 	sim.set_api_price(ref * float(style.price_mult))
@@ -152,7 +159,7 @@ func _manage_models(sim: Simulation) -> void:
 	for z in sizes:
 		var spec := {"size_id": z.id, "budget_mult": style.budget, "alignment_share": style.alignment, "techs": techs}
 		var est := ModelSystem.estimate(sim, spec)
-		if est.errors.is_empty() and est.eta_days <= int(style.max_eta) and est.capability > s.active_model().get("capability", 0.0) + 3.0:
+		if est.errors.is_empty() and est.compute_days <= int(style.max_eta) and est.capability > s.active_model().get("capability", 0.0) + 3.0:
 			sim.start_training(spec)
 			return
 

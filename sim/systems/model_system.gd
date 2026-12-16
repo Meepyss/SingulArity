@@ -12,6 +12,18 @@ extends RefCounted
 ## - Fração de alinhamento (0 a 30%): desvia compute do pré-treino para
 ##   segurança. Mais seguro, menos capaz.
 ## - Técnicas de modelo: cada uma com bônus e custo próprios (dados em JSON).
+##
+## Ciclo de vida (ritmo base): pré-treino -> avaliação -> pronto, com red
+## teaming e anúncio opcionais antes do lançamento.
+## - Pré-treino: além do compute, tem prazo mínimo (preparar dados, rodadas de
+##   teste, ajustes), que cresce com o tamanho. Compute a mais não encurta.
+## - Avaliação: `eval_days` dias; revela a capacidade real, que pode sair até
+##   `eval_noise` acima ou abaixo da prevista.
+## - Red teaming (opcional, até `red_team_max` rodadas): `red_team_days` dias
+##   cada, segurança sobe com retorno decrescente. Custo: tempo (o holofote cai
+##   e os rivais andam).
+## - Anúncio (opcional, uma vez): holofote agora; lançar dentro da janela rende
+##   mais holofote, passar da janela custa reputação pública.
 
 
 ## spec = {name, size_id, budget_mult, alignment_share, techs: [ids de técnicas "model"]}
@@ -23,6 +35,10 @@ static func estimate(sim: Simulation, spec: Dictionary) -> Dictionary:
 		return {"errors": ["Escolha um tamanho de modelo."]}
 	if int(size.unlock_year) > sim.clock.date.year:
 		errors.append("O tamanho %s só fica viável em %d." % [size.name, int(size.unlock_year)])
+	# Fundamentos: sem eles não há modelo de linguagem que preste.
+	var missing: Array = Array(sim.cfg.training.get("required_techs", [])).filter(func(id): return not id in sim.state.researched)
+	if not missing.is_empty():
+		errors.append("Antes do primeiro treino, a pesquisa precisa dominar: %s." % ", ".join(missing.map(func(id): return sim.data.get_item("tech", id).get("name", id))))
 	var chosen: Array = spec.get("techs", [])
 	for id in chosen:
 		if not id in sim.state.researched:
@@ -39,8 +55,11 @@ static func estimate(sim: Simulation, spec: Dictionary) -> Dictionary:
 	var tpf := ComputeSystem.training_pflops(sim)
 	var speed := training_speed(sim)
 	var eta := -1
+	var compute_days := -1
+	var floor_days := min_days(sim, size)
 	if tpf * speed > 0.0:
-		eta = int(ceilf(scores.compute_pflop_days / (tpf * speed)))
+		compute_days = int(ceilf(scores.compute_pflop_days / (tpf * speed)))
+		eta = maxi(compute_days, floor_days)
 	if PeopleSystem.team(sim, "training").is_empty():
 		errors.append("Coloque pelo menos uma pessoa na equipe de treino.")
 	if tpf <= 0.0:
@@ -48,6 +67,8 @@ static func estimate(sim: Simulation, spec: Dictionary) -> Dictionary:
 	if not sim.state.training.is_empty():
 		errors.append("Já existe um treino em andamento.")
 	scores["eta_days"] = eta
+	scores["compute_days"] = compute_days
+	scores["min_days"] = floor_days
 	scores["errors"] = errors
 	return scores
 
@@ -98,6 +119,29 @@ static func team_quality(sim: Simulation) -> Dictionary:
 
 ## Multiplicador de velocidade do treino: tamanho e habilidade da equipe de
 ## treino (cresce linear até um teto) × técnicas de infraestrutura.
+## Prazo mínimo do pré-treino: cresce com o tamanho (por década de parâmetros
+## acima de 100M).
+static func min_days(sim: Simulation, size: Dictionary) -> int:
+	var c: Dictionary = sim.cfg.training
+	var decades := maxf(0.0, log(float(size.params_b) / 0.1) / log(10.0))
+	return int(roundf(float(c.min_days_base) + float(c.min_days_per_decade) * decades))
+
+
+static func stage(m: Dictionary) -> String:
+	return str(m.get("stage", "pronto"))
+
+
+static func stage_name(m: Dictionary) -> String:
+	if m.launched:
+		return "lançado"
+	match stage(m):
+		"avaliacao":
+			return "em avaliação (%d dias)" % int(m.get("stage_days_left", 0))
+		"red_teaming":
+			return "red teaming (%d dias)" % int(m.get("stage_days_left", 0))
+	return "pronto para lançar"
+
+
 static func training_speed(sim: Simulation) -> float:
 	var c: Dictionary = sim.cfg.training
 	var members := PeopleSystem.team(sim, "training")
@@ -135,6 +179,8 @@ static func start_training(sim: Simulation, spec: Dictionary) -> String:
 		"compute_needed": est.compute_pflop_days,
 		"compute_done": 0.0,
 		"started": sim.clock.date.to_iso(),
+		"min_days": est.min_days,
+		"days": 0,
 	}
 	return ""
 
@@ -149,12 +195,15 @@ static func cancel_training(sim: Simulation) -> String:
 
 
 static func tick_day(sim: Simulation) -> void:
+	_tick_stages(sim)
 	var job: Dictionary = sim.state.training
 	if job.is_empty():
 		return
-	job.compute_done += ComputeSystem.training_pflops(sim) * training_speed(sim)
-	if job.compute_done < job.compute_needed:
+	job.days = int(job.get("days", 0)) + 1
+	job.compute_done = minf(job.compute_done + ComputeSystem.training_pflops(sim) * training_speed(sim), job.compute_needed)
+	if job.compute_done < job.compute_needed or int(job.days) < int(job.get("min_days", 0)):
 		return
+	var c: Dictionary = sim.cfg.training
 	var model := {
 		"id": sim.state.new_id("m"),
 		"lab_id": "player",
@@ -167,10 +216,90 @@ static func tick_day(sim: Simulation) -> void:
 		"trained": sim.clock.date.to_iso(),
 		"launched": false,
 		"launch_date": "",
+		"stage": "avaliacao",
+		"stage_days_left": int(c.eval_days),
+		"expected_capability": job.capability,
+		"red_team_rounds": 0,
+		"announced": "",
+		"announce_days": 0,
 	}
 	sim.state.models.append(model)
 	sim.state.training = {}
-	sim.notify("Treino concluído: %s (capacidade %s, segurança %s). Lance na aba Modelos." % [model.name, Simulation.fmt(model.capability), Simulation.fmt(model.safety)], "success")
+	sim.notify("Pré-treino concluído: %s. Avaliação em andamento por %d dias; a capacidade real pode sair até %d%% acima ou abaixo da prevista (%s)." % [
+		model.name, int(c.eval_days), int(100 * float(c.eval_noise)), Simulation.fmt(model.capability)], "success", true)
+
+
+## Avança as etapas dos modelos ainda não lançados e cobra anúncios vencidos.
+static func _tick_stages(sim: Simulation) -> void:
+	var c: Dictionary = sim.cfg.training
+	for m in sim.state.models:
+		if m.launched:
+			continue
+		if str(m.get("announced", "")) != "":
+			m.announce_days = int(m.get("announce_days", 0)) + 1
+			if int(m.announce_days) == int(c.announce_window_days):
+				var applied := ReputationSystem.apply(sim, {"public": -float(c.announce_penalty_public)})
+				sim.notify("%s foi anunciado há %d dias e ainda não saiu. A imprensa cobra (%s)." % [m.name, int(c.announce_window_days), ReputationSystem.describe(applied)], "warning", true)
+		var left := int(m.get("stage_days_left", 0))
+		if left <= 0:
+			continue
+		m.stage_days_left = left - 1
+		if left - 1 > 0:
+			continue
+		match stage(m):
+			"avaliacao":
+				var noise := float(c.eval_noise)
+				var factor := 1.0 + sim.rng.stream("training").randf_range(-noise, noise)
+				m.capability = snappedf(float(m.capability) * factor, 0.1)
+				m.stage = "pronto"
+				var verdict := "acima" if factor >= 1.0 else "abaixo"
+				sim.notify("Avaliação de %s concluída: capacidade %s, %s da prevista (%s). Pronto para red teaming, anúncio ou lançamento." % [
+					m.name, Simulation.fmt(m.capability), verdict, Simulation.fmt(float(m.get("expected_capability", m.capability)))], "success", true)
+			"red_teaming":
+				var gain := float(c.red_team_safety) * pow(float(c.red_team_decay), int(m.red_team_rounds) - 1)
+				m.safety = snappedf(minf(100.0, float(m.safety) + gain), 0.1)
+				m.stage = "pronto"
+				sim.notify("Red teaming de %s concluído: segurança %s (+%s)." % [m.name, Simulation.fmt(m.safety), Simulation.fmt(gain)], "success", true)
+
+
+## Ganho de segurança da próxima rodada de red teaming (0 = acabou).
+static func next_red_team_gain(sim: Simulation, m: Dictionary) -> float:
+	var c: Dictionary = sim.cfg.training
+	if int(m.get("red_team_rounds", 0)) >= int(c.red_team_max):
+		return 0.0
+	return float(c.red_team_safety) * pow(float(c.red_team_decay), int(m.get("red_team_rounds", 0)))
+
+
+static func red_team(sim: Simulation, model_id: String) -> String:
+	var m := sim.state.get_model(model_id)
+	if m.is_empty():
+		return "Modelo não encontrado."
+	if m.launched:
+		return "Red teaming é antes do lançamento."
+	if stage(m) != "pronto":
+		return "%s ainda está %s." % [m.name, stage_name(m)]
+	if next_red_team_gain(sim, m) <= 0.0:
+		return "%s já passou por %d rodadas de red teaming." % [m.name, int(sim.cfg.training.red_team_max)]
+	m.red_team_rounds = int(m.get("red_team_rounds", 0)) + 1
+	m.stage = "red_teaming"
+	m.stage_days_left = int(sim.cfg.training.red_team_days)
+	sim.notify("Red teaming de %s começou: %d dias, segurança prevista +%s." % [m.name, int(m.stage_days_left), Simulation.fmt(next_red_team_gain(sim, m) / float(sim.cfg.training.red_team_decay))], "info")
+	return ""
+
+
+static func announce(sim: Simulation, model_id: String) -> String:
+	var m := sim.state.get_model(model_id)
+	if m.is_empty():
+		return "Modelo não encontrado."
+	if m.launched:
+		return "%s já foi lançado." % m.name
+	if str(m.get("announced", "")) != "":
+		return "%s já foi anunciado." % m.name
+	m.announced = sim.clock.date.to_iso()
+	m.announce_days = 0
+	SpotlightSystem.gain(sim, SpotlightSystem.PLAYER, float(SpotlightSystem.gains(sim).announce), "Anúncio de %s" % m.name)
+	sim.notify("%s anunciado. Lance em até %d dias para cumprir a promessa." % [m.name, int(sim.cfg.training.announce_window_days)], "info")
+	return ""
 
 
 ## Dias até o fim do treino atual no ritmo de hoje (-1 = parado).
@@ -179,7 +308,8 @@ static func eta_days(sim: Simulation) -> int:
 	var rate := ComputeSystem.training_pflops(sim) * training_speed(sim)
 	if job.is_empty() or rate <= 0.0:
 		return -1
-	return int(ceilf((job.compute_needed - job.compute_done) / rate))
+	var by_compute := int(ceilf((job.compute_needed - job.compute_done) / rate))
+	return maxi(by_compute, int(job.get("min_days", 0)) - int(job.get("days", 0)))
 
 
 ## Lançar publica o modelo no leaderboard e passa a servi-lo na API.
@@ -189,6 +319,8 @@ static func launch(sim: Simulation, model_id: String, open_weights: bool = false
 		return "Modelo não encontrado."
 	if m.launched:
 		return set_active(sim, model_id)
+	if stage(m) != "pronto":
+		return "%s ainda está %s." % [m.name, stage_name(m)]
 	var err := IdentitySystem.check_launch(sim, m)
 	if err != "":
 		return err
@@ -204,6 +336,8 @@ static func launch(sim: Simulation, model_id: String, open_weights: bool = false
 	sim.notify("%s lançado e servindo na API." % m.name, "success")
 	SpotlightSystem.on_launch(sim, SpotlightSystem.PLAYER, m, previous_best)
 	SpotlightSystem.check_milestones(sim, SpotlightSystem.PLAYER, m)
+	if str(m.get("announced", "")) != "" and int(m.get("announce_days", 0)) < int(sim.cfg.training.announce_window_days):
+		SpotlightSystem.gain(sim, SpotlightSystem.PLAYER, float(SpotlightSystem.gains(sim).announce_kept), "Entregou o que anunciou: %s" % m.name)
 	IdentitySystem.on_launch(sim, m, open_weights)
 	RivalSystem.on_player_launch(sim, m)
 	if open_weights:

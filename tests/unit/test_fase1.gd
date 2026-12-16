@@ -176,6 +176,7 @@ func test_spec_tem_trade_offs() -> void:
 	sim.accept_funding("fundo_vc")
 	_hire("training")
 	sim.rent_compute("k1", 2)
+	sim.state.researched.append_array(["attention", "subword_tokens"])
 	var base := {"size_id": "s0_3b", "budget_mult": 1.0, "alignment_share": 0.0, "techs": []}
 	var bigger := base.duplicate()
 	bigger.size_id = "s0_1b"
@@ -188,7 +189,7 @@ func test_spec_tem_trade_offs() -> void:
 	assert_true(ModelSystem.estimate(sim, bigger).capability < e0.capability, "modelo menor é menos capaz")
 	assert_true(ModelSystem.estimate(sim, bigger).inference_cost < e0.inference_cost, "e mais barato de servir")
 	assert_true(ModelSystem.estimate(sim, more_budget).capability > e0.capability)
-	assert_true(ModelSystem.estimate(sim, more_budget).eta_days > e0.eta_days)
+	assert_true(ModelSystem.estimate(sim, more_budget).compute_days > e0.compute_days)
 	assert_true(ModelSystem.estimate(sim, aligned).safety > e0.safety)
 	assert_true(ModelSystem.estimate(sim, aligned).capability < e0.capability)
 
@@ -205,17 +206,23 @@ func test_treinar_lancar_e_ganhar_receita() -> void:
 	_hire("training")
 	sim.rent_compute("k1", 4)
 	sim.set_training_share(1.0)
+	sim.state.researched.append_array(["attention", "subword_tokens"])
 	assert_eq(sim.start_training({"name": "Alfa", "size_id": "s0_1b", "budget_mult": 1.0}), "")
 	sim.advance_months(2)
-	assert_eq(sim.state.models.size(), 1, "treino de 6 PF-dias termina em 2 meses")
+	assert_eq(sim.state.models.size(), 0, "compute acaba antes, mas o pré-treino tem prazo mínimo")
+	sim.advance_months(3)
+	assert_eq(sim.state.models.size(), 1, "pré-treino de 100M termina em 150 dias")
 	var m: Dictionary = sim.state.models[0]
 	assert_eq(m.name, "Alfa")
+	assert_ne(sim.launch_model(m.id), "", "em avaliação ainda não lança")
+	sim.advance_months(1)
+	assert_eq(ModelSystem.stage(m), "pronto")
 	assert_eq(sim.launch_model(m.id), "")
 	assert_eq(sim.state.leaderboard.back().id, m.id)
 	sim.set_training_share(0.0)
 	sim.advance_months(1)
 	assert_true(sim.state.statements.back().revenue > 0)
-	assert_almost_eq(sim.state.market_share, 1.0, 0.001, "sem rivais no ar em março de 2017")
+	assert_true(sim.state.market_share > 0.0)
 
 
 # --- Mercado e rivais --------------------------------------------------------

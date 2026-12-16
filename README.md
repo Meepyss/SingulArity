@@ -356,6 +356,38 @@ Com o holofote, a receita de 2017 cai para cerca de 1/10, e as bolsas cobrem o c
 - Papers e pesos abertos rendem muito holofote, então labs fechados dependem de recordes e marcos. Demos e parcerias, que dariam holofote sem abrir nada, ficam para o calendário do mundo.
 - Existe um vale entre 2020 e 2021: as bolsas encolhem antes de a receita crescer. É de propósito (quem não construiu tração cai ali), mas pesa no balanço.
 
+### Ritmo base: ciclo de vida do modelo e pausa automática
+
+O relógio continua igual; o que muda é quanto tempo cada etapa leva e quantas decisões aparecem no caminho. Números em `training` (`data/config/balance.json`).
+
+1. **Fundamentos:** o primeiro treino pede Mecanismo de atenção e Tokenização por subpalavras pesquisados (`required_techs`).
+2. **Pré-treino:** além do compute, tem prazo mínimo de 150 dias mais 45 por década de parâmetros acima de 100M (100M: 150 dias; 10B: 240; 1T: 330). Compute a mais não encurta esse piso. A spec mostra os dois prazos.
+3. **Avaliação (30 dias):** revela a capacidade real, até 8% acima ou abaixo da prevista (stream `training`).
+4. **Pronto:** o jogador escolhe entre lançar, fazer red teaming ou anunciar.
+   - **Red teaming:** 30 dias por rodada, até 3 rodadas; +8, +4 e +2 de segurança.
+   - **Anúncio:** uma vez por modelo, +6 de holofote. Lançar em até 60 dias rende +4; passar disso custa 4 de reputação pública.
+
+| Decisão | Ganha | Paga |
+|---|---|---|
+| Lançar logo depois da avaliação | Chega antes dos rivais, recorde e marco | Segurança só a do treino |
+| Red teaming | Segurança (atende filosofia e governo) | 30 dias por rodada: o holofote cai e os rivais andam |
+| Anunciar | Holofote agora e mais no lançamento | Reputação pública se atrasar |
+
+**Pausa automática** (botão "Auto-pausa" na barra do topo, ligada por padrão, salva com a partida): o relógio para quando algo pede decisão. Isso vale para o fim do pré-treino, da avaliação e do red teaming, para marcos históricos, labs novos no mercado, metas do board perdidas e anúncios vencidos. `Simulation.notify(msg, level, pause)` marca esses eventos. Os runs headless (`advance_months`) ignoram a pausa.
+
+Ritmo medido com o bot, 8 seeds e 96 meses, antes e depois desta etapa:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Primeiro modelo lançado (equilibrado) | março ou abril de 2017 | setembro ou outubro de 2017 |
+| Modelos lançados até o fim de 2019 | 7 a 10 | 3 a 4 |
+| Modelos lançados até o fim de 2022 | 10 a 16 | 5 a 9 |
+| Sobreviventes (cauteloso / equilibrado / agressivo) | 6 / 3 / 1 | 3 / 5 / 3 |
+
+Com menos modelos, cada lançamento pesa mais, e o holofote cai entre um e outro. O cauteloso perdeu sobreviventes porque paga 30 dias de red teaming em todo modelo. O equilibrado e o agressivo ganharam, porque gastam menos compute em modelos que ficariam pouco tempo no ar. As quebras se dividem entre o vale de 2021-2022 (bolsas encolhendo) e o fim de 2024. Técnicas pesquisadas até 2018 não mudaram (6); os custos de pesquisa sobem na etapa da árvore nova.
+
+**Save versão 4:** modelos de saves antigos ainda não lançados ficam prontos, e um treino em andamento perde o prazo mínimo.
+
 ### Interface
 
 Painéis montados em código com o `UIKit` (tema escuro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.

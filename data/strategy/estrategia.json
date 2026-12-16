@@ -126,7 +126,9 @@
 				"paper": 8,
 				"launch": 5,
 				"record": 14,
-				"open_weights": 6
+				"open_weights": 6,
+				"announce": 6,
+				"announce_kept": 4
 			},
 			"grant_pool": 2500000,
 			"grant_fade_power": 1.5,

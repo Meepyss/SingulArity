@@ -170,7 +170,7 @@ static func check_milestones(sim: Simulation, lab_id: String, model: Dictionary)
 		gain(sim, lab_id, float(m.spotlight), "Primeiro a alcançar: %s" % m.name)
 		var who := "Você" if lab_id == PLAYER else lab_name(sim, lab_id)
 		sim.notify("Marco histórico: %s. %s chegou lá primeiro com %s. %s O mercado vê a IA com outros olhos (maturidade %d)." % [
-			m.name, who, model.name, m.description, int(maturity(sim))], "success" if lab_id == PLAYER else "rival")
+			m.name, who, model.name, m.description, int(maturity(sim))], "success" if lab_id == PLAYER else "rival", true)
 
 
 # --- Mês --------------------------------------------------------------------
