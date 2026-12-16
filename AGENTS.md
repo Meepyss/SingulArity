@@ -1,0 +1,50 @@
+# AGENTS.md
+
+Guia para agents (Claude Code, Codex, Cursor e afins) que trabalham neste repositório. Leia este arquivo e o `README.md` antes de mudar código.
+
+## O projeto
+
+SingulArity é um tycoon de laboratório de LLM em Godot 4.6 (GDScript). A partida começa em janeiro de 2017; o jogador capta dinheiro, contrata, aluga compute, pesquisa, treina e lança modelos e disputa mercado com labs rivais fictícios. O pilar de design é **profundidade e liberdade de escolha**: toda decisão grande tem pelo menos dois caminhos viáveis, cada um com custo claro.
+
+Textos do jogo, comentários, nomes de arquivos de dados, commits e PRs são em **português do Brasil**.
+
+## Onde está cada coisa
+
+| Preciso de | Leia |
+| --- | --- |
+| Como rodar, estrutura de pastas, arquitetura, fórmulas, save e telemetria | [`README.md`](README.md) |
+| O que já foi feito e o que falta, por fase e épico | [`docs/backlog.md`](docs/backlog.md) |
+| Proposta de ritmo da Fase 2 (eras, calendário, pesquisa com áreas, ordem dos próximos PRs) | [`docs/plano-ritmo-fase2.md`](docs/plano-ritmo-fase2.md) |
+| Referência de design (Software Inc) e a tradução de cada sistema para o tema de IA | [`docs/referencia-software-inc.md`](docs/referencia-software-inc.md) |
+| Índice e regras de manutenção dos documentos | [`docs/README.md`](docs/README.md) |
+
+Ordem de autoridade quando houver conflito: **código e testes > `README.md` > `docs/`**. Os arquivos em `docs/` são cópias de documentos de planejamento e podem estar atrasados em relação ao código.
+
+## Regras de arquitetura (não quebre)
+
+- **Simulação separada da interface.** Regra de jogo mora em `sim/` (classes `RefCounted`, sem cena nem autoload). A interface (`ui/`) só chama ações pela `Simulation` via `GameState`.
+- **Sistemas com funções estáticas** que recebem a `Simulation` (ex.: `PeopleSystem.hire(sim, id)`). Não guarde referência à `Simulation` dentro de um sistema: cria ciclo de `RefCounted`.
+- **Orientado a dados.** Números de balanceamento ficam em `data/config/balance.json`; conteúdo (técnicas, rivais, fontes de dados, investidores...) em `data/**.json`, validado pelo `DataRegistry`. Não coloque números mágicos no código.
+- **Números de JSON chegam como `float`** no Godot. Use `int()` ao ler campos inteiros.
+- **Aleatoriedade só por stream nomeado:** `sim.rng.stream("nome").randf()`. Nunca `randi()`/`randf()` globais na simulação, senão a mesma seed deixa de reproduzir a partida.
+- **Save versionado.** Mudou o formato do estado? Suba `SaveSystem.CURRENT_SAVE_VERSION` e adicione o passo em `_migrate_step()`.
+- **Telemetria.** Métrica nova entra em `WorldState.metrics()`.
+
+## Como validar uma mudança
+
+```bash
+godot --headless --import                       # primeira vez
+godot --headless -s tests/run_tests.gd          # testes unitários
+godot --headless -s tools/simulate.gd -- --seeds=1,2,3 --months=24 --out=telemetry_out
+godot --headless -s tools/ui_smoke.gd           # abre todas as abas
+```
+
+São os mesmos passos da CI (`.github/workflows/tests.yml`). Mudança de balanceamento deve vir com números do bot (`tools/simulate.gd`) antes e depois.
+
+## Como trabalhar
+
+- Um PR por épico ou item do plano, na ordem de [`docs/plano-ritmo-fase2.md`](docs/plano-ritmo-fase2.md) (seção "Trade-offs e ordem de entrega").
+- Toda decisão nova para o jogador deve ter um "ganha" e um "paga" explícitos, como na tabela "Como se joga (Fase 2)" do `README.md`.
+- Ao concluir um item do backlog, marque o `- [x]` correspondente em `docs/backlog.md` no mesmo PR.
+- Não use nomes de empresas, pessoas ou produtos reais para labs e modelos; use arquétipos fictícios.
+- Explique no PR os trade-offs e pontos de atenção da mudança.

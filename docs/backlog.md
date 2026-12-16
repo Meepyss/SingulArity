@@ -1,50 +1,281 @@
-# Backlog: ritmo e profundidade (Fase 2)
+# Backlog do SingulArity
 
-Direção escolhida: **desacelerar pelo conteúdo, não pelo relógio**. Cada ano tem
-menos coisas terminando e mais decisões no caminho. Plano completo, com
-diagnóstico e trade-offs:
-[Plano de ritmo e profundidade da Fase 2](https://claude.ai/artifact/2MwP39SedHiziQxJC9qacX).
+> **Cópia em Markdown para agents.** Origem: [Claude Doc](https://claude.ai/artifact/ECu2xCbzDPMCTaVVChQ4YS), exportado em 2026-12-16 (autor: Rodrigo).
+> Esta cópia é um retrato daquela data. Se ela contradizer o código ou o `README.md`, o código vale. Veja `AGENTS.md`.
 
-Meta de ritmo: primeiro modelo no fim de 2017 ou em 2018, um modelo grande por
-ano e a árvore inteira só perto de 2030.
+Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas, Fase 2 em andamento (identidade, aberto ou fechado, dados e investidores já estão na main; rivais com personalidade em desenvolvimento).
 
-## Princípio de design: da academia ao mercado
+## Pilares de design
 
-No começo a IA é assunto de laboratório. Quase ninguém paga por ela e o
-prejuízo é normal. Quem sobrevive é quem consegue mais **holofote**, porque
-atenção vira bolsa, contrato de pesquisa e rodada. A cada marco histórico,
-mercado, mídia e investidores passam a ver a IA como produto, e a receita de
-clientes cresce aos poucos.
+O jogo prioriza profundidade e liberdade de escolha: toda decisão grande deve ter pelo menos dois caminhos viáveis, cada um com custo claro. Decisões já tomadas:
 
-- **Maturidade do mercado** (0 a 100): quanto o mercado paga por IA. Sobe por
-  era e salta em marcos (modelo que conversa bem, primeiro assistente popular,
-  primeiro agente útil). Quem bate o marco primeiro puxa a maturidade.
-- **Holofote**: recurso separado da reputação. Reputação muda devagar; holofote
-  decai todo mês. Vem de paper aceito, recorde de benchmark, demo, pesos
-  abertos, entrevista e ser o primeiro num marco.
-- **O que o holofote compra**: bolsas, contratos de pesquisa, anjos, rodadas
-  maiores e candidatos melhores. Com a maturidade alta, o peso passa para a
-  receita.
-- **Prejuízo aceitável no início**: burn baixo, cobrança do board atrelada à
-  maturidade. Falir cedo continua possível, por falta de atenção.
+- **Motor:** Godot 4 com GDScript, que tem sintaxe parecida com Python.
+- **Interface:** gestão por painéis e dashboards até a Fase 3. O mundo 3D, com construção de escritório e datacenter, entra na Fase 4 como camada visual sobre a mesma simulação.
+- **Referência:** sistemas inspirados no Software Inc, com labs, nomes e conteúdo fictícios.
+- **Simulação separada da interface:** a lógica roda em scripts sem dependência de cena, o que facilita testar, salvar e balancear.
+- **Orientado a dados:** tecnologias, eventos, rivais e produtos ficam em arquivos de dados, não no código. Isso abre espaço para mods e acelera o balanceamento.
 
-Trade-offs principais: risco de bola de neve (mitigado por decaimento e retorno
-decrescente), viés para o modelo aberto (labs fechados precisam de demos e
-benchmarks como fonte de holofote), mais um número na tela (precisa mostrar de
-onde veio e quanto cai) e rebalanceamento da economia do começo.
+Trade-off principal: profundidade exige muitos sistemas conversando entre si. Para não travar, cada sistema entra primeiro numa versão simples (Fase 1) e ganha camadas depois (Fase 2).
 
-## Ordem de entrega (um PR por item)
+## Fase 0: fundação
 
-1. [em andamento] Rivais com personalidade: arquétipos, caixa, rodadas,
-   falência, novos labs, reação a preço e a lançamento, ramos e papers.
-2. Mercado que amadurece e holofote.
-3. Ritmo base: custos e prazos maiores, ciclo de vida do modelo (spec,
-   pré-treino, avaliação, red teaming, anúncio, lançamento) e pausa automática
-   nos marcos.
-4. Pesquisa em profundidade: áreas com nível 1 a 5, projetos com incerteza,
-   árvore com cerca de 60 técnicas até 2030, pesquisadores por área.
-5. Calendário do mundo e eras: conferência anual, regulação, hype e inverno,
-   metas por era.
-6. Reputação com memória, assimetria, limiares e feed de imprensa.
-7. Inteligência sobre rivais, relações e histórico.
-8. Depois: segurança e incidentes, compute avançado, produtos, pessoas avançado.
+Essa fase não tem nada jogável, mas define a arquitetura que todas as outras usam. Pular etapas aqui costuma virar retrabalho na Fase 2.
+
+- [x] Criar o projeto Godot 4, a estrutura de pastas (`sim/`, `ui/`, `data/`, `tests/`) e o repositório Git com `.gitignore` de Godot
+- [x] Criar os autoloads centrais: `GameClock` (tempo), `GameState` (estado da empresa e do mundo) e `EventBus` (sinais entre sistemas)
+- [x] Definir o formato dos dados: JSON com validação de esquema, ids duplicados, pré-requisitos e ciclos
+- [x] Implementar salvar e carregar em JSON, com número de versão do save, gravação atômica e `.bak`
+- [x] Gerador de números aleatórios com seed por partida e streams independentes por sistema
+- [x] Telemetria: exportar um CSV por mês de jogo para análise em pandas
+- [x] Testes automatizados da simulação (executor próprio) e CI no GitHub Actions
+
+## Fase 1: MVP do loop principal
+
+Ao fim desta fase dá para jogar uma partida completa: captar dinheiro, contratar, pesquisar, treinar um modelo, lançar e disputar mercado com rivais simples. A partida começa em 2017.
+
+### Tempo
+
+- [x] Relógio diário com pausa e três velocidades
+- [x] Tick mensal que dispara custos, receita, relatórios e decisões dos rivais
+- [x] Calendário visível na interface, com data atual e próximos marcos
+
+### Economia
+
+- [x] Caixa, custos fixos mensais (salários, compute) e receita
+- [x] Relatório mensal simples, no formato de um DRE
+- [x] Rodada de investimento seed para começar a partida
+- [x] Condição de falência e tela de fim de jogo
+
+### Pessoas
+
+- [x] Gerador de candidatos com atributos (pesquisa, engenharia, dados, segurança), salário e personalidade
+- [x] Contratar e demitir
+- [x] Moral básica, afetada por salário e carga de trabalho
+- [x] Alocar pessoas em equipes de pesquisa, treino ou produto
+
+### Compute
+
+- [x] Alugar GPUs na nuvem com custo mensal e capacidade em FLOPs
+- [x] Dividir o compute entre treino e inferência
+
+### Pesquisa
+
+- [x] Árvore de tecnologia carregada de arquivo de dados (20 técnicas de 2017 a 2024)
+- [x] Pontos de pesquisa gerados pela equipe de pesquisa
+- [x] Tela da árvore com pré-requisitos e progresso
+
+### Modelos
+
+- [x] Tela de spec do modelo: tamanho, orçamento de compute, técnicas aplicadas
+- [x] Treino com duração calculada a partir de compute e tamanho
+- [x] Scores do modelo: capacidade, segurança e custo de inferência
+- [x] Benchmarks e leaderboard com os modelos de todos os labs
+
+### Mercado
+
+- [x] Produto de API com preço por token definido pelo jogador
+- [x] Demanda estatística que divide clientes por qualidade e preço
+- [x] Market share por mês
+
+### Rivais
+
+- [x] Três labs fictícios com regras simples de pesquisa e lançamento
+- [x] Rivais lançam modelos periodicamente e aparecem no leaderboard
+
+### Interface
+
+- [x] Dashboard principal com caixa, compute, modelo atual e market share
+- [x] Notificações de eventos (lançamento de rival, treino concluído, caixa baixo)
+- [x] Gráficos de linha para séries mensais
+
+## Fase 2: profundidade e escolhas
+
+Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer caminhos diferentes, sem uma resposta certa única.
+
+### Identidade do lab
+
+- [x] Escolher uma filosofia no início ou no meio da partida (foco em segurança, ciência aberta, comercial agressivo), com bônus e restrições próprios
+- [x] Ramos exclusivos na árvore de pesquisa: escolher um caminho fecha ou atrasa outro
+- [x] Reputação em três eixos (público, comunidade científica, governo)
+
+### Aberto ou fechado
+
+- [x] Publicar paper: ganha reputação e atrai talento, mas rivais destravam a técnica mais rápido
+- [x] Liberar pesos do modelo: cria ecossistema e comunidade, mas reduz receita direta
+
+### Dados de treino
+
+- [x] Dados como recurso, com quantidade e qualidade
+- [x] Fontes com trade-offs: pública, web (barata, com risco de processo a partir de 2020), licenciada e sintética
+
+### Compute avançado
+
+- [ ] Construir datacenter próprio: investimento alto, custo mensal menor, tempo de obra (só a regra na simulação; a construção física em 3D é da Fase 4)
+- [ ] Energia como custo e limite, com contratos de fornecimento
+- [ ] Gerações de GPU que destravam com o tempo
+
+### Segurança e incidentes
+
+- [ ] Fase de red teaming antes do lançamento, com custo de tempo
+- [ ] Incidentes pós-lançamento (jailbreak, vazamento, alucinação pública) com chance ligada ao score de segurança
+
+### Produtos
+
+- [ ] Chat para consumidor com assinatura e usuários ativos
+- [ ] Contratos enterprise com exigências de qualidade e prazo
+- [ ] Modelos especializados (código, multimodal, agentes)
+- [ ] Ecossistema de apps sobre a API do jogador
+
+### Investidores
+
+- [x] Rodadas com diluição e valuation
+- [x] Board com metas e pressão; desobedecer tem consequências
+- [x] IPO como opção, não obrigação
+
+### Pessoas avançado
+
+- [ ] Poaching nos dois sentidos: rivais tentam levar seus talentos e você tenta levar os deles
+- [ ] Pesquisadores estrela com traits únicos
+- [ ] Cultura da empresa afetada pelas decisões (segurança vs. velocidade)
+
+### Rivais com personalidade
+
+- [x] IA de decisão por arquétipo (big tech, startup agressiva, lab de pesquisa aberto, lab de segurança)
+- [x] Rivais com caixa próprio, em vez de lançar por calendário
+- [x] Rivais usam técnicas dos ramos exclusivos de acordo com o arquétipo
+- [x] Rivais surgem e quebram ao longo da partida
+- [x] Rivais reagem aos lançamentos e ao preço do jogador
+
+### Mercado que amadurece e holofote
+
+Princípio de design: no começo a IA é assunto de laboratório, quase ninguém paga por ela e o prejuízo é normal. Sobrevive quem consegue mais atenção, porque atenção vira bolsa, contrato de pesquisa e rodada. A cada marco histórico, mercado, mídia e investidores passam a ver a IA como produto. Detalhes e trade-offs em [`plano-ritmo-fase2.md`](plano-ritmo-fase2.md).
+
+- [ ] Maturidade do mercado (0 a 100) que sobe por era e salta em marcos históricos; quem bate o marco primeiro puxa a maturidade
+- [ ] Holofote como recurso separado da reputação, que decai todo mês (papers, recordes de benchmark, demos, pesos abertos, ser o primeiro num marco)
+- [ ] Holofote vira bolsas, contratos de pesquisa, investidores anjo, rodadas maiores e candidatos melhores; com a maturidade alta o peso passa para a receita
+- [ ] Prejuízo aceitável no início: cobrança do board atrelada à maturidade
+- [ ] Rivais disputam o mesmo holofote e entram no mercado conforme a maturidade
+
+### Mercado avançado
+
+- [ ] Demanda que o jogador não atende migra para os rivais, em vez de sumir
+- [ ] Churn de clientes quando um rival lança modelo melhor
+
+### Eventos do mundo
+
+- [ ] Sistema de eventos orientado a dados, com condições e escolhas
+- [ ] Regulação, escassez de chips, processos de direitos autorais
+- [ ] Ciclos de hype e de inverno da IA que mexem com investimento e demanda
+
+## Fase 3: longo prazo e acabamento
+
+Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar.
+
+- [ ] Comprar ações de rivais e adquirir labs
+- [ ] Futuro especulativo depois de 2030, com tecnologias fictícias
+- [ ] Finais múltiplos: dominância de mercado, AGI segura, código aberto vencedor, falência, intervenção do governo
+- [ ] Configuração de partida: ano inicial, dificuldade, seed, número de rivais
+- [ ] Cenários com objetivos próprios
+- [ ] Tutorial e metas progressivas que destravam sistemas aos poucos
+- [ ] Suporte a mods carregando os arquivos de dados de uma pasta externa (o carregamento com override já existe)
+- [ ] Rodada de balanceamento guiada pela telemetria, incluindo o caixa das rodadas de investimento, que hoje está alto para a economia
+- [ ] Bot de teste mais esperto, que prevê lançamentos rivais e não aluga compute até o limite de queima
+- [ ] Passar a interface do código para cenas `.tscn` a partir do layout no Figma
+- [ ] Fazer o teste de fumaça da interface falhar com erro de script, não só com crash
+- [ ] Arte, áudio e tema visual da interface
+- [ ] Localização em português e inglês
+- [ ] Build e publicação (itch.io para testes, Steam depois)
+
+## Fase 4: mundo em 3D, escritório e datacenter
+
+O 3D entra como uma camada visual e de construção por cima da mesma simulação. Os painéis continuam existindo e funcionando. Esta fase só começa depois que a Fase 3 deixa o jogo completo em painéis, porque o 3D multiplica o custo de qualquer mudança de regra.
+
+Trade-offs principais:
+
+- **Custo:** é a fase mais cara do projeto. Exige arte 3D, câmera, animação, pathfinding e otimização. É provável que custe mais do que as Fases 1 e 2 somadas.
+- **Arquitetura:** a regra "simulação separada da interface" fica ainda mais importante. O mundo 3D só lê o estado e envia ações, como a `ui/` faz hoje. Se a regra do jogo for para dentro das cenas 3D, os testes headless, o bot e a telemetria deixam de funcionar.
+- **Renderer e export:** o projeto usa hoje o renderer Compatibility, pensado para painéis e para export web. Um 3D com iluminação boa pede Forward+ ou Mobile, o que pesa em máquina fraca e limita o build web para o itch.io.
+- **Save e balanceamento:** o layout do escritório e do datacenter entra no save (nova versão com migração). Se os itens tiverem efeito na simulação (moral, produtividade, eficiência de treino), eles precisam de balanceamento como qualquer outro sistema. Se forem só cosméticos, a construção perde sentido.
+- **Liberdade de escolha:** construir deve ser uma opção com ganho e custo, não uma obrigação. Quem prefere jogar só por painéis continua com um escritório e um datacenter "automáticos", com eficiência um pouco menor.
+
+### Decisões antes de começar
+
+- [ ] Protótipo descartável de 2 a 3 semanas: uma sala, posicionar mesas, um colaborador andando até a mesa. Medir o custo real antes de assumir a fase
+- [ ] Definir o estilo de arte (low-poly isométrico, por exemplo) e o pipeline (Blender para glTF, kits CC0 para acelerar)
+- [ ] Decidir o renderer (Compatibility, Mobile ou Forward+) e aceitar o impacto no build web
+- [ ] Definir o modo automático para quem não quer construir e quanto ele rende a menos
+
+### Referências visuais (Software Inc)
+
+Só links para fontes oficiais; nenhuma imagem do jogo entra no repositório, porque a arte tem direitos autorais. Os pontos marcados com (memória) vêm do conhecimento do jogo e precisam ser conferidos nas imagens.
+
+Fontes:
+
+- [Página do Software Inc no Steam](https://store.steampowered.com/app/362620/Software_Inc): screenshots e imagens da seção "About This Game"
+- Imagens oficiais da página do Steam: [1](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/362620/extras/911f24a3de539eaf964976d85609146a.avif), [2](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/362620/extras/e9d2a8e292e0894862566f94639d1cbf.avif), [3](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/362620/extras/ec77ca492eeb11fc6916d63aad44644a.avif), [4](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/362620/extras/64403df9471c5737ed9c873ad8280afc.avif), [5](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/362620/extras/71f0f2d15d1c70715183265433743051.avif), [6](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/362620/extras/60e4b55c4ce190c9dabc38d9a0c3c046.avif)
+- [Site oficial e "About"](https://softwareinc.coredumping.com/about/)
+- [Canal da Coredumping no YouTube](https://www.youtube.com/@Coredumping): devlogs e vídeos de gameplay
+
+O que vale como referência de mecânica e leitura visual:
+
+- Câmera livre sobre o prédio, com visão de um andar por vez e paredes que abaixam para mostrar o interior (memória)
+- Construção de salas arrastando no grid, com mobília que encaixa no grid e custo mostrado durante a colocação (memória)
+- Leitura rápida de estado: ícones e balões sobre os funcionários e camadas de visualização do ambiente, como temperatura, ruído e iluminação (memória)
+- Servidores como objetos posicionados e ligados entre si, com energia e refrigeração limitando a quantidade (memória)
+- Estilo low-poly simples e legível, que continua claro com muitos funcionários na tela
+
+O que evitar, para não virar cópia:
+
+- Reaproveitar ou imitar de perto modelos 3D, paleta, ícones, avatares, layout dos menus e da HUD
+- Usar screenshots do jogo como textura, placeholder ou material de divulgação
+- Ter o Software Inc como única referência: o moodboard mistura vários jogos de construção e gestão e fotos reais de escritórios de pesquisa e datacenters
+- Datacenter dentro do escritório como no Software Inc: no SingulArity ele é um prédio próprio, em escala industrial, que é o diferencial do tema
+
+- [ ] Montar moodboard próprio no Figma com as referências acima, outros jogos do gênero e fotos reais de laboratórios e datacenters
+- [ ] Definir guia visual do SingulArity (paleta, forma dos móveis, estilo dos avatares) antes de produzir qualquer asset
+
+### Arquitetura
+
+- [ ] Camada `world3d/` que só lê a `Simulation` via `GameState` e envia ações, sem regra de jogo
+- [ ] Modelo de layout no `WorldState` (terrenos, prédios, grid, salas, objetos) com save versionado e migração
+- [ ] Catálogo de itens em JSON (`data/items/`): preço, manutenção, consumo de energia, espaço ocupado e efeitos
+- [ ] Testes headless do layout: validação de posicionamento, custos e efeitos, sem abrir cena
+
+### Escritório
+
+- [ ] Comprar ou alugar terreno ou andar, com tamanho e preço por era
+- [ ] Construção em grid: paredes, portas e salas com função (pesquisa, engenharia, reunião, copa, servidores locais)
+- [ ] Itens: mesas, cadeiras, computadores, monitores, quadros, plantas, climatização
+- [ ] Gerações de computador que destravam por ano, como as GPUs
+- [ ] Cada colaborador precisa de uma mesa; sem mesa, rende menos
+- [ ] Efeitos simulados: conforto e ambiente afetam moral; qualidade do computador afeta velocidade de pesquisa e engenharia
+- [ ] Desgaste e quebra de itens, com equipe de manutenção
+
+### Colaboradores no mundo
+
+- [ ] Avatares com animações básicas (andar, sentar, digitar, reunião)
+- [ ] Pathfinding com `NavigationServer3D` entre mesa, copa e salas de reunião
+- [ ] Indicador visual de estado sobre o avatar (moral baixa, crunch, ocioso)
+- [ ] Clicar no avatar abre o painel do colaborador
+
+### Datacenter próprio
+
+Depende do épico "Compute avançado" da Fase 2: o custo, a energia e o prazo da obra ficam na simulação. Aqui entra a construção física e as escolhas de engenharia.
+
+- [ ] Comprar terreno para datacenter, com preço de energia, clima e risco regulatório por local
+- [ ] Montar racks de GPU por geração, com consumo, calor e taxa de falha
+- [ ] Rede elétrica: subestação, contrato de energia, geradores de backup e energia renovável (custo maior, reputação melhor)
+- [ ] Refrigeração a ar ou líquida, que limita a densidade de racks e o custo
+- [ ] Rede interna (switches, cabeamento) que afeta a eficiência do treino distribuído
+- [ ] Obra com etapas visíveis e expansão por módulos
+
+### Câmera e interface
+
+- [ ] Câmera isométrica ou orbital com zoom e troca entre escritório e datacenter
+- [ ] Modo construção com prévia do item, rotação, custo ao vivo e desfazer
+- [ ] Painéis atuais sobrepostos ao 3D, sem perder nenhuma função
+
+### Performance e qualidade
+
+- [ ] Meta de desempenho (por exemplo, 60 fps com 200 colaboradores e 2.000 GPUs) usando `MultiMeshInstance3D` para racks, LOD e avatares atualizados em tick reduzido
+- [ ] Teste de fumaça da cena 3D na CI

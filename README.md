@@ -284,7 +284,7 @@ Bot com 8 seeds e 96 meses, antes e depois dos rivais com personalidade:
 | equilibrado | 3 de 8 | 2 de 8 | 4 falências, 2 afastamentos pelo board |
 | agressivo | 1 de 8 | 1 de 8 | 7 falências |
 
-**Ponto de atenção:** mais labs dividem o mesmo mercado, então o share do jogador cai mais rápido de 2023 em diante, e as quebras se concentram entre o fim de 2023 e 2024. Isso já acontecia antes (o bot equilibrado tinha 7% a 19% de share no fim de 2024) e ficou mais forte. O bot também não reage aos rivais: não ajusta preço nem muda de ramo. A correção de fundo é a etapa "Mercado que amadurece e holofote" do [backlog de ritmo](docs/backlog.md), que muda de onde vem o dinheiro no começo do jogo.
+**Ponto de atenção:** mais labs dividem o mesmo mercado, então o share do jogador cai mais rápido de 2023 em diante, e as quebras se concentram entre o fim de 2023 e 2024. Isso já acontecia antes (o bot equilibrado tinha 7% a 19% de share no fim de 2024) e ficou mais forte. O bot também não reage aos rivais: não ajusta preço nem muda de ramo. A correção de fundo é a etapa "Mercado que amadurece e holofote" do [plano de ritmo](docs/plano-ritmo-fase2.md), que muda de onde vem o dinheiro no começo do jogo.
 
 ### Interface
 
