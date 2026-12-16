@@ -130,6 +130,22 @@ func test_pausa_automatica_em_marco_e_desligavel() -> void:
 	assert_false(sim.clock.paused)
 
 
+func test_pausa_automatica_para_o_frame_no_meio() -> void:
+	# Frame lento em 3x: vários dias acumulados. A pausa do dia 2 deve
+	# parar o laço ali, sem avançar os outros dias do mesmo frame.
+	var clock := SimClock.new()
+	var seen := [0]
+	clock.day_passed.connect(func(_d):
+		seen[0] += 1
+		if seen[0] == 2:
+			clock.set_paused(true))
+	clock.set_paused(false)
+	var days := clock.update(10.0)
+	assert_eq(days, 2)
+	assert_true(clock.paused)
+	assert_eq(clock.update(1.0), 0)
+
+
 func test_save_preserva_etapas_e_pausa() -> void:
 	var m := _ready_model()
 	sim.red_team_model(m.id)

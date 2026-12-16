@@ -208,6 +208,10 @@ func _mark_all_dirty() -> void:
 
 func _on_sim_notification(entry: Dictionary) -> void:
 	_add_notification(entry)
+	# Marcos que pedem decisão (fim de etapa do modelo etc.) mudam ações
+	# disponíveis nos painéis: reconstrói para o jogador agir na hora.
+	if entry.get("pause", false):
+		_mark_all_dirty()
 
 
 func _add_notification(entry: Dictionary) -> void:

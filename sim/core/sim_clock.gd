@@ -60,11 +60,13 @@ func update(delta: float) -> int:
 		return 0
 	_accumulator += delta * speeds[speed_index]
 	var days := 0
-	while _accumulator >= 1.0 and days < max_days_per_update:
+	# Rechecar `paused` a cada dia: um evento do dia (pausa automática) pode
+	# parar o relógio no meio de um frame com vários dias acumulados.
+	while _accumulator >= 1.0 and days < max_days_per_update and not paused:
 		_accumulator -= 1.0
 		advance_day()
 		days += 1
-	if days >= max_days_per_update:
+	if days >= max_days_per_update or paused:
 		_accumulator = 0.0
 	return days
 
