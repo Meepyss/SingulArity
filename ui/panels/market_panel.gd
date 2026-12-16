@@ -32,6 +32,8 @@ func rebuild() -> void:
 	content.add_child(api.get_parent())
 	_update_preview()
 
+	content.add_child(_rivals_card().get_parent())
+
 	var board := UIKit.card("Leaderboard")
 	var benches := MarketSystem.visible_benchmarks(sim)
 	var headers := ["#", "Lab", "Modelo", "Tamanho", "Lançado", "Capacidade", "Segurança"]
@@ -67,6 +69,45 @@ func rebuild() -> void:
 				UIKit.pct(m.shares.get(lab_id, 0.0)), UIKit.money_short(m.revenue[lab_id])])
 		mk.add_child(UIKit.table(["Lab", "Demanda", "Atendido", "Share", "Receita"], srows))
 		content.add_child(mk.get_parent())
+
+
+## Quem são os rivais e como agem. Caixa aparece só como faixa: o número exato
+## fica para a inteligência sobre rivais.
+func _rivals_card() -> VBoxContainer:
+	var card := UIKit.card("Labs rivais")
+	card.add_child(UIKit.wrap("Cada lab tem um perfil. Startups vivem de rodadas, cortam preço quando você ganha mercado e podem quebrar. Big techs têm a matriz por trás. Labs abertos publicam papers, que barateiam a sua pesquisa."))
+	var rows := []
+	for r in sim.data.get_all("rival"):
+		var arch := RivalSystem.archetype(sim, r)
+		var st: Dictionary = sim.state.rivals.get(r.id, {})
+		var status := ""
+		var color := UIKit.TEXT
+		if st.is_empty():
+			status = "Entra em %s" % UIKit.month_br(str(r.get("entry", "")))
+			color = UIKit.MUTED
+		elif not bool(st.get("alive", true)):
+			status = "Quebrou"
+			color = UIKit.WARN
+		else:
+			status = _cash_band(r, st)
+		var branches := []
+		for b in st.get("branches", []):
+			branches.append(sim.data.get_item("research_branch", b).get("name", b))
+		rows.append([UIKit.label(r.name, 0, UIKit.lab_color(r.id)), arch.get("name", r.archetype), UIKit.label(status, 0, color),
+			str(int(st.get("releases", 0))), ", ".join(branches) if not branches.is_empty() else "—"])
+	card.add_child(UIKit.table(["Lab", "Perfil", "Situação", "Modelos", "Ramos"], rows, 4))
+	return card
+
+
+func _cash_band(rival: Dictionary, st: Dictionary) -> String:
+	if bool(RivalSystem.archetype(sim, rival).parent_backing):
+		return "Bancado pela matriz"
+	var months := float(st.cash) / maxf(1.0, float(RivalSystem.monthly_burn(sim, rival, sim.clock.date)))
+	if months > 24:
+		return "Caixa folgado"
+	if months > 6:
+		return "Caixa ok"
+	return "Caixa apertado"
 
 
 func _update_preview() -> void:

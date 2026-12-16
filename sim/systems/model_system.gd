@@ -202,6 +202,7 @@ static func launch(sim: Simulation, model_id: String, open_weights: bool = false
 	sim.state.active_model_id = model_id
 	sim.notify("%s lançado e servindo na API." % m.name, "success")
 	IdentitySystem.on_launch(sim, m, open_weights)
+	RivalSystem.on_player_launch(sim, m)
 	if open_weights:
 		OpennessSystem.release_weights(sim, model_id, override)
 	return ""

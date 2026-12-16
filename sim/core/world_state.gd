@@ -86,6 +86,7 @@ var board_goals: Array = []
 var board_pressure: float = 0.0       # 0 a 100
 var valuation: float = 0.0
 var ipo: Dictionary = {}              # vazio = capital fechado
+var rival_papers: Array = []          # técnicas publicadas por rivais
 
 
 func _init() -> void:
@@ -163,7 +164,7 @@ func _normalize_after_load() -> void:
 	for c in clusters:
 		_ints(c, ["qty", "monthly_cost"])
 	for r in rivals.values():
-		_ints(r, ["releases"])
+		_ints(r, ["releases", "cash", "months_negative"])
 	for row in statements:
 		for k in row:
 			if k != "month":
@@ -222,6 +223,7 @@ func metrics() -> Dictionary:
 		"valuation": valuation,
 		"board_pressure": board_pressure,
 		"is_public": not ipo.is_empty(),
+		"rivals_active": rivals.values().filter(func(r): return r.get("alive", true)).size(),
 	}
 
 
@@ -243,4 +245,5 @@ const _FIELDS := [
 	"reputation", "philosophy", "philosophy_since", "philosophy_history", "branches",
 	"papers", "talent_boosts", "ecosystem", "data_stock", "data_bought_month", "lawsuits",
 	"funding_rounds", "round_offers", "board", "board_goals", "board_pressure", "valuation", "ipo",
+	"rival_papers",
 ]
