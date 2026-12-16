@@ -67,6 +67,7 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	ReputationSystem.init(sim)
 	PeopleSystem.refresh_candidates(sim)
 	RivalSystem.init_rivals(sim)
+	WorldSystem.ensure_state(sim)
 	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
 	sim._connect_clock()
 	return sim
@@ -102,6 +103,7 @@ func _on_month_passed(date: SimDate) -> void:
 	ReputationSystem.tick_month(self)
 	OpennessSystem.tick_month(self, date)
 	InvestorSystem.tick_month(self, date)
+	WorldSystem.tick_month(self, date)
 	_update_summary()
 	var row := build_metrics_row(closed)
 	state.history.append(row)
@@ -193,6 +195,7 @@ func upcoming_milestones() -> Array:
 		if when < next_month.to_iso():
 			when = next_month.to_iso()
 		out.append({"date": when, "text": "Marco em disputa: %s (capacidade %d)" % [m.name, int(m.capability)]})
+	out.append_array(WorldSystem.upcoming(self, 6))
 	out.sort_custom(func(a, b): return a.date < b.date)
 	return out
 
@@ -275,6 +278,9 @@ func red_team_model(model_id: String) -> String:
 func announce_model(model_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else ModelSystem.announce(self, model_id))
 
+func resolve_world_event(key: String, choice_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else WorldSystem.resolve(self, key, choice_id))
+
 func set_auto_pause(value: bool) -> void:
 	state.auto_pause = value
 
@@ -339,6 +345,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 		RivalSystem.init_rivals(sim)
 	RivalSystem.ensure_all(sim)
 	ResearchSystem.ensure_state(sim, not d.get("state", {}).has("area_xp"))
+	WorldSystem.ensure_state(sim)
 	if sim.state.reputation.is_empty():
 		ReputationSystem.init(sim)
 	sim._connect_clock()

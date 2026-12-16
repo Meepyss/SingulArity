@@ -1,0 +1,17 @@
+{
+	"type": "hype_cycle",
+	"items": [
+		{"id": "primeira_onda", "name": "Primeira onda de entusiasmo", "kind": "hype", "start": "2019-03", "months": 12, "demand_mult": 1.08, "valuation_mult": 1.15,
+		 "description": "Demos impressionantes circulam, e investidores começam a perguntar o que é um transformer."},
+		{"id": "inverno_escala", "name": "Inverno da escala", "kind": "inverno", "start": "2020-09", "months": 9, "demand_mult": 0.92, "valuation_mult": 0.85,
+		 "description": "Treinos caros sem produto à vista. O dinheiro fica cauteloso."},
+		{"id": "febre_assistentes", "name": "Febre dos assistentes", "kind": "hype", "start": "2022-09", "months": 18, "demand_mult": 1.12, "valuation_mult": 1.25,
+		 "description": "Todo mundo quer um assistente, e toda empresa quer dizer que usa IA."},
+		{"id": "correcao", "name": "Correção do mercado", "kind": "inverno", "start": "2024-06", "months": 9, "demand_mult": 0.92, "valuation_mult": 0.8,
+		 "description": "A conta de inferência chega, e o mercado separa quem tem receita de quem tem só promessa."},
+		{"id": "euforia_agentes", "name": "Euforia dos agentes", "kind": "hype", "start": "2026-01", "months": 12, "demand_mult": 1.12, "valuation_mult": 1.25,
+		 "description": "Agentes que trabalham sozinhos viram a nova promessa."},
+		{"id": "ressaca", "name": "Ressaca dos agentes", "kind": "inverno", "start": "2028-06", "months": 12, "demand_mult": 0.9, "valuation_mult": 0.8,
+		 "description": "Incidentes com agentes autônomos esfriam clientes e investidores."}
+	]
+}

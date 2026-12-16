@@ -431,6 +431,54 @@ Medido com o bot, 8 seeds e 96 meses, contra a main de antes desta etapa:
 
 **Save versão 5:** a experiência das áreas é refeita pelas técnicas já pesquisadas (em `Simulation.from_dict`, que tem os dados), e cada pessoa sem área recebe uma.
 
+### Calendário do mundo e eras
+
+Etapa 5 do [plano de ritmo](docs/plano-ritmo-fase2.md). `WorldSystem` (`sim/systems/world_system.gd`) roda no fechamento de cada mês, depois dos investidores. Os dados ficam em `data/world/` e os limites de chance em `world` (`balance.json`). A aba nova **Mundo** reúne tudo isso.
+
+1. **Eras** (`eras.json`): Transformers (2017), Escala (2020), Assistentes (2023) e Agentes (2026).
+   - Cada era tem 4 ou 5 metas opcionais (capacidade lançada, papers, fatia de mercado, nível de área, segurança na API, receita, reputação, marcos).
+   - Meta cumprida paga na hora: caixa entra na DRE como "Prêmios de metas da era", e holofote ou reputação entram direto.
+   - Na virada da era, o jogo pausa com um relatório (metas cumpridas de quantas) e as metas novas começam do zero.
+2. **Calendário** (`calendario.json`), com eventos que pedem decisão e pausam o jogo:
+
+   | Evento | Quando | Escolhas |
+   |---|---|---|
+   | Conferência de pesquisa | Dezembro, desde 2017 | Submeter paper ($30 mil, chance 30% + 0,5% por ponto de reputação científica), mandar a equipe ou não ir |
+   | Feira de tecnologia | Junho, desde 2019 | Demo ao vivo ($100 mil, chance 40% + 0,8% por ponto de segurança do modelo na API), estande ou ficar de fora |
+   | Audiência de regulação | Setembro, desde 2020 | Defender autorregulação, pedir regras claras ou ficar em silêncio |
+   | Cúpula de segurança | Março, a cada 2 anos desde 2023 | Assinar o compromisso ou não |
+
+   - A decisão fica aberta até o fechamento do mês seguinte; depois disso vale a escolha padrão.
+   - O custo entra na DRE como "Eventos". Escolhas com chance sorteiam no stream `world`, e a chance fica entre 10% e 95%.
+3. **Hype e inverno** (`ciclos.json`): períodos fixos que multiplicam a demanda de API (0,9 a 1,12) e o valuation (0,8 a 1,25). O começo de cada ciclo pausa o jogo e aparece no calendário.
+
+| Decisão | Ganha | Paga |
+|---|---|---|
+| Perseguir as metas da era | Caixa, holofote e reputação | Desvia dinheiro e foco do que dá receita |
+| Submeter paper na conferência | Holofote e reputação científica | $30 mil, e um paper recusado custa reputação |
+| Demo pública na feira | Muito holofote e reputação pública | $100 mil; com um modelo inseguro, a demo pode dar errado em público |
+| Pedir regras claras na audiência | Reputação nos três eixos | Pressão do board (regras atrasam o produto) |
+| Assinar o compromisso de segurança | Governo e público | Pressão do board |
+| Captar no hype | Valuation até 25% maior | O hype acaba, e quem gastou contando com ele sofre no inverno |
+
+**Bot:** em cada evento, pega a primeira escolha possível que caiba em uma fatia do caixa. A lista de cada evento começa pelas escolhas mais ativas.
+
+Medido com o bot, 8 seeds e 96 meses, contra a main de antes desta etapa:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Sobreviventes (cauteloso / equilibrado / agressivo) | 4 / 6 / 5 | 6 / 8 / 6 |
+| Metas de era cumpridas até o fim de 2024 (equilibrado) | - | 8 a 11, de 14 |
+| Caixa médio em julho de 2023 (equilibrado) | $81 mi | $133 mi |
+
+**Pontos de atenção:**
+- O jogo ficou mais fácil para o bot. As recompensas e o holofote dos eventos chegam justamente no vale de 2020-2021. Com hype a 1,4x o caixa subia ainda mais, por isso os ciclos foram suavizados (1,08 a 1,25). O ajuste fino fica para a rodada de balanceamento da Fase 3.
+- O bot cumpre muitas metas sem mirar nelas, porque elas acompanham o que ele já faz. Metas que pedem escolhas fora do caminho natural (segurança alta, reputação) são as que ele mais perde.
+- Os ciclos são fixos por data, então quem já jogou sabe quando vem o inverno. Ciclos que reagem a marcos e incidentes estão no backlog.
+- O paper aceito na conferência não conta como paper publicado (aba Estratégia): ele não entrega a técnica aos rivais.
+
+**Save versão 6:** saves antigos entram na era da data atual, sem decisões abertas nem histórico.
+
 ### Interface
 
 Painéis montados em código com o `UIKit` (tema escuro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.

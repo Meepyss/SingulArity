@@ -45,6 +45,13 @@ var researched: Array = []            # ids, na ordem em que foram concluídos
 var research_progress: Dictionary = {} # tech id -> pontos acumulados
 var research_queue: Array = []        # ids na ordem de prioridade
 var research_points_month: float = 0.0
+# Calendário do mundo e eras
+var era_id: String = ""               # era atual
+var era_goals: Dictionary = {}        # meta da era atual -> data em que foi cumprida
+var era_history: Array = []           # [{era_id, done, total, ended}]
+var pending_events: Array = []        # [{key, event_id, created}] decisões do calendário em aberto
+var event_log: Array = []             # [{date, event_id, choice_id, success}] (últimos 40, para a tela)
+var events_joined: int = 0            # eventos em que o lab participou, desde o começo
 var area_xp: Dictionary = {}          # área -> experiência (custo base das técnicas concluídas + descobertas)
 var research_attempts: Dictionary = {} # tech id -> tentativas que falharam (zera ao concluir)
 
@@ -102,7 +109,8 @@ func _init() -> void:
 
 
 func reset_month_acc() -> void:
-	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0, "grants": 0}
+	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0, "grants": 0,
+		"events": 0, "awards": 0}
 
 
 func is_funded() -> bool:
@@ -187,7 +195,7 @@ func _normalize_after_load() -> void:
 	_ints(training, ["min_days", "days"])
 	for m in models:
 		_ints(m, ["stage_days_left", "red_team_rounds", "announce_days"])
-	for k in ["severance", "funding", "data", "legal", "grants"]:
+	for k in ["severance", "funding", "data", "legal", "grants", "events", "awards"]:
 		month_acc[k] = int(month_acc.get(k, 0))
 	for k in ["salaries", "compute"]:
 		month_acc[k] = float(month_acc.get(k, 0.0))
@@ -242,6 +250,8 @@ func metrics() -> Dictionary:
 		"milestones_won": milestones.values().filter(func(m): return m.lab_id == "player").size(),
 		"maturity": maturity,
 		"area_xp_total": area_xp.values().reduce(func(a, b): return a + float(b), 0.0),
+		"era_goals_done": era_goals.size() + era_history.reduce(func(a, e): return a + int(e.get("done", 0)), 0),
+		"world_events_joined": events_joined,
 	}
 
 
@@ -265,4 +275,5 @@ const _FIELDS := [
 	"funding_rounds", "round_offers", "board", "board_goals", "board_pressure", "valuation", "ipo",
 	"rival_papers", "maturity_bonus", "maturity", "spotlight", "spotlight_log", "milestones", "auto_pause",
 	"area_xp", "research_attempts",
+	"era_id", "era_goals", "era_history", "pending_events", "event_log", "events_joined",
 ]

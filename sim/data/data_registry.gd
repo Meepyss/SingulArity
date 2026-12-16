@@ -103,6 +103,32 @@ const SCHEMAS := {
 		"description": TYPE_STRING,
 		"modifiers": TYPE_DICTIONARY,
 	},
+	# --- Calendário do mundo e eras ----------------------------------------
+	"era": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"start": TYPE_STRING,
+		"description": TYPE_STRING,
+		"goals": TYPE_ARRAY,
+	},
+	"world_event": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"month": TYPE_FLOAT,
+		"from_year": TYPE_FLOAT,
+		"description": TYPE_STRING,
+		"default_choice": TYPE_STRING,
+		"choices": TYPE_ARRAY,
+	},
+	"hype_cycle": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"kind": TYPE_STRING,
+		"start": TYPE_STRING,
+		"months": TYPE_FLOAT,
+		"demand_mult": TYPE_FLOAT,
+		"valuation_mult": TYPE_FLOAT,
+	},
 	# --- Pesquisa em profundidade -------------------------------------------
 	"research_area": {
 		"id": TYPE_STRING,
@@ -160,6 +186,8 @@ const SCHEMAS := {
 const OPTIONAL := {
 	"tech": {"kind": TYPE_STRING, "description": TYPE_STRING, "effects": TYPE_DICTIONARY, "tier": TYPE_FLOAT, "risk": TYPE_FLOAT},
 	"research_area": {"description": TYPE_STRING},
+	"world_event": {"to_year": TYPE_FLOAT, "every_years": TYPE_FLOAT},
+	"hype_cycle": {"description": TYPE_STRING},
 	"rival": {"description": TYPE_STRING, "entry": TYPE_STRING},
 	"rival_archetype": {"description": TYPE_STRING},
 	"philosophy": {"reputation_gain": TYPE_DICTIONARY, "branch_cost_mult": TYPE_DICTIONARY, "restrictions": TYPE_DICTIONARY},
@@ -188,6 +216,14 @@ const VETOABLE_ACTIONS := ["release_weights", "publish_paper", "change_philosoph
 
 ## Efeitos que uma tecnologia pode ter. Um nome fora desta lista é erro, porque
 ## um efeito com erro de digitação não faria nada e passaria calado.
+## Calendário do mundo e eras: métricas das metas, efeitos das escolhas e
+## recompensas, eixos que mexem na chance de uma escolha dar certo.
+const ERA_METRICS := ["models_launched", "capability", "papers", "techs_researched", "market_share", "spotlight",
+	"area_level", "safety", "milestones_won", "rep_public", "rep_scientific", "rep_government", "annual_revenue"]
+const WORLD_EFFECTS := ["cash", "spotlight", "public", "scientific", "government", "board_pressure"]
+const WORLD_CHANCE_AXES := ["public", "scientific", "government", "model_safety"]
+const WORLD_REQUIRES := ["researched", "launched_model"]
+const HYPE_KINDS := ["hype", "inverno"]
 const TECH_EFFECTS := ["capability", "safety", "inference", "train_cost", "training_speed"]
 const TECH_KINDS := ["global", "model"]
 
@@ -323,7 +359,44 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 		"board_goal":
 			_check_value(item.metric, BOARD_METRICS, source, "metric")
 			_check_value(item.mode, BOARD_GOAL_MODES, source, "mode")
+		"era":
+			_check_era(item, source)
+		"world_event":
+			_check_world_event(item, source)
+		"hype_cycle":
+			_check_value(item.kind, HYPE_KINDS, source, "kind")
+			if SimDate.from_iso(str(item.start) + "-01") == null:
+				errors.append("%s: \"start\" deve ser AAAA-MM" % source)
 	return errors.size() == n
+
+
+func _check_era(item: Dictionary, source: String) -> void:
+	if SimDate.from_iso(str(item.start) + "-01") == null:
+		errors.append("%s: \"start\" deve ser AAAA-MM" % source)
+	for g in item.goals:
+		if typeof(g) != TYPE_DICTIONARY or not g.has("id") or not g.has("name") or typeof(g.get("target")) != TYPE_FLOAT:
+			errors.append("%s: meta da era precisa de id, name e target numérico" % source)
+			continue
+		_check_value(g.get("metric", ""), ERA_METRICS, source, "metric")
+		_check_keys(g.get("reward", {}), WORLD_EFFECTS, source, "recompensa")
+
+
+func _check_world_event(item: Dictionary, source: String) -> void:
+	if int(item.month) < 1 or int(item.month) > 12:
+		errors.append("%s: \"month\" deve ser de 1 a 12" % source)
+	var ids := []
+	for c in item.choices:
+		if typeof(c) != TYPE_DICTIONARY or not c.has("id") or not c.has("name") or typeof(c.get("cost")) != TYPE_FLOAT:
+			errors.append("%s: escolha precisa de id, name e cost numérico" % source)
+			continue
+		ids.append(c.id)
+		_check_keys(c.get("effects", {}), WORLD_EFFECTS, source, "efeito")
+		_check_keys(c.get("fail_effects", {}), WORLD_EFFECTS, source, "efeito")
+		_check_keys(c.get("requires", {}), WORLD_REQUIRES, source, "requisito")
+		if c.has("chance"):
+			_check_value(c.chance.get("axis", ""), WORLD_CHANCE_AXES, source, "chance.axis")
+	if not item.default_choice in ids:
+		errors.append("%s: default_choice \"%s\" não é uma das escolhas" % [source, item.default_choice])
 
 
 func _check_keys(d: Dictionary, valid: Array, source: String, what: String) -> void:

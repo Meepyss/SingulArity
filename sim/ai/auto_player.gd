@@ -41,6 +41,19 @@ func act(sim: Simulation) -> void:
 	_manage_research(sim)
 	_manage_models(sim)
 	_manage_strategy(sim)
+	_manage_world(sim)
+
+
+## Calendário do mundo: a primeira escolha possível que caiba no orçamento
+## (a lista de cada evento começa pelas escolhas mais ativas).
+func _manage_world(sim: Simulation) -> void:
+	for p in sim.state.pending_events.duplicate():
+		var ev := sim.data.get_item("world_event", p.event_id)
+		for c in ev.choices:
+			if WorldSystem.choice_blocked(sim, c) != "" or int(c.cost) > sim.state.cash * float(style.max_burn_share):
+				continue
+			sim.resolve_world_event(p.key, c.id)
+			break
 
 
 func _budget_ok(sim: Simulation, extra_monthly: int) -> bool:
