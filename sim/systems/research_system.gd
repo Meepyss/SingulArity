@@ -178,7 +178,7 @@ static func _points_split(sim: Simulation, area: String) -> Dictionary:
 			p *= 1.0 + bonus
 			matched += p
 		total += p
-	var mult := IdentitySystem.modifier(sim, "research_speed")
+	var mult := IdentitySystem.modifier(sim, "research_speed") * IntelSystem.research_mult(sim)
 	return {"total": total * mult, "matched": matched * mult}
 
 

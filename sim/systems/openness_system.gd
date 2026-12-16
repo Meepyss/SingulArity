@@ -58,6 +58,7 @@ static func publish_paper(sim: Simulation, tech_id: String, override: bool = fal
 	SpotlightSystem.on_paper(sim, SpotlightSystem.PLAYER, t.name)
 	sim.state.talent_boosts.append({"until": until.to_iso(), "value": float(c.paper_talent_bonus), "source": tech_id})
 	sim.notify("Paper publicado: %s (%s). Os rivais vão usar a técnica em %d meses." % [t.name, ReputationSystem.describe(applied), int(c.paper_rival_lag_months)], "success")
+	IntelSystem.on_player_paper(sim)
 	return ""
 
 

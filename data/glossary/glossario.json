@@ -391,6 +391,26 @@
       "related": ["holofote", "filosofia", "paper", "pesos_abertos", "memoria_reputacao", "limiar_reputacao", "imprensa"], "tab": "Estratégia"
     },
     {
+      "id": "inteligencia_rivais", "term": "Inteligência sobre rivais", "category": "estrategia", "aliases": ["inteligência", "intel", "analistas"],
+      "short": "Quanto você sabe de cada rival (0 a 100). Mais inteligência revela caixa, pesquisa e o próximo lançamento.",
+      "long": "Todo mês a inteligência anda {pct:strategy.intel.adjust_rate} da distância até o alvo: {cfg:strategy.intel.base} de base, metade de cada ponto de reputação científica acima de 50, {cfg:strategy.intel.per_ex_employee} por ex-funcionário do rival na sua equipe, {cfg:strategy.intel.analysts_bonus} com analistas e {cfg:strategy.intel.partner_bonus} com parceria. Com {cfg:strategy.intel.levels.cash} você vê o caixa estimado; com {cfg:strategy.intel.levels.research}, ramos e técnicas; com {cfg:strategy.intel.levels.launch}, o próximo lançamento, e um aviso {cfg:strategy.intel.launch_warning_months} meses antes.",
+      "gains": "Tempo para reagir a lançamentos e cortes de preço", "pays": "Analistas custam todo mês; ex-funcionários pedem salário maior e irritam o rival",
+      "related": ["relacao_rivais", "parceria_pesquisa", "reputacao"], "tab": "Mercado"
+    },
+    {
+      "id": "relacao_rivais", "term": "Relação com rivais", "category": "estrategia", "aliases": ["relação", "hostil", "cordial"],
+      "short": "Como cada rival vê você, de -100 a 100. Rival hostil reage mais forte ao seu preço; cordial, menos.",
+      "long": "Muda {cfg:strategy.relations.launch_beat} pontos quando você passa o melhor modelo do rival e {cfg:strategy.relations.hire_ex} quando você contrata gente de lá. Sobe com papers (para labs abertos) e parcerias. Volta {pct:strategy.relations.drift_per_month} por mês em direção a 0. Abaixo de {cfg:strategy.relations.hostile_below} o rival fica hostil; a partir de {cfg:strategy.relations.cordial_from}, cordial.",
+      "related": ["inteligencia_rivais", "parceria_pesquisa"], "tab": "Mercado"
+    },
+    {
+      "id": "parceria_pesquisa", "term": "Parceria de pesquisa", "category": "estrategia", "aliases": ["parceria"],
+      "short": "Acordo com um rival por {cfg:strategy.relations.partnership_months} meses: você pesquisa mais rápido, e ele usa as técnicas que você pesquisou.",
+      "long": "Custa {cfg:strategy.relations.partnership_cost} e exige relação de pelo menos {cfg:strategy.relations.partnership_min_relation}. Só uma parceria por vez. A pesquisa rende {pct:strategy.relations.partnership_research_bonus} a mais e a inteligência sobre o parceiro sobe.",
+      "gains": "Pesquisa mais rápida, inteligência e relação melhor", "pays": "Caixa, e o parceiro fica mais forte com as suas técnicas",
+      "related": ["inteligencia_rivais", "relacao_rivais"], "tab": "Mercado"
+    },
+    {
       "id": "memoria_reputacao", "term": "Memória da reputação", "category": "estrategia", "aliases": ["cicatriz", "cicatrizes", "teto de reputação"],
       "short": "Reputação lembra: ganhar fica mais difícil perto do topo, e perdas grandes deixam uma cicatriz que baixa o teto do eixo por meses.",
       "long": "Um ganho vale menos quanto mais alto o eixo já está (com o eixo em 100, o desconto é de {pct:strategy.reputation.gain_diminishing}). Uma perda de {cfg:strategy.reputation.scar_threshold} pontos ou mais vira cicatriz de {cfg:strategy.reputation.scar_share}x a perda: o eixo não passa de 100 menos as cicatrizes, que encolhem {cfg:strategy.reputation.scar_heal_per_month} ponto por mês. A aba Estratégia mostra as causas recentes de cada eixo.",

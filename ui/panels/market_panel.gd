@@ -34,6 +34,7 @@ func rebuild() -> void:
 
 	content.add_child(_spotlight_card().get_parent())
 	content.add_child(_rivals_card().get_parent())
+	content.add_child(_intel_card().get_parent())
 
 	var board := UIKit.card("Leaderboard")
 	var benches := MarketSystem.visible_benchmarks(sim)
@@ -130,8 +131,9 @@ func _rivals_card() -> VBoxContainer:
 		var branches := []
 		for b in st.get("branches", []):
 			branches.append(sim.data.get_item("research_branch", b).get("name", b))
+		var known := st.is_empty() or not bool(st.get("alive", true)) or IntelSystem.knows(sim, r.id, "research")
 		rows.append([UIKit.label(r.name, 0, UIKit.lab_color(r.id)), arch.get("name", r.archetype), UIKit.label(status, 0, color),
-			str(int(st.get("releases", 0))), ", ".join(branches) if not branches.is_empty() else "—"])
+			str(int(st.get("releases", 0))), (", ".join(branches) if not branches.is_empty() else "—") if known else "?"])
 	card.add_child(UIKit.table(["Lab", "Perfil", "Situação", "Modelos", "Ramos"], rows, 4))
 	return card
 
@@ -163,3 +165,50 @@ func _update_preview() -> void:
 	_preview.add_child(UIKit.muted("Capacidade de inferência: %s por mês. Clientes migram aos poucos: metade da mudança acontece a cada mês." % UIKit.tokens(p.player_capacity), 14))
 	if p.player_demand_target > p.player_capacity:
 		_preview.add_child(UIKit.label("A demanda passa da capacidade: suba o preço ou mande mais compute para inferência.", 14, UIKit.WARN))
+
+
+## Inteligência, relação, parceria e histórico de cada rival ativo. Painel
+## provisório: a interface 3D deve ler `IntelSystem.view` e `IntelSystem.history`.
+func _intel_card() -> VBoxContainer:
+	var card := Glossary.title(UIKit.card("Inteligência e relações"), "inteligencia_rivais")
+	var c: Dictionary = sim.cfg.strategy.intel
+	var rc: Dictionary = sim.cfg.strategy.relations
+	card.add_child(UIKit.wrap("Quanto você sabe de cada rival vem da reputação científica, de quem veio de lá para a sua equipe, de analistas (%s/mês por lab) e de parcerias. Com %d você vê o caixa estimado, com %d a pesquisa, com %d o próximo lançamento e recebe um aviso antes." % [
+		UIKit.money(int(c.analysts_cost)), int(c.levels.cash), int(c.levels.research), int(c.levels.launch)]))
+	var colors := {"hostil": UIKit.BAD, "cordial": UIKit.GOOD, "neutra": UIKit.TEXT}
+	for r in RivalSystem.active_rivals(sim):
+		var v := IntelSystem.view(sim, r.id)
+		var h := UIKit.hbox(10)
+		var name := UIKit.label(r.name, 15, UIKit.lab_color(r.id))
+		name.custom_minimum_size.x = 170
+		h.add_child(name)
+		var bar := UIKit.progress(float(v.intel), 100.0)
+		bar.custom_minimum_size.x = 120
+		h.add_child(bar)
+		h.add_child(UIKit.label("intel %s" % UIKit.num(float(v.intel), 0), 13))
+		h.add_child(UIKit.label("relação %s (%s)" % [v.relation_label, UIKit.num(float(v.relation), 0)], 13, colors.get(v.relation_label, UIKit.TEXT)))
+		var id: String = r.id
+		h.add_child(UIKit.button("Dispensar analistas" if v.analysts else "Contratar analistas", func(): UIKit.act(sim.set_rival_analysts(id, not v.analysts))))
+		if v.partner:
+			h.add_child(UIKit.label("Parceria até %s" % UIKit.month_br(str(sim.state.rivals[id].partner_until).substr(0, 7)), 13, UIKit.GOOD))
+		else:
+			var b := UIKit.button("Propor parceria (%s)" % UIKit.money_short(int(rc.partnership_cost)), func(): UIKit.act(sim.propose_partnership(id)),
+				"Por %d meses: sua pesquisa rende %d%% a mais e você sabe mais deles. Em troca, eles usam as técnicas que você pesquisou." % [int(rc.partnership_months), int(100 * float(rc.partnership_research_bonus))])
+			b.disabled = IntelSystem.partnership_blocked(sim, id) != ""
+			h.add_child(b)
+		card.add_child(h)
+		var facts := []
+		if v.has("cash_low"):
+			facts.append("caixa entre %s e %s" % [UIKit.money_short(int(v.cash_low)), UIKit.money_short(int(v.cash_high))])
+		if v.has("techs"):
+			facts.append("%d técnicas em uso" % int(v.techs))
+		if v.has("next_release"):
+			facts.append("próximo modelo em %s, capacidade %s a %s" % [UIKit.month_br(v.next_release), UIKit.num(float(v.next_capability_low), 0), UIKit.num(float(v.next_capability_high), 0)])
+		card.add_child(UIKit.muted(" · ".join(facts) if not facts.is_empty() else "Você ainda não sabe nada além do público.", 12))
+		var hist := IntelSystem.history(sim, id, 3)
+		if not hist.is_empty():
+			var parts := []
+			for e in hist:
+				parts.append("%s %s" % [UIKit.month_br(str(e.date).substr(0, 7)), e.text])
+			card.add_child(UIKit.muted("Recentes: " + " · ".join(parts), 12))
+	return card

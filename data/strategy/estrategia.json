@@ -154,6 +154,38 @@
 			"paper_discount": 0.3,
 			"branch_lag_months": 12,
 			"max_branches": 2
+		},
+		"intel": {
+			"base": 10,
+			"scientific_per_point": 0.5,
+			"per_ex_employee": 20,
+			"analysts_bonus": 30,
+			"analysts_cost": 15000,
+			"partner_bonus": 25,
+			"adjust_rate": 0.35,
+			"levels": {"cash": 25, "research": 50, "launch": 75},
+			"cash_error": 0.4,
+			"capability_error": 0.2,
+			"capability_step": 0.15,
+			"launch_warning_months": 2,
+			"ex_rival_chance": 0.15,
+			"ex_rival_salary_mult": 1.25,
+			"history_size": 20
+		},
+		"relations": {
+			"drift_per_month": 0.05,
+			"launch_beat": -4,
+			"hire_ex": -8,
+			"paper_open": 2,
+			"hostile_below": -30,
+			"cordial_from": 30,
+			"hostile_price_mult": 1.5,
+			"cordial_price_mult": 0.5,
+			"partnership_min_relation": 0,
+			"partnership_cost": 150000,
+			"partnership_months": 12,
+			"partnership_relation": 15,
+			"partnership_research_bonus": 0.1
 		}
 	}
 }

@@ -521,6 +521,53 @@ Medido com o bot, 8 seeds e 96 meses, contra a main de antes desta etapa:
 
 **Save versão 7:** saves antigos começam sem memória nem cicatrizes, e os limiares que a reputação já cumpre ligam sem aviso.
 
+### Inteligência e relações com rivais
+
+Etapa 7 do [plano de ritmo](docs/plano-ritmo-fase2.md). `IntelSystem` (`sim/systems/intel_system.gd`) roda no fechamento do mês, logo depois dos rivais. Os números ficam em `intel` e `relations` (`estrategia.json`), e os campos novos moram no estado de cada rival (`intel`, `relation`, `history`, `analysts`, `partner_until`). A aba Mercado ganhou o card "Inteligência e relações".
+
+1. **Inteligência** (0 a 100 por rival). Todo mês anda 35% da distância até um alvo:
+
+   | Fonte | Soma ao alvo |
+   |---|---|
+   | Base | 10 |
+   | Reputação científica acima de 50 | 0,5 por ponto |
+   | Cada ex-funcionário do rival na sua equipe | 20 |
+   | Analistas ($15 mil por mês por rival) | 30 |
+   | Parceria ativa | 25 |
+
+   | Inteligência | Revela |
+   |---|---|
+   | 25 | Caixa estimado (a faixa estreita com mais inteligência) |
+   | 50 | Ramos e quantas técnicas o rival usa |
+   | 75 | Mês e capacidade estimada do próximo modelo, com aviso 2 meses antes (pausa o jogo) |
+
+2. **Candidatos de rivais.** 15% dos candidatos vêm de um rival ativo (sorteio no stream `intel`) e pedem 25% a mais de salário. Contratar um deles soma inteligência e piora a relação com o rival.
+3. **Relação** (-100 a 100 por rival): -4 quando você passa o melhor modelo dele, -8 quando você leva alguém de lá, +2 por paper seu para labs abertos, +15 numa parceria; volta 5% por mês para 0. Abaixo de -30 o rival fica hostil e reage 1,5x mais ao seu preço; a partir de 30 fica cordial e reage pela metade.
+4. **Parceria de pesquisa:** $150 mil, relação mínima 0, uma por vez, 12 meses. Sua pesquisa rende 10% a mais; o parceiro passa a usar as técnicas que você pesquisou.
+5. **Histórico:** lançamentos, rodadas, cortes de preço, parcerias, perdas de gente e falência de cada rival (últimos 20).
+
+| Decisão | Ganha | Paga |
+|---|---|---|
+| Contratar analistas | Caixa e pesquisa do rival, aviso antes do lançamento | $15 mil por mês por rival |
+| Contratar gente de um rival | Inteligência sem custo mensal | Salário 25% maior e um rival menos amigável |
+| Parceria de pesquisa | Pesquisa 10% mais rápida, relação e inteligência | $150 mil, e o parceiro fica mais forte com as suas técnicas |
+| Passar o rival num lançamento | Mercado e holofote | Relação pior, e um rival hostil corta preço mais forte |
+
+Medido com o bot, 8 seeds e 96 meses, contra a main de antes desta etapa:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Sobreviventes (cauteloso / equilibrado / agressivo) | 6 / 8 / 6 | 6 / 8 / 7 |
+| Inteligência média no fim | - | 12 / 12 / 15 |
+| Relação média no fim | - | 0 / 0 / -2 |
+
+**Pontos de atenção:**
+- O bot não contrata analistas nem propõe parcerias, então os números medem só os efeitos passivos (candidatos de rivais, relação). O agressivo ganhou um sobrevivente, dentro da variação entre seeds.
+- A inteligência mostra estimativas, não o número exato: o caixa e a capacidade vêm em faixa, para a informação ter valor sem virar trapaça.
+- A parceria fortalece um rival de propósito. Com um lab aberto, as técnicas já vazariam pelos papers; com uma startup, ela pode passar você.
+
+**Save versão 8:** rivais de saves antigos começam com inteligência e relação zeradas e sem histórico.
+
 ### Interface
 
 Painéis montados em código com o `UIKit` (tema escuro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.

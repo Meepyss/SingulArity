@@ -100,6 +100,7 @@ func _on_month_passed(date: SimDate) -> void:
 	FinanceSystem.close_month(self, closed, revenue)
 	PeopleSystem.tick_month(self)
 	RivalSystem.tick_month(self, date)
+	IntelSystem.tick_month(self)
 	ReputationSystem.tick_month(self)
 	OpennessSystem.tick_month(self, date)
 	InvestorSystem.tick_month(self, date)
@@ -302,6 +303,12 @@ func publish_paper(tech_id: String, override: bool = false) -> String:
 
 func release_weights(model_id: String, override: bool = false) -> String:
 	return _done(_blocked() if _blocked() != "" else OpennessSystem.release_weights(self, model_id, override))
+
+func set_rival_analysts(rival_id: String, on: bool) -> String:
+	return _done(_blocked() if _blocked() != "" else IntelSystem.set_analysts(self, rival_id, on))
+
+func propose_partnership(rival_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else IntelSystem.propose_partnership(self, rival_id))
 
 func buy_data(source_id: String, btokens: float) -> String:
 	return _done(_blocked() if _blocked() != "" else DataSystem.buy(self, source_id, btokens))

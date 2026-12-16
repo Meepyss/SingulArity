@@ -25,6 +25,7 @@
 		{"id": "filosofia", "kind": "philosophy", "tone": "any", "text": "{lab} muda de rumo e adota a filosofia {name}"},
 		{"id": "lanc_rival", "kind": "rival_launch", "tone": "any", "text": "{lab} lança {model}"},
 		{"id": "recorde_rival", "kind": "rival_record", "tone": "any", "text": "{lab} toma a liderança com {model}"},
-		{"id": "paper_rival", "kind": "rival_paper", "tone": "any", "text": "{lab} publica sobre {tech}"}
+		{"id": "paper_rival", "kind": "rival_paper", "tone": "any", "text": "{lab} publica sobre {tech}"},
+		{"id": "parceria", "kind": "partnership", "tone": "any", "text": "{lab} e {name} anunciam parceria de pesquisa"}
 	]
 }

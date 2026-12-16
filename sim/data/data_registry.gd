@@ -247,7 +247,7 @@ const THRESHOLD_EFFECTS := ["government_contract", "event_chance", "data_discoun
 const HEADLINE_TONES := ["good", "neutral", "bad", "any"]
 const HEADLINE_KINDS := ["launch", "record", "paper", "open_weights", "milestone", "lawsuit", "event_success",
 	"event_fail", "threshold_gain", "threshold_loss", "rival_bankrupt", "philosophy", "rival_launch",
-	"rival_record", "rival_paper"]
+	"rival_record", "rival_paper", "partnership"]
 
 var errors: Array[String] = []
 var warnings: Array[String] = []
