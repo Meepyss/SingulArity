@@ -1,16 +1,16 @@
 # Backlog do SingulArity
 
-> **Cópia em Markdown para agents.** Origem: [Claude Doc](https://claude.ai/artifact/ECu2xCbzDPMCTaVVChQ4YS), exportado em 2026-12-16 (autor: Rodrigo).
+> **Cópia em Markdown para agents.** Origem: [Claude Doc](https://claude.ai/artifact/ECu2xCbzDPMCTaVVChQ4YS), exportado e atualizado em 2026-12-16 (autor: Rodrigo).
 > Esta cópia é um retrato daquela data. Se ela contradizer o código ou o `README.md`, o código vale. Veja `AGENTS.md`.
 
-Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas, Fase 2 em andamento (identidade, aberto ou fechado, dados e investidores já estão na main; rivais com personalidade em desenvolvimento).
+Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 6 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória). Próxima: inteligência e relações com rivais. A Fase 4 tem um protótipo descartável; a interface em painéis vai virar a interface dentro do mundo 3D.
 
 ## Pilares de design
 
 O jogo prioriza profundidade e liberdade de escolha: toda decisão grande deve ter pelo menos dois caminhos viáveis, cada um com custo claro. Decisões já tomadas:
 
 - **Motor:** Godot 4 com GDScript, que tem sintaxe parecida com Python.
-- **Interface:** gestão por painéis e dashboards até a Fase 3. O mundo 3D, com construção de escritório e datacenter, entra na Fase 4 como camada visual sobre a mesma simulação.
+- **Interface:** gestão por painéis e dashboards até a Fase 3. Decisão de 16/12/2026: a interface em painéis vai ser substituída pela interface dentro do jogo 3D. Até lá, os painéis 2D ficam mínimos (só o necessário para jogar e testar cada mecânica), e cada sistema novo expõe leituras prontas na simulação para a camada 3D usar.
 - **Referência:** sistemas inspirados no Software Inc, com labs, nomes e conteúdo fictícios.
 - **Simulação separada da interface:** a lógica roda em scripts sem dependência de cena, o que facilita testar, salvar e balancear.
 - **Orientado a dados:** tecnologias, eventos, rivais e produtos ficam em arquivos de dados, não no código. Isso abre espaço para mods e acelera o balanceamento.
@@ -152,7 +152,8 @@ Princípio de design: no começo a IA é assunto de laboratório, quase ninguém
 
 - [x] Maturidade do mercado (0 a 100) que sobe por era e salta em marcos históricos; quem bate o marco primeiro puxa a maturidade
 - [x] Holofote como recurso separado da reputação, que decai todo mês (papers, lançamentos, recordes de capacidade, pesos abertos, ser o primeiro num marco)
-- [ ] Demos públicas e entrevistas como fonte de holofote para labs fechados (com o calendário do mundo)
+- [x] Demo pública na feira de tecnologia como fonte de holofote (com o calendário do mundo)
+- [ ] Entrevistas como fonte de holofote para labs fechados
 - [x] Holofote vira bolsas e contratos de pesquisa, rodadas (por holofote ou receita), valuation e candidatos melhores; com a maturidade alta o peso passa para a receita
 - [x] Prejuízo aceitável no início: cobrança do board atrelada à maturidade
 - [x] Rivais disputam o mesmo holofote (e recebem bolsas pela fatia de atenção)
@@ -207,6 +208,13 @@ Etapa 6 do [plano de ritmo](plano-ritmo-fase2.md).
 - [ ] Limiares que pedem dois eixos ao mesmo tempo, ou que dependem da era
 - [ ] Gerenciar crise: decisão de resposta quando uma cicatriz acontece (pedir desculpas, ficar quieto, contra-atacar)
 
+### Inteligência e relações com rivais
+
+Etapa 7 do [plano de ritmo](plano-ritmo-fase2.md), a próxima.
+
+- [ ] O que você sabe de cada rival depende de reputação e de contratar gente de lá
+- [ ] Relações com rivais (parcerias, disputas)
+
 ### Mercado avançado
 
 - [ ] Demanda que o jogador não atende migra para os rivais, em vez de sumir
@@ -214,8 +222,8 @@ Etapa 6 do [plano de ritmo](plano-ritmo-fase2.md).
 
 ### Eventos do mundo
 
-- [ ] Sistema de eventos orientado a dados, com condições e escolhas
-- [ ] Regulação, escassez de chips, processos de direitos autorais
+- [x] Sistema de eventos orientado a dados, com condições e escolhas (calendário anual; eventos aleatórios ainda não)
+- [ ] Regulação, escassez de chips, processos de direitos autorais (processos por dados e audiência de regulação já existem)
 - [x] Ciclos de hype e de inverno da IA que mexem com investimento e demanda (por data, na etapa do calendário do mundo)
 
 ## Fase 3: longo prazo e acabamento
@@ -241,7 +249,7 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 
 ## Fase 4: mundo em 3D, escritório e datacenter
 
-O 3D entra como uma camada visual e de construção por cima da mesma simulação. Os painéis continuam existindo e funcionando. Esta fase só começa depois que a Fase 3 deixa o jogo completo em painéis, porque o 3D multiplica o custo de qualquer mudança de regra.
+O 3D entra como uma camada visual e de construção por cima da mesma simulação. Decisão de 16/12/2026: a aba onde o jogo se passa hoje vai virar a interface dentro do jogo 3D, em vez de continuar como painéis separados. Esta fase só começa depois que a Fase 3 deixa o jogo completo, porque o 3D multiplica o custo de qualquer mudança de regra.
 
 Trade-offs principais:
 
@@ -328,7 +336,7 @@ Depende do épico "Compute avançado" da Fase 2: o custo, a energia e o prazo da
 
 - [ ] Câmera isométrica ou orbital com zoom e troca entre escritório e datacenter
 - [ ] Modo construção com prévia do item, rotação, custo ao vivo e desfazer
-- [ ] Painéis atuais sobrepostos ao 3D, sem perder nenhuma função
+- [ ] Interface dentro do mundo 3D substituindo os painéis atuais, sem perder nenhuma função (lê o mesmo estado da simulação)
 
 ### Performance e qualidade
 
