@@ -152,7 +152,7 @@ func _random_point() -> Vector3:
 	return Vector3(_rng.randf_range(1, AREA - 1), 0, _rng.randf_range(1, AREA - 1))
 
 
-func _process(_delta: float) -> bool:
+func _process(delta: float) -> bool:
 	if _t0 == 0:
 		if not _world.is_inside_tree():
 			return false
@@ -163,7 +163,7 @@ func _process(_delta: float) -> bool:
 	var now := Time.get_ticks_usec()
 	var t := (now - _t0) / 1e6
 	var p0 := Time.get_ticks_usec()
-	_update_avatars()
+	_update_avatars(delta)
 	var proc := Time.get_ticks_usec() - p0
 	if t > WARMUP_S:
 		_draw_calls = maxi(_draw_calls, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
@@ -176,12 +176,12 @@ func _process(_delta: float) -> bool:
 	return false
 
 
-func _update_avatars() -> void:
+func _update_avatars(delta: float) -> void:
 	if opts.mode == "multimesh":
 		var map := _world.get_world_3d().navigation_map
 		if NavigationServer3D.map_get_iteration_id(map) == 0:
 			return
-		var dt := 1.0 / 60.0
+		var dt := delta  # mesmo tempo real dos avatares-nó, qualquer que seja o FPS
 		for k in _paths.size():
 			var a: Dictionary = _paths[k]
 			if a.i >= a.path.size():
