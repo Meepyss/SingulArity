@@ -314,6 +314,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	sim.rng = SeededRng.from_dict(d.get("rng", {}))
 	if sim.state.rivals.is_empty():
 		RivalSystem.init_rivals(sim)
+	RivalSystem.ensure_all(sim)
 	if sim.state.reputation.is_empty():
 		ReputationSystem.init(sim)
 	sim._connect_clock()

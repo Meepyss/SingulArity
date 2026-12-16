@@ -149,6 +149,9 @@ func test_save_antigo_ganha_campos_novos() -> void:
 	d.state.rivals = {"helix": {"next_release": "2018-06-01", "releases": 0}}
 	d.state.erase("rival_papers")
 	var loaded := Simulation.from_dict(d, data)
+	assert_true(loaded.state.rivals.helix.has("cash"), "campos novos já no carregamento, antes do primeiro mês")
+	assert_true(loaded.state.rivals.helix.alive)
+	for key in ["cash", "months_negative", "branches", "budget_boost", "last_raise"]:
+		assert_true(loaded.state.rivals.helix.has(key), key)
 	loaded.advance_months(1)
 	assert_true(loaded.state.rivals.helix.has("cash"))
-	assert_true(loaded.state.rivals.helix.alive)

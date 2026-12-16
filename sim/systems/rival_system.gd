@@ -66,6 +66,13 @@ static func _ensure(st: Dictionary, rival: Dictionary) -> void:
 			st[k] = fresh[k]
 
 
+## Completa os rivais de saves antigos ao carregar, antes de qualquer tela ler.
+static func ensure_all(sim: Simulation) -> void:
+	for r in sim.data.get_all("rival"):
+		if sim.state.rivals.has(r.id):
+			_ensure(sim.state.rivals[r.id], r)
+
+
 static func init_rivals(sim: Simulation) -> void:
 	for r in sim.data.get_all("rival"):
 		if has_entered(r, sim.clock.date):
