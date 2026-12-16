@@ -1,0 +1,45 @@
+{
+	"type": "tech",
+	"items": [
+		{
+			"id": "attention",
+			"name": "Mecanismo de atenção",
+			"category": "arquitetura",
+			"research_cost": 100,
+			"unlock_year": 2017,
+			"requires": []
+		},
+		{
+			"id": "scaling_laws",
+			"name": "Leis de escala",
+			"category": "treino",
+			"research_cost": 250,
+			"unlock_year": 2018,
+			"requires": ["attention"]
+		},
+		{
+			"id": "rlhf",
+			"name": "Aprendizado por reforço com feedback humano",
+			"category": "alinhamento",
+			"research_cost": 400,
+			"unlock_year": 2019,
+			"requires": ["scaling_laws"]
+		},
+		{
+			"id": "mixture_of_experts",
+			"name": "Mistura de especialistas",
+			"category": "arquitetura",
+			"research_cost": 600,
+			"unlock_year": 2020,
+			"requires": ["scaling_laws"]
+		},
+		{
+			"id": "long_context",
+			"name": "Contexto longo",
+			"category": "arquitetura",
+			"research_cost": 800,
+			"unlock_year": 2022,
+			"requires": ["attention", "mixture_of_experts"]
+		}
+	]
+}

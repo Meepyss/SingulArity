@@ -1,0 +1,95 @@
+class_name SaveSystem
+extends RefCounted
+## Salvar e carregar partidas em JSON, com número de versão e migrações.
+##
+## Regra: toda vez que o formato do save mudar, suba CURRENT_SAVE_VERSION e
+## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
+## Assim saves antigos continuam abrindo depois de atualizações do jogo.
+
+const CURRENT_SAVE_VERSION := 1
+const SAVE_DIR := "user://saves"
+
+
+static func slot_path(slot: String) -> String:
+	return SAVE_DIR.path_join("%s.json" % slot)
+
+
+static func serialize(sim: Simulation) -> Dictionary:
+	return {
+		"save_version": CURRENT_SAVE_VERSION,
+		"game_version": Simulation.game_version(),
+		"saved_at": Time.get_datetime_string_from_system(true),
+		"sim": sim.to_dict(),
+	}
+
+
+## Grava de forma atômica: escreve num .tmp e só então troca pelo arquivo
+## final. Se o jogo fechar no meio, o save anterior continua inteiro.
+## O save anterior também fica como .bak.
+static func save_to_file(sim: Simulation, path: String) -> Error:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_string(JSON.stringify(serialize(sim), "\t"))
+	f.close()
+	if FileAccess.file_exists(path):
+		var bak := path + ".bak"
+		if FileAccess.file_exists(bak):
+			DirAccess.remove_absolute(bak)
+		DirAccess.rename_absolute(path, bak)
+	return DirAccess.rename_absolute(tmp, path)
+
+
+## Devolve {"ok": bool, "sim": Simulation, "error": String}.
+static func load_from_file(path: String, data: DataRegistry) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return _fail("save não encontrado: %s" % path)
+	return load_from_text(FileAccess.get_file_as_string(path), data)
+
+
+static func load_from_text(text: String, data: DataRegistry) -> Dictionary:
+	# JSON.new().parse() em vez de JSON.parse_string(): devolve o erro sem
+	# poluir o log do motor com um ERROR quando o arquivo está corrompido.
+	var json := JSON.new()
+	var parsed = json.data if json.parse(text) == OK else null
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return _fail("arquivo de save corrompido ou não é JSON")
+	var migrated := migrate(parsed)
+	if not migrated.ok:
+		return migrated
+	var sim := Simulation.from_dict(migrated.data.get("sim", {}), data)
+	if sim == null:
+		return _fail("save com dados de simulação inválidos")
+	return {"ok": true, "sim": sim, "error": ""}
+
+
+## Leva um save de qualquer versão antiga até a atual, um passo por vez.
+static func migrate(save: Dictionary) -> Dictionary:
+	if not save.has("save_version"):
+		return _fail("save sem número de versão")
+	var version := int(save["save_version"])
+	if version > CURRENT_SAVE_VERSION:
+		return _fail("save da versão %d, mais nova que a suportada (%d). Atualize o jogo." % [version, CURRENT_SAVE_VERSION])
+	if version < 1:
+		return _fail("versão de save inválida: %d" % version)
+	var d := save.duplicate(true)
+	while version < CURRENT_SAVE_VERSION:
+		d = _migrate_step(version, d)
+		version += 1
+		d["save_version"] = version
+	return {"ok": true, "data": d, "error": ""}
+
+
+## Exemplo de como vai ficar quando existir a versão 2:
+##   1: d["sim"]["state"]["reputation"] = 0.0
+static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
+	match from_version:
+		_:
+			push_error("SaveSystem: falta migração da versão %d" % from_version)
+	return d
+
+
+static func _fail(message: String) -> Dictionary:
+	return {"ok": false, "sim": null, "data": {}, "error": message}
