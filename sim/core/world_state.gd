@@ -88,6 +88,7 @@ var valuation: float = 0.0
 var ipo: Dictionary = {}              # vazio = capital fechado
 var rival_papers: Array = []          # técnicas publicadas por rivais
 var maturity_bonus: float = 0.0       # soma dos bônus dos marcos históricos já batidos
+var maturity: float = 0.0             # maturidade do mercado no último mês fechado (telemetria)
 var spotlight: Dictionary = {}        # lab id -> holofote (0 a 100)
 var spotlight_log: Array = []         # últimos ganhos de holofote: {date, lab_id, source, amount}
 var milestones: Dictionary = {}       # marco id -> {lab_id, date}
@@ -231,6 +232,7 @@ func metrics() -> Dictionary:
 		"grants": last.get("grants", 0),
 		"spotlight": spotlight.get("player", 0.0),
 		"milestones_won": milestones.values().filter(func(m): return m.lab_id == "player").size(),
+		"maturity": maturity,
 	}
 
 
@@ -252,5 +254,5 @@ const _FIELDS := [
 	"reputation", "philosophy", "philosophy_since", "philosophy_history", "branches",
 	"papers", "talent_boosts", "ecosystem", "data_stock", "data_bought_month", "lawsuits",
 	"funding_rounds", "round_offers", "board", "board_goals", "board_pressure", "valuation", "ipo",
-	"rival_papers", "maturity_bonus", "spotlight", "spotlight_log", "milestones",
+	"rival_papers", "maturity_bonus", "maturity", "spotlight", "spotlight_log", "milestones",
 ]

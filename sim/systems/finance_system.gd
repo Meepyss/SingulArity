@@ -110,7 +110,9 @@ static func runway_months(sim: Simulation) -> float:
 	var s := sim.state
 	var burn := run_rate(sim)
 	if not s.statements.is_empty():
-		burn -= int(s.statements.back().revenue)
+		# Bolsas de pesquisa também são entrada recorrente (decaem devagar com
+		# o holofote), então entram no cálculo como a receita.
+		burn -= int(s.statements.back().revenue) + int(s.statements.back().get("grants", 0))
 	if burn <= 0:
 		return -1.0
 	return maxf(0.0, float(s.cash) / burn)

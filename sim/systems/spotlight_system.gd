@@ -189,6 +189,7 @@ static func grant_for(sim: Simulation, lab_id: String, date: SimDate) -> int:
 ## Fecha o mês do holofote: paga as bolsas (antes da DRE) e aplica o decaimento.
 static func tick_month(sim: Simulation, closed: SimDate) -> void:
 	var s := sim.state
+	s.maturity = snappedf(maturity_at(sim, closed), 0.1)
 	s.month_acc.grants = grant_for(sim, PLAYER, closed)
 	for r in RivalSystem.active_rivals(sim):
 		var st: Dictionary = s.rivals[r.id]

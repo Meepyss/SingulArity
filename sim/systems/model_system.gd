@@ -208,8 +208,6 @@ static func launch(sim: Simulation, model_id: String, open_weights: bool = false
 	RivalSystem.on_player_launch(sim, m)
 	if open_weights:
 		OpennessSystem.release_weights(sim, model_id, override)
-		if m.get("open_weights", false):
-			SpotlightSystem.on_open_weights(sim, SpotlightSystem.PLAYER, m.name)
 	return ""
 
 

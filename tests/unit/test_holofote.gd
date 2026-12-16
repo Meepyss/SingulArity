@@ -170,3 +170,27 @@ func test_save_da_versao_2_migra() -> void:
 	assert_eq(loaded.state.spotlight, {})
 	loaded.advance_months(2)
 	assert_false(loaded.state.is_game_over())
+
+
+func test_liberar_pesos_depois_tambem_da_holofote() -> void:
+	var m := _model(30.0)
+	sim.launch_model(m.id)
+	var before := SpotlightSystem.value(sim)
+	assert_eq(sim.release_weights(m.id), "")
+	assert_true(SpotlightSystem.value(sim) > before)
+	var after := SpotlightSystem.value(sim)
+	var m2 := _model(31.0)
+	sim.launch_model(m2.id, true)
+	var opened := sim.state.spotlight_log.filter(func(e): return e.source.begins_with("Pesos abertos"))
+	assert_eq(opened.size(), 2, "uma vez por modelo, sem duplicar no lançamento aberto")
+
+
+func test_autonomia_conta_as_bolsas() -> void:
+	sim.state.statements.append({"month": "x", "revenue": 0, "grants": 10000000, "total_costs": 0, "net_income": 10000000})
+	assert_eq(FinanceSystem.runway_months(sim), -1.0, "bolsas cobrem o gasto: sem queima")
+
+
+func test_maturidade_vai_para_a_telemetria() -> void:
+	sim.advance_months(1)
+	assert_true(sim.state.history.back().has("maturity"))
+	assert_almost_eq(float(sim.state.history.back().maturity), SpotlightSystem.maturity_at(sim, SimDate.new(2017, 1, 1)), 0.2)

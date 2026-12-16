@@ -137,7 +137,6 @@ func build_metrics_row(closed_month: SimDate) -> Dictionary:
 		"month": closed_month.to_year_month(),
 	}
 	row.merge(state.metrics())
-	row["maturity"] = snappedf(SpotlightSystem.maturity_at(self, closed_month), 0.1)
 	row["game_over"] = state.is_game_over()
 	return row
 

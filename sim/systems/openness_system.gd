@@ -97,6 +97,7 @@ static func release_weights(sim: Simulation, model_id: String, override: bool = 
 	for entry in sim.state.leaderboard:
 		if entry.id == model_id:
 			entry.open_weights = true
+	SpotlightSystem.on_open_weights(sim, SpotlightSystem.PLAYER, m.name)
 	var extra := "" if safe else " O governo se preocupa com um modelo pouco seguro solto por aí."
 	sim.notify("Pesos de %s liberados (%s). A receita da API desse modelo cai para %d%%.%s" % [m.name, ReputationSystem.describe(applied), int(100 * float(c.weights_revenue_mult)), extra], "success")
 	return ""
