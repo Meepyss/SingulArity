@@ -85,6 +85,19 @@ func test_escolha_com_requisito_bloqueia() -> void:
 	assert_true(sim.state.pending_events.is_empty())
 	assert_eq(int(sim.state.month_acc.events), 30000)
 	assert_eq(sim.state.event_log.back().choice_id, "submeter_paper")
+	assert_eq(sim.state.metrics().world_events_joined, 1)
+
+
+func test_participacao_conta_mesmo_com_historico_cortado() -> void:
+	sim.state.researched.append("attention")
+	sim.state.cash = 100000000
+	for year in range(2017, 2062):
+		sim.clock.date = SimDate.new(year, 11, 1)
+		_months(1)
+		for p in sim.state.pending_events.duplicate():
+			sim.resolve_world_event(p.key, data.get_item("world_event", p.event_id).choices[1].id)
+	assert_eq(sim.state.event_log.size(), WorldSystem.LOG_SIZE)
+	assert_true(sim.state.metrics().world_events_joined > WorldSystem.LOG_SIZE)
 
 
 func test_sem_decisao_fica_a_escolha_padrao() -> void:

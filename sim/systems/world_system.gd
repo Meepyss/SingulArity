@@ -221,6 +221,8 @@ static func resolve(sim: Simulation, key: String, choice_id: String, by_default:
 	var success := chance >= 1.0 or sim.rng.stream("world").randf() < chance
 	var effects: Dictionary = choice.get("effects", {}) if success else choice.get("fail_effects", {})
 	var text := apply_effects(sim, effects, "%s: %s" % [ev.name, choice.name])
+	if choice.id != ev.default_choice:
+		sim.state.events_joined += 1
 	var log: Array = sim.state.event_log
 	log.append({"date": sim.clock.date.to_iso(), "event_id": ev.id, "choice_id": choice.id, "success": success,
 		"joined": choice.id != ev.default_choice, "default": by_default})

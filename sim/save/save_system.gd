@@ -142,6 +142,8 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 					st5[key] = []
 			if not st5.has("era_id"):
 				st5["era_id"] = ""
+			if not st5.has("events_joined"):
+				st5["events_joined"] = 0
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d
