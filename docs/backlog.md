@@ -204,6 +204,8 @@ Trade-offs principais:
 
 ### Decisões antes de começar
 
+Protótipo, medições e propostas de decisão em [`fase4-prototipo.md`](fase4-prototipo.md). Os itens abaixo ficam abertos até o Rodrigo decidir.
+
 - [ ] Protótipo descartável de 2 a 3 semanas: uma sala, posicionar mesas, um colaborador andando até a mesa. Medir o custo real antes de assumir a fase
 - [ ] Definir o estilo de arte (low-poly isométrico, por exemplo) e o pipeline (Blender para glTF, kits CC0 para acelerar)
 - [ ] Decidir o renderer (Compatibility, Mobile ou Forward+) e aceitar o impacto no build web

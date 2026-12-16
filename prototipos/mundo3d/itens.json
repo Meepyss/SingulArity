@@ -1,0 +1,5 @@
+{
+	"_nota": "Catálogo descartável do protótipo. O catálogo de verdade vai para data/items/ e passa pelo DataRegistry.",
+	"mesa": {"nome": "Mesa com computador", "preco": 1500, "celulas": [2, 1], "assento": true},
+	"planta": {"nome": "Planta", "preco": 120, "celulas": [1, 1], "assento": false}
+}
