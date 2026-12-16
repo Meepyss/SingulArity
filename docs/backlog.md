@@ -10,7 +10,7 @@ Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só com
 O jogo prioriza profundidade e liberdade de escolha: toda decisão grande deve ter pelo menos dois caminhos viáveis, cada um com custo claro. Decisões já tomadas:
 
 - **Motor:** Godot 4 com GDScript, que tem sintaxe parecida com Python.
-- **Interface:** gestão por painéis e dashboards, sem construção de escritório em 3D.
+- **Interface:** gestão por painéis e dashboards até a Fase 3. O mundo 3D, com construção de escritório e datacenter, entra na Fase 4 como camada visual sobre a mesma simulação.
 - **Referência:** sistemas inspirados no Software Inc, com labs, nomes e conteúdo fictícios.
 - **Simulação separada da interface:** a lógica roda em scripts sem dependência de cena, o que facilita testar, salvar e balancear.
 - **Orientado a dados:** tecnologias, eventos, rivais e produtos ficam em arquivos de dados, não no código. Isso abre espaço para mods e acelera o balanceamento.
@@ -110,7 +110,7 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 
 ### Compute avançado
 
-- [ ] Construir datacenter próprio: investimento alto, custo mensal menor, tempo de obra
+- [ ] Construir datacenter próprio: investimento alto, custo mensal menor, tempo de obra (só a regra na simulação; a construção física em 3D é da Fase 4)
 - [ ] Energia como custo e limite, com contratos de fornecimento
 - [ ] Gerações de GPU que destravam com o tempo
 
@@ -177,3 +177,68 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Arte, áudio e tema visual da interface
 - [ ] Localização em português e inglês
 - [ ] Build e publicação (itch.io para testes, Steam depois)
+
+## Fase 4: mundo em 3D, escritório e datacenter
+
+O 3D entra como uma camada visual e de construção por cima da mesma simulação. Os painéis continuam existindo e funcionando. Esta fase só começa depois que a Fase 3 deixa o jogo completo em painéis, porque o 3D multiplica o custo de qualquer mudança de regra.
+
+Trade-offs principais:
+
+- **Custo:** é a fase mais cara do projeto. Exige arte 3D, câmera, animação, pathfinding e otimização. É provável que custe mais do que as Fases 1 e 2 somadas.
+- **Arquitetura:** a regra "simulação separada da interface" fica ainda mais importante. O mundo 3D só lê o estado e envia ações, como a `ui/` faz hoje. Se a regra do jogo for para dentro das cenas 3D, os testes headless, o bot e a telemetria deixam de funcionar.
+- **Renderer e export:** o projeto usa hoje o renderer Compatibility, pensado para painéis e para export web. Um 3D com iluminação boa pede Forward+ ou Mobile, o que pesa em máquina fraca e limita o build web para o itch.io.
+- **Save e balanceamento:** o layout do escritório e do datacenter entra no save (nova versão com migração). Se os itens tiverem efeito na simulação (moral, produtividade, eficiência de treino), eles precisam de balanceamento como qualquer outro sistema. Se forem só cosméticos, a construção perde sentido.
+- **Liberdade de escolha:** construir deve ser uma opção com ganho e custo, não uma obrigação. Quem prefere jogar só por painéis continua com um escritório e um datacenter "automáticos", com eficiência um pouco menor.
+
+### Decisões antes de começar
+
+- [ ] Protótipo descartável de 2 a 3 semanas: uma sala, posicionar mesas, um colaborador andando até a mesa. Medir o custo real antes de assumir a fase
+- [ ] Definir o estilo de arte (low-poly isométrico, por exemplo) e o pipeline (Blender para glTF, kits CC0 para acelerar)
+- [ ] Decidir o renderer (Compatibility, Mobile ou Forward+) e aceitar o impacto no build web
+- [ ] Definir o modo automático para quem não quer construir e quanto ele rende a menos
+
+### Arquitetura
+
+- [ ] Camada `world3d/` que só lê a `Simulation` via `GameState` e envia ações, sem regra de jogo
+- [ ] Modelo de layout no `WorldState` (terrenos, prédios, grid, salas, objetos) com save versionado e migração
+- [ ] Catálogo de itens em JSON (`data/items/`): preço, manutenção, consumo de energia, espaço ocupado e efeitos
+- [ ] Testes headless do layout: validação de posicionamento, custos e efeitos, sem abrir cena
+
+### Escritório
+
+- [ ] Comprar ou alugar terreno ou andar, com tamanho e preço por era
+- [ ] Construção em grid: paredes, portas e salas com função (pesquisa, engenharia, reunião, copa, servidores locais)
+- [ ] Itens: mesas, cadeiras, computadores, monitores, quadros, plantas, climatização
+- [ ] Gerações de computador que destravam por ano, como as GPUs
+- [ ] Cada colaborador precisa de uma mesa; sem mesa, rende menos
+- [ ] Efeitos simulados: conforto e ambiente afetam moral; qualidade do computador afeta velocidade de pesquisa e engenharia
+- [ ] Desgaste e quebra de itens, com equipe de manutenção
+
+### Colaboradores no mundo
+
+- [ ] Avatares com animações básicas (andar, sentar, digitar, reunião)
+- [ ] Pathfinding com `NavigationServer3D` entre mesa, copa e salas de reunião
+- [ ] Indicador visual de estado sobre o avatar (moral baixa, crunch, ocioso)
+- [ ] Clicar no avatar abre o painel do colaborador
+
+### Datacenter próprio
+
+Depende do épico "Compute avançado" da Fase 2: o custo, a energia e o prazo da obra ficam na simulação. Aqui entra a construção física e as escolhas de engenharia.
+
+- [ ] Comprar terreno para datacenter, com preço de energia, clima e risco regulatório por local
+- [ ] Montar racks de GPU por geração, com consumo, calor e taxa de falha
+- [ ] Rede elétrica: subestação, contrato de energia, geradores de backup e energia renovável (custo maior, reputação melhor)
+- [ ] Refrigeração a ar ou líquida, que limita a densidade de racks e o custo
+- [ ] Rede interna (switches, cabeamento) que afeta a eficiência do treino distribuído
+- [ ] Obra com etapas visíveis e expansão por módulos
+
+### Câmera e interface
+
+- [ ] Câmera isométrica ou orbital com zoom e troca entre escritório e datacenter
+- [ ] Modo construção com prévia do item, rotação, custo ao vivo e desfazer
+- [ ] Painéis atuais sobrepostos ao 3D, sem perder nenhuma função
+
+### Performance e qualidade
+
+- [ ] Meta de desempenho (por exemplo, 60 fps com 200 colaboradores e 2.000 GPUs) usando `MultiMeshInstance3D` para racks, LOD e avatares atualizados em tick reduzido
+- [ ] Teste de fumaça da cena 3D na CI
