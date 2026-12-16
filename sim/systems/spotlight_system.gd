@@ -136,18 +136,23 @@ static func best_capability(sim: Simulation) -> float:
 ## Chamado antes de publicar no leaderboard: recorde vale mais.
 static func on_launch(sim: Simulation, lab_id: String, model: Dictionary, previous_best: float) -> void:
 	var g := gains(sim)
-	if float(model.capability) > previous_best:
+	var record := float(model.capability) > previous_best
+	if record:
 		gain(sim, lab_id, float(g.record), "Recorde de capacidade com %s" % model.name)
 	else:
 		gain(sim, lab_id, float(g.launch), "Lançamento de %s" % model.name)
+	PressSystem.report(sim, PressSystem.lab_kind(lab_id, "record" if record else "launch"), {"lab": lab_name(sim, lab_id), "model": model.name})
 
 
 static func on_paper(sim: Simulation, lab_id: String, tech_name: String) -> void:
 	gain(sim, lab_id, float(gains(sim).paper), "Paper sobre %s" % tech_name)
+	PressSystem.report(sim, PressSystem.lab_kind(lab_id, "paper"), {"lab": lab_name(sim, lab_id), "tech": tech_name})
 
 
 static func on_open_weights(sim: Simulation, lab_id: String, model_name: String) -> void:
 	gain(sim, lab_id, float(gains(sim).open_weights), "Pesos abertos de %s" % model_name)
+	if lab_id == PLAYER:
+		PressSystem.report(sim, "open_weights", {"lab": lab_name(sim, lab_id), "model": model_name})
 
 
 # --- Marcos -----------------------------------------------------------------
@@ -168,6 +173,7 @@ static func check_milestones(sim: Simulation, lab_id: String, model: Dictionary)
 		sim.state.milestones[m.id] = {"lab_id": lab_id, "date": today}
 		sim.state.maturity_bonus += float(m.maturity_boost)
 		gain(sim, lab_id, float(m.spotlight), "Primeiro a alcançar: %s" % m.name)
+		PressSystem.report(sim, "milestone", {"lab": lab_name(sim, lab_id), "name": m.name}, "" if lab_id == PLAYER else "neutral")
 		var who := "Você" if lab_id == PLAYER else lab_name(sim, lab_id)
 		sim.notify("Marco histórico: %s. %s chegou lá primeiro com %s. %s O mercado vê a IA com outros olhos (maturidade %d)." % [
 			m.name, who, model.name, m.description, int(maturity(sim))], "success" if lab_id == PLAYER else "rival", true)

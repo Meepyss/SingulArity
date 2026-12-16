@@ -153,6 +153,7 @@ static func _finances(sim: Simulation, rival: Dictionary, st: Dictionary, date: 
 		if int(st.months_negative) >= int(c.bankrupt_months):
 			st.alive = false
 			sim.notify("%s quebrou e saiu do mercado. Os clientes dele procuram outro fornecedor." % rival.name, "rival")
+			PressSystem.report(sim, "rival_bankrupt", {"lab": rival.name})
 	else:
 		st.months_negative = 0
 

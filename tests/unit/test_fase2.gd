@@ -74,6 +74,9 @@ func test_reputacao_tem_limites_e_volta_para_50() -> void:
 
 func test_filosofia_multiplica_so_ganhos() -> void:
 	sim.choose_philosophy("codigo_aberto")
+	# Isola o multiplicador da filosofia: sem retorno decrescente nem cicatriz.
+	sim.cfg.strategy.reputation.gain_diminishing = 0.0
+	sim.cfg.strategy.reputation.scar_threshold = 100.0
 	var before := ReputationSystem.value(sim, "scientific")
 	var up := ReputationSystem.apply(sim, {"scientific": 4})
 	assert_almost_eq(up.scientific, 6.0, 0.001, "ciência aberta: ganhos científicos x1,5")

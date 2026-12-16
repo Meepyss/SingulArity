@@ -388,7 +388,26 @@
       "id": "reputacao", "term": "Reputação", "category": "estrategia", "aliases": ["reputação pública", "reputação científica", "reputação no governo"],
       "short": "O que público, cientistas e governo pensam do lab (0 a 100 cada). Volta devagar para 50 se você não fizer nada.",
       "long": "Pública pesa na demanda; científica, no talento; governo, no risco jurídico e no IPO. Todo mês cada eixo anda {pct:strategy.reputation.drift_per_month} da distância até {cfg:strategy.reputation.baseline}, então uma boa ação antiga perde efeito.",
-      "related": ["holofote", "filosofia", "paper", "pesos_abertos"], "tab": "Estratégia"
+      "related": ["holofote", "filosofia", "paper", "pesos_abertos", "memoria_reputacao", "limiar_reputacao", "imprensa"], "tab": "Estratégia"
+    },
+    {
+      "id": "memoria_reputacao", "term": "Memória da reputação", "category": "estrategia", "aliases": ["cicatriz", "cicatrizes", "teto de reputação"],
+      "short": "Reputação lembra: ganhar fica mais difícil perto do topo, e perdas grandes deixam uma cicatriz que baixa o teto do eixo por meses.",
+      "long": "Um ganho vale menos quanto mais alto o eixo já está (com o eixo em 100, o desconto é de {pct:strategy.reputation.gain_diminishing}). Uma perda de {cfg:strategy.reputation.scar_threshold} pontos ou mais vira cicatriz de {cfg:strategy.reputation.scar_share}x a perda: o eixo não passa de 100 menos as cicatrizes, que encolhem {cfg:strategy.reputation.scar_heal_per_month} ponto por mês. A aba Estratégia mostra as causas recentes de cada eixo.",
+      "gains": "Consistência é recompensada", "pays": "Um escândalo pesa por muito tempo",
+      "related": ["reputacao", "limiar_reputacao"], "tab": "Estratégia"
+    },
+    {
+      "id": "limiar_reputacao", "term": "Limiar de reputação", "category": "estrategia", "aliases": ["limiares", "contratos com o governo"],
+      "short": "Passar de um nível num eixo destrava algo: contratos com o governo, convites, parcerias de dados, investidores melhores.",
+      "long": "Cada limiar liga quando o eixo chega no mínimo e só desliga {cfg:strategy.reputation.threshold_hysteresis} pontos abaixo dele, para não piscar com o desvio mensal. A lista fica no card de reputação da aba Estratégia.",
+      "related": ["reputacao", "memoria_reputacao"], "tab": "Estratégia"
+    },
+    {
+      "id": "imprensa", "term": "Imprensa", "category": "estrategia", "aliases": ["manchetes", "manchete"],
+      "short": "Manchetes sobre o que você e os rivais fazem. O tom sobre o seu lab segue a reputação pública.",
+      "long": "Com reputação pública a partir de {cfg:press.good_from}, a imprensa é simpática; abaixo de {cfg:press.bad_below}, desconfiada. As manchetes só mostram como a decisão foi recebida: o efeito já está na reputação e no holofote.",
+      "related": ["reputacao", "holofote"], "tab": "Mundo"
     },
     {
       "id": "paper", "term": "Paper", "category": "estrategia", "aliases": ["publicar paper", "papers"],

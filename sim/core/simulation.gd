@@ -348,5 +348,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	WorldSystem.ensure_state(sim)
 	if sim.state.reputation.is_empty():
 		ReputationSystem.init(sim)
+	if not d.get("state", {}).has("thresholds_active"):
+		ThresholdSystem.init_silent(sim)
 	sim._connect_clock()
 	return sim

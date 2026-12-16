@@ -34,6 +34,11 @@
 			"chance_max": 0.95
 		},
 
+		"press": {
+			"good_from": 60,
+			"bad_below": 35
+		},
+
 		"research": {
 			"points_per_person_day": 3.5,
 			"cost_mult": 2.5,

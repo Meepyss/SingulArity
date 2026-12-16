@@ -50,7 +50,7 @@ static func publish_paper(sim: Simulation, tech_id: String, override: bool = fal
 	if veto != "":
 		return veto
 	var c := cfg(sim)
-	var applied := ReputationSystem.apply(sim, {"scientific": paper_reputation(sim, tech_id), "public": float(c.paper_public_reputation)})
+	var applied := ReputationSystem.apply(sim, {"scientific": paper_reputation(sim, tech_id), "public": float(c.paper_public_reputation)}, "Paper sobre %s" % t.name)
 	var until := sim.clock.date.copy()
 	for i in int(c.paper_talent_months):
 		until = RivalSystem._add_month(until)
@@ -91,7 +91,7 @@ static func release_weights(sim: Simulation, model_id: String, override: bool = 
 	var deltas: Dictionary = c.weights_reputation.duplicate()
 	var safe := float(m.safety) >= float(c.weights_safe_threshold)
 	deltas["government"] = float(c.weights_government_safe if safe else c.weights_government_unsafe)
-	var applied := ReputationSystem.apply(sim, deltas)
+	var applied := ReputationSystem.apply(sim, deltas, "Pesos abertos de %s" % m.name)
 	m.open_weights = true
 	m.open_date = sim.clock.date.to_iso()
 	for entry in sim.state.leaderboard:

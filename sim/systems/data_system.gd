@@ -116,7 +116,7 @@ static func quote(sim: Simulation, source_id: String, btokens: float) -> Diction
 		errors.append("Escolha uma quantidade positiva.")
 	elif btokens > available_this_month(sim, src) + 0.001:
 		errors.append("Este mês só dá para comprar mais %s bi de tokens de %s." % [Simulation.fmt(available_this_month(sim, src), 0), src.name])
-	var cost := int(roundf(btokens * float(src.cost_per_btoken)))
+	var cost := int(roundf(btokens * float(src.cost_per_btoken) * (1.0 - ThresholdSystem.data_discount(sim, src.kind))))
 	# Compras do mês só saem do caixa no fechamento: desconta o que já foi comprometido.
 	var committed := int(sim.state.month_acc.get("data", 0))
 	if cost > sim.state.cash - committed:
@@ -143,7 +143,7 @@ static func buy(sim: Simulation, source_id: String, btokens: float) -> String:
 		var scaled := {}
 		for axis in rep:
 			scaled[axis] = float(rep[axis]) * btokens / 100.0
-		applied = ReputationSystem.apply(sim, scaled)
+		applied = ReputationSystem.apply(sim, scaled, "Compra de dados (%s)" % src.name)
 	var extra := ReputationSystem.describe(applied)
 	sim.notify("Compra de %s bi de tokens (%s) por %s.%s" % [Simulation.fmt(btokens, 0), src.name, FinanceSystem.format_money(q.cost), (" Reputação: %s." % extra) if extra != "" else ""], "info")
 	return ""
@@ -176,6 +176,7 @@ static func tick_month(sim: Simulation, closed: SimDate) -> void:
 		var purged := float(st.btokens) * float(cfg(sim).lawsuit_purge_fraction)
 		st.btokens = float(st.btokens) - purged
 		s.month_acc["legal"] = int(s.month_acc.get("legal", 0)) + cost
-		var applied := ReputationSystem.apply(sim, src.get("lawsuit_reputation", {}))
+		var applied := ReputationSystem.apply(sim, src.get("lawsuit_reputation", {}), "Processo sobre %s" % src.name)
+		PressSystem.report(sim, "lawsuit", {"lab": sim.state.company_name, "source": src.name})
 		s.lawsuits.append({"date": closed.to_year_month(), "source_id": src.id, "cost": cost, "purged_btokens": purged})
 		sim.notify("Processo por direitos autorais sobre %s: acordo de %s e ordem para apagar %s bi de tokens (%s)." % [src.name, FinanceSystem.format_money(cost), Simulation.fmt(purged, 0), ReputationSystem.describe(applied)], "error")

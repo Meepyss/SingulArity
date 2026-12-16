@@ -60,13 +60,15 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 	var total := salaries + compute + office + severance + data_cost + legal + events
 	var grants := int(acc.get("grants", 0))
 	var awards := int(acc.get("awards", 0))
-	var net := revenue + grants + awards - total
+	var contracts := ThresholdSystem.monthly_contracts(sim)
+	var net := revenue + grants + awards + contracts - total
 	s.cash += net
 	var row := {
 		"month": closed.to_year_month(),
 		"revenue": revenue,
 		"grants": grants,
 		"awards": awards,
+		"contracts": contracts,
 		"salaries": salaries,
 		"compute": compute,
 		"compute_credit_used": credit_used,

@@ -1,0 +1,30 @@
+{
+	"type": "headline",
+	"items": [
+		{"id": "lanc_bom", "kind": "launch", "tone": "good", "text": "{lab} lança {model} e impressiona: \"um salto que ninguém esperava agora\""},
+		{"id": "lanc_neutro", "kind": "launch", "tone": "neutral", "text": "{lab} apresenta {model}; analistas esperam os primeiros testes"},
+		{"id": "lanc_ruim", "kind": "launch", "tone": "bad", "text": "{lab} lança {model} em meio a dúvidas sobre segurança e promessas antigas"},
+		{"id": "recorde_bom", "kind": "record", "tone": "good", "text": "{model}, da {lab}, assume o topo dos benchmarks"},
+		{"id": "recorde_neutro", "kind": "record", "tone": "neutral", "text": "Novo recorde: {lab} passa os rivais com {model}"},
+		{"id": "recorde_ruim", "kind": "record", "tone": "bad", "text": "{lab} bate recorde com {model}, mas especialistas pedem cautela"},
+		{"id": "paper_bom", "kind": "paper", "tone": "good", "text": "Paper da {lab} sobre {tech} vira referência na área"},
+		{"id": "paper_neutro", "kind": "paper", "tone": "neutral", "text": "{lab} publica trabalho sobre {tech}"},
+		{"id": "paper_ruim", "kind": "paper", "tone": "bad", "text": "{lab} publica sobre {tech}; críticos falam em marketing disfarçado de ciência"},
+		{"id": "pesos_bom", "kind": "open_weights", "tone": "good", "text": "{lab} libera os pesos de {model}, e a comunidade comemora"},
+		{"id": "pesos_neutro", "kind": "open_weights", "tone": "neutral", "text": "Pesos de {model}, da {lab}, já estão disponíveis para download"},
+		{"id": "pesos_ruim", "kind": "open_weights", "tone": "bad", "text": "{lab} solta os pesos de {model}; reguladores questionam o risco"},
+		{"id": "marco_bom", "kind": "milestone", "tone": "good", "text": "Momento histórico: {lab} é o primeiro a alcançar \"{name}\""},
+		{"id": "marco_neutro", "kind": "milestone", "tone": "neutral", "text": "\"{name}\": {lab} chega lá antes de todo mundo"},
+		{"id": "marco_ruim", "kind": "milestone", "tone": "bad", "text": "{lab} alcança \"{name}\", e a pergunta agora é quem vai controlar isso"},
+		{"id": "processo", "kind": "lawsuit", "tone": "any", "text": "{lab} fecha acordo em processo por dados de {source}"},
+		{"id": "evento_ok", "kind": "event_success", "tone": "any", "text": "{event}: {lab} se destaca ({choice})"},
+		{"id": "evento_falha", "kind": "event_fail", "tone": "any", "text": "{event}: tropeço da {lab} ({choice}) vira piada nas redes"},
+		{"id": "limiar_ganho", "kind": "threshold_gain", "tone": "any", "text": "{lab} conquista {name}"},
+		{"id": "limiar_perda", "kind": "threshold_loss", "tone": "any", "text": "{lab} perde {name} depois de meses difíceis"},
+		{"id": "quebra", "kind": "rival_bankrupt", "tone": "any", "text": "Fim da linha: {lab} fecha as portas"},
+		{"id": "filosofia", "kind": "philosophy", "tone": "any", "text": "{lab} muda de rumo e adota a filosofia {name}"},
+		{"id": "lanc_rival", "kind": "rival_launch", "tone": "any", "text": "{lab} lança {model}"},
+		{"id": "recorde_rival", "kind": "rival_record", "tone": "any", "text": "{lab} toma a liderança com {model}"},
+		{"id": "paper_rival", "kind": "rival_paper", "tone": "any", "text": "{lab} publica sobre {tech}"}
+	]
+}

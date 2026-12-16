@@ -196,6 +196,17 @@ Etapa 5 do [plano de ritmo](plano-ritmo-fase2.md).
 - [ ] Eras que destravam sistemas aos poucos (tutorial progressivo, Fase 3)
 - [ ] Ciclos de hype que respondem ao que acontece no jogo (marcos, incidentes), não só à data
 
+### Reputação com memória, limiares e imprensa
+
+Etapa 6 do [plano de ritmo](plano-ritmo-fase2.md).
+
+- [x] Memória: cada mudança de reputação guarda a causa, e a aba Estratégia mostra as mais recentes por eixo
+- [x] Assimetria: ganho vale menos perto do topo; perda grande deixa cicatriz que baixa o teto do eixo e cura devagar
+- [x] Limiares que destravam: contratos com o governo, convite da conferência, parceria com editoras, investidores de primeira linha
+- [x] Imprensa: feed de manchetes do jogador e dos rivais, com tom pela reputação pública
+- [ ] Limiares que pedem dois eixos ao mesmo tempo, ou que dependem da era
+- [ ] Gerenciar crise: decisão de resposta quando uma cicatriz acontece (pedir desculpas, ficar quieto, contra-atacar)
+
 ### Mercado avançado
 
 - [ ] Demanda que o jogador não atende migra para os rivais, em vez de sumir

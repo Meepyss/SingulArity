@@ -148,7 +148,7 @@ static func apply_effects(sim: Simulation, effects: Dictionary, source: String) 
 					InvestorSystem.add_pressure(sim, v)
 					parts.append("%s%s de pressão do board" % ["+" if v > 0 else "", Simulation.fmt(v)])
 	if not rep.is_empty():
-		var applied := ReputationSystem.apply(sim, rep)
+		var applied := ReputationSystem.apply(sim, rep, source)
 		var text := ReputationSystem.describe(applied)
 		if text != "":
 			parts.append(text)
@@ -185,13 +185,14 @@ static func choice_blocked(sim: Simulation, choice: Dictionary) -> String:
 
 
 ## Chance de dar certo (1 = sem sorteio).
-static func choice_chance(sim: Simulation, choice: Dictionary) -> float:
+static func choice_chance(sim: Simulation, choice: Dictionary, event_id: String = "") -> float:
 	if not choice.has("chance"):
 		return 1.0
+	var bonus := ThresholdSystem.event_chance_bonus(sim, event_id) if event_id != "" else 0.0
 	var ch: Dictionary = choice.chance
 	var axis := str(ch.axis)
 	var value := float(sim.state.active_model().get("safety", 0.0)) if axis == "model_safety" else ReputationSystem.value(sim, axis)
-	return clampf(float(ch.base) + float(ch.per_point) * value, float(cfg(sim).chance_min), float(cfg(sim).chance_max))
+	return clampf(float(ch.base) + float(ch.per_point) * value + bonus, float(cfg(sim).chance_min), float(cfg(sim).chance_max))
 
 
 static func find_pending(sim: Simulation, key: String) -> Dictionary:
@@ -217,12 +218,13 @@ static func resolve(sim: Simulation, key: String, choice_id: String, by_default:
 	var cost := int(choice.get("cost", 0))
 	if cost > 0:
 		sim.state.month_acc.events = int(sim.state.month_acc.get("events", 0)) + cost
-	var chance := choice_chance(sim, choice)
+	var chance := choice_chance(sim, choice, ev.id)
 	var success := chance >= 1.0 or sim.rng.stream("world").randf() < chance
 	var effects: Dictionary = choice.get("effects", {}) if success else choice.get("fail_effects", {})
 	var text := apply_effects(sim, effects, "%s: %s" % [ev.name, choice.name])
 	if choice.id != ev.default_choice:
 		sim.state.events_joined += 1
+		PressSystem.report(sim, "event_success" if success else "event_fail", {"lab": sim.state.company_name, "event": ev.name, "choice": choice.name.to_lower()})
 	var log: Array = sim.state.event_log
 	log.append({"date": sim.clock.date.to_iso(), "event_id": ev.id, "choice_id": choice.id, "success": success,
 		"joined": choice.id != ev.default_choice, "default": by_default})

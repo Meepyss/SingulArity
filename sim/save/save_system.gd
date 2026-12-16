@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 6
+const CURRENT_SAVE_VERSION := 7
 const SAVE_DIR := "user://saves"
 
 
@@ -144,6 +144,13 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 				st5["era_id"] = ""
 			if not st5.has("events_joined"):
 				st5["events_joined"] = 0
+		6:
+			# Reputação com memória: sem histórico, cicatrizes nem manchetes.
+			# Os limiares que já valem ligam em silêncio no Simulation.from_dict.
+			var st6: Dictionary = d.get("sim", {}).get("state", {})
+			for key in ["reputation_log", "reputation_scars", "press"]:
+				if not st6.has(key):
+					st6[key] = []
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

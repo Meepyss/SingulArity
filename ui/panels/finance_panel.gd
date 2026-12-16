@@ -5,6 +5,7 @@ const LINES := [
 	["revenue", "Receita da API", false],
 	["grants", "Bolsas e contratos de pesquisa", false],
 	["awards", "Prêmios de metas da era", false],
+	["contracts", "Contratos com o governo", false],
 	["salaries", "(-) Salários", true],
 	["compute", "(-) Compute (nuvem)", true],
 	["office", "(-) Escritório e administrativo", true],
