@@ -60,7 +60,7 @@ static func offerings(sim: Simulation, player_price: float) -> Array:
 	var out := []
 	var latest := {}
 	for m in sim.state.leaderboard:
-		if m.lab_id != PLAYER:
+		if m.lab_id != PLAYER and RivalSystem.is_active(sim, m.lab_id):
 			latest[m.lab_id] = m
 	for lab_id in latest:
 		out.append({"lab_id": lab_id, "model": latest[lab_id], "price": float(latest[lab_id].price)})

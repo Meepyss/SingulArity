@@ -223,7 +223,7 @@ Onde a Fase 2 toca a Fase 1:
 - **Lançamento:** pode sair com pesos abertos (`launch_model(id, true)`); a filosofia pode barrar ou cobrar.
 - **Mercado:** utilidade do jogador + reputação pública + ecossistema; receita × pesos abertos × filosofia.
 - **Pessoas:** chance de candidato estrela × reputação científica × filosofia × (papers recentes + ecossistema).
-- **Rivais:** técnicas publicadas pelo jogador chegam antes. Rivais não usam técnicas de ramos exclusivos (ainda não escolhem ramo).
+- **Rivais:** técnicas publicadas pelo jogador chegam antes. Cada rival segue até dois ramos exclusivos (ver "Rivais com personalidade").
 - **DRE:** linhas novas "Dados de treino" e "Processos e acordos".
 - **Fim de jogo:** além da falência, o board pode afastar o CEO se a pressão chegar a 100 e o fundador tiver menos de 50%.
 
@@ -251,6 +251,40 @@ O bot ganhou o básico da Fase 2: filosofia por estilo (cauteloso: segurança; a
 - O bot aceita toda rodada e ignora as metas do board, por isso é afastado: isso mede o bot, não só o jogo. Ele também compra só a fonte mais barata (web) e acumula processos.
 - As rodadas trazem muito caixa perto da economia da Fase 1 (uma Série A típica fica entre $10 mi e $20 mi). A rodada de balanceamento é da Fase 3.
 - Saves da Fase 1 carregam sem migração: os campos novos começam no padrão e a reputação é iniciada no load.
+
+### Rivais com personalidade
+
+Os rivais deixaram de ser um calendário. Cada um tem um **arquétipo** (`data/rivals/arquetipos.json`) que decide como age, e a lógica mora em `RivalSystem`. Os números de balance ficam em `strategy.rivals` (`data/strategy/estrategia.json`).
+
+| Arquétipo | Labs | Como age |
+|---|---|---|
+| Big tech | Helix Dynamics, Sable Systems (entra em 2023) | A matriz cobre o caixa, nunca quebra. Reage devagar a preço, antecipa lançamento com orçamento 1,5x. |
+| Startup agressiva | Vanta Labs, Kairo AI (entra em 2019) | Vive de rodadas, corta preço quando você ganha mercado, corre para lançar quando você passa à frente. Pode quebrar. |
+| Pesquisa aberta | Open Meridian | Publica papers (a técnica fica 30% mais barata para você) e lança com pesos abertos. Não reage a lançamentos. |
+| Lab de segurança | Aegis Research (entra em 2020) | Lançamentos raros e seguros, preço premium, papers de vez em quando. |
+
+- **Economia própria:** caixa += receita do mercado − gasto mensal (piso que cresce 45% ao ano + parte da receita reinvestida) − custo de treino de cada lançamento. Sem caixa para treinar, o rival treina um tamanho menor ou adia.
+- **Rodadas e falência:** com menos de 6 meses de caixa, startups tentam rodada (chance maior com mais share). Três meses seguidos no negativo: o lab quebra, sai do mercado e os clientes dele migram.
+- **Reação a preço:** se você cobra menos que o rival e tem mais share, ele anda parte do caminho até o seu preço por mês, sem passar de 50% do preço de referência. Sem pressão, volta devagar ao preço do arquétipo.
+- **Reação a lançamento:** quando você lança um modelo melhor que o melhor dele, quem reage antecipa o próximo lançamento em 2 a 3 meses.
+- **Ramos exclusivos:** até dois por rival, pela preferência do arquétipo, com 12 meses a mais de atraso nas técnicas de ramo.
+- A aba **Mercado** mostra cada lab com perfil, situação (caixa folgado, ok, apertado, bancado pela matriz, quebrou ou data de entrada), modelos lançados e ramos. O caixa exato fica escondido de propósito: saber o que o rival tem é a etapa de inteligência sobre rivais.
+
+Decisões e trade-offs:
+
+- **Receita do rival vem da mesma fórmula de mercado do jogador.** Assim preço e qualidade valem igual para todos. Custo: a força dos rivais depende do balance de `burn_base`, `reinvest` e `start_cash`.
+- **Big tech nunca quebra.** É o papel dela: pressão constante. Custo: o jogador não tira esses labs do mercado, só as startups.
+- **Rivais novos entram por data, não por evento.** Previsível e fácil de ler. Com o plano de ritmo, a entrada passa a depender da maturidade do mercado.
+
+Bot com 8 seeds e 96 meses, antes e depois dos rivais com personalidade:
+
+| Estilo | Antes | Depois | Fins depois |
+|---|---|---|---|
+| cauteloso | 6 de 8 | 4 de 8 | 4 falências (2023-11 a 2025-01) |
+| equilibrado | 3 de 8 | 2 de 8 | 4 falências, 2 afastamentos pelo board |
+| agressivo | 1 de 8 | 1 de 8 | 7 falências |
+
+**Ponto de atenção:** mais labs dividem o mesmo mercado, então o share do jogador cai mais rápido de 2023 em diante, e as quebras se concentram entre o fim de 2023 e 2024. Isso já acontecia antes (o bot equilibrado tinha 7% a 19% de share no fim de 2024) e ficou mais forte. O bot também não reage aos rivais: não ajusta preço nem muda de ramo. A correção de fundo é a etapa "Mercado que amadurece e holofote" do [plano de ritmo](docs/plano-ritmo-fase2.md), que muda de onde vem o dinheiro no começo do jogo.
 
 ### Interface
 

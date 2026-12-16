@@ -1,0 +1,81 @@
+{
+	"type": "rival_archetype",
+	"items": [
+		{
+			"id": "big_tech",
+			"name": "Big tech",
+			"description": "Divisão de uma gigante. A matriz cobre os prejuízos, então nunca quebra, mas reage devagar ao preço e prefere modelos enormes.",
+			"burn_base": 250000,
+			"parent_backing": true,
+			"raise_chance": 0.0,
+			"price_reaction": 0.25,
+			"launch_reaction_months": 2,
+			"launch_budget_boost": 1.5,
+			"paper_chance": 0.1,
+			"open_weights": false,
+			"branch_preferences": [
+				"fronteira_densa",
+				"escala_agressiva",
+				"agentes_autonomos"
+			],
+			"reinvest": 0.9
+		},
+		{
+			"id": "startup_agressiva",
+			"name": "Startup agressiva",
+			"description": "Vive de rodadas. Corta preço quando você ganha mercado e corre para lançar quando você passa à frente. Pode quebrar se o dinheiro acabar.",
+			"burn_base": 120000,
+			"parent_backing": false,
+			"raise_chance": 0.5,
+			"price_reaction": 0.4,
+			"launch_reaction_months": 3,
+			"launch_budget_boost": 1.0,
+			"paper_chance": 0.0,
+			"open_weights": false,
+			"branch_preferences": [
+				"escala_agressiva",
+				"agentes_autonomos",
+				"modelos_compactos"
+			],
+			"reinvest": 1.0
+		},
+		{
+			"id": "pesquisa_aberta",
+			"name": "Pesquisa aberta",
+			"description": "Publica quase tudo e libera os pesos. Barateia o mercado e encurta a sua pesquisa (técnicas publicadas por rivais custam menos para você). Depende de bolsas.",
+			"burn_base": 50000,
+			"parent_backing": false,
+			"raise_chance": 0.35,
+			"price_reaction": 0.1,
+			"launch_reaction_months": 0,
+			"launch_budget_boost": 1.0,
+			"paper_chance": 0.7,
+			"open_weights": true,
+			"branch_preferences": [
+				"interpretabilidade",
+				"modelos_compactos",
+				"assistentes_supervisionados"
+			],
+			"reinvest": 0.85
+		},
+		{
+			"id": "lab_seguranca",
+			"name": "Lab de segurança",
+			"description": "Fundado por gente que saiu de outros labs preocupada com risco. Modelos seguros, lançamentos raros e bem vistos pelo governo.",
+			"burn_base": 100000,
+			"parent_backing": false,
+			"raise_chance": 0.6,
+			"price_reaction": 0.15,
+			"launch_reaction_months": 0,
+			"launch_budget_boost": 1.0,
+			"paper_chance": 0.4,
+			"open_weights": false,
+			"branch_preferences": [
+				"interpretabilidade",
+				"assistentes_supervisionados",
+				"modelos_compactos"
+			],
+			"reinvest": 0.9
+		}
+	]
+}

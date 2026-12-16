@@ -45,6 +45,54 @@
 			"tech_lag_months": 3,
 			"team_quality": 1.0,
 			"price_mult": 0.5
+		},
+		{
+			"id": "kairo",
+			"name": "Kairo AI",
+			"archetype": "startup_agressiva",
+			"start_cash": 30000000,
+			"entry": "2019-04",
+			"description": "Startup fundada por ex-engenheiros de big tech. Entra no mercado em 2019 brigando por preço.",
+			"first_release": "2019-09",
+			"release_interval_months": 6,
+			"size_offset": -1,
+			"budget_mult": 1.5,
+			"alignment_share": 0.05,
+			"tech_lag_months": 6,
+			"team_quality": 1.0,
+			"price_mult": 0.75
+		},
+		{
+			"id": "aegis",
+			"name": "Aegis Research",
+			"archetype": "lab_seguranca",
+			"start_cash": 60000000,
+			"entry": "2020-07",
+			"description": "Lab de segurança fundado em 2020 por pesquisadores que saíram de outros labs. Modelos muito seguros e lançamentos raros.",
+			"first_release": "2021-03",
+			"release_interval_months": 10,
+			"size_offset": 0,
+			"budget_mult": 2,
+			"alignment_share": 0.25,
+			"tech_lag_months": 4,
+			"team_quality": 1.1,
+			"price_mult": 1.3
+		},
+		{
+			"id": "sable",
+			"name": "Sable Systems",
+			"archetype": "big_tech",
+			"start_cash": 800000000,
+			"entry": "2023-03",
+			"description": "A segunda gigante decide entrar na corrida em 2023, com caixa quase ilimitado.",
+			"first_release": "2023-11",
+			"release_interval_months": 8,
+			"size_offset": 0,
+			"budget_mult": 2.5,
+			"alignment_share": 0.1,
+			"tech_lag_months": 5,
+			"team_quality": 1.05,
+			"price_mult": 1.2
 		}
 	]
 }

@@ -140,13 +140,21 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 
 ### Rivais com personalidade
 
-Em desenvolvimento.
+- [x] IA de decisão por arquétipo (big tech, startup agressiva, lab de pesquisa aberto, lab de segurança)
+- [x] Rivais com caixa próprio, em vez de lançar por calendário
+- [x] Rivais usam técnicas dos ramos exclusivos de acordo com o arquétipo
+- [x] Rivais surgem e quebram ao longo da partida
+- [x] Rivais reagem aos lançamentos e ao preço do jogador
 
-- [ ] IA de decisão por arquétipo (big tech, startup agressiva, lab de pesquisa aberto)
-- [ ] Rivais com caixa próprio, em vez de lançar por calendário
-- [ ] Rivais usam técnicas dos ramos exclusivos de acordo com o arquétipo
-- [ ] Rivais surgem e quebram ao longo da partida
-- [ ] Rivais reagem aos lançamentos e ao preço do jogador
+### Mercado que amadurece e holofote
+
+Princípio de design: no começo a IA é assunto de laboratório, quase ninguém paga por ela e o prejuízo é normal. Sobrevive quem consegue mais atenção, porque atenção vira bolsa, contrato de pesquisa e rodada. A cada marco histórico, mercado, mídia e investidores passam a ver a IA como produto. Detalhes e trade-offs em [`plano-ritmo-fase2.md`](plano-ritmo-fase2.md).
+
+- [ ] Maturidade do mercado (0 a 100) que sobe por era e salta em marcos históricos; quem bate o marco primeiro puxa a maturidade
+- [ ] Holofote como recurso separado da reputação, que decai todo mês (papers, recordes de benchmark, demos, pesos abertos, ser o primeiro num marco)
+- [ ] Holofote vira bolsas, contratos de pesquisa, investidores anjo, rodadas maiores e candidatos melhores; com a maturidade alta o peso passa para a receita
+- [ ] Prejuízo aceitável no início: cobrança do board atrelada à maturidade
+- [ ] Rivais disputam o mesmo holofote e entram no mercado conforme a maturidade
 
 ### Mercado avançado
 

@@ -26,6 +26,9 @@ const LAB_COLORS := {
 	"helix": Color("ab47bc"),
 	"vanta": Color("ff7043"),
 	"meridian": Color("9ccc65"),
+	"kairo": Color("ffca28"),
+	"aegis": Color("26a69a"),
+	"sable": Color("ec407a"),
 }
 
 const LEVEL_COLORS := {

@@ -95,7 +95,8 @@ static func points_per_day(sim: Simulation) -> float:
 
 ## Custo efetivo de uma técnica: base × filosofia × atraso de ramo exclusivo.
 static func cost_of(sim: Simulation, tech_id: String) -> float:
-	return float(sim.data.get_item("tech", tech_id).research_cost) * IdentitySystem.research_cost_mult(sim, tech_id)
+	return float(sim.data.get_item("tech", tech_id).research_cost) * IdentitySystem.research_cost_mult(sim, tech_id) \
+		* RivalSystem.research_discount(sim, tech_id)
 
 
 static func tick_day(sim: Simulation) -> void:

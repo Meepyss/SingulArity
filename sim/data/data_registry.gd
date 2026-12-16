@@ -74,6 +74,20 @@ const SCHEMAS := {
 		"compute_credit": TYPE_FLOAT,
 	},
 	# --- Fase 2: estratégia --------------------------------------------------
+	"rival_archetype": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"burn_base": TYPE_FLOAT,
+		"reinvest": TYPE_FLOAT,
+		"parent_backing": TYPE_BOOL,
+		"raise_chance": TYPE_FLOAT,
+		"price_reaction": TYPE_FLOAT,
+		"launch_reaction_months": TYPE_FLOAT,
+		"launch_budget_boost": TYPE_FLOAT,
+		"paper_chance": TYPE_FLOAT,
+		"open_weights": TYPE_BOOL,
+		"branch_preferences": TYPE_ARRAY,
+	},
 	"philosophy": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -124,6 +138,8 @@ const SCHEMAS := {
 ## Campos opcionais: só checa o tipo quando o campo existe.
 const OPTIONAL := {
 	"tech": {"kind": TYPE_STRING, "description": TYPE_STRING, "effects": TYPE_DICTIONARY},
+	"rival": {"description": TYPE_STRING, "entry": TYPE_STRING},
+	"rival_archetype": {"description": TYPE_STRING},
 	"philosophy": {"reputation_gain": TYPE_DICTIONARY, "branch_cost_mult": TYPE_DICTIONARY, "restrictions": TYPE_DICTIONARY},
 	"research_branch": {"description": TYPE_STRING},
 	"data_source": {"description": TYPE_STRING, "risk_from_year": TYPE_FLOAT, "lawsuit_cost_min": TYPE_FLOAT,
@@ -314,6 +330,16 @@ func _validate_strategy_references() -> void:
 				errors.append("ramo \"%s\": ramo excluído \"%s\" não existe" % [id, ex])
 			elif not id in branches[ex].excludes:
 				errors.append("ramo \"%s\" exclui \"%s\", mas não o contrário" % [id, ex])
+	var archetypes: Dictionary = _items.get("rival_archetype", {})
+	if not archetypes.is_empty():
+		for id in archetypes:
+			for b in archetypes[id].branch_preferences:
+				if not branches.has(b):
+					errors.append("arquétipo \"%s\": ramo \"%s\" não existe" % [id, b])
+		var rivals: Dictionary = _items.get("rival", {})
+		for id in rivals:
+			if not archetypes.has(rivals[id].archetype):
+				errors.append("rival \"%s\": arquétipo \"%s\" não existe" % [id, rivals[id].archetype])
 	var philosophies: Dictionary = _items.get("philosophy", {})
 	for id in philosophies:
 		for b in philosophies[id].get("branch_cost_mult", {}):

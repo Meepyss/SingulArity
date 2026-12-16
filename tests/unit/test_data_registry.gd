@@ -12,7 +12,7 @@ func test_dados_do_jogo_carregam_sem_erro() -> void:
 	reg.validate_references()
 	assert_eq(reg.errors, [] as Array[String], "\n".join(reg.errors))
 	assert_true(reg.count("tech") > 0)
-	assert_eq(reg.count("rival"), 3)
+	assert_true(reg.count("rival") >= 3)
 	assert_eq(int(reg.get_config("balance").get("start_year")), 2017)
 
 

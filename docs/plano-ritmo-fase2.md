@@ -53,6 +53,32 @@ A ideia é que cada ano tenha menos coisas terminando e mais decisões no caminh
 - **Relações.** Parcerias, acordos de compute, disputa por talento e aquisições (estas na Fase 3).
 - **Histórico.** Linha do tempo de cada rival, com lançamentos, rodadas e crises.
 
+## Da academia ao mercado: o holofote como recurso
+
+No começo da partida a IA é assunto de laboratório: quase não há cliente pagando, e o prejuízo é normal. Sobrevive quem consegue mais atenção, porque atenção vira bolsa, contrato de pesquisa e rodada. Com cada marco histórico, mercado, mídia e investidores passam a enxergar a IA como produto, e a receita de verdade aparece aos poucos.
+
+### Como entra na mecânica
+
+- **Maturidade do mercado.** Uma variável do mundo, de 0 a 100, define quanto o mercado paga por IA. Em 2017 quase não há receita de API; ela cresce por era e salta em marcos históricos (um modelo que conversa bem, o primeiro assistente popular, o primeiro agente útil). Quem bate um marco primeiro, você ou um rival, puxa a maturidade para frente.
+- **Holofote.** Um recurso novo, separado da reputação. Reputação é o que pensam de você e muda devagar; holofote é quanto estão olhando para você agora e some rápido se você não alimentar. Ganha-se com paper aceito em conferência, recorde de benchmark, demo pública, pesos abertos, entrevista e ser o primeiro em um marco.
+- **O que o holofote compra.** No início ele substitui a receita: bolsas e prêmios de pesquisa, contratos com universidades e governo, investidores anjo e rodadas maiores, e candidatos melhores. Com a maturidade subindo, o peso passa para a receita de clientes.
+- **Disputa por atenção.** Rivais disputam o mesmo holofote. A participação na atenção funciona como a participação de mercado, só que vale mais no começo e menos depois.
+- **Prejuízo aceitável no início.** Caixa inicial maior, burn baixo e cobrança do board que só aperta quando a maturidade sobe. Falir em 2018 continua possível, mas por falta de atenção, não por falta de clientes.
+- **Marcos históricos.** Cada marco traz uma onda de mídia e de investidores, com uma decisão: aparecer (holofote, mas expõe falhas) ou ficar quieto (protege a reputação, perde a onda).
+
+### Trade-offs e pontos de atenção
+
+| Escolha | Ganha | Paga |
+| --- | --- | --- |
+| Maturidade híbrida: calendário mais marcos (recomendada) | Ritmo previsível e o jogador ainda pode acelerar a história | Mais dados para balancear |
+| Maturidade só pelo calendário | Simples e fácil de ler | Parece roteiro; a decisão do jogador muda pouco |
+| Maturidade só por marcos | Muita liberdade | Partidas muito diferentes entre si e difíceis de balancear |
+
+- **Bola de neve.** Quem ganha atenção cedo ganha dinheiro e mais atenção. Mitigação: o holofote decai todo mês, tem retorno decrescente e a mídia gosta de azarão.
+- **Viés para o aberto.** Papers e pesos abertos dão muito holofote. Labs fechados precisam de caminhos próprios (demos, benchmarks, parcerias), senão a escolha aberto ou fechado perde sentido no início.
+- **Mais um número na tela.** O holofote precisa de leitura clara, com de onde veio e quanto vai cair no mês seguinte, para não se confundir com a reputação.
+- **Rebalanceamento.** Muda a economia inteira do começo: bot, rivais e rodadas precisam de nova calibragem. Isso ajuda a PR de rivais, que hoje faz jogador e rivais quebrarem disputando uma receita que, pela lógica nova, nem deveria existir antes de 2020.
+
 ## Trade-offs e ordem de entrega
 
 O custo principal de desacelerar é que cada minuto mais lento precisa ter uma decisão, senão o jogo fica só mais longo, não mais profundo. Por isso a proposta junta ritmo e conteúdo, em vez de só multiplicar custos.
@@ -72,9 +98,10 @@ Pontos de atenção:
 Ordem proposta, um PR por item:
 
 1. Rivais com personalidade (em andamento, já conversa com concorrência).
-2. Ritmo base: custos e prazos maiores, ciclo de vida do modelo e pausa automática nos marcos.
-3. Pesquisa em profundidade: áreas com nível, projetos com incerteza e árvore até 2030.
-4. Calendário do mundo e eras: conferência, regulação, hype e inverno, metas por era.
-5. Reputação com memória, limiares e imprensa.
-6. Inteligência sobre rivais e relações.
-7. Depois: segurança e incidentes, compute avançado, produtos e pessoas avançado.
+2. Mercado que amadurece e holofote: maturidade por era e por marco, holofote como recurso, financiamento por atenção no início.
+3. Ritmo base: custos e prazos maiores, ciclo de vida do modelo e pausa automática nos marcos.
+4. Pesquisa em profundidade: áreas com nível, projetos com incerteza e árvore até 2030.
+5. Calendário do mundo e eras: conferência, regulação, hype e inverno, metas por era.
+6. Reputação com memória, limiares e imprensa.
+7. Inteligência sobre rivais e relações.
+8. Depois: segurança e incidentes, compute avançado, produtos e pessoas avançado.
