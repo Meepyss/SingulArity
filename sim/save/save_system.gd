@@ -33,7 +33,14 @@ static func save_to_file(sim: Simulation, path: String) -> Error:
 	if f == null:
 		return FileAccess.get_open_error()
 	f.store_string(JSON.stringify(serialize(sim), "\t"))
+	f.flush()
+	var write_err := f.get_error()
 	f.close()
+	# Se a escrita falhou (ex.: disco cheio), o .tmp pode estar incompleto:
+	# descarta e não mexe no save nem no .bak existentes.
+	if write_err != OK:
+		DirAccess.remove_absolute(tmp)
+		return write_err
 	if FileAccess.file_exists(path):
 		var bak := path + ".bak"
 		if FileAccess.file_exists(bak):
