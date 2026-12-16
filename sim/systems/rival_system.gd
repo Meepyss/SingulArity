@@ -61,6 +61,7 @@ static func _new_state(rival: Dictionary) -> Dictionary:
 		"analysts": false,
 		"partner_until": "",
 		"warned_release": "",
+		"last_incident": "",
 	}
 
 

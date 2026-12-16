@@ -391,6 +391,13 @@
       "related": ["holofote", "filosofia", "paper", "pesos_abertos", "memoria_reputacao", "limiar_reputacao", "imprensa"], "tab": "Estratégia"
     },
     {
+      "id": "incidente", "term": "Incidente", "category": "modelos", "aliases": ["incidentes", "jailbreak", "vazamento", "alucinação"],
+      "short": "Problema público com um modelo lançado (jailbreak, alucinação, vazamento, uso malicioso). Quanto menos seguro o modelo, mais provável.",
+      "long": "Chance por mês do modelo na API: {pct:incidents.base_chance} × (falta de segurança)^{cfg:incidents.safety_exponent} × exposição, que vai de {cfg:incidents.min_exposure} a 1,5 conforme o mercado amadurece. Com segurança 50 e mercado no meio, dá cerca de 3% ao mês; com 80, cerca de 0,5%. Pesos abertos podem ser usados de forma maliciosa. Cada incidente tira reputação na hora e pede uma resposta até o fim do mês seguinte; depois dele há {cfg:incidents.cooldown_months} meses sem outro.",
+      "gains": "Lançar rápido e com pouca segurança economiza tempo", "pays": "Reputação, cicatriz, caixa ou meses fora do ar",
+      "related": ["seguranca", "reputacao", "memoria_reputacao"], "tab": "Mundo"
+    },
+    {
       "id": "inteligencia_rivais", "term": "Inteligência sobre rivais", "category": "estrategia", "aliases": ["inteligência", "intel", "analistas"],
       "short": "Quanto você sabe de cada rival (0 a 100). Mais inteligência revela caixa, pesquisa e o próximo lançamento.",
       "long": "Todo mês a inteligência anda {pct:strategy.intel.adjust_rate} da distância até o alvo: {cfg:strategy.intel.base} de base, metade de cada ponto de reputação científica acima de 50, {cfg:strategy.intel.per_ex_employee} por ex-funcionário do rival na sua equipe, {cfg:strategy.intel.analysts_bonus} com analistas e {cfg:strategy.intel.partner_bonus} com parceria. Com {cfg:strategy.intel.levels.cash} você vê o caixa estimado; com {cfg:strategy.intel.levels.research}, ramos e técnicas; com {cfg:strategy.intel.levels.launch}, o próximo lançamento, e um aviso {cfg:strategy.intel.launch_warning_months} meses antes.",

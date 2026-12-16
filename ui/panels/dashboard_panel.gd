@@ -116,6 +116,10 @@ func refresh_live() -> void:
 	var lines := []
 	if not s.is_funded():
 		lines.append(["Escolha a rodada seed para começar.", UIKit.WARN])
+	for p in s.pending_incidents:
+		lines.append(["Incidente sem resposta: %s (aba Mundo)." % sim.data.get_item("incident", p.incident_id).get("name", p.incident_id), UIKit.BAD])
+	if IncidentSystem.is_offline(sim):
+		lines.append(["API fora do ar até %s, por causa de um incidente." % UIKit.month_br(s.model_offline_until.substr(0, 7)), UIKit.WARN])
 	for p in s.pending_events:
 		lines.append(["Decisão em aberto: %s (aba Mundo)." % sim.data.get_item("world_event", p.event_id).get("name", p.event_id), UIKit.WARN])
 	var era := WorldSystem.current_era(sim)

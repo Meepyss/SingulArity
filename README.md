@@ -568,6 +568,44 @@ Medido com o bot, 8 seeds e 96 meses, contra a main de antes desta etapa:
 
 **Save versão 8:** rivais de saves antigos começam com inteligência e relação zeradas e sem histórico.
 
+### Segurança e incidentes
+
+`IncidentSystem` (`sim/systems/incident_system.gd`) roda no fechamento do mês, depois do calendário do mundo. Os tipos ficam em `data/strategy/incidentes.json` e os números em `incidents` (`balance.json`).
+
+1. **Chance por mês** do modelo na API:
+
+   ```
+   chance = 12% × ((100 - segurança) / 100)² × exposição
+   exposição = 0,5 + maturidade do mercado / 100
+   ```
+
+   Com segurança 50 e mercado no meio, dá uns 3% ao mês; com 80, uns 0,5%. Modelos com pesos abertos podem sofrer uso malicioso (3% × falta de segurança × exposição). Depois de um incidente há 6 meses sem outro.
+2. **Tipos:** jailbreak (desde 2019), alucinação em público (2018), vazamento de dados de usuários (2021) e uso malicioso dos pesos abertos (2019). Cada um tira reputação na hora, o que pode virar cicatriz.
+3. **Resposta:** pausa o jogo e fica aberta até o fechamento do mês seguinte, como os eventos do calendário; sem decisão, vale a padrão (a mais passiva). As respostas usam o formato das escolhas do calendário, mais `offline_months` (API fora do ar, sem receita) e `safety_patch` (segurança a mais no modelo). O custo entra na DRE como "Respostas a incidentes".
+4. **Rivais** sofrem incidentes com a mesma fórmula, pela segurança do último modelo: vira manchete e entra no histórico do rival.
+
+| Decisão | Ganha | Paga |
+|---|---|---|
+| Lançar com pouca segurança | Tempo e compute | Incidentes mais prováveis, com reputação e cicatriz |
+| Corrigir e publicar | Segurança no modelo e reputação de volta | Caixa |
+| Tirar do ar | Mais segurança e confiança de governo e público | Um mês sem receita da API |
+| Minimizar ou esconder | Nada custa agora | Se der errado, a perda de reputação é maior (e no vazamento, multa) |
+
+Medido com o bot, 8 seeds e 96 meses, contra a main de antes deste épico:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Sobreviventes (cauteloso / equilibrado / agressivo) | 6 / 8 / 7 | 6 / 7 / 7 |
+| Incidentes por partida (média) | - | 0,6 / 1,8 / 1,8 |
+| Reputação pública no fim | 30 / 21 / 23 | 29 / 20 / 20 |
+
+**Pontos de atenção:**
+- O jogo ficou um pouco mais punitivo, como esperado. O equilibrado perdeu a seed 5, que já terminava com só $2 mi no caixa; o caminho mudou e ela quebrou em 2022.
+- Incidentes são raros de propósito (1 ou 2 por partida para quem lança com segurança média). Mais que isso viraria ruído e puniria quem não pode pagar red teaming no começo.
+- O bot responde com a primeira resposta que cabe no orçamento, que é sempre a que corrige.
+
+**Save versão 9:** saves antigos começam sem incidentes em aberto nem histórico.
+
 ### Interface
 
 Painéis montados em código com o `UIKit` (tema escuro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.

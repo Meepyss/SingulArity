@@ -105,6 +105,7 @@ func _on_month_passed(date: SimDate) -> void:
 	OpennessSystem.tick_month(self, date)
 	InvestorSystem.tick_month(self, date)
 	WorldSystem.tick_month(self, date)
+	IncidentSystem.tick_month(self)
 	_update_summary()
 	var row := build_metrics_row(closed)
 	state.history.append(row)
@@ -278,6 +279,9 @@ func red_team_model(model_id: String) -> String:
 
 func announce_model(model_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else ModelSystem.announce(self, model_id))
+
+func respond_incident(key: String, response_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else IncidentSystem.respond(self, key, response_id))
 
 func resolve_world_event(key: String, choice_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else WorldSystem.resolve(self, key, choice_id))

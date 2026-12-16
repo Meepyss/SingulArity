@@ -65,7 +65,7 @@ static func offerings(sim: Simulation, player_price: float) -> Array:
 	for lab_id in latest:
 		out.append({"lab_id": lab_id, "model": latest[lab_id], "price": float(latest[lab_id].price)})
 	var mine := sim.state.active_model()
-	if not mine.is_empty():
+	if not mine.is_empty() and not IncidentSystem.is_offline(sim):
 		out.append({"lab_id": PLAYER, "model": mine, "price": player_price})
 	return out
 
