@@ -1,0 +1,23 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+export_presets.cfg
+*.tmp
+
+# Builds
+/build/
+/export/
+
+# Telemetria e saves gerados fora de user:// (ex.: tools/simulate.gd com --out)
+/telemetry_out/
+
+# Python (scripts de análise)
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.vscode/
