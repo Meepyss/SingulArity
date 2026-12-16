@@ -1,0 +1,48 @@
+{
+	"type": "era",
+	"items": [
+		{
+			"id": "transformers", "name": "Era dos Transformers", "start": "2017-01",
+			"description": "A atenção muda tudo, mas quase ninguém fora dos laboratórios percebe. É a fase de provar ideias, publicar e conseguir a primeira atenção.",
+			"goals": [
+				{"id": "primeiro_modelo", "name": "Lançar o primeiro modelo", "metric": "models_launched", "target": 1, "reward": {"spotlight": 5, "cash": 250000}},
+				{"id": "dois_papers", "name": "Publicar 2 papers", "metric": "papers", "target": 2, "reward": {"scientific": 4}},
+				{"id": "oito_tecnicas", "name": "Pesquisar 8 técnicas", "metric": "techs_researched", "target": 8, "reward": {"cash": 300000}},
+				{"id": "capacidade_50", "name": "Lançar um modelo com capacidade 50", "metric": "capability", "target": 50, "reward": {"spotlight": 8, "public": 2}}
+			]
+		},
+		{
+			"id": "escala", "name": "Era da Escala", "start": "2020-01",
+			"description": "Quem tem compute e dados treina modelos cada vez maiores. Empresas começam a testar, e os primeiros clientes pagam de verdade.",
+			"goals": [
+				{"id": "capacidade_80", "name": "Lançar um modelo com capacidade 80", "metric": "capability", "target": 80, "reward": {"spotlight": 10, "cash": 1000000}},
+				{"id": "area_nivel_3", "name": "Levar uma área de pesquisa ao nível 3", "metric": "area_level", "target": 3, "reward": {"scientific": 5}},
+				{"id": "fatia_10", "name": "Chegar a 10% do mercado", "metric": "market_share", "target": 0.1, "reward": {"cash": 1500000}},
+				{"id": "seguranca_50", "name": "Ter na API um modelo com segurança 50", "metric": "safety", "target": 50, "reward": {"government": 4, "public": 2}},
+				{"id": "receita_5mi", "name": "Receita anualizada de $5 mi", "metric": "annual_revenue", "target": 5000000, "reward": {"spotlight": 6}}
+			]
+		},
+		{
+			"id": "assistentes", "name": "Era dos Assistentes", "start": "2023-01",
+			"description": "Todo mundo conversa com um assistente. O público, o governo e os investidores passam a cobrar o setor como qualquer outra indústria.",
+			"goals": [
+				{"id": "capacidade_110", "name": "Lançar um modelo com capacidade 110", "metric": "capability", "target": 110, "reward": {"spotlight": 10, "cash": 3000000}},
+				{"id": "publico_60", "name": "Reputação pública 60", "metric": "rep_public", "target": 60, "reward": {"cash": 2000000}},
+				{"id": "oito_modelos", "name": "Lançar 8 modelos no total", "metric": "models_launched", "target": 8, "reward": {"spotlight": 6}},
+				{"id": "receita_50mi", "name": "Receita anualizada de $50 mi", "metric": "annual_revenue", "target": 50000000, "reward": {"government": 3, "spotlight": 8}},
+				{"id": "dois_marcos", "name": "Ser o primeiro em 2 marcos históricos", "metric": "milestones_won", "target": 2, "reward": {"scientific": 5, "public": 3}}
+			]
+		},
+		{
+			"id": "agentes", "name": "Era dos Agentes", "start": "2026-01",
+			"description": "Modelos passam a agir no mundo: usam ferramentas, escrevem código e cuidam de tarefas inteiras. O risco cresce junto com o valor.",
+			"goals": [
+				{"id": "capacidade_140", "name": "Lançar um modelo com capacidade 140", "metric": "capability", "target": 140, "reward": {"spotlight": 12, "cash": 5000000}},
+				{"id": "seguranca_75", "name": "Ter na API um modelo com segurança 75", "metric": "safety", "target": 75, "reward": {"government": 6, "public": 4}},
+				{"id": "fatia_20", "name": "Chegar a 20% do mercado", "metric": "market_share", "target": 0.2, "reward": {"cash": 5000000}},
+				{"id": "area_nivel_5", "name": "Levar uma área de pesquisa ao nível 5", "metric": "area_level", "target": 5, "reward": {"scientific": 6, "spotlight": 6}},
+				{"id": "governo_60", "name": "Reputação no governo 60", "metric": "rep_government", "target": 60, "reward": {"board_pressure": -10}}
+			]
+		}
+	]
+}

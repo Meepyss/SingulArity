@@ -7,6 +7,7 @@ extends Control
 
 const PANELS := [
 	["Painel", "res://ui/panels/dashboard_panel.gd"],
+	["Mundo", "res://ui/panels/world_panel.gd"],
 	["Pessoas", "res://ui/panels/people_panel.gd"],
 	["Compute", "res://ui/panels/compute_panel.gd"],
 	["Pesquisa", "res://ui/panels/research_panel.gd"],

@@ -1,0 +1,58 @@
+{
+	"type": "world_event",
+	"items": [
+		{
+			"id": "conferencia_pesquisa", "name": "Conferência anual de pesquisa", "month": 12, "from_year": 2017,
+			"description": "A maior conferência da área reúne laboratórios, universidades e imprensa especializada. Ser aceito ali vale mais que qualquer anúncio.",
+			"default_choice": "nao_ir",
+			"choices": [
+				{"id": "submeter_paper", "name": "Submeter um paper", "cost": 30000, "requires": {"researched": 1},
+				 "description": "A banca decide. A chance cresce com a reputação científica.",
+				 "chance": {"base": 0.3, "axis": "scientific", "per_point": 0.005},
+				 "effects": {"spotlight": 8, "scientific": 4}, "fail_effects": {"scientific": -1}},
+				{"id": "enviar_equipe", "name": "Mandar a equipe assistir", "cost": 15000,
+				 "description": "Sem paper, mas a equipe conversa, aprende e aparece.",
+				 "effects": {"spotlight": 2, "scientific": 1}},
+				{"id": "nao_ir", "name": "Não ir", "cost": 0, "description": "Economiza o dinheiro e o tempo da equipe.", "effects": {}}
+			]
+		},
+		{
+			"id": "feira_produto", "name": "Feira de tecnologia", "month": 6, "from_year": 2019,
+			"description": "A feira anual onde empresas mostram produtos ao público e à imprensa geral. Uma demo ao vivo pode virar manchete, para o bem ou para o mal.",
+			"default_choice": "ficar_de_fora",
+			"choices": [
+				{"id": "demo_publica", "name": "Demo pública ao vivo", "cost": 100000, "requires": {"launched_model": true},
+				 "description": "Mostrar o modelo no palco. A chance de dar certo cresce com a segurança do modelo na API.",
+				 "chance": {"base": 0.4, "axis": "model_safety", "per_point": 0.008},
+				 "effects": {"spotlight": 10, "public": 3}, "fail_effects": {"spotlight": 3, "public": -4}},
+				{"id": "estande", "name": "Estande discreto", "cost": 50000, "description": "Presença sem risco: conversas com clientes e um pouco de atenção.", "effects": {"spotlight": 3}},
+				{"id": "ficar_de_fora", "name": "Ficar de fora", "cost": 0, "description": "Nada muda.", "effects": {}}
+			]
+		},
+		{
+			"id": "audiencia_regulacao", "name": "Audiência sobre regulação de IA", "month": 9, "from_year": 2020,
+			"description": "Uma comissão do governo ouve os laboratórios sobre riscos e regras para a IA.",
+			"default_choice": "ficar_em_silencio",
+			"choices": [
+				{"id": "defender_autorregulacao", "name": "Defender a autorregulação", "cost": 0,
+				 "description": "O governo gosta de ver o lab na mesa; parte do público acha conveniente demais.",
+				 "effects": {"government": 4, "public": -2}},
+				{"id": "pedir_regras", "name": "Pedir regras claras", "cost": 0,
+				 "description": "Ganha confiança de quase todos, mas o board teme que regras atrasem o produto.",
+				 "effects": {"government": 2, "scientific": 2, "public": 2, "board_pressure": 4}},
+				{"id": "ficar_em_silencio", "name": "Ficar em silêncio", "cost": 0, "description": "Não se compromete, e o governo nota a ausência.", "effects": {"government": -3}}
+			]
+		},
+		{
+			"id": "cupula_seguranca", "name": "Cúpula internacional de segurança", "month": 3, "from_year": 2023, "every_years": 2,
+			"description": "Governos pedem que os laboratórios assinem compromissos públicos de testes antes de cada lançamento.",
+			"default_choice": "nao_assinar",
+			"choices": [
+				{"id": "assinar_compromisso", "name": "Assinar o compromisso", "cost": 0,
+				 "description": "Ganha confiança do governo e do público; o board vê mais burocracia pela frente.",
+				 "effects": {"government": 5, "public": 3, "scientific": 2, "board_pressure": 5}},
+				{"id": "nao_assinar", "name": "Não assinar", "cost": 0, "description": "Mantém liberdade, e o governo passa a olhar o lab com desconfiança.", "effects": {"government": -3, "board_pressure": -2}}
+			]
+		}
+	]
+}

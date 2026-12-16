@@ -45,7 +45,8 @@ static func valuation(sim: Simulation) -> float:
 	var c := cfg(sim)
 	var v := annual_revenue(sim) * float(c.revenue_multiple) + DataSystem.best_launched_capability(sim) * float(c.value_per_capability) \
 		+ SpotlightSystem.valuation_bonus(sim)
-	return maxf(v, float(c.min_valuation))
+	# Hype e inverno mexem no humor dos investidores.
+	return maxf(v * WorldSystem.valuation_mult(sim), float(c.min_valuation))
 
 
 static func is_public(sim: Simulation) -> bool:

@@ -29,7 +29,7 @@ static func _years(sim: Simulation, date: SimDate) -> float:
 
 ## Tamanho potencial do mercado (milhões de tokens por mês).
 static func potential_tokens(sim: Simulation, date: SimDate) -> float:
-	return float(cfg(sim).base_tokens_m) * pow(float(cfg(sim).growth_per_year), _years(sim, date)) * SpotlightSystem.market_mult(sim, date)
+	return float(cfg(sim).base_tokens_m) * pow(float(cfg(sim).growth_per_year), _years(sim, date)) * SpotlightSystem.market_mult(sim, date) * WorldSystem.demand_mult(sim, date)
 
 
 ## Preço de referência do mercado ($ por milhão de tokens). Cai com o tempo.

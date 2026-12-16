@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 5
+const CURRENT_SAVE_VERSION := 6
 const SAVE_DIR := "user://saves"
 
 
@@ -130,6 +130,18 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			var st4: Dictionary = d.get("sim", {}).get("state", {})
 			if not st4.has("research_attempts"):
 				st4["research_attempts"] = {}
+		5:
+			# Calendário do mundo e eras: sem decisões abertas nem histórico.
+			# A era atual sai da data em WorldSystem.ensure_state.
+			var st5: Dictionary = d.get("sim", {}).get("state", {})
+			for key in ["era_goals"]:
+				if not st5.has(key):
+					st5[key] = {}
+			for key in ["era_history", "pending_events", "event_log"]:
+				if not st5.has(key):
+					st5[key] = []
+			if not st5.has("era_id"):
+				st5["era_id"] = ""
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

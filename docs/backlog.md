@@ -184,6 +184,18 @@ Etapa 4 do [plano de ritmo](plano-ritmo-fase2.md).
 - [ ] Projetos paralelos (mais de uma pesquisa ao mesmo tempo, dividindo a equipe)
 - [ ] Pesquisadores alocados a uma área específica, em vez da fila decidir
 
+### Calendário do mundo e eras
+
+Etapa 5 do [plano de ritmo](plano-ritmo-fase2.md).
+
+- [x] Quatro eras (Transformers, Escala, Assistentes, Agentes) com metas opcionais, recompensa por meta e relatório no fim
+- [x] Calendário anual: conferência de pesquisa (paper com chance), feira de tecnologia (demo ao vivo com risco), audiência de regulação e cúpula de segurança
+- [x] Decisão com prazo: sem escolha até o fechamento do mês seguinte, vale a padrão
+- [x] Ciclos fixos de hype e inverno que mexem na demanda e no valuation
+- [x] Aba Mundo: era, metas, decisões, clima do mercado, calendário de 12 meses e histórico
+- [ ] Eras que destravam sistemas aos poucos (tutorial progressivo, Fase 3)
+- [ ] Ciclos de hype que respondem ao que acontece no jogo (marcos, incidentes), não só à data
+
 ### Mercado avançado
 
 - [ ] Demanda que o jogador não atende migra para os rivais, em vez de sumir
@@ -193,7 +205,7 @@ Etapa 4 do [plano de ritmo](plano-ritmo-fase2.md).
 
 - [ ] Sistema de eventos orientado a dados, com condições e escolhas
 - [ ] Regulação, escassez de chips, processos de direitos autorais
-- [ ] Ciclos de hype e de inverno da IA que mexem com investimento e demanda
+- [x] Ciclos de hype e de inverno da IA que mexem com investimento e demanda (por data, na etapa do calendário do mundo)
 
 ## Fase 3: longo prazo e acabamento
 

@@ -116,6 +116,11 @@ func refresh_live() -> void:
 	var lines := []
 	if not s.is_funded():
 		lines.append(["Escolha a rodada seed para começar.", UIKit.WARN])
+	for p in s.pending_events:
+		lines.append(["Decisão em aberto: %s (aba Mundo)." % sim.data.get_item("world_event", p.event_id).get("name", p.event_id), UIKit.WARN])
+	var era := WorldSystem.current_era(sim)
+	if not era.is_empty():
+		lines.append(["%s · %d de %d metas" % [era.name, s.era_goals.size(), era.goals.size()], UIKit.TEXT])
 	lines.append(["%d pessoas · moral média %s · ritmo %s" % [s.employees.size(), UIKit.num(s.metrics().avg_morale, 0),
 		sim.cfg.people.work_paces[s.work_pace].name], UIKit.TEXT])
 	var target := ResearchSystem.current_target(sim)

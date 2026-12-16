@@ -1,0 +1,150 @@
+extends GamePanel
+## Mundo: era atual com metas, decisões do calendário, clima do mercado (hype
+## e inverno), próximos eventos e histórico.
+
+
+func rebuild() -> void:
+	UIKit.clear(content)
+	if sim == null:
+		return
+	content.add_child(_pending_card())
+	var row := UIKit.hbox(12)
+	row.add_child(_era_card())
+	row.add_child(_climate_card())
+	content.add_child(row)
+	var row2 := UIKit.hbox(12)
+	row2.add_child(_calendar_card())
+	row2.add_child(_history_card())
+	content.add_child(row2)
+
+
+func _expand(card: VBoxContainer) -> Control:
+	var panel := card.get_parent()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.custom_minimum_size.x = 420
+	return panel
+
+
+func _pending_card() -> Control:
+	var card := Glossary.title(UIKit.card("Decisões do calendário"), "evento_mundo")
+	var pending := sim.state.pending_events
+	if pending.is_empty():
+		card.add_child(UIKit.wrap("Nenhuma decisão em aberto. Os eventos do ano aparecem aqui no mês deles; quem não decide até o fechamento do mês seguinte fica com a escolha padrão."))
+		return card.get_parent()
+	for p in pending:
+		var ev := sim.data.get_item("world_event", p.event_id)
+		card.add_child(UIKit.label(ev.name, 16, UIKit.ACCENT))
+		card.add_child(UIKit.wrap(ev.description, 13))
+		var choices := UIKit.hbox(10)
+		for c in ev.choices:
+			var box := UIKit.card(c.name)
+			box.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			box.add_child(UIKit.wrap(c.get("description", ""), 13))
+			box.add_child(UIKit.wrap(_choice_text(c), 13, UIKit.TEXT))
+			if c.id == ev.default_choice:
+				box.add_child(UIKit.muted("Escolha padrão se você não decidir.", 12))
+			var blocked := WorldSystem.choice_blocked(sim, c)
+			var key: String = p.key
+			var cid: String = c.id
+			var b := UIKit.button("Escolher", func(): UIKit.act(sim.resolve_world_event(key, cid)), blocked)
+			b.disabled = blocked != ""
+			box.add_child(b)
+			choices.add_child(box.get_parent())
+		card.add_child(choices)
+	return card.get_parent()
+
+
+func _choice_text(c: Dictionary) -> String:
+	var parts := []
+	if int(c.get("cost", 0)) > 0:
+		parts.append("Custo %s" % UIKit.money(int(c.cost)))
+	if c.has("chance"):
+		parts.append("chance de dar certo %d%%" % int(roundf(100 * WorldSystem.choice_chance(sim, c))))
+		parts.append("se der certo: %s" % _effects_text(c.get("effects", {})))
+		parts.append("se não der: %s" % _effects_text(c.get("fail_effects", {})))
+	else:
+		parts.append(_effects_text(c.get("effects", {})))
+	return " · ".join(parts)
+
+
+static func _effects_text(fx: Dictionary) -> String:
+	var names := {"cash": "caixa", "spotlight": "holofote", "public": "público", "scientific": "comunidade científica",
+		"government": "governo", "board_pressure": "pressão do board"}
+	var parts := []
+	for k in fx:
+		var v := float(fx[k])
+		var shown := UIKit.money(int(v)) if k == "cash" else UIKit.num(v, 0)
+		parts.append("%s%s %s" % ["+" if v > 0 else "", shown, names.get(k, k)])
+	return ", ".join(parts) if not parts.is_empty() else "nada muda"
+
+
+func _era_card() -> Control:
+	var era := WorldSystem.current_era(sim)
+	var card := Glossary.title(UIKit.card(era.get("name", "Era")), "era")
+	card.add_child(UIKit.wrap(era.get("description", "")))
+	var next := WorldSystem.next_era(sim)
+	card.add_child(UIKit.muted("Vai até %s, quando começa a %s." % [UIKit.month_br(str(next.start)), next.name] if not next.is_empty() else "Última era da partida.", 13))
+	var rows := []
+	for g in era.get("goals", []):
+		var done := WorldSystem.goal_done(sim, g)
+		var value := WorldSystem.metric(sim, g.metric)
+		var target := float(g.target)
+		var bar := UIKit.progress(minf(value, target), maxf(target, 0.0001))
+		bar.custom_minimum_size.x = 120
+		rows.append([UIKit.label(("✓ " if done else "") + g.name, 0, UIKit.GOOD if done else UIKit.TEXT), bar,
+			UIKit.muted(_metric_text(g.metric, value, target)), UIKit.muted(_effects_text(g.get("reward", {})), 12)])
+	card.add_child(UIKit.table(["Meta", "Progresso", "", "Recompensa"], rows, 0))
+	return _expand(card)
+
+
+static func _metric_text(name: String, value: float, target: float) -> String:
+	match name:
+		"market_share":
+			return "%s / %s" % [UIKit.pct(value), UIKit.pct(target, 0)]
+		"annual_revenue":
+			return "%s / %s" % [UIKit.money_short(value), UIKit.money_short(target)]
+	return "%s / %s" % [UIKit.num(value, 0), UIKit.num(target, 0)]
+
+
+func _climate_card() -> Control:
+	var card := Glossary.title(UIKit.card("Clima do mercado"), "ciclo_hype")
+	var c := WorldSystem.cycle_at(sim, sim.clock.date)
+	if c.is_empty():
+		card.add_child(UIKit.label("Normal", 16))
+		card.add_child(UIKit.wrap("Sem hype nem inverno agora: demanda e valuations seguem só a maturidade do mercado."))
+	else:
+		var hype: bool = c.kind == "hype"
+		card.add_child(UIKit.label("%s: %s" % ["Hype" if hype else "Inverno", c.name], 16, UIKit.GOOD if hype else UIKit.WARN))
+		card.add_child(UIKit.wrap(c.get("description", "")))
+		var start := SimDate.from_iso(str(c.start) + "-01")
+		var left := int(c.months) - sim.clock.date.months_since(start)
+		card.add_child(UIKit.label("Demanda de API ×%s · valuations ×%s · faltam %d meses" % [UIKit.num(float(c.demand_mult), 2), UIKit.num(float(c.valuation_mult), 2), left], 14))
+	return _expand(card)
+
+
+func _calendar_card() -> Control:
+	var card := UIKit.card("Próximos 12 meses")
+	var items := WorldSystem.upcoming(sim, 12)
+	if items.is_empty():
+		card.add_child(UIKit.muted("Nada marcado."))
+	for it in items:
+		card.add_child(UIKit.label("%s · %s" % [UIKit.date_br(it.date), it.text], 14))
+	return _expand(card)
+
+
+func _history_card() -> Control:
+	var card := UIKit.card("Histórico")
+	for e in sim.state.era_history:
+		var era := sim.data.get_item("era", e.era_id)
+		card.add_child(UIKit.label("%s: %d de %d metas" % [era.get("name", e.era_id), int(e.done), int(e.total)], 14))
+	var log: Array = sim.state.event_log
+	if log.is_empty() and sim.state.era_history.is_empty():
+		card.add_child(UIKit.muted("Nenhuma era encerrada nem evento decidido ainda."))
+	for i in range(log.size() - 1, maxi(log.size() - 9, -1), -1):
+		var l: Dictionary = log[i]
+		var ev := sim.data.get_item("world_event", l.event_id)
+		var choice := WorldSystem.choice_of(sim, l.event_id, l.choice_id)
+		var tail := "" if not choice.has("chance") else (" (deu certo)" if l.success else " (não deu certo)")
+		card.add_child(UIKit.muted("%s · %s: %s%s%s" % [UIKit.date_br(l.date), ev.get("name", l.event_id), choice.get("name", l.choice_id), tail,
+			" · padrão" if l.get("default", false) else ""], 13))
+	return _expand(card)

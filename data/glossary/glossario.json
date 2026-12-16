@@ -91,6 +91,29 @@
       "related": ["area_pesquisa", "holofote"], "tab": "Pesquisa"
     },
     {
+      "id": "era", "term": "Era", "category": "estrategia", "aliases": ["eras", "metas da era"],
+      "short": "A partida passa por quatro eras (Transformers, Escala, Assistentes, Agentes), cada uma com metas opcionais e recompensa por meta.",
+      "long": "Cada era tem de 4 a 5 metas, como lançar um modelo de certa capacidade, chegar a uma fatia do mercado ou levar uma área de pesquisa a um nível. Cumprir uma meta dá caixa, holofote ou reputação na hora. No fim da era sai um relatório com quantas metas o lab cumpriu. As metas são opcionais: ignorar todas também é caminho.",
+      "gains": "Recompensas e um norte para cada fase", "pays": "Perseguir metas pode desviar dinheiro e foco do que dá receita",
+      "related": ["evento_mundo", "ciclo_hype"], "tab": "Mundo"
+    },
+    {
+      "id": "evento_mundo", "term": "Evento do calendário", "category": "estrategia", "aliases": ["calendário do mundo", "conferência", "feira", "audiência", "cúpula"],
+      "short": "Conferência (dezembro), feira de tecnologia (junho), audiência de regulação (setembro) e cúpula de segurança (março, a cada 2 anos). Cada um pede uma decisão.",
+      "long": "No mês do evento o jogo pausa e a decisão aparece na aba Mundo. Algumas escolhas têm custo e chance de dar certo: um paper aceito na conferência depende da reputação científica; uma demo ao vivo na feira depende da segurança do modelo na API. Quem não decide até o fechamento do mês seguinte fica com a escolha padrão, que costuma ser não participar.",
+      "formula": "chance = base + peso × (reputação do eixo ou segurança do modelo), entre 10% e 95%",
+      "gains": "Holofote e reputação sem lançar nada", "pays": "Custo do evento e o risco de dar errado em público",
+      "related": ["era", "holofote", "reputacao"], "tab": "Mundo"
+    },
+    {
+      "id": "ciclo_hype", "term": "Hype e inverno", "category": "mercado", "aliases": ["ciclo de hype", "inverno da IA"],
+      "short": "Períodos fixos em que a demanda de API e os valuations sobem (hype) ou caem (inverno).",
+      "long": "O mundo alterna fases de entusiasmo e de desconfiança com a IA. No hype, a demanda de API sobe até 15% e os valuations até 40%: é a melhor hora para captar. No inverno, a demanda cai até 10% e os valuations até 20%: quem depende de rodada sofre. As datas estão no calendário da aba Mundo.",
+      "formula": "demanda = base × maturidade × multiplicador do ciclo; valuation × multiplicador do ciclo",
+      "gains": "Captar no hype rende mais", "pays": "Inverno aperta quem queima caixa esperando rodada",
+      "related": ["maturidade_mercado", "valuation"], "tab": "Mundo"
+    },
+    {
       "id": "moe", "term": "MoE (mistura de especialistas)", "category": "pesquisa", "tech": "mixture_of_experts", "aliases": ["mistura de especialistas", "mixture of experts"],
       "short": "O modelo é dividido em vários 'especialistas' e só alguns trabalham em cada token: mais capacidade e inferência mais barata, treino mais caro.",
       "long": "Em vez de usar o modelo inteiro em cada token, um roteador escolhe poucos especialistas. O modelo fica grande em conhecimento, mas cada resposta usa só uma parte dele. Por isso a inferência barateia. O treino fica mais caro e mais difícil de equilibrar.",
