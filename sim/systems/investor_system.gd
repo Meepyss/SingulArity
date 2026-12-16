@@ -43,7 +43,8 @@ static func annual_revenue(sim: Simulation) -> int:
 
 static func valuation(sim: Simulation) -> float:
 	var c := cfg(sim)
-	var v := annual_revenue(sim) * float(c.revenue_multiple) + DataSystem.best_launched_capability(sim) * float(c.value_per_capability)
+	var v := annual_revenue(sim) * float(c.revenue_multiple) + DataSystem.best_launched_capability(sim) * float(c.value_per_capability) \
+		+ SpotlightSystem.valuation_bonus(sim)
 	return maxf(v, float(c.min_valuation))
 
 
@@ -78,9 +79,13 @@ static func round_status(sim: Simulation) -> Dictionary:
 	var wait := int(r.min_month) - months_since(sim, last)
 	if wait > 0:
 		errors.append("Investidores esperam pelo menos %d meses %s: faltam %d." % [int(r.min_month), "de operação" if sim.state.funding_rounds.is_empty() else "desde a última rodada", wait])
+	# Tração: receita OU holofote. No começo, quase ninguém tem receita, e quem
+	# chama atenção consegue rodada mesmo assim.
 	var rev := annual_revenue(sim)
-	if rev < int(r.min_annual_revenue):
-		errors.append("Receita anualizada de %s; a %s pede pelo menos %s." % [FinanceSystem.format_money_short(rev), r.name, FinanceSystem.format_money_short(float(r.min_annual_revenue))])
+	var spot := SpotlightSystem.value(sim)
+	if rev < int(r.min_annual_revenue) and spot < float(r.get("min_spotlight", 101.0)):
+		errors.append("Falta tração: receita anualizada de %s (a %s pede %s) ou holofote de %d (pede %d)." % [
+			FinanceSystem.format_money_short(rev), r.name, FinanceSystem.format_money_short(float(r.min_annual_revenue)), int(spot), int(r.get("min_spotlight", 101.0))])
 	if is_locked_down(sim):
 		errors.append("Com o board em crise, nenhum investidor novo entra.")
 	if not sim.state.round_offers.is_empty():
@@ -294,7 +299,7 @@ static func _check_goals(sim: Simulation, today: String) -> void:
 			add_pressure(sim, -float(g.success_relief))
 			sim.notify("Meta do board cumprida: %s (%s)." % [goal.name, inv.name], "success")
 		elif str(goal.deadline) <= today:
-			add_pressure(sim, float(g.fail_pressure) * pressure_mult(sim, goal.investor_id))
+			add_pressure(sim, float(g.fail_pressure) * pressure_mult(sim, goal.investor_id) * SpotlightSystem.board_mult(sim))
 			sim.notify("Meta do board perdida: %s. %s cobra resultados (pressão %d)." % [goal.name, inv.name, int(s.board_pressure)], "warning")
 		else:
 			keep.append(goal)

@@ -366,7 +366,8 @@ func test_meta_perdida_aumenta_pressao_e_cumprida_alivia() -> void:
 	_take_helix(sim)
 	InvestorSystem.add_goal(sim, "lancar_modelo_9m", "aurora_ventures")
 	sim.advance_months(10)
-	assert_eq(sim.state.board_pressure, 12.0 - 1.0, "meta perdida (+12) e um mês de alívio (-1)")
+	# Com o mercado imaturo o board cobra menos (SpotlightSystem.board_mult).
+	assert_almost_eq(sim.state.board_pressure, 12.0 * SpotlightSystem.board_mult(sim) - 1.0, 0.2, "meta perdida (+12 × cobrança) e um mês de alívio (-1)")
 	assert_eq(sim.state.board_goals.size(), 1, "meta recorrente volta com base nova")
 	sim.launch_model(_model(sim, 30.0, 60.0).id)
 	var p := sim.state.board_pressure

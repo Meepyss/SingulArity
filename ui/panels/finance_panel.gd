@@ -3,6 +3,7 @@ extends GamePanel
 
 const LINES := [
 	["revenue", "Receita da API", false],
+	["grants", "Bolsas e contratos de pesquisa", false],
 	["salaries", "(-) Salários", true],
 	["compute", "(-) Compute (nuvem)", true],
 	["office", "(-) Escritório e administrativo", true],

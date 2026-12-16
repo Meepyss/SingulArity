@@ -27,7 +27,7 @@ func _ready() -> void:
 	content.add_child(charts1)
 	_cash_chart = _chart(charts1, "Caixa", UIKit.money_short)
 	_cash_chart.include_zero = true
-	_pnl_chart = _chart(charts1, "Receita x custos por mês", UIKit.money_short)
+	_pnl_chart = _chart(charts1, "Receita, bolsas e custos por mês", UIKit.money_short)
 	var charts2 := UIKit.hbox(12)
 	content.add_child(charts2)
 	_share_chart = _chart(charts2, "Market share", func(v): return UIKit.pct(v, 0))
@@ -51,6 +51,7 @@ func rebuild() -> void:
 	_cash_chart.set_data(months, [{"name": "Caixa", "values": s.history.map(func(r): return float(r.cash)), "color": UIKit.ACCENT}])
 	_pnl_chart.set_data(months, [
 		{"name": "Receita", "values": s.history.map(func(r): return float(r.revenue)), "color": UIKit.GOOD},
+		{"name": "Bolsas", "values": s.history.map(func(r): return float(r.get("grants", 0))), "color": UIKit.WARN},
 		{"name": "Custos", "values": s.history.map(func(r): return float(r.costs)), "color": UIKit.BAD},
 	])
 	_share_chart.y_max_fixed = 1.0
@@ -107,6 +108,9 @@ func refresh_live() -> void:
 	_kpi_row.add_child(UIKit.kpi("Modelo na API", m.get("name", "nenhum"),
 		"capacidade %s · segurança %s" % [UIKit.num(m.capability), UIKit.num(m.safety)] if not m.is_empty() else "treine e lance um modelo"))
 	_kpi_row.add_child(UIKit.kpi("Market share", UIKit.pct(s.market_share), "mês passado"))
+	var mat := SpotlightSystem.maturity(sim)
+	_kpi_row.add_child(Glossary.kpi(UIKit.kpi("Holofote", UIKit.num(SpotlightSystem.value(sim), 0),
+		"%s da atenção · mercado: %s (%d)" % [UIKit.pct(SpotlightSystem.attention_share(sim), 0), SpotlightSystem.stage_name(mat), int(mat)]), "holofote"))
 
 	UIKit.clear(_status)
 	var lines := []

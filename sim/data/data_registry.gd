@@ -88,6 +88,15 @@ const SCHEMAS := {
 		"open_weights": TYPE_BOOL,
 		"branch_preferences": TYPE_ARRAY,
 	},
+	"milestone": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"earliest": TYPE_STRING,
+		"capability": TYPE_FLOAT,
+		"maturity_boost": TYPE_FLOAT,
+		"spotlight": TYPE_FLOAT,
+	},
 	"philosophy": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -351,6 +360,11 @@ func _validate_strategy_references() -> void:
 		for id in rivals:
 			if not archetypes.has(rivals[id].archetype):
 				errors.append("rival \"%s\": arquétipo \"%s\" não existe" % [id, rivals[id].archetype])
+	var milestones: Dictionary = _items.get("milestone", {})
+	for id in milestones:
+		var parts := str(milestones[id].earliest).split("-")
+		if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+			errors.append("marco \"%s\": earliest \"%s\" não é AAAA-MM" % [id, milestones[id].earliest])
 	var philosophies: Dictionary = _items.get("philosophy", {})
 	for id in philosophies:
 		for b in philosophies[id].get("branch_cost_mult", {}):

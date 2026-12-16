@@ -87,6 +87,11 @@ var board_pressure: float = 0.0       # 0 a 100
 var valuation: float = 0.0
 var ipo: Dictionary = {}              # vazio = capital fechado
 var rival_papers: Array = []          # técnicas publicadas por rivais
+var maturity_bonus: float = 0.0       # soma dos bônus dos marcos históricos já batidos
+var maturity: float = 0.0             # maturidade do mercado no último mês fechado (telemetria)
+var spotlight: Dictionary = {}        # lab id -> holofote (0 a 100)
+var spotlight_log: Array = []         # últimos ganhos de holofote: {date, lab_id, source, amount}
+var milestones: Dictionary = {}       # marco id -> {lab_id, date}
 
 
 func _init() -> void:
@@ -94,7 +99,7 @@ func _init() -> void:
 
 
 func reset_month_acc() -> void:
-	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0}
+	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0, "grants": 0}
 
 
 func is_funded() -> bool:
@@ -174,7 +179,7 @@ func _normalize_after_load() -> void:
 	for l in lawsuits:
 		_ints(l, ["cost"])
 	_ints(ipo, ["amount", "last_quarter_revenue"])
-	for k in ["severance", "funding", "data", "legal"]:
+	for k in ["severance", "funding", "data", "legal", "grants"]:
 		month_acc[k] = int(month_acc.get(k, 0))
 	for k in ["salaries", "compute"]:
 		month_acc[k] = float(month_acc.get(k, 0.0))
@@ -224,6 +229,10 @@ func metrics() -> Dictionary:
 		"board_pressure": board_pressure,
 		"is_public": not ipo.is_empty(),
 		"rivals_active": rivals.values().filter(func(r): return r.get("alive", true)).size(),
+		"grants": last.get("grants", 0),
+		"spotlight": spotlight.get("player", 0.0),
+		"milestones_won": milestones.values().filter(func(m): return m.lab_id == "player").size(),
+		"maturity": maturity,
 	}
 
 
@@ -245,5 +254,5 @@ const _FIELDS := [
 	"reputation", "philosophy", "philosophy_since", "philosophy_history", "branches",
 	"papers", "talent_boosts", "ecosystem", "data_stock", "data_bought_month", "lawsuits",
 	"funding_rounds", "round_offers", "board", "board_goals", "board_pressure", "valuation", "ipo",
-	"rival_papers",
+	"rival_papers", "maturity_bonus", "maturity", "spotlight", "spotlight_log", "milestones",
 ]

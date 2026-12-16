@@ -63,7 +63,7 @@ static func generate_candidate(sim: Simulation) -> Dictionary:
 ## Fase 2: multiplicador da chance de candidato estrela, somando reputação
 ## científica, filosofia, papers recentes e ecossistema aberto.
 static func talent_mult(sim: Simulation) -> float:
-	return maxf(0.0, ReputationSystem.talent_mult(sim) * IdentitySystem.modifier(sim, "talent") * (1.0 + OpennessSystem.talent_bonus(sim)))
+	return maxf(0.0, ReputationSystem.talent_mult(sim) * IdentitySystem.modifier(sim, "talent") * (1.0 + OpennessSystem.talent_bonus(sim)) * SpotlightSystem.talent_mult(sim))
 
 
 static func market_salary(sim: Simulation, person: Dictionary) -> int:

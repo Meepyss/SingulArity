@@ -314,6 +314,48 @@ Bot com 8 seeds e 96 meses, antes e depois dos rivais com personalidade:
 
 **Ponto de atenção:** mais labs dividem o mesmo mercado, então o share do jogador cai mais rápido de 2023 em diante, e as quebras se concentram entre o fim de 2023 e 2024. Isso já acontecia antes (o bot equilibrado tinha 7% a 19% de share no fim de 2024) e ficou mais forte. O bot também não reage aos rivais: não ajusta preço nem muda de ramo. A correção de fundo é a etapa "Mercado que amadurece e holofote" do [plano de ritmo](docs/plano-ritmo-fase2.md), que muda de onde vem o dinheiro no começo do jogo.
 
+### Mercado que amadurece e holofote
+
+No começo da partida a IA é assunto de laboratório: quase ninguém paga por ela e o prejuízo é normal. Sobrevive quem chama atenção. A lógica mora em `SpotlightSystem`; os números ficam em `strategy.maturity` e `strategy.spotlight`, e os marcos históricos em `data/world/marcos.json`.
+
+- **Maturidade do mercado (0 a 100):** curva por ano (2 em 2017, 52 em 2024, 95 em 2030) mais o bônus de cada marco histórico batido (+3 a +8; +25 somando todos). Multiplica o tamanho do mercado de API de 5% (maturidade 0) a 140% (maturidade 100). Fases na interface: curiosidade acadêmica, primeiros clientes, corrida comercial e mercado maduro.
+- **Marcos históricos:** texto coerente, conversa útil, assistente popular, raciocínio em várias etapas e agente útil. Cada um tem data mínima e capacidade mínima. O primeiro lab a lançar um modelo que passa do limiar leva o marco, ganha holofote e puxa a maturidade para todos.
+- **Holofote (0 a 100 por lab):** cai 12% por mês. Sobe com paper (+8), lançamento (+5), recorde de capacidade (+14), pesos abertos (+6) e marco (+20 a +35), com retorno decrescente: com 80 de holofote, +10 rende cerca de 4.
+- **Fatia de atenção** = holofote do lab ÷ (soma dos labs + 40 de ruído de fundo). Divide um bolo mensal de **bolsas e contratos de pesquisa** ($2,5 mi × (1 − maturidade)^1,5), que aparece na DRE como linha própria. Rivais recebem a parte deles no caixa.
+- **Rodadas:** cada rodada abre com receita mínima **ou** holofote mínimo (Série A 25, B 35, C 45, D 55).
+- **Valuation:** + holofote × $600 mil, peso que cai para 30% com o mercado maduro.
+- **Talento:** chance de candidato estrela × (1 + holofote/100 × 0,6).
+- **Board:** a pressão de meta perdida vai de 40% (mercado imaturo) a 100% (maduro).
+- **Telemetria:** colunas novas `grants`, `spotlight`, `milestones_won` e `maturity`.
+- **Interface:** KPI de holofote no Painel, card "Holofote e maturidade do mercado" na aba Mercado (atenção por lab, de onde veio o seu holofote, marcos), linha de bolsas na DRE e no gráfico de resultado, e o próximo marco em disputa no calendário.
+
+| Decisão | Ganha | Paga |
+|---|---|---|
+| Publicar paper cedo | Holofote, bolsas, rodada antes de ter receita | Rivais usam a técnica em 2 meses |
+| Lançar rápido para bater recorde | Holofote de recorde e chance de levar o marco | Modelo menor, menos tempo de treino e segurança |
+| Segurar o lançamento | Modelo melhor depois | O holofote cai 12% por mês enquanto isso |
+
+Decisões e trade-offs:
+
+- **Maturidade híbrida (calendário + marcos).** Só calendário pareceria roteiro; só marcos deixaria partidas diferentes demais e difíceis de balancear. Custo: mais números para calibrar.
+- **Holofote separado da reputação.** Reputação é o que pensam de você e muda devagar; holofote é quanto estão olhando agora e some rápido. Custo: mais um número na tela, por isso a aba Mercado mostra de onde ele veio e quanto vai cair.
+- **Retorno decrescente e decaimento** seguram a bola de neve de quem brilha cedo.
+- **Save versão 3.** Saves antigos carregam com holofote zerado e nenhum marco batido.
+
+Bot com 8 seeds e 96 meses (sobreviventes):
+
+| Estilo | Antes dos rivais | Com rivais | Com holofote |
+|---|---|---|---|
+| cauteloso | 6 de 8 | 4 de 8 | 6 de 8 |
+| equilibrado | 3 de 8 | 2 de 8 | 3 de 8 |
+| agressivo | 1 de 8 | 1 de 8 | 1 de 8 |
+
+Com o holofote, a receita de 2017 cai para cerca de 1/10, e as bolsas cobrem o começo (o bot equilibrado recebe perto de $0,9 mi/mês em meados de 2017). As quebras seguem concentradas no segundo semestre de 2024, quando os rivais passam o jogador em capacidade e o share dele cai para 1% a 3%. Isso é do bot, que não acompanha a corrida, e é alvo das próximas etapas (ritmo e pesquisa).
+
+**Pontos de atenção:**
+- Papers e pesos abertos rendem muito holofote, então labs fechados dependem de recordes e marcos. Demos e parcerias, que dariam holofote sem abrir nada, ficam para o calendário do mundo.
+- Existe um vale entre 2020 e 2021: as bolsas encolhem antes de a receita crescer. É de propósito (quem não construiu tração cai ali), mas pesa no balanço.
+
 ### Interface
 
 Painéis montados em código com o `UIKit` (tema escuro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.

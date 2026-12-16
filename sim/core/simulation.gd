@@ -94,6 +94,7 @@ func _on_month_passed(date: SimDate) -> void:
 		return
 	var closed := date.previous_month()
 	var revenue := MarketSystem.tick_month(self, closed)
+	SpotlightSystem.tick_month(self, closed)
 	DataSystem.tick_month(self, closed)
 	FinanceSystem.close_month(self, closed, revenue)
 	PeopleSystem.tick_month(self)
@@ -179,6 +180,15 @@ func upcoming_milestones() -> Array:
 		out.append({"date": next_year, "text": "%d técnicas novas destravam" % unlocks.size()})
 	if state.months_negative > 0:
 		out.append({"date": next_month.to_iso(), "text": "Prazo para sair do vermelho"})
+	# Próximo marco histórico ainda em aberto (vale para quem chegar primeiro).
+	var open_ms := data.get_all("milestone").filter(func(m): return not state.milestones.has(m.id))
+	open_ms.sort_custom(func(a, b): return str(a.earliest) < str(b.earliest))
+	if not open_ms.is_empty():
+		var m: Dictionary = open_ms[0]
+		var when := str(m.earliest) + "-01"
+		if when < next_month.to_iso():
+			when = next_month.to_iso()
+		out.append({"date": when, "text": "Marco em disputa: %s (capacidade %d)" % [m.name, int(m.capability)]})
 	out.sort_custom(func(a, b): return a.date < b.date)
 	return out
 

@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 2
+const CURRENT_SAVE_VERSION := 3
 const SAVE_DIR := "user://saves"
 
 
@@ -106,6 +106,12 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			# Um save da Fase 0 vira uma partida sem rodada seed captada.
 			var st: Dictionary = d.get("sim", {}).get("state", {})
 			st.erase("monthly_fixed_costs")
+		2:
+			# Fase 2 -> mercado que amadurece e holofote. Maturidade, holofote e
+			# marcos entram zerados pelo from_dict: o save antigo vira uma partida
+			# em que ninguém bateu marco ainda. Os marcos que a capacidade já
+			# passou são batidos no próximo lançamento, por quem lançar.
+			pass
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

@@ -32,6 +32,7 @@ func rebuild() -> void:
 	content.add_child(api.get_parent())
 	_update_preview()
 
+	content.add_child(_spotlight_card().get_parent())
 	content.add_child(_rivals_card().get_parent())
 
 	var board := UIKit.card("Leaderboard")
@@ -69,6 +70,42 @@ func rebuild() -> void:
 				UIKit.pct(m.shares.get(lab_id, 0.0)), UIKit.money_short(m.revenue[lab_id])])
 		mk.add_child(UIKit.table(["Lab", "Demanda", "Atendido", "Share", "Receita"], srows))
 		content.add_child(mk.get_parent())
+
+
+## Maturidade do mercado, holofote de cada lab e marcos históricos.
+func _spotlight_card() -> VBoxContainer:
+	var s := sim.state
+	var card := Glossary.title(UIKit.card("Holofote e maturidade do mercado"), "holofote")
+	var mat := SpotlightSystem.maturity(sim)
+	card.add_child(UIKit.wrap("No começo quase ninguém paga por IA: quem sobrevive é quem chama atenção, porque atenção vira bolsa de pesquisa, rodada e talento. A cada marco histórico o mercado amadurece e a receita de clientes passa a mandar. O holofote cai %d%% por mês; papers, lançamentos, recordes, pesos abertos e marcos fazem ele subir." % int(100 * float(SpotlightSystem.cfg(sim).decay))))
+	card.add_child(Glossary.label("Maturidade do mercado", "maturidade_mercado", 13))
+	card.add_child(UIKit.label("Mercado: %s · maturidade %d de 100 · tamanho %s do de referência" % [SpotlightSystem.stage_name(mat), int(mat), UIKit.pct(SpotlightSystem.market_mult(sim, sim.clock.date), 0)], 15))
+	var grants := int(s.statements.back().get("grants", 0)) if not s.statements.is_empty() else 0
+	card.add_child(UIKit.label("Seu holofote: %s (cai %s no próximo mês) · %s da atenção · bolsas no último mês: %s · bolo de bolsas hoje: %s/mês" % [
+		UIKit.num(SpotlightSystem.value(sim), 0), UIKit.num(SpotlightSystem.next_decay(sim), 1), UIKit.pct(SpotlightSystem.attention_share(sim), 0),
+		UIKit.money_short(grants), UIKit.money_short(SpotlightSystem.grant_pool(sim, sim.clock.date))], 14))
+	var rows := []
+	var ids := SpotlightSystem.contenders(sim)
+	ids.sort_custom(func(a, b): return SpotlightSystem.value(sim, a) > SpotlightSystem.value(sim, b))
+	for id in ids:
+		rows.append([UIKit.label(SpotlightSystem.lab_name(sim, id), 0, UIKit.lab_color(id)), UIKit.num(SpotlightSystem.value(sim, id), 0), UIKit.pct(SpotlightSystem.attention_share(sim, id), 0)])
+	card.add_child(UIKit.table(["Lab", "Holofote", "Atenção"], rows, 0))
+	var mine := s.spotlight_log.filter(func(e): return e.lab_id == SpotlightSystem.PLAYER)
+	if not mine.is_empty():
+		card.add_child(UIKit.label("De onde veio o seu holofote", 14))
+		for i in range(mine.size() - 1, maxi(mine.size() - 5, 0) - 1, -1):
+			var e: Dictionary = mine[i]
+			card.add_child(UIKit.muted("%s · +%s · %s" % [UIKit.date_br(e.date), UIKit.num(e.amount, 1), e.source], 13))
+	card.add_child(UIKit.label("Marcos históricos", 14))
+	var mrows := []
+	var all_ms := sim.data.get_all("milestone")
+	all_ms.sort_custom(func(a, b): return str(a.earliest) < str(b.earliest))
+	for m in all_ms:
+		var hit: Dictionary = s.milestones.get(m.id, {})
+		var status := "%s em %s" % [SpotlightSystem.lab_name(sim, hit.lab_id), UIKit.date_br(hit.date)] if not hit.is_empty() else "capacidade %d a partir de %s" % [int(m.capability), UIKit.month_br(m.earliest)]
+		mrows.append([m.name, UIKit.label(status, 0, UIKit.lab_color(hit.lab_id) if not hit.is_empty() else UIKit.MUTED), "+%d maturidade" % int(m.maturity_boost)])
+	card.add_child(UIKit.table(["Marco", "Situação", "Efeito"], mrows, 1))
+	return card
 
 
 ## Quem são os rivais e como agem. Caixa aparece só como faixa: o número exato
