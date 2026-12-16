@@ -38,6 +38,9 @@ static func game_version() -> String:
 ## aninhados: {"market.growth_per_year": 3.0}.
 static func build_config(p_data: DataRegistry, p_overrides: Dictionary) -> Dictionary:
 	var cfg: Dictionary = p_data.get_config("balance").duplicate(true)
+	# Fase 2: o config "strategy" entra como cfg.strategy, para os overrides
+	# também alcançarem ele ("strategy.investors.revenue_multiple").
+	cfg["strategy"] = p_data.get_config("strategy").duplicate(true)
 	for key in p_overrides:
 		var path: PackedStringArray = str(key).split(".")
 		var node: Dictionary = cfg
@@ -61,6 +64,7 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	sim.state.company_name = str(sim.cfg.get("company_name", "Novo Lab"))
 	sim.state.cash = int(sim.cfg.get("start_cash", 0))
 	sim.state.api_price = float(sim.cfg.market.reference_price)
+	ReputationSystem.init(sim)
 	PeopleSystem.refresh_candidates(sim)
 	RivalSystem.init_rivals(sim)
 	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
@@ -90,9 +94,13 @@ func _on_month_passed(date: SimDate) -> void:
 		return
 	var closed := date.previous_month()
 	var revenue := MarketSystem.tick_month(self, closed)
+	DataSystem.tick_month(self, closed)
 	FinanceSystem.close_month(self, closed, revenue)
 	PeopleSystem.tick_month(self)
 	RivalSystem.tick_month(self, date)
+	ReputationSystem.tick_month(self)
+	OpennessSystem.tick_month(self, date)
+	InvestorSystem.tick_month(self, date)
 	_update_summary()
 	var row := build_metrics_row(closed)
 	state.history.append(row)
@@ -237,14 +245,44 @@ func start_training(spec: Dictionary) -> String:
 func cancel_training() -> String:
 	return _done(_blocked() if _blocked() != "" else ModelSystem.cancel_training(self))
 
-func launch_model(model_id: String) -> String:
-	return _done(_blocked() if _blocked() != "" else ModelSystem.launch(self, model_id))
+## `open_weights`: lança já com pesos abertos (mesmo efeito de liberar depois,
+## mas sem a cobrança de filosofias abertas por lançamento fechado).
+func launch_model(model_id: String, open_weights: bool = false, override: bool = false) -> String:
+	return _done(_blocked() if _blocked() != "" else ModelSystem.launch(self, model_id, open_weights, override))
 
 func set_active_model(model_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else ModelSystem.set_active(self, model_id))
 
 func set_api_price(price: float) -> String:
 	return _done(_blocked() if _blocked() != "" else MarketSystem.set_price(self, price))
+
+
+# Fase 2: estratégia. `override` = fazer mesmo contra o veto de investidores
+# (sobe a pressão do board).
+
+func choose_philosophy(philosophy_id: String, override: bool = false) -> String:
+	return _done(_blocked() if _blocked() != "" else IdentitySystem.choose(self, philosophy_id, override))
+
+func publish_paper(tech_id: String, override: bool = false) -> String:
+	return _done(_blocked() if _blocked() != "" else OpennessSystem.publish_paper(self, tech_id, override))
+
+func release_weights(model_id: String, override: bool = false) -> String:
+	return _done(_blocked() if _blocked() != "" else OpennessSystem.release_weights(self, model_id, override))
+
+func buy_data(source_id: String, btokens: float) -> String:
+	return _done(_blocked() if _blocked() != "" else DataSystem.buy(self, source_id, btokens))
+
+func open_funding_round() -> String:
+	return _done(_blocked() if _blocked() != "" else InvestorSystem.open_round(self))
+
+func accept_round_offer(index: int) -> String:
+	return _done(_blocked() if _blocked() != "" else InvestorSystem.accept_offer(self, index))
+
+func decline_round_offers() -> String:
+	return _done(_blocked() if _blocked() != "" else InvestorSystem.decline_offers(self))
+
+func go_public() -> String:
+	return _done(_blocked() if _blocked() != "" else InvestorSystem.go_public(self))
 
 
 # --- Save --------------------------------------------------------------------
@@ -271,5 +309,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	sim.rng = SeededRng.from_dict(d.get("rng", {}))
 	if sim.state.rivals.is_empty():
 		RivalSystem.init_rivals(sim)
+	if sim.state.reputation.is_empty():
+		ReputationSystem.init(sim)
 	sim._connect_clock()
 	return sim

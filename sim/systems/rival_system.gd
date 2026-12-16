@@ -30,7 +30,14 @@ static func release(sim: Simulation, rival: Dictionary, st: Dictionary, date: Si
 	sizes.sort_custom(func(a, b): return a.params_b < b.params_b)
 	var idx := clampi(sizes.size() - 1 + int(rival.size_offset), 0, sizes.size() - 1)
 	var size: Dictionary = sizes[idx]
-	var techs := ResearchSystem.known_by(sim, date, int(rival.tech_lag_months))
+	# Fase 2: os rivais ainda não escolhem ramos exclusivos (isso vem com a IA
+	# por arquétipo), então ficam sem as técnicas de ramo, a não ser as que o
+	# jogador publicou. Papers do jogador chegam antes do atraso normal.
+	var techs := ResearchSystem.known_by(sim, date, int(rival.tech_lag_months)).filter(
+		func(id): return IdentitySystem.branch_of(sim, id).is_empty())
+	for id in OpennessSystem.leaked_techs(sim, date):
+		if not id in techs:
+			techs.append(id)
 	var team_mult := float(rival.team_quality) * rng.randf_range(0.95, 1.05)
 	var scores := ModelSystem.scores_for(sim, size, float(rival.budget_mult), float(rival.alignment_share), techs, team_mult, 50.0)
 	st.releases += 1

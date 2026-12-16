@@ -33,7 +33,7 @@ static func generate_candidate(sim: Simulation) -> Dictionary:
 	var traits := sim.data.get_all("trait")
 
 	var specialty: String = SKILLS[rng.randi_range(0, SKILLS.size() - 1)]
-	var star := rng.randf() < float(cfg(sim).star_chance)
+	var star := rng.randf() < float(cfg(sim).star_chance) * talent_mult(sim)
 	var skills := {}
 	for k in SKILLS:
 		if k == specialty:
@@ -60,6 +60,12 @@ static func generate_candidate(sim: Simulation) -> Dictionary:
 
 ## Salário de mercado: pesa mais a melhor habilidade (especialistas valem mais)
 ## e sobe com a inflação de salários a cada ano.
+## Fase 2: multiplicador da chance de candidato estrela, somando reputação
+## científica, filosofia, papers recentes e ecossistema aberto.
+static func talent_mult(sim: Simulation) -> float:
+	return maxf(0.0, ReputationSystem.talent_mult(sim) * IdentitySystem.modifier(sim, "talent") * (1.0 + OpennessSystem.talent_bonus(sim)))
+
+
 static func market_salary(sim: Simulation, person: Dictionary) -> int:
 	var c := cfg(sim)
 	var best := 0.0

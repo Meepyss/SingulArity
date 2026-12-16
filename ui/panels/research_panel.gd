@@ -55,12 +55,12 @@ func rebuild() -> void:
 	_tree.build(sim)
 
 	var legend := UIKit.hbox(16)
-	for st in [ResearchSystem.Status.DONE, ResearchSystem.Status.RESEARCHING, ResearchSystem.Status.AVAILABLE, ResearchSystem.Status.LOCKED_PREREQ, ResearchSystem.Status.LOCKED_YEAR]:
+	for st in [ResearchSystem.Status.DONE, ResearchSystem.Status.RESEARCHING, ResearchSystem.Status.AVAILABLE, ResearchSystem.Status.LOCKED_PREREQ, ResearchSystem.Status.LOCKED_YEAR, ResearchSystem.Status.LOCKED_BRANCH]:
 		var sw := ColorRect.new()
 		sw.color = TechTreeView.STATUS_COLORS[st]
 		sw.custom_minimum_size = Vector2(14, 14)
 		legend.add_child(sw)
-		legend.add_child(UIKit.muted(["Concluída", "Pesquisando", "Disponível", "Falta pré-requisito", "Ainda não inventada"][st], 13))
+		legend.add_child(UIKit.muted(["Concluída", "Pesquisando", "Disponível", "Falta pré-requisito", "Ainda não inventada", "Ramo fechado"][st], 13))
 	content.add_child(legend)
 	refresh_live()
 
@@ -83,8 +83,9 @@ func refresh_live() -> void:
 		return
 	var t := sim.data.get_item("tech", target)
 	var done: float = sim.state.research_progress.get(target, 0.0)
-	_progress.max_value = float(t.research_cost)
+	var cost := ResearchSystem.cost_of(sim, target)
+	_progress.max_value = cost
 	_progress.value = done
 	var eta := ResearchSystem.eta_days(sim)
-	_progress_label.text = "%s: %s/%d · %s pontos/dia · %s" % [t.name, UIKit.num(done, 0), int(t.research_cost), UIKit.num(ppd),
+	_progress_label.text = "%s: %s/%d · %s pontos/dia · %s" % [t.name, UIKit.num(done, 0), int(cost), UIKit.num(ppd),
 		"sem equipe de pesquisa" if eta < 0 else "faltam " + UIKit.days(eta)]

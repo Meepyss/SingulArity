@@ -32,7 +32,7 @@ func _process(_delta: float) -> bool:
 		var bot := AutoPlayer.new("equilibrado")
 		bot.act(gs.sim)
 		gs.sim.month_closed.connect(bot.on_month_closed.bind(gs.sim))
-		gs.sim.advance_months(30)
+		gs.sim.advance_months(int(OS.get_environment("UI_SMOKE_MONTHS")) if OS.get_environment("UI_SMOKE_MONTHS") != "" else 30)
 		gs.sim.month_closed.disconnect(bot.on_month_closed)
 		_main._close_overlay()
 	if _frames >= 20 and _frames % 6 == 0:

@@ -4,6 +4,8 @@ Tycoon de laboratório de LLM em Godot 4. O foco é profundidade e liberdade de 
 
 Estado: **Fase 1 (MVP do loop principal)**. Dá para jogar uma partida completa a partir de janeiro de 2017: captar a rodada seed, contratar, alugar GPUs, pesquisar, treinar um modelo, lançar na API e disputar mercado com três labs rivais, até a falência ou enquanto o caixa aguentar.
 
+**Fase 2 (em andamento): profundidade e escolhas.** Já entraram identidade do lab (filosofia e ramos exclusivos de pesquisa), reputação em três eixos, aberto ou fechado (papers e pesos), dados de treino como recurso e investidores (rodadas, board, vetos e IPO). Os outros épicos da Fase 2 (compute avançado, incidentes, produtos, pessoas avançado, rivais com personalidade e eventos) vêm em PRs separados.
+
 ## Como rodar
 
 Requisitos: [Godot 4.6](https://godotengine.org/download) (versão padrão, não a .NET).
@@ -60,6 +62,8 @@ data/                Conteúdo do jogo em JSON
   people/            Personalidades e nomes de candidatos
   rivals/            Labs rivais e os parâmetros de cada arquétipo
   funding/           Propostas da rodada seed
+  strategy/          Fase 2: filosofias, ramos exclusivos, fontes de dados,
+                     investidores, metas do board e o config "strategy"
 tests/               Executor de testes headless + testes unitários
 tools/               simulate.gd, ui_smoke.gd e análise em Python
 ```
@@ -75,6 +79,27 @@ tools/               simulate.gd, ui_smoke.gd e análise em Python
 7. **Fim de jogo.** Caixa negativo por mais de 2 meses seguidos (configurável) é falência.
 
 Atalhos: espaço pausa, 1/2/3 mudam a velocidade.
+
+## Como se joga (Fase 2)
+
+Duas abas novas, **Estratégia** e **Investidores**. Cada decisão tem pelo menos dois caminhos viáveis e nenhuma é de graça:
+
+| Decisão | Ganha | Paga |
+|---|---|---|
+| Filosofia **Segurança em primeiro lugar** | Governo e público confiam mais, +8 de segurança, mais talento de alinhamento | Pesquisa 10% mais lenta, só lança modelo com segurança 45+, board mais impaciente |
+| Filosofia **Ciência aberta** | Talento +30%, papers e ecossistema rendem mais | Receita da API −10%, lançar modelo fechado custa reputação |
+| Filosofia **Comercial agressivo** | Receita +15%, pesquisa +5%, board mais paciente | Papers rendem metade, governo e público desconfiam, menos talento |
+| Trocar de filosofia | Muda de rumo | Reputação nos três eixos, moral da equipe, 24 meses de carência |
+| Ramo exclusivo (ex.: Interpretabilidade x Escala agressiva) | Técnicas fortes do ramo escolhido | O rival fica 1,6x a 2x mais caro, ou fechado de vez (Agentes autônomos x Assistentes supervisionados) |
+| Publicar paper | Reputação científica, talento por 12 meses | Rivais usam a técnica 2 meses depois |
+| Liberar pesos | Reputação, ecossistema (utilidade no mercado e talento) | Receita da API daquele modelo cai pela metade; governo reage mal se a segurança for baixa |
+| Dados da web | Baratos e fartos | Qualidade baixa (capacidade e segurança menores) e processos a partir de 2020 |
+| Dados licenciados | Qualidade alta, sem risco | Caros e com cota mensal |
+| Dados sintéticos | Baratos, qualidade alta | Exigem um modelo lançado com capacidade 60+ |
+| Rodada (Série A a D) | Caixa grande | Diluição, metas do board e, às vezes, vetos |
+| IPO | O maior caixa do jogo | Mais diluição e cobrança de crescimento todo trimestre |
+
+Recusar tudo também é caminho: sem filosofia, sem rodadas e sem publicar, o lab segue com o que tem.
 
 ## Arquitetura
 
@@ -186,6 +211,46 @@ Todos os pesos estão em `data/config/balance.json`.
 | agressivo | 0 de 8 | Share de até 26%, mas gasta mais do que fatura |
 
 Leitura: o jogo pune quem escala compute mais rápido do que a receita, que é o dilema pretendido. Mas o bot é ingênuo (aluga até o limite de queima e não prevê lançamentos rivais), então esses números medem o bot tanto quanto o jogo. A rodada de balanceamento guiada por telemetria está na Fase 3.
+
+### Sistemas da Fase 2
+
+Seguem o mesmo padrão da Fase 1 (funções estáticas sobre a `Simulation`, estado no `WorldState`) e moram em `sim/systems/`: `ReputationSystem`, `IdentitySystem`, `OpennessSystem`, `DataSystem` e `InvestorSystem`. Os números ficam em `data/strategy/estrategia.json`, que entra em `sim.cfg.strategy`; por isso os overrides de teste e do `simulate.gd` também alcançam ele (`--set=strategy.investors.revenue_multiple:8`).
+
+Onde a Fase 2 toca a Fase 1:
+
+- **Pesquisa:** custo de cada técnica = base × filosofia × atraso de ramo (`ResearchSystem.cost_of`). Status novo `LOCKED_BRANCH`. Velocidade × filosofia.
+- **Modelos:** capacidade prevista × fator de dados (0,85 a 1,15); segurança + qualidade dos dados + filosofia. Só para o jogador.
+- **Lançamento:** pode sair com pesos abertos (`launch_model(id, true)`); a filosofia pode barrar ou cobrar.
+- **Mercado:** utilidade do jogador + reputação pública + ecossistema; receita × pesos abertos × filosofia.
+- **Pessoas:** chance de candidato estrela × reputação científica × filosofia × (papers recentes + ecossistema).
+- **Rivais:** técnicas publicadas pelo jogador chegam antes. Rivais não usam técnicas de ramos exclusivos (ainda não escolhem ramo).
+- **DRE:** linhas novas "Dados de treino" e "Processos e acordos".
+- **Fim de jogo:** além da falência, o board pode afastar o CEO se a pressão chegar a 100 e o fundador tiver menos de 50%.
+
+Decisões e trade-offs:
+
+- **Reputação volta para 50 aos poucos (2% da distância por mês).** Sem isso, uma boa ação em 2018 valeria para sempre. Custo: quem quer ficar no topo precisa repetir boas ações.
+- **Filosofia multiplica só ganhos de reputação.** Se multiplicasse perdas também, a filosofia viraria escudo ou armadilha dupla.
+- **Ramo escolhido no primeiro ponto de pesquisa, não ao entrar na fila.** A fila é planejamento e pode mudar; gastar pontos é compromisso. O tooltip da árvore avisa antes.
+- **Dados não são consumidos pelo treino.** O mesmo corpus serve vários modelos, como na prática. A decisão fica em quanto e de onde, sem microgestão. O fator usa a regra de Chinchilla (20 tokens por parâmetro) para cobertura.
+- **Valuation por fórmula simples** (receita anualizada × 6 + capacidade × $100 mil). O jogador entende o que move o número. Custo: não reage a hype nem a ciclos de mercado; isso entra com os eventos do mundo.
+- **Maioria protege o fundador.** Diluir traz caixa e tira controle: é o trade-off central dos investidores. Com mais de 50%, o board pressiona e trava ações, mas não te afasta.
+- **Vetos podem ser ignorados**, com custo em pressão do board. Proibir de vez tiraria a escolha do jogador.
+
+Colunas novas na telemetria: `rep_public`, `rep_scientific`, `rep_government`, `philosophy`, `ecosystem`, `papers`, `open_models`, `data_btokens_bought`, `lawsuits`, `valuation`, `board_pressure`, `is_public`.
+
+O bot ganhou o básico da Fase 2: filosofia por estilo (cauteloso: segurança; agressivo: comercial; equilibrado: nenhuma), compra de dados da fonte mais barata até cobrir o maior modelo viável, toda rodada que abrir e IPO. Com 8 seeds e 96 meses:
+
+| Estilo | Sobreviveram | Fins |
+|---|---|---|
+| cauteloso | 6 de 8 | 2 falências |
+| equilibrado | 3 de 8 | 3 afastamentos pelo board, 2 falências |
+| agressivo | 1 de 8 | 7 falências |
+
+**Pontos de atenção:**
+- O bot aceita toda rodada e ignora as metas do board, por isso é afastado: isso mede o bot, não só o jogo. Ele também compra só a fonte mais barata (web) e acumula processos.
+- As rodadas trazem muito caixa perto da economia da Fase 1 (uma Série A típica fica entre $10 mi e $20 mi). A rodada de balanceamento é da Fase 3.
+- Saves da Fase 1 carregam sem migração: os campos novos começam no padrão e a reputação é iniciada no load.
 
 ### Interface
 

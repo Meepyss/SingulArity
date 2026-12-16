@@ -1,0 +1,68 @@
+{
+	"type": "investor",
+	"items": [
+		{
+			"id": "aurora_ventures",
+			"name": "Aurora Ventures",
+			"archetype": "vc",
+			"description": "Fundo de venture capital clássico. Paga o preço justo, quer crescimento de receita e não se mete no resto.",
+			"valuation_premium": 1.0,
+			"min_round": 0,
+			"board_seat": true,
+			"patience": 1.0,
+			"goals": ["receita_1_5x_12m"],
+			"vetoes": []
+		},
+		{
+			"id": "kestrel_growth",
+			"name": "Kestrel Growth",
+			"archetype": "growth",
+			"description": "Fundo de crescimento agressivo. Paga caro, cobra lançamentos frequentes e odeia ver pesos abertos indo de graça para a concorrência.",
+			"valuation_premium": 1.25,
+			"min_round": 1,
+			"board_seat": true,
+			"patience": 1.5,
+			"goals": ["receita_2x_18m", "lancar_modelo_9m"],
+			"vetoes": ["release_weights"]
+		},
+		{
+			"id": "helix_estrategico",
+			"name": "Helix Dynamics (braço estratégico)",
+			"archetype": "big_tech",
+			"description": "O rival big tech investe em você. Paga o maior prêmio e não pede metas, mas veta papers e pesos abertos: tudo o que você descobre interessa a eles.",
+			"valuation_premium": 1.4,
+			"min_round": 1,
+			"board_seat": true,
+			"patience": 1.0,
+			"goals": [],
+			"vetoes": ["release_weights", "publish_paper"]
+		},
+		{
+			"id": "fundacao_lumen",
+			"name": "Fundação Lumen",
+			"archetype": "filantropico",
+			"description": "Fundação filantrópica de IA segura. Paga abaixo do mercado e exige segurança, mas só investe em labs com boa reputação científica e filosofia de segurança ou ciência aberta.",
+			"valuation_premium": 0.75,
+			"min_round": 0,
+			"board_seat": true,
+			"patience": 0.6,
+			"goals": ["seguranca_60_12m"],
+			"vetoes": [],
+			"requires_philosophy": ["seguranca_primeiro", "codigo_aberto"],
+			"requires_reputation": {"scientific": 45}
+		},
+		{
+			"id": "fundo_soberano_atlas",
+			"name": "Fundo Soberano Atlas",
+			"archetype": "soberano",
+			"description": "Fundo de um país com muito dinheiro. Cheques enormes nas rodadas finais, exige boa relação com governos e quer ver market share.",
+			"valuation_premium": 1.1,
+			"min_round": 2,
+			"board_seat": false,
+			"patience": 1.2,
+			"goals": ["share_15_24m"],
+			"vetoes": [],
+			"requires_reputation": {"government": 50}
+		}
+	]
+}

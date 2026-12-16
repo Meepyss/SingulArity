@@ -39,7 +39,11 @@ func rebuild() -> void:
 			var status := "na API" if m.id == s.active_model_id else ("lançado" if m.launched else "pronto para lançar")
 			var action: Control = Control.new()
 			if not m.launched:
-				action = UIKit.button("Lançar", func(): UIKit.act(sim.launch_model(m.id)), "Publica no leaderboard e passa a servir na API")
+				action = UIKit.hbox(6)
+				action.add_child(UIKit.button("Lançar", func(): UIKit.act(sim.launch_model(m.id)), "Publica no leaderboard e passa a servir na API"))
+				var vetoed := not InvestorSystem.vetoed_by(sim, "release_weights").is_empty()
+				action.add_child(UIKit.button("Lançar aberto" + (" (contra o veto)" if vetoed else ""), func(): UIKit.act(sim.launch_model(m.id, true, vetoed)),
+					"Lança com pesos abertos: reputação e ecossistema, mas a receita da API deste modelo cai. Detalhes na aba Estratégia."))
 			elif m.id != s.active_model_id:
 				action = UIKit.button("Pôr na API", func(): UIKit.act(sim.set_active_model(m.id)))
 			rows.append([m.name, m.size_name, UIKit.num(m.capability), UIKit.num(m.safety), UIKit.num(m.inference_cost, 2),
@@ -148,6 +152,11 @@ func _update_estimate() -> void:
 	var cost := ComputeSystem.monthly_cost(sim) * sim.state.training_share * days / 30.0
 	_estimate_box.add_child(UIKit.label("Compute: %s PF-dias · prazo com o compute de treino atual: %s · custo aproximado: %s" % [
 		UIKit.big(est.compute_pflop_days), eta, UIKit.money_short(cost)], 15))
+	_estimate_box.add_child(UIKit.muted("Dados de treino: capacidade x%s · segurança %s%s pela qualidade dos dados. Compre dados na aba Estratégia." % [
+		UIKit.num(float(est.get("data_factor", 1.0)), 2), "+" if DataSystem.safety_delta(sim) >= 0 else "", UIKit.num(DataSystem.safety_delta(sim))]))
+	var launch_err := IdentitySystem.check_launch(sim, est)
+	if launch_err != "":
+		_estimate_box.add_child(UIKit.label(launch_err, 14, UIKit.WARN))
 	for e in est.errors:
 		_estimate_box.add_child(UIKit.label(e, 14, UIKit.WARN))
 

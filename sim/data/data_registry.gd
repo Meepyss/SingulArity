@@ -73,12 +73,78 @@ const SCHEMAS := {
 		"equity": TYPE_FLOAT,
 		"compute_credit": TYPE_FLOAT,
 	},
+	# --- Fase 2: estratégia --------------------------------------------------
+	"philosophy": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"modifiers": TYPE_DICTIONARY,
+	},
+	"research_branch": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"techs": TYPE_ARRAY,
+		"excludes": TYPE_ARRAY,
+		"exclusion": TYPE_STRING,
+		"delay_cost_mult": TYPE_FLOAT,
+	},
+	"data_source": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"kind": TYPE_STRING,
+		"cost_per_btoken": TYPE_FLOAT,
+		"quality": TYPE_FLOAT,
+		"max_btokens_per_month": TYPE_FLOAT,
+		"unlock_year": TYPE_FLOAT,
+		"legal_risk_per_100b": TYPE_FLOAT,
+	},
+	"investor": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"archetype": TYPE_STRING,
+		"valuation_premium": TYPE_FLOAT,
+		"min_round": TYPE_FLOAT,
+		"board_seat": TYPE_BOOL,
+		"patience": TYPE_FLOAT,
+		"goals": TYPE_ARRAY,
+		"vetoes": TYPE_ARRAY,
+	},
+	"board_goal": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"metric": TYPE_STRING,
+		"mode": TYPE_STRING,
+		"target": TYPE_FLOAT,
+		"months": TYPE_FLOAT,
+		"fail_pressure": TYPE_FLOAT,
+		"success_relief": TYPE_FLOAT,
+	},
 }
 
 ## Campos opcionais: só checa o tipo quando o campo existe.
 const OPTIONAL := {
 	"tech": {"kind": TYPE_STRING, "description": TYPE_STRING, "effects": TYPE_DICTIONARY},
+	"philosophy": {"reputation_gain": TYPE_DICTIONARY, "branch_cost_mult": TYPE_DICTIONARY, "restrictions": TYPE_DICTIONARY},
+	"research_branch": {"description": TYPE_STRING},
+	"data_source": {"description": TYPE_STRING, "risk_from_year": TYPE_FLOAT, "lawsuit_cost_min": TYPE_FLOAT,
+		"lawsuit_cost_max": TYPE_FLOAT, "lawsuit_reputation": TYPE_DICTIONARY,
+		"acquire_reputation_per_100b": TYPE_DICTIONARY, "requires_capability": TYPE_FLOAT},
+	"investor": {"description": TYPE_STRING, "requires_philosophy": TYPE_ARRAY, "requires_reputation": TYPE_DICTIONARY},
+	"board_goal": {"recurring": TYPE_BOOL},
 }
+
+## Listas fechadas da Fase 2. Mesma ideia de TECH_EFFECTS: um nome fora da
+## lista é erro, para um erro de digitação não passar calado.
+const PHILOSOPHY_MODIFIERS := ["research_speed", "talent", "safety", "revenue", "board_pressure",
+	"paper_reputation", "ecosystem_growth", "lawsuit_risk"]
+const PHILOSOPHY_RESTRICTIONS := ["min_launch_safety", "closed_launch_reputation"]
+const REPUTATION_AXES := ["public", "scientific", "government"]
+const BRANCH_EXCLUSIONS := ["delay", "lock"]
+const DATA_SOURCE_KINDS := ["public", "web", "licensed", "synthetic"]
+const BOARD_METRICS := ["annual_revenue", "models_launched", "safety", "capability", "market_share"]
+const BOARD_GOAL_MODES := ["multiply", "add", "at_least"]
+## Ações que um investidor pode vetar (ids usados por StrategySystem.check_veto).
+const VETOABLE_ACTIONS := ["release_weights", "publish_paper", "change_philosophy"]
 
 ## Efeitos que uma tecnologia pode ter. Um nome fora desta lista é erro, porque
 ## um efeito com erro de digitação não faria nada e passaria calado.
@@ -162,6 +228,8 @@ func _register_item(type: String, item, source: String, allow_override: bool) ->
 			ok = false
 	if ok and type == "tech":
 		ok = _check_tech(item, source)
+	if ok:
+		ok = _check_strategy_item(type, item, source)
 	if not ok:
 		return
 	var id: String = item["id"]
@@ -192,6 +260,76 @@ func _check_tech(item: Dictionary, source: String) -> bool:
 	return ok
 
 
+## Valores de listas fechadas nos tipos da Fase 2.
+func _check_strategy_item(type: String, item: Dictionary, source: String) -> bool:
+	var n := errors.size()
+	match type:
+		"philosophy":
+			_check_keys(item.modifiers, PHILOSOPHY_MODIFIERS, source, "modificador")
+			_check_keys(item.get("restrictions", {}), PHILOSOPHY_RESTRICTIONS, source, "restrição")
+			_check_keys(item.get("reputation_gain", {}), REPUTATION_AXES, source, "eixo de reputação")
+		"research_branch":
+			_check_value(item.exclusion, BRANCH_EXCLUSIONS, source, "exclusion")
+		"data_source":
+			_check_value(item.kind, DATA_SOURCE_KINDS, source, "kind")
+			_check_keys(item.get("lawsuit_reputation", {}), REPUTATION_AXES, source, "eixo de reputação")
+			_check_keys(item.get("acquire_reputation_per_100b", {}), REPUTATION_AXES, source, "eixo de reputação")
+		"investor":
+			_check_keys(item.get("requires_reputation", {}), REPUTATION_AXES, source, "eixo de reputação")
+			for v in item.vetoes:
+				_check_value(v, VETOABLE_ACTIONS, source, "veto")
+		"board_goal":
+			_check_value(item.metric, BOARD_METRICS, source, "metric")
+			_check_value(item.mode, BOARD_GOAL_MODES, source, "mode")
+	return errors.size() == n
+
+
+func _check_keys(d: Dictionary, valid: Array, source: String, what: String) -> void:
+	for key in d:
+		if not key in valid:
+			errors.append("%s: %s desconhecido \"%s\" (válidos: %s)" % [source, what, key, ", ".join(valid)])
+
+
+func _check_value(value, valid: Array, source: String, field: String) -> void:
+	if not str(value) in valid:
+		errors.append("%s: \"%s\" inválido em \"%s\" (válidos: %s)" % [source, value, field, ", ".join(valid)])
+
+
+## Referências da Fase 2: técnicas dos ramos, ramos excluídos, metas dos
+## investidores, filosofias exigidas. Um ramo também precisa excluir de volta
+## quem o exclui, senão a escolha fica de mão única.
+func _validate_strategy_references() -> void:
+	var techs: Dictionary = _items.get("tech", {})
+	var branches: Dictionary = _items.get("research_branch", {})
+	var owner := {}
+	for id in branches:
+		for t in branches[id].techs:
+			if not techs.has(t):
+				errors.append("ramo \"%s\": técnica \"%s\" não existe" % [id, t])
+			elif owner.has(t):
+				errors.append("técnica \"%s\" está em dois ramos (%s e %s)" % [t, owner[t], id])
+			owner[t] = id
+		for ex in branches[id].excludes:
+			if not branches.has(ex):
+				errors.append("ramo \"%s\": ramo excluído \"%s\" não existe" % [id, ex])
+			elif not id in branches[ex].excludes:
+				errors.append("ramo \"%s\" exclui \"%s\", mas não o contrário" % [id, ex])
+	var philosophies: Dictionary = _items.get("philosophy", {})
+	for id in philosophies:
+		for b in philosophies[id].get("branch_cost_mult", {}):
+			if not branches.has(b):
+				errors.append("filosofia \"%s\": ramo \"%s\" não existe" % [id, b])
+	var goals: Dictionary = _items.get("board_goal", {})
+	var investors: Dictionary = _items.get("investor", {})
+	for id in investors:
+		for g in investors[id].goals:
+			if not goals.has(g):
+				errors.append("investidor \"%s\": meta \"%s\" não existe" % [id, g])
+		for p in investors[id].get("requires_philosophy", []):
+			if not philosophies.has(p):
+				errors.append("investidor \"%s\": filosofia \"%s\" não existe" % [id, p])
+
+
 ## Checa referências entre itens depois de tudo carregado: pré-requisitos de
 ## tecnologia que não existem e ciclos na árvore (A exige B que exige A).
 func validate_references() -> void:
@@ -203,6 +341,7 @@ func validate_references() -> void:
 	var state := {}  # id -> 1 visitando, 2 concluído
 	for id in techs:
 		_find_cycle(id, techs, state, [])
+	_validate_strategy_references()
 
 
 func _find_cycle(id: String, techs: Dictionary, state: Dictionary, path: Array) -> void:

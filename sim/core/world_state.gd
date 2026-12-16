@@ -66,13 +66,34 @@ var notifications: Array = []
 var months_negative: int = 0
 var game_over: Dictionary = {}        # vazio = partida em andamento
 
+# Estratégia (Fase 2). Saves antigos não têm esses campos e carregam com os
+# valores padrão abaixo; a reputação é iniciada pela Simulation.
+var reputation: Dictionary = {}       # eixo -> 0 a 100
+var philosophy: String = ""           # id da filosofia (vazio = nenhuma)
+var philosophy_since: String = ""     # data ISO da última escolha
+var philosophy_history: Array = []    # [{id, date}]
+var branches: Array = []              # ramos exclusivos escolhidos
+var papers: Array = []                # [{tech_id, date}]
+var talent_boosts: Array = []         # [{until, value, source}]
+var ecosystem: float = 0.0            # 0 a 100
+var data_stock: Dictionary = {}       # fonte -> {btokens, quality}
+var data_bought_month: Dictionary = {} # fonte -> bi de tokens comprados no mês
+var lawsuits: Array = []
+var funding_rounds: Array = []        # rodadas fechadas depois da seed
+var round_offers: Array = []          # propostas na mesa
+var board: Array = []                 # ids dos investidores com assento
+var board_goals: Array = []
+var board_pressure: float = 0.0       # 0 a 100
+var valuation: float = 0.0
+var ipo: Dictionary = {}              # vazio = capital fechado
+
 
 func _init() -> void:
 	reset_month_acc()
 
 
 func reset_month_acc() -> void:
-	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0}
+	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0}
 
 
 func is_funded() -> bool:
@@ -147,7 +168,12 @@ func _normalize_after_load() -> void:
 		for k in row:
 			if k != "month":
 				row[k] = int(row[k])
-	for k in ["severance", "funding"]:
+	for r in funding_rounds + round_offers:
+		_ints(r, ["amount", "pre_money"])
+	for l in lawsuits:
+		_ints(l, ["cost"])
+	_ints(ipo, ["amount", "last_quarter_revenue"])
+	for k in ["severance", "funding", "data", "legal"]:
 		month_acc[k] = int(month_acc.get(k, 0))
 	for k in ["salaries", "compute"]:
 		month_acc[k] = float(month_acc.get(k, 0.0))
@@ -184,7 +210,26 @@ func metrics() -> Dictionary:
 		"tokens_served_m": float(last_market.get("player_served", 0.0)),
 		"api_price": api_price,
 		"founder_equity": founder_equity,
+		"rep_public": reputation.get("public", 0.0),
+		"rep_scientific": reputation.get("scientific", 0.0),
+		"rep_government": reputation.get("government", 0.0),
+		"philosophy": philosophy,
+		"ecosystem": ecosystem,
+		"papers": papers.size(),
+		"open_models": models.filter(func(m): return m.get("open_weights", false)).size(),
+		"data_btokens_bought": _data_bought_total(),
+		"lawsuits": lawsuits.size(),
+		"valuation": valuation,
+		"board_pressure": board_pressure,
+		"is_public": not ipo.is_empty(),
 	}
+
+
+func _data_bought_total() -> float:
+	var total := 0.0
+	for st in data_stock.values():
+		total += float(st.btokens)
+	return total
 
 
 const _FIELDS := [
@@ -195,4 +240,7 @@ const _FIELDS := [
 	"research_points_month", "training", "models", "active_model_id", "api_price",
 	"rivals", "leaderboard", "last_market", "month_acc", "statements", "history",
 	"share_history", "notifications", "months_negative", "game_over",
+	"reputation", "philosophy", "philosophy_since", "philosophy_history", "branches",
+	"papers", "talent_boosts", "ecosystem", "data_stock", "data_bought_month", "lawsuits",
+	"funding_rounds", "round_offers", "board", "board_goals", "board_pressure", "valuation", "ipo",
 ]

@@ -82,7 +82,7 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 		var u: float = float(c.capability_weight) * o.model.capability + float(c.safety_weight) * o.model.safety \
 			- float(c.price_elasticity) * log(maxf(o.price, 0.0001) / ref)
 		if o.lab_id == PLAYER:
-			u += product_bonus(sim)
+			u += product_bonus(sim) + ReputationSystem.market_utility(sim) + OpennessSystem.market_utility(sim)
 		utils[o.lab_id] = u
 		exp_sum += exp(u)
 	var potential := potential_tokens(sim, date)
@@ -106,6 +106,9 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 		demand[o.lab_id] = d
 		served[o.lab_id] = sv
 		revenue[o.lab_id] = sv * o.price
+		if o.lab_id == PLAYER:
+			# Pesos abertos: muita gente roda o modelo por conta própria.
+			revenue[o.lab_id] *= OpennessSystem.revenue_mult(sim, o.model) * IdentitySystem.modifier(sim, "revenue")
 		total_served += sv
 	var shares := {}
 	for lab_id in served:

@@ -16,6 +16,7 @@ const STATUS_COLORS := {
 	ResearchSystem.Status.AVAILABLE: Color("263241"),
 	ResearchSystem.Status.LOCKED_PREREQ: Color("1b222b"),
 	ResearchSystem.Status.LOCKED_YEAR: Color("161b21"),
+	ResearchSystem.Status.LOCKED_BRANCH: Color("3a1f24"),
 }
 
 var _positions: Dictionary = {}  # tech id -> Vector2 (canto superior esquerdo)
@@ -69,22 +70,44 @@ func _add_node(sim: Simulation, t: Dictionary, pos: Vector2) -> void:
 			line2 = "Concluída"
 		ResearchSystem.Status.LOCKED_YEAR:
 			line2 = "Disponível em %d" % int(t.unlock_year)
+		ResearchSystem.Status.LOCKED_BRANCH:
+			line2 = "Ramo fechado"
 		_:
 			var prog: float = sim.state.research_progress.get(t.id, 0.0)
-			line2 = "%s / %d pontos" % [UIKit.num(prog, 0), int(t.research_cost)]
+			line2 = "%s / %d pontos" % [UIKit.num(prog, 0), int(ResearchSystem.cost_of(sim, t.id))]
 			if queued >= 0:
 				line2 += "  ·  fila #%d" % (queued + 1)
 	var kind := "modelo" if t.get("kind", "global") == "model" else "global"
 	b.text = "%s\n%s · %s" % [t.name, kind, line2]
-	b.tooltip_text = "%s\n\n%s\n\nEfeitos: %s" % [t.name, t.get("description", ""), effects_text(t)]
+	b.tooltip_text = "%s\n\n%s\n\nEfeitos: %s%s" % [t.name, t.get("description", ""), effects_text(t), branch_text(sim, t.id)]
 	var box := UIKit._box(STATUS_COLORS[st], UIKit.ACCENT if st == ResearchSystem.Status.RESEARCHING else UIKit.BORDER, 6, 8)
 	b.add_theme_stylebox_override("normal", box)
 	b.add_theme_font_size_override("font_size", 13)
-	if st == ResearchSystem.Status.LOCKED_YEAR or st == ResearchSystem.Status.DONE:
+	if st in [ResearchSystem.Status.LOCKED_YEAR, ResearchSystem.Status.DONE, ResearchSystem.Status.LOCKED_BRANCH]:
 		b.add_theme_color_override("font_color", UIKit.MUTED)
 	b.pressed.connect(func(): tech_clicked.emit(t.id))
 	add_child(b)
 	_buttons[t.id] = b
+
+
+## Aviso de ramo exclusivo no tooltip (Fase 2).
+static func branch_text(sim: Simulation, tech_id: String) -> String:
+	var b := IdentitySystem.branch_of(sim, tech_id)
+	if b.is_empty():
+		return ""
+	var rivals := ", ".join(Array(b.excludes).map(func(x): return sim.data.get_item("research_branch", x).get("name", x)))
+	var state := IdentitySystem.branch_state(sim, b.id)
+	var line := ""
+	match state:
+		"open":
+			line = "Começar esta pesquisa escolhe o ramo %s e %s %s." % [b.name, "fecha" if b.exclusion == "lock" else "encarece", rivals]
+		"chosen":
+			line = "Ramo %s escolhido." % b.name
+		"delayed":
+			line = "Ramo %s atrasado pela escolha de %s: custa %sx." % [b.name, IdentitySystem.blocking_branch(sim, b.id).name, UIKit.num(IdentitySystem.research_cost_mult(sim, tech_id))]
+		"locked":
+			line = "Ramo %s fechado pela escolha de %s." % [b.name, IdentitySystem.blocking_branch(sim, b.id).name]
+	return "\n\nRamo exclusivo: %s" % line
 
 
 static func effects_text(t: Dictionary) -> String:

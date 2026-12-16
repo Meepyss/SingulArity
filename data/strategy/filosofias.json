@@ -1,0 +1,32 @@
+{
+	"type": "philosophy",
+	"items": [
+		{
+			"id": "seguranca_primeiro",
+			"name": "Segurança em primeiro lugar",
+			"description": "O lab só lança o que consegue defender. Governo e público confiam mais em você, pesquisadores de alinhamento querem trabalhar aqui, mas a pesquisa anda mais devagar e modelos inseguros ficam na gaveta.",
+			"modifiers": {"research_speed": 0.9, "talent": 1.15, "safety": 8, "board_pressure": 1.2},
+			"reputation_gain": {"government": 1.5, "public": 1.2},
+			"branch_cost_mult": {"interpretabilidade": 0.75, "escala_agressiva": 1.5},
+			"restrictions": {"min_launch_safety": 45}
+		},
+		{
+			"id": "codigo_aberto",
+			"name": "Ciência aberta",
+			"description": "Papers e pesos abertos são a regra. A comunidade científica e os desenvolvedores viram aliados, e o talento chega sozinho. Em troca, a receita direta é menor e lançar um modelo fechado pega mal com quem acreditou em você.",
+			"modifiers": {"talent": 1.3, "ecosystem_growth": 1.5, "paper_reputation": 1.5, "revenue": 0.9},
+			"reputation_gain": {"scientific": 1.5},
+			"branch_cost_mult": {"modelos_compactos": 0.75},
+			"restrictions": {"closed_launch_reputation": {"scientific": -5, "public": -2}}
+		},
+		{
+			"id": "comercial_agressivo",
+			"name": "Comercial agressivo",
+			"description": "Produto, receita e velocidade. O board adora e a receita sobe, mas papers rendem pouca reputação, governo e público desconfiam, e os melhores pesquisadores preferem outros labs.",
+			"modifiers": {"revenue": 1.15, "research_speed": 1.05, "talent": 0.9, "board_pressure": 0.7, "paper_reputation": 0.5},
+			"reputation_gain": {"public": 0.8, "government": 0.7},
+			"branch_cost_mult": {"fronteira_densa": 0.8, "agentes_autonomos": 0.8},
+			"restrictions": {}
+		}
+	]
+}

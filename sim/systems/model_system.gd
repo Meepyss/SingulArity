@@ -30,6 +30,11 @@ static func estimate(sim: Simulation, spec: Dictionary) -> Dictionary:
 	var all_techs: Array = ResearchSystem.global_techs(sim, sim.state.researched) + chosen
 	var quality := team_quality(sim)
 	var scores := scores_for(sim, size, float(spec.get("budget_mult", 1.0)), float(spec.get("alignment_share", 0.0)), all_techs, quality.capability, quality.safety_skill)
+	# Fase 2, só para o jogador: dados de treino e filosofia.
+	var data_factor := DataSystem.capability_factor(sim, float(size.params_b))
+	scores.capability = snappedf(scores.capability * data_factor, 0.1)
+	scores.safety = snappedf(clampf(scores.safety + DataSystem.safety_delta(sim) + IdentitySystem.modifier(sim, "safety"), 0.0, 100.0), 0.1)
+	scores["data_factor"] = data_factor
 
 	var tpf := ComputeSystem.training_pflops(sim)
 	var speed := training_speed(sim)
@@ -178,17 +183,27 @@ static func eta_days(sim: Simulation) -> int:
 
 
 ## Lançar publica o modelo no leaderboard e passa a servi-lo na API.
-static func launch(sim: Simulation, model_id: String) -> String:
+static func launch(sim: Simulation, model_id: String, open_weights: bool = false, override: bool = false) -> String:
 	var m := sim.state.get_model(model_id)
 	if m.is_empty():
 		return "Modelo não encontrado."
 	if m.launched:
 		return set_active(sim, model_id)
+	var err := IdentitySystem.check_launch(sim, m)
+	if err != "":
+		return err
+	if open_weights:
+		err = InvestorSystem.veto_check(sim, "release_weights", false)
+		if err != "" and not override:
+			return err
 	m.launched = true
 	m.launch_date = sim.clock.date.to_iso()
 	MarketSystem.publish(sim, m, sim.state.company_name)
 	sim.state.active_model_id = model_id
 	sim.notify("%s lançado e servindo na API." % m.name, "success")
+	IdentitySystem.on_launch(sim, m, open_weights)
+	if open_weights:
+		OpennessSystem.release_weights(sim, model_id, override)
 	return ""
 
 

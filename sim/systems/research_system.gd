@@ -8,7 +8,9 @@ extends RefCounted
 ## um custo junto (treino mais caro, inferência mais cara, menos capacidade).
 
 
-enum Status { DONE, RESEARCHING, AVAILABLE, LOCKED_PREREQ, LOCKED_YEAR }
+## LOCKED_BRANCH (Fase 2): a técnica é de um ramo exclusivo fechado pela
+## escolha do ramo rival. Fica no fim para não mudar os valores dos outros.
+enum Status { DONE, RESEARCHING, AVAILABLE, LOCKED_PREREQ, LOCKED_YEAR, LOCKED_BRANCH }
 
 
 static func status(sim: Simulation, tech_id: String) -> Status:
@@ -16,6 +18,8 @@ static func status(sim: Simulation, tech_id: String) -> Status:
 	if tech_id in s.researched:
 		return Status.DONE
 	var t := sim.data.get_item("tech", tech_id)
+	if not IdentitySystem.can_research(sim, tech_id):
+		return Status.LOCKED_BRANCH
 	if int(t.unlock_year) > sim.clock.date.year:
 		return Status.LOCKED_YEAR
 	for req in t.requires:
@@ -39,6 +43,8 @@ static func _can_research(sim: Simulation, tech_id: String) -> bool:
 	var t := sim.data.get_item("tech", tech_id)
 	if t.is_empty() or int(t.unlock_year) > sim.clock.date.year:
 		return false
+	if not IdentitySystem.can_research(sim, tech_id):
+		return false
 	for req in t.requires:
 		if not req in s.researched:
 			return false
@@ -52,6 +58,8 @@ static func enqueue(sim: Simulation, tech_id: String) -> String:
 		return "Tecnologia não encontrada."
 	if tech_id in sim.state.researched:
 		return "%s já foi pesquisada." % t.name
+	if not IdentitySystem.can_research(sim, tech_id):
+		return "%s é de um ramo fechado pela escolha do ramo rival." % t.name
 	for req in t.requires:
 		if not req in sim.state.researched and not req in sim.state.research_queue:
 			enqueue(sim, req)
@@ -82,7 +90,12 @@ static func points_per_day(sim: Simulation) -> float:
 		var t := PeopleSystem.get_trait(sim, e)
 		var skill: float = (0.7 * e.skills.research + 0.3 * e.skills.data) / 100.0
 		total += per_person * skill * PeopleSystem.productivity(sim, e) * (1.0 + float(t.get("research_bonus", 0.0)))
-	return total
+	return total * IdentitySystem.modifier(sim, "research_speed")
+
+
+## Custo efetivo de uma técnica: base × filosofia × atraso de ramo exclusivo.
+static func cost_of(sim: Simulation, tech_id: String) -> float:
+	return float(sim.data.get_item("tech", tech_id).research_cost) * IdentitySystem.research_cost_mult(sim, tech_id)
 
 
 static func tick_day(sim: Simulation) -> void:
@@ -95,8 +108,9 @@ static func tick_day(sim: Simulation) -> void:
 		if target == "":
 			return
 		var t := sim.data.get_item("tech", target)
+		IdentitySystem.on_research_started(sim, target)
 		var progress: float = s.research_progress.get(target, 0.0) + points
-		var cost := float(t.research_cost)
+		var cost := cost_of(sim, target)
 		if progress < cost:
 			s.research_progress[target] = progress
 			return
@@ -115,7 +129,7 @@ static func eta_days(sim: Simulation) -> int:
 	var ppd := points_per_day(sim)
 	if target == "" or ppd <= 0.0:
 		return -1
-	var left: float = float(sim.data.get_item("tech", target).research_cost) - sim.state.research_progress.get(target, 0.0)
+	var left: float = cost_of(sim, target) - sim.state.research_progress.get(target, 0.0)
 	return int(ceilf(left / ppd))
 
 
