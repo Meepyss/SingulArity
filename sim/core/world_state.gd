@@ -57,6 +57,12 @@ var reputation_log: Array = []       # [{date, axis, delta, source}]
 var reputation_scars: Array = []     # [{axis, amount, source, date}] tetos abaixo de 100
 var thresholds_active: Dictionary = {} # limiar -> data em que ligou
 var press: Array = []                 # [{date, kind, tone, text}] manchetes
+# Segurança e incidentes
+var pending_incidents: Array = []     # [{key, incident_id, model_id, created}] respostas em aberto
+var incident_log: Array = []          # [{date, incident_id, model, response_id, success, default}]
+var incidents_total: int = 0          # incidentes do jogador desde o começo
+var last_incident: String = ""        # data do último incidente (para o intervalo)
+var model_offline_until: String = ""  # API fora do ar até essa data (resposta a incidente)
 var area_xp: Dictionary = {}          # área -> experiência (custo base das técnicas concluídas + descobertas)
 var research_attempts: Dictionary = {} # tech id -> tentativas que falharam (zera ao concluir)
 
@@ -115,7 +121,7 @@ func _init() -> void:
 
 func reset_month_acc() -> void:
 	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0, "grants": 0,
-		"events": 0, "awards": 0, "intel": 0}
+		"events": 0, "awards": 0, "intel": 0, "incidents": 0}
 
 
 func is_funded() -> bool:
@@ -271,6 +277,7 @@ func metrics() -> Dictionary:
 		"world_events_joined": events_joined,
 		"thresholds_active": thresholds_active.size(),
 		"intel_avg": _rival_avg("intel"),
+		"incidents_total": incidents_total,
 		"relation_avg": _rival_avg("relation"),
 		"reputation_scars": reputation_scars.reduce(func(a, sc): return a + float(sc.amount), 0.0),
 	}
@@ -298,4 +305,5 @@ const _FIELDS := [
 	"area_xp", "research_attempts",
 	"era_id", "era_goals", "era_history", "pending_events", "event_log", "events_joined",
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
+	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
 ]

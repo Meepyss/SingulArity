@@ -7,6 +7,8 @@ func rebuild() -> void:
 	UIKit.clear(content)
 	if sim == null:
 		return
+	if not sim.state.pending_incidents.is_empty():
+		content.add_child(_incidents_card())
 	content.add_child(_pending_card())
 	var row := UIKit.hbox(12)
 	row.add_child(_era_card())
@@ -162,4 +164,40 @@ func _press_card() -> Control:
 	for i in range(feed.size() - 1, maxi(feed.size() - 11, -1), -1):
 		var p: Dictionary = feed[i]
 		card.add_child(UIKit.label("%s · %s" % [UIKit.date_br(p.date), p.text], 13, colors.get(p.tone, UIKit.TEXT)))
+	return card.get_parent()
+
+
+## Incidentes que pedem resposta. Painel provisório: a interface 3D deve ler
+## `state.pending_incidents` e chamar `Simulation.respond_incident`.
+func _incidents_card() -> Control:
+	var card := Glossary.title(UIKit.card("Incidentes"), "incidente")
+	for p in sim.state.pending_incidents:
+		var inc := sim.data.get_item("incident", p.incident_id)
+		var model := sim.state.get_model(str(p.model_id))
+		card.add_child(UIKit.label(inc.name, 16, UIKit.BAD))
+		card.add_child(UIKit.wrap(str(inc.description).replace("{model}", str(model.get("name", "o modelo"))), 13))
+		var row := UIKit.hbox(10)
+		for r in inc.responses:
+			var box := UIKit.card(r.name)
+			box.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			box.add_child(UIKit.wrap(r.get("description", ""), 13))
+			var extra := []
+			if int(r.get("offline_months", 0)) > 0:
+				extra.append("API fora do ar por %d mês(es)" % int(r.offline_months))
+			if float(r.get("safety_patch", 0.0)) > 0.0:
+				extra.append("+%s de segurança no modelo" % UIKit.num(float(r.safety_patch), 0))
+			var text := _choice_text(r, "")
+			if not extra.is_empty():
+				text += " · " + " · ".join(extra)
+			box.add_child(UIKit.wrap(text, 13, UIKit.TEXT))
+			if r.id == inc.default_response:
+				box.add_child(UIKit.muted("Resposta padrão se você não decidir.", 12))
+			var blocked := WorldSystem.choice_blocked(sim, r)
+			var key: String = p.key
+			var rid: String = r.id
+			var b := UIKit.button("Responder", func(): UIKit.act(sim.respond_incident(key, rid)), blocked)
+			b.disabled = blocked != ""
+			box.add_child(b)
+			row.add_child(box.get_parent())
+		card.add_child(row)
 	return card.get_parent()

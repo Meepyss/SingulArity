@@ -58,7 +58,8 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 	var legal := int(acc.get("legal", 0))
 	var events := int(acc.get("events", 0))
 	var intel := int(acc.get("intel", 0)) + IntelSystem.monthly_cost(sim)
-	var total := salaries + compute + office + severance + data_cost + legal + events + intel
+	var incidents := int(acc.get("incidents", 0))
+	var total := salaries + compute + office + severance + data_cost + legal + events + intel + incidents
 	var grants := int(acc.get("grants", 0))
 	var awards := int(acc.get("awards", 0))
 	var contracts := ThresholdSystem.monthly_contracts(sim)
@@ -79,6 +80,7 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 		"legal": legal,
 		"events": events,
 		"intel": intel,
+		"incidents": incidents,
 		"total_costs": total,
 		"net_income": net,
 		"funding": int(acc.funding),

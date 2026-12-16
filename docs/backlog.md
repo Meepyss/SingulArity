@@ -3,7 +3,7 @@
 > **Cópia em Markdown para agents.** Origem: [Claude Doc](https://claude.ai/artifact/ECu2xCbzDPMCTaVVChQ4YS), exportado e atualizado em 2026-12-16 (autor: Rodrigo).
 > Esta cópia é um retrato daquela data. Se ela contradizer o código ou o `README.md`, o código vale. Veja `AGENTS.md`.
 
-Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 7 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória, inteligência e relações com rivais). Próximos: segurança e incidentes, compute avançado, produtos e pessoas avançado. A Fase 4 tem um protótipo descartável; a interface em painéis vai virar a interface dentro do mundo 3D.
+Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 7 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória, inteligência e relações com rivais). Depois do plano de ritmo veio o épico de segurança e incidentes; faltam compute avançado, produtos e pessoas avançado. A Fase 4 tem um protótipo descartável; a interface em painéis vai virar a interface dentro do mundo 3D.
 
 ## Pilares de design
 
@@ -117,7 +117,12 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 ### Segurança e incidentes
 
 - [x] Fase de red teaming antes do lançamento, com custo de tempo
-- [ ] Incidentes pós-lançamento (jailbreak, vazamento, alucinação pública) com chance ligada ao score de segurança
+- [x] Incidentes pós-lançamento (jailbreak, vazamento, alucinação pública) com chance ligada ao score de segurança
+- [x] Uso malicioso de pesos abertos
+- [x] Resposta ao incidente com prazo: corrigir, tirar do ar, minimizar (com chance), ou a resposta padrão
+- [x] Rivais também sofrem incidentes (manchete e histórico)
+- [ ] Incidentes que mexem na demanda dos rivais e nos ciclos de hype
+- [ ] Equipe de segurança dedicada que reduz a chance de incidente fora do red teaming
 
 ### Produtos
 

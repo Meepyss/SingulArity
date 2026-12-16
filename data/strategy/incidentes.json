@@ -1,0 +1,92 @@
+{
+	"type": "incident",
+	"items": [
+		{
+			"id": "jailbreak",
+			"name": "Jailbreak viraliza",
+			"description": "Alguém achou um jeito de fazer {model} ignorar as próprias regras, e o passo a passo está circulando nas redes.",
+			"source": "api",
+			"from_year": 2019,
+			"weight": 3,
+			"effects": {"public": -3},
+			"default_response": "minimizar",
+			"responses": [
+				{"id": "corrigir", "name": "Corrigir e publicar o que aconteceu", "cost": 60000, "safety_patch": 4,
+				 "description": "Uma força-tarefa fecha a brecha e o lab explica o caso em público.",
+				 "effects": {"public": 1, "scientific": 1}},
+				{"id": "tirar_do_ar", "name": "Tirar o modelo do ar até corrigir", "offline_months": 1, "safety_patch": 6,
+				 "description": "Um mês sem receita da API, mas ninguém acusa o lab de descaso.",
+				 "effects": {"public": 2, "government": 2}},
+				{"id": "minimizar", "name": "Minimizar o caso",
+				 "description": "Dizer que é um uso raro e seguir em frente. Se outro jailbreak aparecer, a história volta pior.",
+				 "chance": {"axis": "model_safety", "base": 0.2, "per_point": 0.008},
+				 "effects": {}, "fail_effects": {"public": -6, "government": -3}}
+			]
+		},
+		{
+			"id": "alucinacao_publica",
+			"name": "Alucinação em público",
+			"description": "{model} inventou fatos numa demonstração ao vivo, e o vídeo virou piada.",
+			"source": "api",
+			"from_year": 2018,
+			"weight": 3,
+			"effects": {"public": -3, "scientific": -2},
+			"default_response": "ignorar",
+			"responses": [
+				{"id": "corrigir", "name": "Investir em factualidade", "cost": 80000, "safety_patch": 3,
+				 "description": "Avaliações novas e um retreino curto para reduzir invenções.",
+				 "effects": {"scientific": 2}},
+				{"id": "desculpas", "name": "Pedir desculpas e explicar os limites", "cost": 20000,
+				 "description": "Uma nota honesta sobre o que o modelo consegue e o que não consegue.",
+				 "effects": {"public": 2}},
+				{"id": "ignorar", "name": "Ignorar",
+				 "description": "Toda IA erra; o assunto deve morrer sozinho. Ou não.",
+				 "chance": {"axis": "public", "base": 0.3, "per_point": 0.006},
+				 "effects": {}, "fail_effects": {"public": -4}}
+			]
+		},
+		{
+			"id": "vazamento_dados",
+			"name": "Vazamento de dados de usuários",
+			"description": "Conversas de clientes de {model} apareceram em respostas para outras pessoas.",
+			"source": "api",
+			"from_year": 2021,
+			"weight": 2,
+			"effects": {"government": -5, "public": -4},
+			"default_response": "esconder",
+			"responses": [
+				{"id": "notificar", "name": "Notificar todos os usuários", "cost": 150000, "safety_patch": 3,
+				 "description": "Avisar cada cliente afetado e pagar uma auditoria externa.",
+				 "effects": {"government": 4, "public": 1}},
+				{"id": "acordo", "name": "Fazer acordo com o regulador", "cost": 300000,
+				 "description": "Multa negociada e compromisso público de correção.",
+				 "effects": {"government": 6}},
+				{"id": "esconder", "name": "Tratar em silêncio",
+				 "description": "Corrigir sem anunciar. Se vazar que o lab escondeu, é escândalo.",
+				 "chance": {"axis": "government", "base": 0.25, "per_point": 0.004},
+				 "effects": {}, "fail_effects": {"government": -10, "public": -6, "cash": -200000}}
+			]
+		},
+		{
+			"id": "uso_malicioso",
+			"name": "Uso malicioso dos pesos abertos",
+			"description": "Um grupo usou os pesos abertos de {model} para gerar golpes em massa.",
+			"source": "open_weights",
+			"from_year": 2019,
+			"weight": 1,
+			"effects": {"government": -4, "public": -2},
+			"default_response": "silencio",
+			"responses": [
+				{"id": "colaborar", "name": "Colaborar com as autoridades", "cost": 50000,
+				 "description": "Ajudar a rastrear o grupo e publicar salvaguardas para quem usa os pesos.",
+				 "effects": {"government": 4}},
+				{"id": "defender", "name": "Defender a abertura",
+				 "description": "Argumentar que fechar os pesos prejudica a pesquisa e não para quem quer abusar.",
+				 "effects": {"scientific": 3, "government": -3}},
+				{"id": "silencio", "name": "Não comentar",
+				 "description": "O assunto pode passar. Reguladores não costumam esquecer.",
+				 "effects": {"government": -1}}
+			]
+		}
+	]
+}

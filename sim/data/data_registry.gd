@@ -129,6 +129,18 @@ const SCHEMAS := {
 		"demand_mult": TYPE_FLOAT,
 		"valuation_mult": TYPE_FLOAT,
 	},
+	# --- Segurança e incidentes --------------------------------------------
+	"incident": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"source": TYPE_STRING,
+		"from_year": TYPE_FLOAT,
+		"weight": TYPE_FLOAT,
+		"effects": TYPE_DICTIONARY,
+		"default_response": TYPE_STRING,
+		"responses": TYPE_ARRAY,
+	},
 	# --- Reputação com memória e imprensa ----------------------------------
 	"reputation_threshold": {
 		"id": TYPE_STRING,
@@ -247,7 +259,8 @@ const THRESHOLD_EFFECTS := ["government_contract", "event_chance", "data_discoun
 const HEADLINE_TONES := ["good", "neutral", "bad", "any"]
 const HEADLINE_KINDS := ["launch", "record", "paper", "open_weights", "milestone", "lawsuit", "event_success",
 	"event_fail", "threshold_gain", "threshold_loss", "rival_bankrupt", "philosophy", "rival_launch",
-	"rival_record", "rival_paper", "partnership"]
+	"rival_record", "rival_paper", "partnership", "incident", "rival_incident"]
+const INCIDENT_SOURCES := ["api", "open_weights"]
 
 var errors: Array[String] = []
 var warnings: Array[String] = []
@@ -392,6 +405,8 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 				errors.append("%s: limiar event_chance precisa de \"event\"" % source)
 			if item.effect == "data_discount":
 				_check_value(item.get("data_kind", ""), DATA_SOURCE_KINDS, source, "data_kind")
+		"incident":
+			_check_incident(item, source)
 		"headline":
 			_check_value(item.tone, HEADLINE_TONES, source, "tone")
 			_check_value(item.kind, HEADLINE_KINDS, source, "kind")
@@ -429,6 +444,25 @@ func _check_world_event(item: Dictionary, source: String) -> void:
 			_check_value(c.chance.get("axis", ""), WORLD_CHANCE_AXES, source, "chance.axis")
 	if not item.default_choice in ids:
 		errors.append("%s: default_choice \"%s\" não é uma das escolhas" % [source, item.default_choice])
+
+
+## Respostas a incidentes seguem o formato das escolhas do calendário, mais
+## `offline_months` e `safety_patch`; o custo é opcional.
+func _check_incident(item: Dictionary, source: String) -> void:
+	_check_value(item.source, INCIDENT_SOURCES, source, "source")
+	_check_keys(item.effects, WORLD_EFFECTS, source, "efeito")
+	var ids := []
+	for r in item.responses:
+		if typeof(r) != TYPE_DICTIONARY or not r.has("id") or not r.has("name"):
+			errors.append("%s: resposta precisa de id e name" % source)
+			continue
+		ids.append(r.id)
+		_check_keys(r.get("effects", {}), WORLD_EFFECTS, source, "efeito")
+		_check_keys(r.get("fail_effects", {}), WORLD_EFFECTS, source, "efeito")
+		if r.has("chance"):
+			_check_value(r.chance.get("axis", ""), WORLD_CHANCE_AXES, source, "chance.axis")
+	if not item.default_response in ids:
+		errors.append("%s: default_response \"%s\" não é uma das respostas" % [source, item.default_response])
 
 
 func _check_keys(d: Dictionary, valid: Array, source: String, what: String) -> void:

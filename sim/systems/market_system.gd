@@ -56,7 +56,7 @@ static func player_capacity(sim: Simulation, model: Dictionary) -> float:
 
 
 ## Ofertas ativas: o último modelo de cada rival e o modelo ativo do jogador.
-static func offerings(sim: Simulation, player_price: float) -> Array:
+static func offerings(sim: Simulation, player_price: float, date: SimDate = null) -> Array:
 	var out := []
 	var latest := {}
 	for m in sim.state.leaderboard:
@@ -65,7 +65,7 @@ static func offerings(sim: Simulation, player_price: float) -> Array:
 	for lab_id in latest:
 		out.append({"lab_id": lab_id, "model": latest[lab_id], "price": float(latest[lab_id].price)})
 	var mine := sim.state.active_model()
-	if not mine.is_empty():
+	if not mine.is_empty() and not IncidentSystem.is_offline(sim, date):
 		out.append({"lab_id": PLAYER, "model": mine, "price": player_price})
 	return out
 
@@ -75,7 +75,7 @@ static func offerings(sim: Simulation, player_price: float) -> Array:
 static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dictionary:
 	var c := cfg(sim)
 	var ref := reference_price(sim, date)
-	var offers := offerings(sim, player_price)
+	var offers := offerings(sim, player_price, date)
 	var exp_sum := exp(float(c.outside_option_utility))
 	var utils := {}
 	for o in offers:

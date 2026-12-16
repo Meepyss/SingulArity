@@ -14,6 +14,7 @@ const LINES := [
 	["legal", "(-) Processos e acordos", true],
 	["events", "(-) Eventos (conferências, feiras)", true],
 	["intel", "(-) Inteligência e parcerias", true],
+	["incidents", "(-) Respostas a incidentes", true],
 	["total_costs", "= Custos totais", true],
 	["net_income", "= Resultado do mês", false],
 	["funding", "Aportes de investidores", false],

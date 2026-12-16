@@ -42,6 +42,19 @@ func act(sim: Simulation) -> void:
 	_manage_models(sim)
 	_manage_strategy(sim)
 	_manage_world(sim)
+	_manage_incidents(sim)
+
+
+## Incidentes: a primeira resposta possível que caiba no orçamento (a lista
+## começa pelas respostas que corrigem o problema).
+func _manage_incidents(sim: Simulation) -> void:
+	for p in sim.state.pending_incidents.duplicate():
+		var inc := sim.data.get_item("incident", p.incident_id)
+		for r in inc.responses:
+			if WorldSystem.choice_blocked(sim, r) != "" or int(r.get("cost", 0)) > sim.state.cash * float(style.max_burn_share):
+				continue
+			sim.respond_incident(p.key, r.id)
+			break
 
 
 ## Calendário do mundo: a primeira escolha possível que caiba no orçamento
