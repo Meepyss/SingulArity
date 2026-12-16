@@ -1,0 +1,120 @@
+class_name TechTreeView
+extends Control
+## Árvore de tecnologia: uma coluna por ano de desbloqueio, linhas ligando cada
+## técnica aos pré-requisitos. Clique em uma técnica para colocá-la na fila.
+
+signal tech_clicked(tech_id: String)
+
+const NODE_SIZE := Vector2(250, 64)
+const COL_GAP := 60.0
+const ROW_GAP := 14.0
+const TOP := 34.0
+
+const STATUS_COLORS := {
+	ResearchSystem.Status.DONE: Color("2e5d3a"),
+	ResearchSystem.Status.RESEARCHING: Color("1f4f6b"),
+	ResearchSystem.Status.AVAILABLE: Color("263241"),
+	ResearchSystem.Status.LOCKED_PREREQ: Color("1b222b"),
+	ResearchSystem.Status.LOCKED_YEAR: Color("161b21"),
+}
+
+var _positions: Dictionary = {}  # tech id -> Vector2 (canto superior esquerdo)
+var _years: Array = []
+var _buttons: Dictionary = {}
+
+
+func build(sim: Simulation) -> void:
+	UIKit.clear(self)
+	_positions.clear()
+	_buttons.clear()
+	var by_year := {}
+	for t in sim.data.get_all("tech"):
+		by_year.get_or_add(int(t.unlock_year), []).append(t)
+	_years = by_year.keys()
+	_years.sort()
+	var max_rows := 0
+	for col in _years.size():
+		var techs: Array = by_year[_years[col]]
+		# Ordena pela posição média dos pré-requisitos para reduzir cruzamentos.
+		techs.sort_custom(func(a, b): return _req_y(a) < _req_y(b) or (_req_y(a) == _req_y(b) and a.id < b.id))
+		for row in techs.size():
+			var pos := Vector2(col * (NODE_SIZE.x + COL_GAP), TOP + row * (NODE_SIZE.y + ROW_GAP))
+			_positions[techs[row].id] = pos
+			_add_node(sim, techs[row], pos)
+		max_rows = maxi(max_rows, techs.size())
+	custom_minimum_size = Vector2(_years.size() * (NODE_SIZE.x + COL_GAP), TOP + max_rows * (NODE_SIZE.y + ROW_GAP))
+	queue_redraw()
+
+
+func _req_y(t: Dictionary) -> float:
+	if t.requires.is_empty():
+		return 0.0
+	var total := 0.0
+	for r in t.requires:
+		total += _positions.get(r, Vector2.ZERO).y
+	return total / t.requires.size()
+
+
+func _add_node(sim: Simulation, t: Dictionary, pos: Vector2) -> void:
+	var st := ResearchSystem.status(sim, t.id)
+	var b := Button.new()
+	b.position = pos
+	b.size = NODE_SIZE
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.clip_text = true
+	var queued: int = sim.state.research_queue.find(t.id)
+	var line2 := ""
+	match st:
+		ResearchSystem.Status.DONE:
+			line2 = "Concluída"
+		ResearchSystem.Status.LOCKED_YEAR:
+			line2 = "Disponível em %d" % int(t.unlock_year)
+		_:
+			var prog: float = sim.state.research_progress.get(t.id, 0.0)
+			line2 = "%s / %d pontos" % [UIKit.num(prog, 0), int(t.research_cost)]
+			if queued >= 0:
+				line2 += "  ·  fila #%d" % (queued + 1)
+	var kind := "modelo" if t.get("kind", "global") == "model" else "global"
+	b.text = "%s\n%s · %s" % [t.name, kind, line2]
+	b.tooltip_text = "%s\n\n%s\n\nEfeitos: %s" % [t.name, t.get("description", ""), effects_text(t)]
+	var box := UIKit._box(STATUS_COLORS[st], UIKit.ACCENT if st == ResearchSystem.Status.RESEARCHING else UIKit.BORDER, 6, 8)
+	b.add_theme_stylebox_override("normal", box)
+	b.add_theme_font_size_override("font_size", 13)
+	if st == ResearchSystem.Status.LOCKED_YEAR or st == ResearchSystem.Status.DONE:
+		b.add_theme_color_override("font_color", UIKit.MUTED)
+	b.pressed.connect(func(): tech_clicked.emit(t.id))
+	add_child(b)
+	_buttons[t.id] = b
+
+
+static func effects_text(t: Dictionary) -> String:
+	var names := {"capability": "capacidade", "safety": "segurança", "inference": "custo de inferência",
+		"train_cost": "custo de treino", "training_speed": "velocidade de treino"}
+	var parts := []
+	var fx: Dictionary = t.get("effects", {})
+	for k in fx:
+		var v := float(fx[k])
+		if k in ["inference", "train_cost", "training_speed"]:
+			parts.append("%s %s%d%%" % [names[k], "+" if v > 0 else "", int(roundf(v * 100))])
+		else:
+			parts.append("%s %s%s" % [names[k], "+" if v > 0 else "", UIKit.num(v, 0)])
+	return ", ".join(parts) if not parts.is_empty() else "nenhum"
+
+
+func _draw() -> void:
+	var font := get_theme_default_font()
+	for col in _years.size():
+		draw_string(font, Vector2(col * (NODE_SIZE.x + COL_GAP), 20), str(_years[col]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.ACCENT)
+	var sim := GameState.sim
+	if sim == null:
+		return
+	for id in _positions:
+		var t := sim.data.get_item("tech", id)
+		for req in t.requires:
+			if not _positions.has(req):
+				continue
+			var a: Vector2 = _positions[req] + Vector2(NODE_SIZE.x, NODE_SIZE.y / 2)
+			var b: Vector2 = _positions[id] + Vector2(0, NODE_SIZE.y / 2)
+			var color := UIKit.GOOD.darkened(0.3) if req in sim.state.researched else UIKit.BORDER.lightened(0.15)
+			var mid := (a.x + b.x) / 2
+			draw_polyline(PackedVector2Array([a, Vector2(mid, a.y), Vector2(mid, b.y), b]), color, 2.0)

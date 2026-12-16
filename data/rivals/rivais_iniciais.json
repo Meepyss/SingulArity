@@ -5,19 +5,46 @@
 			"id": "helix",
 			"name": "Helix Dynamics",
 			"archetype": "big_tech",
-			"start_cash": 200000000
+			"start_cash": 200000000,
+			"description": "Divisão de IA de uma gigante de tecnologia. Modelos grandes, preço alto, lançamentos espaçados.",
+			"first_release": "2018-06",
+			"release_interval_months": 9,
+			"size_offset": 0,
+			"budget_mult": 2,
+			"alignment_share": 0.1,
+			"tech_lag_months": 6,
+			"team_quality": 1.05,
+			"price_mult": 1.3
 		},
 		{
 			"id": "vanta",
 			"name": "Vanta Labs",
 			"archetype": "startup_agressiva",
-			"start_cash": 20000000
+			"start_cash": 20000000,
+			"description": "Startup que lança rápido e briga por preço. Pouca atenção a segurança.",
+			"first_release": "2017-10",
+			"release_interval_months": 6,
+			"size_offset": -1,
+			"budget_mult": 1,
+			"alignment_share": 0.0,
+			"tech_lag_months": 9,
+			"team_quality": 0.95,
+			"price_mult": 0.7
 		},
 		{
 			"id": "meridian",
 			"name": "Open Meridian",
 			"archetype": "pesquisa_aberta",
-			"start_cash": 8000000
+			"start_cash": 8000000,
+			"description": "Laboratório de pesquisa aberta. Modelos menores e bem treinados, baratos e seguros.",
+			"first_release": "2017-07",
+			"release_interval_months": 8,
+			"size_offset": -1,
+			"budget_mult": 4,
+			"alignment_share": 0.2,
+			"tech_lag_months": 3,
+			"team_quality": 1.0,
+			"price_mult": 0.5
 		}
 	]
 }

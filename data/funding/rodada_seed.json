@@ -1,0 +1,29 @@
+{
+	"type": "funding_offer",
+	"items": [
+		{
+			"id": "anjos",
+			"name": "Investidores-anjo",
+			"description": "Pouco dinheiro, pouca diluição. Bom para quem quer manter o controle e crescer devagar.",
+			"amount": 2500000,
+			"equity": 0.10,
+			"compute_credit": 0
+		},
+		{
+			"id": "aceleradora",
+			"name": "Aceleradora de IA",
+			"description": "Dinheiro moderado e créditos de nuvem que pagam o compute nos primeiros meses.",
+			"amount": 2000000,
+			"equity": 0.12,
+			"compute_credit": 1500000
+		},
+		{
+			"id": "fundo_vc",
+			"name": "Fundo de venture capital",
+			"description": "Muito dinheiro para escalar rápido, ao custo de um quarto da empresa.",
+			"amount": 8000000,
+			"equity": 0.25,
+			"compute_credit": 0
+		}
+	]
+}

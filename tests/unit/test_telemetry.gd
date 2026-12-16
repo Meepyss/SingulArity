@@ -8,7 +8,7 @@ func _read_lines(path: String) -> PackedStringArray:
 func test_csv_tem_cabecalho_e_uma_linha_por_mes() -> void:
 	var data := DataRegistry.new()
 	data.load_dir("res://data")
-	var sim := Simulation.create_new(data, 42, {"start_cash": 1000, "monthly_fixed_costs": 100})
+	var sim := Simulation.create_new(data, 42, {"start_cash": 1000, "office_monthly_cost": 100})
 	var writer := TelemetryWriter.new()
 	var path := temp_dir().path_join("run.csv")
 	assert_eq(writer.open(path, {"run_id": "teste", "seed": 42}), OK)

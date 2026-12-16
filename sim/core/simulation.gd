@@ -2,56 +2,124 @@ class_name Simulation
 extends RefCounted
 ## A partida inteira, sem nenhuma dependência de cena ou de autoload.
 ##
-## Junta relógio, estado, RNG e dados. O jogo usa uma instância dentro do
-## autoload GameState; testes e o tools/simulate.gd criam a sua direto. É isso
-## que permite rodar 100 partidas headless para balancear.
+## Junta relógio, estado, RNG e dados, e orquestra os sistemas de sim/systems.
+## O jogo usa uma instância dentro do autoload GameState; testes e o
+## tools/simulate.gd criam a sua direto. É isso que permite rodar 100 partidas
+## headless para balancear.
+##
+## Ações do jogador são métodos daqui (hire, rent_compute, start_training...).
+## Todas devolvem "" quando dá certo ou a mensagem de erro para mostrar na tela,
+## e emitem `changed` para a interface se atualizar mesmo com o jogo pausado.
 
 ## Emitido depois de fechar cada mês, com a linha pronta para a telemetria.
 signal month_closed(row: Dictionary)
+## Algo mudou por ação do jogador (a interface redesenha).
+signal changed
+## Mensagem para o jogador. level: info, success, warning, error, rival.
+signal notified(entry: Dictionary)
+## A partida terminou (falência). Os detalhes estão em state.game_over.
+signal game_over(info: Dictionary)
 
 var clock: SimClock
 var state: WorldState
 var rng: SeededRng
 var data: DataRegistry
+## Balance em uso: data/config/balance.json com os overrides aplicados.
+var cfg: Dictionary = {}
+## Overrides do balance (testes e tools/simulate.gd). Vão para o save.
+var overrides: Dictionary = {}
 
 
 static func game_version() -> String:
 	return str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
 
 
+## Aplica overrides sobre o balance. Chaves com ponto mexem em valores
+## aninhados: {"market.growth_per_year": 3.0}.
+static func build_config(p_data: DataRegistry, p_overrides: Dictionary) -> Dictionary:
+	var cfg: Dictionary = p_data.get_config("balance").duplicate(true)
+	for key in p_overrides:
+		var path: PackedStringArray = str(key).split(".")
+		var node: Dictionary = cfg
+		for i in path.size() - 1:
+			node = node.get_or_add(path[i], {})
+		node[path[path.size() - 1]] = p_overrides[key]
+	return cfg
+
+
 ## Cria uma partida nova a partir do config "balance" e de uma seed.
 ## `overrides` permite trocar qualquer valor do balance (útil em testes).
-static func create_new(p_data: DataRegistry, p_seed: int, overrides: Dictionary = {}) -> Simulation:
-	var cfg: Dictionary = p_data.get_config("balance").duplicate()
-	cfg.merge(overrides, true)
-
+static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionary = {}) -> Simulation:
 	var sim := Simulation.new()
 	sim.data = p_data
+	sim.overrides = p_overrides.duplicate(true)
+	sim.cfg = build_config(p_data, sim.overrides)
 	sim.rng = SeededRng.new(p_seed)
-	var start := SimDate.new(int(cfg.get("start_year", 2017)), int(cfg.get("start_month", 1)), 1)
-	sim.clock = SimClock.new(start, cfg.get("clock_speeds", []))
+	var start := SimDate.new(int(sim.cfg.get("start_year", 2017)), int(sim.cfg.get("start_month", 1)), 1)
+	sim.clock = SimClock.new(start, sim.cfg.get("clock_speeds", []))
 	sim.state = WorldState.new()
-	sim.state.company_name = str(cfg.get("company_name", "Novo Lab"))
-	sim.state.cash = int(cfg.get("start_cash", 0))
-	sim.state.monthly_fixed_costs = int(cfg.get("monthly_fixed_costs", 0))
+	sim.state.company_name = str(sim.cfg.get("company_name", "Novo Lab"))
+	sim.state.cash = int(sim.cfg.get("start_cash", 0))
+	sim.state.api_price = float(sim.cfg.market.reference_price)
+	PeopleSystem.refresh_candidates(sim)
+	RivalSystem.init_rivals(sim)
+	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
 	sim._connect_clock()
 	return sim
 
 
 func _connect_clock() -> void:
+	clock.day_passed.connect(_on_day_passed)
 	clock.month_passed.connect(_on_month_passed)
+	clock.year_passed.connect(_on_year_passed)
 
 
+func _on_day_passed(date: SimDate) -> void:
+	if state.is_game_over():
+		return
+	FinanceSystem.accrue_day(self, date)
+	ResearchSystem.tick_day(self)
+	ModelSystem.tick_day(self)
+
+
+## Ordem do fechamento: mercado do mês que acabou (com as ofertas que valiam
+## nele), DRE e caixa, pessoas, e só então os rivais lançam (valendo a partir
+## do mês novo).
 func _on_month_passed(date: SimDate) -> void:
-	var closed_month := date.previous_month()
-	_run_monthly_tick()
-	month_closed.emit(build_metrics_row(closed_month))
+	if state.is_game_over():
+		return
+	var closed := date.previous_month()
+	var revenue := MarketSystem.tick_month(self, closed)
+	FinanceSystem.close_month(self, closed, revenue)
+	PeopleSystem.tick_month(self)
+	RivalSystem.tick_month(self, date)
+	_update_summary()
+	var row := build_metrics_row(closed)
+	state.history.append(row)
+	state.research_points_month = 0.0
+	month_closed.emit(row)
+	if state.is_game_over():
+		clock.set_paused(true)
+		game_over.emit(state.game_over)
 
 
-## Tick mensal. Na Fase 0 só desconta os custos fixos; a Fase 1 pluga aqui
-## receita, salários, compute, mercado e decisões dos rivais.
-func _run_monthly_tick() -> void:
-	state.cash -= state.monthly_fixed_costs
+func _on_year_passed(date: SimDate) -> void:
+	var fresh := data.get_all("tech").filter(func(t): return int(t.unlock_year) == date.year)
+	if not fresh.is_empty():
+		notify("Novo ano, novas ideias: %s já podem ser pesquisadas." % ", ".join(fresh.map(func(t): return t.name)), "info")
+	for g in data.get_all("gpu"):
+		if int(g.unlock_year) == date.year:
+			notify("Nova oferta de nuvem: %s (%s PFLOPS por unidade)." % [g.name, Simulation.fmt(float(g.pflops))], "info")
+	for s in data.get_all("model_size"):
+		if int(s.unlock_year) == date.year:
+			notify("Modelos de %s parâmetros agora são viáveis." % s.name, "info")
+
+
+func _update_summary() -> void:
+	state.compute_pflops = ComputeSystem.total_pflops(self)
+	var m := state.active_model()
+	state.capability_score = m.get("capability", 0.0)
+	state.safety_score = m.get("safety", 0.0)
 
 
 func build_metrics_row(closed_month: SimDate) -> Dictionary:
@@ -60,33 +128,148 @@ func build_metrics_row(closed_month: SimDate) -> Dictionary:
 		"month": closed_month.to_year_month(),
 	}
 	row.merge(state.metrics())
+	row["game_over"] = state.is_game_over()
 	return row
 
 
+## Número com vírgula decimal, para mensagens ao jogador.
+static func fmt(value: float, decimals: int = 1) -> String:
+	return String.num(value, decimals).replace(".", ",")
+
+
+func notify(message: String, level: String = "info") -> void:
+	var entry := {"date": clock.date.to_iso(), "message": message, "level": level}
+	state.notifications.append(entry)
+	while state.notifications.size() > WorldState.MAX_NOTIFICATIONS:
+		state.notifications.pop_front()
+	notified.emit(entry)
+
+
 ## Avança `months` meses completos de uma vez (headless, ignora pausa).
+## Para antes se a partida acabar.
 func advance_months(months: int) -> void:
 	var target := clock.months_elapsed() + months
-	while clock.months_elapsed() < target:
+	while clock.months_elapsed() < target and not state.is_game_over():
 		clock.advance_day()
 
+
+## Próximos marcos para o calendário da interface: [{date, text}], em ordem.
+func upcoming_milestones() -> Array:
+	var out := []
+	var d := clock.date
+	var next_month := SimDate.new(d.year + (1 if d.month == 12 else 0), 1 if d.month == 12 else d.month + 1, 1)
+	out.append({"date": next_month.to_iso(), "text": "Fechamento do mês (DRE e mercado)"})
+	var eta := ModelSystem.eta_days(self)
+	if eta >= 0:
+		out.append({"date": _plus_days(eta), "text": "Fim do treino de %s" % state.training.name})
+	var reta := ResearchSystem.eta_days(self)
+	if reta >= 0:
+		out.append({"date": _plus_days(reta), "text": "Pesquisa: %s" % data.get_item("tech", ResearchSystem.current_target(self)).name})
+	var next_year := SimDate.new(d.year + 1, 1, 1).to_iso()
+	var unlocks := data.get_all("tech").filter(func(t): return int(t.unlock_year) == d.year + 1)
+	if not unlocks.is_empty():
+		out.append({"date": next_year, "text": "%d técnicas novas destravam" % unlocks.size()})
+	if state.months_negative > 0:
+		out.append({"date": next_month.to_iso(), "text": "Prazo para sair do vermelho"})
+	out.sort_custom(func(a, b): return a.date < b.date)
+	return out
+
+
+func _plus_days(days: int) -> String:
+	var d := clock.date.copy()
+	for i in mini(days, 3650):
+		d.advance_day()
+	return d.to_iso()
+
+
+# --- Ações do jogador --------------------------------------------------------
+
+func _done(err: String) -> String:
+	if err == "":
+		_update_summary()
+		changed.emit()
+	return err
+
+
+func _blocked() -> String:
+	return "A partida acabou." if state.is_game_over() else ""
+
+
+func accept_funding(offer_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else FinanceSystem.accept_funding(self, offer_id))
+
+func hire(candidate_id: String, team: String = "") -> String:
+	return _done(_blocked() if _blocked() != "" else PeopleSystem.hire(self, candidate_id, team))
+
+func fire(employee_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else PeopleSystem.fire(self, employee_id))
+
+func assign_team(employee_id: String, team: String) -> String:
+	return _done(_blocked() if _blocked() != "" else PeopleSystem.assign(self, employee_id, team))
+
+func set_salary(employee_id: String, salary: int) -> String:
+	return _done(_blocked() if _blocked() != "" else PeopleSystem.set_salary(self, employee_id, salary))
+
+func set_work_pace(pace: String) -> String:
+	return _done(_blocked() if _blocked() != "" else PeopleSystem.set_work_pace(self, pace))
+
+func rent_compute(gpu_id: String, qty: int) -> String:
+	return _done(_blocked() if _blocked() != "" else ComputeSystem.rent(self, gpu_id, qty))
+
+func release_compute(cluster_id: String, qty: int = 0) -> String:
+	return _done(_blocked() if _blocked() != "" else ComputeSystem.release(self, cluster_id, qty))
+
+func set_training_share(share: float) -> String:
+	return _done(_blocked() if _blocked() != "" else ComputeSystem.set_training_share(self, share))
+
+func enqueue_research(tech_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else ResearchSystem.enqueue(self, tech_id))
+
+func prioritize_research(tech_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else ResearchSystem.prioritize(self, tech_id))
+
+func dequeue_research(tech_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else ResearchSystem.dequeue(self, tech_id))
+
+func start_training(spec: Dictionary) -> String:
+	return _done(_blocked() if _blocked() != "" else ModelSystem.start_training(self, spec))
+
+func cancel_training() -> String:
+	return _done(_blocked() if _blocked() != "" else ModelSystem.cancel_training(self))
+
+func launch_model(model_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else ModelSystem.launch(self, model_id))
+
+func set_active_model(model_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else ModelSystem.set_active(self, model_id))
+
+func set_api_price(price: float) -> String:
+	return _done(_blocked() if _blocked() != "" else MarketSystem.set_price(self, price))
+
+
+# --- Save --------------------------------------------------------------------
 
 func to_dict() -> Dictionary:
 	return {
 		"clock": clock.to_dict(),
 		"state": state.to_dict(),
 		"rng": rng.to_dict(),
+		"overrides": overrides.duplicate(true),
 	}
 
 
 static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
-	var speeds: Array = p_data.get_config("balance").get("clock_speeds", [])
-	var clock := SimClock.from_dict(d.get("clock", {}), speeds)
-	if clock == null:
-		return null
 	var sim := Simulation.new()
 	sim.data = p_data
+	sim.overrides = d.get("overrides", {})
+	sim.cfg = build_config(p_data, sim.overrides)
+	var clock := SimClock.from_dict(d.get("clock", {}), sim.cfg.get("clock_speeds", []))
+	if clock == null:
+		return null
 	sim.clock = clock
 	sim.state = WorldState.from_dict(d.get("state", {}))
 	sim.rng = SeededRng.from_dict(d.get("rng", {}))
+	if sim.state.rivals.is_empty():
+		RivalSystem.init_rivals(sim)
 	sim._connect_clock()
 	return sim

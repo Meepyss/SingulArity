@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 1
+const CURRENT_SAVE_VERSION := 2
 const SAVE_DIR := "user://saves"
 
 
@@ -23,6 +23,13 @@ static func serialize(sim: Simulation) -> Dictionary:
 	}
 
 
+## Texto do save. full_precision: sem ele o Godot grava floats com ~15 dígitos
+## e a partida carregada diverge da original depois de alguns meses (a moral de
+## alguém fica 1e-13 diferente, um sorteio de demissão muda de lado...).
+static func to_text(sim: Simulation) -> String:
+	return JSON.stringify(serialize(sim), "\t", true, true)
+
+
 ## Grava de forma atômica: escreve num .tmp e só então troca pelo arquivo
 ## final. Se o jogo fechar no meio, o save anterior continua inteiro.
 ## O save anterior também fica como .bak.
@@ -32,7 +39,7 @@ static func save_to_file(sim: Simulation, path: String) -> Error:
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
-	f.store_string(JSON.stringify(serialize(sim), "\t"))
+	f.store_string(to_text(sim))
 	f.flush()
 	var write_err := f.get_error()
 	f.close()
@@ -89,10 +96,16 @@ static func migrate(save: Dictionary) -> Dictionary:
 	return {"ok": true, "data": d, "error": ""}
 
 
-## Exemplo de como vai ficar quando existir a versão 2:
-##   1: d["sim"]["state"]["reputation"] = 0.0
+## Cada passo leva da versão `from_version` para a seguinte.
 static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 	match from_version:
+		1:
+			# Fase 0 -> Fase 1. Campos novos do WorldState entram com o valor
+			# padrão no from_dict; só o custo fixo mudou de significado: antes
+			# era escritório + tudo, agora é recalculado a partir das despesas.
+			# Um save da Fase 0 vira uma partida sem rodada seed captada.
+			var st: Dictionary = d.get("sim", {}).get("state", {})
+			st.erase("monthly_fixed_costs")
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

@@ -11,7 +11,11 @@ extends SceneTree
 ##   --seed-range=1-100   intervalo de seeds (inclusivo)
 ##   --months=N           meses por partida (padrão 60)
 ##   --out=PASTA          pasta de saída (padrão telemetry_out/, relativa ao projeto)
-##   --set=chave:valor    sobrescreve um valor do balance (pode repetir)
+##   --set=chave:valor    sobrescreve um valor do balance (pode repetir).
+##                        Chaves aninhadas com ponto: --set=market.growth_per_year:3
+##   --leaderboard        imprime o leaderboard no fim de cada partida
+##   --bot=ESTILO         quem joga: cauteloso, equilibrado (padrão), agressivo
+##                        ou nenhum (ninguém toma decisões; útil para testar custos)
 
 func _initialize() -> void:
 	var opts := _parse_args(OS.get_cmdline_user_args())
@@ -43,15 +47,31 @@ func _initialize() -> void:
 			quit(1)
 			return
 		sim.month_closed.connect(writer.write_row)
+		var bot: AutoPlayer = null
+		if opts.bot != "nenhum":
+			bot = AutoPlayer.new(opts.bot)
+			bot.act(sim)
+			sim.month_closed.connect(bot.on_month_closed.bind(sim))
 		sim.advance_months(opts.months)
 		writer.close()
-		print("seed %d: %d meses, caixa final %d -> %s" % [seed_value, opts.months, sim.state.cash, writer.path])
+		if bot != null:
+			sim.month_closed.disconnect(bot.on_month_closed)
+		if opts.leaderboard:
+			for m in sim.state.leaderboard:
+				print("   %s  %-22s %-12s %-5s cap %5.1f  seg %5.1f  inf %7.2f  $%.2f" % [m.date, m.lab_name, m.name, m.size_name, m.capability, m.safety, m.inference_cost, m.price])
+		var s := sim.state
+		var fim := "FALÊNCIA em %s" % s.game_over.date if s.is_game_over() else "ativo"
+		print("seed %d (%s): %d meses, caixa %s, share %.1f%%, %d modelos, %d técnicas, %s -> %s" % [
+			seed_value, opts.bot, sim.clock.months_elapsed(), FinanceSystem.format_money(s.cash),
+			100.0 * s.market_share, s.models.size(), s.researched.size(), fim, writer.path])
 	quit(0)
 
 
 static func _parse_args(args: PackedStringArray) -> Dictionary:
-	var opts := {"seeds": [], "months": 60, "out": "telemetry_out", "overrides": {}}
+	var opts := {"seeds": [], "months": 60, "out": "telemetry_out", "overrides": {}, "bot": "equilibrado", "leaderboard": false}
 	for arg in args:
+		if arg == "--leaderboard":
+			arg = "--leaderboard=true"
 		var kv := arg.trim_prefix("--").split("=", true, 1)
 		if kv.size() != 2:
 			continue
@@ -67,6 +87,10 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 				opts.months = kv[1].to_int()
 			"out":
 				opts.out = kv[1]
+			"bot":
+				opts.bot = kv[1]
+			"leaderboard":
+				opts.leaderboard = kv[1] != "false"
 			"set":
 				var pair := kv[1].split(":", true, 1)
 				opts.overrides[pair[0]] = JSON.parse_string(pair[1]) if pair.size() == 2 else null

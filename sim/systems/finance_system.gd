@@ -1,0 +1,133 @@
+class_name FinanceSystem
+extends RefCounted
+## Caixa, rodada seed, DRE mensal e falência.
+##
+## Salários e compute são cobrados por dia (pro rata): contratar no dia 20 paga
+## só 11 dias, e alugar GPU por uma semana custa uma semana. O escritório é
+## cobrado cheio no fechamento. O caixa só muda no fechamento do mês, quando a
+## DRE é montada. Isso deixa a DRE e o caixa sempre batendo.
+
+
+static func accept_funding(sim: Simulation, offer_id: String) -> String:
+	var s := sim.state
+	if s.is_funded():
+		return "A rodada seed já foi captada."
+	var offer := sim.data.get_item("funding_offer", offer_id)
+	if offer.is_empty():
+		return "Proposta não encontrada."
+	s.funding_offer_id = offer_id
+	s.cash += int(offer.amount)
+	s.compute_credit += int(offer.compute_credit)
+	s.founder_equity *= 1.0 - float(offer.equity)
+	s.month_acc.funding += int(offer.amount)
+	sim.notify("Rodada seed fechada com %s: +%s por %d%% da empresa." % [offer.name, format_money(int(offer.amount)), int(roundf(float(offer.equity) * 100))], "success")
+	return ""
+
+
+static func office_cost(sim: Simulation) -> int:
+	return int(sim.cfg.get("office_monthly_cost", 0))
+
+
+static func run_rate(sim: Simulation) -> int:
+	return PeopleSystem.total_salaries(sim) + ComputeSystem.monthly_cost(sim) + office_cost(sim)
+
+
+static func accrue_day(sim: Simulation, date: SimDate) -> void:
+	# `date` já é o dia novo; o dia que passou pertence ao mês anterior se virou o mês.
+	var days := SimDate.days_in_month(date.year, date.month)
+	if date.day == 1:
+		var prev := date.previous_month()
+		days = SimDate.days_in_month(prev.year, prev.month)
+	sim.state.month_acc.salaries += float(PeopleSystem.total_salaries(sim)) / days
+	sim.state.month_acc.compute += float(ComputeSystem.monthly_cost(sim)) / days
+	sim.state.monthly_fixed_costs = run_rate(sim)
+
+
+## Fecha a DRE do mês e atualiza o caixa. Devolve a linha da DRE.
+static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dictionary:
+	var s := sim.state
+	var acc := s.month_acc
+	var salaries := int(roundf(acc.salaries))
+	var compute_gross := int(roundf(acc.compute))
+	var credit_used := mini(s.compute_credit, compute_gross)
+	s.compute_credit -= credit_used
+	var compute := compute_gross - credit_used
+	var office := office_cost(sim)
+	var severance: int = acc.severance
+	var total := salaries + compute + office + severance
+	var net := revenue - total
+	s.cash += net
+	var row := {
+		"month": closed.to_year_month(),
+		"revenue": revenue,
+		"salaries": salaries,
+		"compute": compute,
+		"compute_credit_used": credit_used,
+		"office": office,
+		"severance": severance,
+		"total_costs": total,
+		"net_income": net,
+		"funding": int(acc.funding),
+		"cash_end": s.cash,
+	}
+	s.statements.append(row)
+	s.reset_month_acc()
+	_check_cash(sim, net)
+	return row
+
+
+static func _check_cash(sim: Simulation, net: int) -> void:
+	var s := sim.state
+	var c: Dictionary = sim.cfg.bankruptcy
+	if s.cash < 0:
+		s.months_negative += 1
+		var left := int(c.grace_months) - s.months_negative + 1
+		if left <= 0:
+			s.game_over = {
+				"reason": "bankruptcy",
+				"title": "Falência",
+				"message": "O caixa ficou negativo por %d meses seguidos e os credores fecharam o lab." % s.months_negative,
+				"date": sim.clock.date.to_iso(),
+			}
+			sim.notify("Falência: o lab fechou as portas.", "error")
+		else:
+			sim.notify("Caixa negativo! Volte ao azul em %d %s ou o lab vai à falência." % [left, "mês" if left == 1 else "meses"], "error")
+		return
+	s.months_negative = 0
+	var months := runway_months(sim)
+	if months >= 0 and months < float(c.low_runway_months):
+		sim.notify("Caixa baixo: dura cerca de %s meses no ritmo atual." % Simulation.fmt(months), "warning")
+
+
+## Meses até o caixa acabar com o resultado do último mês (-1 = não está queimando).
+static func runway_months(sim: Simulation) -> float:
+	var s := sim.state
+	var burn := run_rate(sim)
+	if not s.statements.is_empty():
+		burn -= int(s.statements.back().revenue)
+	if burn <= 0:
+		return -1.0
+	return maxf(0.0, float(s.cash) / burn)
+
+
+## 1234567 -> "$1.234.567" (separador de milhar no padrão brasileiro).
+static func format_money(value: int) -> String:
+	var digits := str(absi(value))
+	var out := ""
+	while digits.length() > 3:
+		out = "." + digits.right(3) + out
+		digits = digits.left(digits.length() - 3)
+	return ("-$" if value < 0 else "$") + digits + out
+
+
+## Versão curta para cards e eixos: $1,2 mi, $350 mil.
+static func format_money_short(value: float) -> String:
+	var sign := "-" if value < 0 else ""
+	var v := absf(value)
+	if v >= 1e9:
+		return "%s$%s bi" % [sign, String.num(v / 1e9, 1).replace(".", ",")]
+	if v >= 1e6:
+		return "%s$%s mi" % [sign, String.num(v / 1e6, 1).replace(".", ",")]
+	if v >= 1e3:
+		return "%s$%d mil" % [sign, int(v / 1e3)]
+	return "%s$%d" % [sign, int(v)]

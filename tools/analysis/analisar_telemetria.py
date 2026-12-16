@@ -35,13 +35,25 @@ def carregar(pasta: Path) -> pd.DataFrame:
 def resumo_por_partida(df: pd.DataFrame) -> pd.DataFrame:
     # Primeiro mês em que o caixa ficou negativo (NaT se nunca ficou).
     negativo = df[df["cash"] < 0].groupby("run_id")["month"].min().rename("primeiro_mes_negativo")
-    agg = df.groupby(["run_id", "seed"]).agg(
-        meses=("month_index", "count"),
-        caixa_fim_mes_1=("cash", "first"),
-        caixa_final=("cash", "last"),
-        pior_caixa=("cash", "min"),
-        market_share_final=("market_share", "last"),
-    )
+    cols = {
+        "meses": ("month_index", "count"),
+        "caixa_fim_mes_1": ("cash", "first"),
+        "caixa_final": ("cash", "last"),
+        "pior_caixa": ("cash", "min"),
+        "market_share_final": ("market_share", "last"),
+    }
+    # Colunas da Fase 1 (CSVs da Fase 0 não têm).
+    extras = {
+        "receita_total": ("revenue", "sum"),
+        "share_max": ("market_share", "max"),
+        "melhor_capacidade": ("capability_score", "max"),
+        "tecnicas": ("techs_researched", "last"),
+        "faliu": ("game_over", "max"),
+    }
+    for nome, (col, fn) in extras.items():
+        if col in df.columns:
+            cols[nome] = (col, fn)
+    agg = df.groupby(["run_id", "seed"]).agg(**cols)
     return agg.join(negativo, on="run_id")
 
 
@@ -49,7 +61,10 @@ def main() -> None:
     pasta = Path(sys.argv[1] if len(sys.argv) > 1 else "telemetry_out").expanduser()
     df = carregar(pasta)
     print(f"{df['run_id'].nunique()} partidas, {len(df)} meses no total\n")
-    print(resumo_por_partida(df).to_string())
+    resumo = resumo_por_partida(df)
+    print(resumo.to_string())
+    if "faliu" in resumo.columns:
+        print(f"\nFaliram: {int(resumo['faliu'].sum())} de {len(resumo)} partidas")
 
 
 if __name__ == "__main__":

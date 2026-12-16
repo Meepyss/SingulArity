@@ -26,5 +26,8 @@ jobs:
       - name: Rodar testes
         run: ./godot --headless -s tests/run_tests.gd
 
-      - name: Simulação de fumaça (3 seeds, 24 meses)
+      - name: Simulação de fumaça (3 seeds, 24 meses, bot equilibrado)
         run: ./godot --headless -s tools/simulate.gd -- --seeds=1,2,3 --months=24 --out=telemetry_out
+
+      - name: Fumaça da interface (abre todas as abas)
+        run: ./godot --headless -s tools/ui_smoke.gd

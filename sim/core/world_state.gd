@@ -1,50 +1,171 @@
 class_name WorldState
 extends RefCounted
-## Estado da empresa do jogador e do mundo. Só dados: as regras ficam em
-## Simulation e nos sistemas da Fase 1.
+## Estado da empresa do jogador e do mundo. Só dados: as regras ficam nos
+## sistemas de sim/systems, chamados pela Simulation.
 ##
-## Dinheiro é int (dólares inteiros) para não acumular erro de ponto flutuante
-## mês após mês. Um double representa inteiros exatos até 2^53 (~9 quatrilhões),
-## então o JSON do save também guarda esse valor sem perda.
+## Entidades (funcionários, clusters, modelos...) são Dictionary simples, como
+## linhas de uma tabela. Por quê: o save vira uma cópia direta, a migração de
+## versão é mexer em chaves e a telemetria lê os mesmos campos.
+## Custo: um erro de digitação numa chave não é pego pelo compilador. Por isso
+## cada entidade tem um construtor único no sistema dono dela, e os testes
+## comparam o estado completo antes e depois do save.
+##
+## Dinheiro é int (dólares inteiros) para não acumular erro de ponto flutuante.
+
+const MAX_NOTIFICATIONS := 100
 
 var company_name: String = "Novo Lab"
 var cash: int = 0
+## Custo mensal recorrente (salários + compute + escritório), recalculado todo dia.
 var monthly_fixed_costs: int = 0
 
-# Campos que a Fase 1 vai preencher. Já existem para a telemetria ter colunas
-# estáveis desde o primeiro CSV.
+# Métricas resumidas, atualizadas no fechamento do mês (colunas da telemetria).
 var compute_pflops: float = 0.0
 var market_share: float = 0.0
 var capability_score: float = 0.0
 var safety_score: float = 0.0
 
+# Financiamento
+var funding_offer_id: String = ""   # vazio = ainda não captou a rodada seed
+var founder_equity: float = 1.0      # fração da empresa que ainda é do fundador
+var compute_credit: int = 0          # créditos de nuvem que pagam compute antes do caixa
+
+# Pessoas
+var next_id: int = 1
+var employees: Array = []
+var candidates: Array = []
+var work_pace: String = "normal"
+
+# Compute
+var clusters: Array = []
+var training_share: float = 0.7      # fração do compute que vai para treino; o resto serve a API
+
+# Pesquisa
+var researched: Array = []            # ids, na ordem em que foram concluídos
+var research_progress: Dictionary = {} # tech id -> pontos acumulados
+var research_queue: Array = []        # ids na ordem de prioridade
+var research_points_month: float = 0.0
+
+# Modelos e produto
+var training: Dictionary = {}         # treino em andamento (vazio = nenhum)
+var models: Array = []                # modelos do jogador já treinados
+var active_model_id: String = ""      # modelo servido na API
+var api_price: float = 2.0            # dólares por milhão de tokens
+
+# Mundo
+var rivals: Dictionary = {}           # rival id -> {next_release, releases}
+var leaderboard: Array = []           # todos os modelos lançados, de todos os labs
+var last_market: Dictionary = {}      # resultado do mercado no último mês fechado
+
+# Contabilidade
+var month_acc: Dictionary = {}        # custos do mês corrente, acumulados por dia
+var statements: Array = []            # DRE de cada mês fechado
+var history: Array = []               # linha de métricas de cada mês fechado
+var share_history: Dictionary = {}    # lab id -> [market share por mês]
+var notifications: Array = []
+var months_negative: int = 0
+var game_over: Dictionary = {}        # vazio = partida em andamento
+
+
+func _init() -> void:
+	reset_month_acc()
+
+
+func reset_month_acc() -> void:
+	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0}
+
+
+func is_funded() -> bool:
+	return funding_offer_id != ""
+
+
+func is_game_over() -> bool:
+	return not game_over.is_empty()
+
+
+func find_by_id(list: Array, id: String) -> Dictionary:
+	for item in list:
+		if item.id == id:
+			return item
+	return {}
+
+
+func new_id(prefix: String) -> String:
+	var id := "%s%d" % [prefix, next_id]
+	next_id += 1
+	return id
+
+
+func get_model(id: String) -> Dictionary:
+	return find_by_id(models, id)
+
+
+func active_model() -> Dictionary:
+	return get_model(active_model_id) if active_model_id != "" else {}
+
 
 func to_dict() -> Dictionary:
-	return {
-		"company_name": company_name,
-		"cash": cash,
-		"monthly_fixed_costs": monthly_fixed_costs,
-		"compute_pflops": compute_pflops,
-		"market_share": market_share,
-		"capability_score": capability_score,
-		"safety_score": safety_score,
-	}
+	var d := {}
+	for key in _FIELDS:
+		var v = get(key)
+		d[key] = v.duplicate(true) if (v is Dictionary or v is Array) else v
+	return d
 
 
 static func from_dict(d: Dictionary) -> WorldState:
 	var s := WorldState.new()
-	s.company_name = str(d.get("company_name", s.company_name))
-	s.cash = int(d.get("cash", 0))
-	s.monthly_fixed_costs = int(d.get("monthly_fixed_costs", 0))
-	s.compute_pflops = float(d.get("compute_pflops", 0.0))
-	s.market_share = float(d.get("market_share", 0.0))
-	s.capability_score = float(d.get("capability_score", 0.0))
-	s.safety_score = float(d.get("safety_score", 0.0))
+	for key in _FIELDS:
+		if not d.has(key):
+			continue
+		var current = s.get(key)
+		var v = d[key]
+		if current is Dictionary or current is Array:
+			if typeof(v) == typeof(current):
+				s.set(key, v.duplicate(true))
+		elif current is int:
+			s.set(key, int(v))
+		elif current is float:
+			s.set(key, float(v))
+		else:
+			s.set(key, str(v))
+	s._normalize_after_load()
 	return s
 
 
+## O JSON devolve todo número como float. Campos de dinheiro e contadores voltam
+## a ser int aqui, para a partida carregada se comportar igual à original.
+func _normalize_after_load() -> void:
+	for e in employees + candidates:
+		_ints(e, ["salary"])
+		for k in e.skills:
+			e.skills[k] = int(e.skills[k])
+	for c in clusters:
+		_ints(c, ["qty", "monthly_cost"])
+	for r in rivals.values():
+		_ints(r, ["releases"])
+	for row in statements:
+		for k in row:
+			if k != "month":
+				row[k] = int(row[k])
+	for k in ["severance", "funding"]:
+		month_acc[k] = int(month_acc.get(k, 0))
+	for k in ["salaries", "compute"]:
+		month_acc[k] = float(month_acc.get(k, 0.0))
+
+
+static func _ints(d: Dictionary, keys: Array) -> void:
+	for k in keys:
+		if d.has(k):
+			d[k] = int(d[k])
+
+
 ## Métricas de negócio do mês, na ordem das colunas do CSV de telemetria.
+## As seis primeiras vêm da Fase 0 e não mudam de posição.
 func metrics() -> Dictionary:
+	var last: Dictionary = statements.back() if not statements.is_empty() else {}
+	var morale := 0.0
+	for e in employees:
+		morale += e.morale
 	return {
 		"cash": cash,
 		"monthly_fixed_costs": monthly_fixed_costs,
@@ -52,4 +173,26 @@ func metrics() -> Dictionary:
 		"market_share": market_share,
 		"capability_score": capability_score,
 		"safety_score": safety_score,
+		"revenue": last.get("revenue", 0),
+		"costs": last.get("total_costs", 0),
+		"net_income": last.get("net_income", 0),
+		"headcount": employees.size(),
+		"avg_morale": morale / employees.size() if not employees.is_empty() else 0.0,
+		"research_points": research_points_month,
+		"techs_researched": researched.size(),
+		"models_launched": models.filter(func(m): return m.launched).size(),
+		"tokens_served_m": float(last_market.get("player_served", 0.0)),
+		"api_price": api_price,
+		"founder_equity": founder_equity,
 	}
+
+
+const _FIELDS := [
+	"company_name", "cash", "monthly_fixed_costs", "compute_pflops", "market_share",
+	"capability_score", "safety_score", "funding_offer_id", "founder_equity",
+	"compute_credit", "next_id", "employees", "candidates", "work_pace", "clusters",
+	"training_share", "researched", "research_progress", "research_queue",
+	"research_points_month", "training", "models", "active_model_id", "api_price",
+	"rivals", "leaderboard", "last_market", "month_acc", "statements", "history",
+	"share_history", "notifications", "months_negative", "game_over",
+]

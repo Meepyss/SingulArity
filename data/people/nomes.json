@@ -1,0 +1,8 @@
+{
+	"type": "config",
+	"id": "names",
+	"values": {
+		"first": ["Ana", "Bruno", "Carla", "Diego", "Elisa", "Felipe", "Gabriela", "Hugo", "Isabela", "João", "Karina", "Lucas", "Marina", "Nicolas", "Olívia", "Pedro", "Quésia", "Rafael", "Sofia", "Tiago", "Úrsula", "Vitor", "Wesley", "Yara", "Zeca", "Aiko", "Ravi", "Noor", "Mateo", "Ingrid", "Kofi", "Lin", "Amara", "Sven", "Priya", "Tomás"],
+		"last": ["Silva", "Souza", "Oliveira", "Costa", "Pereira", "Almeida", "Ferreira", "Ribeiro", "Carvalho", "Gomes", "Martins", "Araújo", "Barbosa", "Rocha", "Dias", "Moreira", "Tanaka", "Okafor", "Nguyen", "Kowalski", "Haddad", "Lindqvist", "Mendes", "Batista"]
+	}
+}

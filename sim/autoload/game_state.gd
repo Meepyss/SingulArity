@@ -53,6 +53,8 @@ func load_game(slot: String = "autosave") -> bool:
 
 
 func _set_sim(new_sim: Simulation) -> void:
+	if sim != null:
+		sim.clock.set_paused(true)
 	sim = new_sim
 	var c := sim.clock
 	c.day_passed.connect(EventBus.day_passed.emit)
@@ -61,3 +63,6 @@ func _set_sim(new_sim: Simulation) -> void:
 	c.speed_changed.connect(EventBus.speed_changed.emit)
 	c.paused_changed.connect(EventBus.paused_changed.emit)
 	sim.month_closed.connect(EventBus.month_closed.emit)
+	sim.notified.connect(EventBus.sim_notification.emit)
+	sim.changed.connect(EventBus.sim_changed.emit)
+	sim.game_over.connect(EventBus.game_over.emit)

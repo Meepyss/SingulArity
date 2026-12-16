@@ -1,0 +1,52 @@
+extends GamePanel
+## Finanças: DRE dos últimos meses, no formato de demonstrativo de resultado.
+
+const LINES := [
+	["revenue", "Receita da API", false],
+	["salaries", "(-) Salários", true],
+	["compute", "(-) Compute (nuvem)", true],
+	["office", "(-) Escritório e administrativo", true],
+	["severance", "(-) Rescisões", true],
+	["total_costs", "= Custos totais", true],
+	["net_income", "= Resultado do mês", false],
+	["funding", "Aportes de investidores", false],
+	["cash_end", "Caixa no fim do mês", false],
+]
+
+
+func rebuild() -> void:
+	UIKit.clear(content)
+	if sim == null:
+		return
+	var s := sim.state
+	var head := UIKit.card("Demonstrativo de resultado (DRE)")
+	head.add_child(UIKit.wrap("Regime de competência simplificado: salários e compute são cobrados por dia de uso; o escritório é fixo. Aportes não são receita: aparecem abaixo do resultado, porque mexem no caixa e não no lucro. Créditos de nuvem reduzem a linha de compute."))
+	var months: Array = s.statements.slice(maxi(0, s.statements.size() - 6))
+	if months.is_empty():
+		head.add_child(UIKit.muted("A primeira DRE sai no fechamento do primeiro mês."))
+		content.add_child(head.get_parent())
+		return
+	var headers := ["Conta"]
+	for row in months:
+		headers.append(UIKit.month_br(row.month))
+	var rows := []
+	for line in LINES:
+		var r: Array = [UIKit.label(line[1], 0, UIKit.ACCENT if str(line[1]).begins_with("=") else UIKit.TEXT)]
+		for m in months:
+			var v := int(m.get(line[0], 0))
+			var color := UIKit.TEXT
+			if line[0] == "net_income" or line[0] == "cash_end":
+				color = UIKit.GOOD if v >= 0 else UIKit.BAD
+			var l := UIKit.label(UIKit.money(-v if line[2] and v != 0 else v), 0, color)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			r.append(l)
+		rows.append(r)
+	head.add_child(UIKit.table(headers, rows))
+	content.add_child(head.get_parent())
+
+	var cap := UIKit.card("Estrutura de capital")
+	var offer := sim.data.get_item("funding_offer", s.funding_offer_id)
+	cap.add_child(UIKit.label("Rodada seed: %s" % (offer.get("name", "não captada")), 15))
+	cap.add_child(UIKit.label("Participação do fundador: %s" % UIKit.pct(s.founder_equity, 1), 15))
+	cap.add_child(UIKit.muted("Novas rodadas, valuation e board entram na Fase 2.", 13))
+	content.add_child(cap.get_parent())
