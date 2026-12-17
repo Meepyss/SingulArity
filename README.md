@@ -606,6 +606,47 @@ Medido com o bot, 8 seeds e 96 meses, contra a main de antes deste épico:
 
 **Save versão 9:** saves antigos começam sem incidentes em aberto nem histórico.
 
+### Compute avançado: datacenter próprio, energia e hardware
+
+Até aqui todo compute era alugado na nuvem. Agora o lab pode construir um datacenter e comprar GPUs. As regras ficam em `InfraSystem` (`sim/systems/infra_system.gd`), os números em `data/compute/datacenters.json`, `data/compute/energia.json` e no bloco `infra` de `balance.json`.
+
+| Datacenter | Libera | Obra | Tempo | Energia | Custo fixo/mês |
+|---|---|---|---|---|---|
+| Sala de servidores | 2017 | $300 mil | 2 meses | 400 kW | $10 mil |
+| Datacenter pequeno | 2019 | $3 mi | 6 meses | 5.000 kW | $60 mil |
+| Campus | 2023 | $40 mi | 12 meses | 60.000 kW | $400 mil |
+
+- **Hardware próprio:** cada unidade custa 18 meses do aluguel da mesma GPU e fica presa à sua geração. Por mês, paga só manutenção (15% do aluguel), energia e o fixo do datacenter. A troca se paga em uns 22 meses, perto do intervalo entre gerações, então comprar é uma aposta: barato por mês, mas o caixa fica preso e a geração seguinte chega.
+- **Energia é limite e custo:** cada GPU consome kW (`power_kw` em `nuvem.json`). Só cabe o que a soma dos datacenters prontos aguenta. O preço sobe 5% ao ano.
+- **Contratos de energia:** mercado livre (preço do mês, oscila até 25%), contrato fixo (trava o preço com 10% a mais por 3 anos) ou renovável (30% a mais por 3 anos, dá reputação com público e governo). Contrato com prazo é compromisso: não dá para trocar antes de vencer. No fim do contrato volta ao mercado livre.
+- **Contabilidade:** obra e compra são investimento (capex). Saem do caixa no fechamento do mês, mas não entram na DRE de uma vez: o hardware deprecia em linha reta por 4 anos. Vender devolve o valor depreciado, com piso de 10%. O runway já desconta o que foi comprado no mês.
+- **Leituras para o 3D:** `power_capacity`, `power_used`, `owned_pflops`, `monthly_operating`, `depreciation`, `resale_value` e os datacenters com data de pronto ficam prontos para a camada 3D.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Alugar | Flexibilidade, troca de geração sem perda | Aluguel cheio todo mês |
+| Comprar | Custo mensal bem menor | Caixa preso, obra demorada, hardware que envelhece |
+| Contrato fixo ou renovável | Preço previsível (e reputação, no renovável) | Prêmio de 10% ou 30% por 3 anos |
+
+O bot só troca aluguel por hardware, nunca aumenta o parque comprando. Ele constrói quando já aluga 10 ou mais unidades da geração mais nova e o caixa paga a obra, um lote de 10 e ainda guarda 6 meses de gasto. No aperto, vende hardware como último recurso. Esses limites do bot ficam em `infra.bot_*` no `balance.json`.
+
+Medido com o bot, 8 seeds e 96 meses, contra a main de antes deste épico:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Sobreviventes (cauteloso / equilibrado / agressivo) | 6 / 7 / 7 | 6 / 7 / 8 |
+| Caixa no fim, mediana ($ mi) | 3,0 / 13,3 / 4,9 | 3,0 / 12,8 / 11,2 |
+| Compute no fim, mediana (PFLOPS) | 1.052 / 3.926 / 3.064 | 1.052 / 3.876 / 5.227 |
+| Partidas com hardware próprio | - | 0 / 2 / 8 |
+
+**Pontos de atenção:**
+- Quem mais ganha com hardware próprio é quem aluga muito (o agressivo). Para o cauteloso, o aluguel é pequeno e a obra não compensa.
+- As primeiras versões do bot quebravam mais (3 sobreviventes no agressivo): ele construía e não enchia o prédio, e o aluguel liberado pela compra era realugado no mesmo mês. Um jogador humano pode cair na mesma armadilha, o que é parte do trade-off.
+- O bot ainda constrói em algumas partidas e não chega a comprar (o caixa cai antes de o prédio ficar pronto). O custo é a obra mais o fixo mensal.
+- Energia hoje é pequena perto do aluguel. Ela pesa mais no campus e nas gerações mais novas.
+
+**Save versão 10:** saves antigos começam sem datacenter, sem hardware e no mercado livre de energia.
+
 ### Interface
 
 Painéis montados em código com o `UIKit` (tema escuro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.

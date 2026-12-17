@@ -68,6 +68,7 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	PeopleSystem.refresh_candidates(sim)
 	RivalSystem.init_rivals(sim)
 	WorldSystem.ensure_state(sim)
+	InfraSystem.ensure_state(sim)
 	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
 	sim._connect_clock()
 	return sim
@@ -106,6 +107,7 @@ func _on_month_passed(date: SimDate) -> void:
 	InvestorSystem.tick_month(self, date)
 	WorldSystem.tick_month(self, date)
 	IncidentSystem.tick_month(self)
+	InfraSystem.tick_month(self, date)
 	_update_summary()
 	var row := build_metrics_row(closed)
 	state.history.append(row)
@@ -248,6 +250,18 @@ func set_work_pace(pace: String) -> String:
 func rent_compute(gpu_id: String, qty: int) -> String:
 	return _done(_blocked() if _blocked() != "" else ComputeSystem.rent(self, gpu_id, qty))
 
+func build_datacenter(tier_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else InfraSystem.build(self, tier_id))
+
+func buy_gpus(gpu_id: String, qty: int) -> String:
+	return _done(_blocked() if _blocked() != "" else InfraSystem.buy(self, gpu_id, qty))
+
+func sell_gpus(lot_id: String, qty: int = 0) -> String:
+	return _done(_blocked() if _blocked() != "" else InfraSystem.sell(self, lot_id, qty))
+
+func sign_energy_contract(contract_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else InfraSystem.sign_contract(self, contract_id))
+
 func release_compute(cluster_id: String, qty: int = 0) -> String:
 	return _done(_blocked() if _blocked() != "" else ComputeSystem.release(self, cluster_id, qty))
 
@@ -359,6 +373,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	WorldSystem.ensure_state(sim)
 	if sim.state.reputation.is_empty():
 		ReputationSystem.init(sim)
+	InfraSystem.ensure_state(sim)
 	if not d.get("state", {}).has("thresholds_active"):
 		ThresholdSystem.init_silent(sim)
 	sim._connect_clock()

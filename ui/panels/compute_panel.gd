@@ -64,9 +64,53 @@ func rebuild() -> void:
 			"agora" if unlocked else str(int(g.unlock_year)), qty, rent])
 	offers.add_child(UIKit.table(["Oferta", Glossary.label("PFLOPS/un.", "pflops", 13), "Custo/mês", "Custo por PFLOPS", "Disponível", "Qtd.", ""], orows))
 	content.add_child(offers.get_parent())
+	content.add_child(_infra_card())
 
 
 func _update_split_label() -> void:
 	var total := ComputeSystem.total_pflops(sim)
 	var t := _slider.value / 100.0
 	_split_label.text = "%s treino (%s PF) · %s inferência (%s PF)" % [UIKit.pct(t, 0), UIKit.num(total * t), UIKit.pct(1.0 - t, 0), UIKit.num(total * (1.0 - t))]
+
+
+## Datacenter próprio, hardware comprado e energia. Painel provisório: a
+## interface 3D deve ler `state.datacenters`, `state.owned_gpus` e
+## `state.energy`, e chamar as ações da Simulation.
+func _infra_card() -> Control:
+	var card := Glossary.title(UIKit.card("Datacenter próprio"), "datacenter_proprio")
+	var c: Dictionary = sim.cfg.infra
+	card.add_child(UIKit.wrap("Construir custa à vista e leva meses. Pronto, você compra GPUs (preço de %d meses de aluguel) e paga só energia e manutenção. O hardware fica preso à geração comprada e deprecia em %d anos." % [
+		int(c.purchase_months), int(c.depreciation_years)]))
+	card.add_child(UIKit.label("Energia: %s de %s kW em uso · %s/MWh (%s) · operação %s/mês · depreciação %s/mês" % [
+		UIKit.num(InfraSystem.power_used(sim), 0), UIKit.num(InfraSystem.power_capacity(sim), 0), UIKit.money(int(InfraSystem.energy_price(sim))),
+		InfraSystem.contract(sim).get("name", ""), UIKit.money(InfraSystem.monthly_operating(sim)), UIKit.money(InfraSystem.depreciation(sim))], 14))
+	var trow := []
+	for t in sim.data.get_all("datacenter"):
+		var id: String = t.id
+		var b := UIKit.button("Construir", func(): UIKit.act(sim.build_datacenter(id)))
+		b.disabled = int(t.unlock_year) > sim.clock.date.year
+		trow.append([t.name, UIKit.money_short(int(t.build_cost)), "%d meses" % int(t.build_months), "%s kW" % UIKit.num(float(t.power_kw), 0),
+			UIKit.money(int(t.monthly_fixed)), "agora" if int(t.unlock_year) <= sim.clock.date.year else str(int(t.unlock_year)), b])
+	card.add_child(UIKit.table(["Tipo", "Obra", "Prazo", "Energia", "Fixo/mês", "Disponível", ""], trow))
+	for dc in sim.state.datacenters:
+		card.add_child(UIKit.muted("%s: %s" % [dc.name, "pronto" if InfraSystem.is_ready(sim, dc) else "em obra até %s" % UIKit.date_br(dc.ready)], 13))
+	var brow := []
+	for g in ComputeSystem.available_offers(sim):
+		var gid: String = g.id
+		brow.append([g.name, UIKit.money_short(InfraSystem.unit_price(sim, g)), "%s kW" % UIKit.num(float(g.get("power_kw", 0.0)), 0),
+			UIKit.button("Comprar 1", func(): UIKit.act(sim.buy_gpus(gid, 1))), UIKit.button("Comprar 10", func(): UIKit.act(sim.buy_gpus(gid, 10)))])
+	card.add_child(UIKit.table(["Geração", "Preço/un.", "Energia/un.", "", ""], brow))
+	for lot in sim.state.owned_gpus:
+		var lid: String = lot.id
+		var h := UIKit.hbox(10)
+		h.add_child(UIKit.label("%d × %s (comprado em %s, revenda %s/un.)" % [int(lot.qty), lot.name, UIKit.date_br(lot.bought), UIKit.money_short(InfraSystem.resale_value(sim, lot))], 13))
+		h.add_child(UIKit.button("Vender 1", func(): UIKit.act(sim.sell_gpus(lid, 1))))
+		card.add_child(h)
+	var erow := UIKit.hbox(10)
+	for e in sim.data.get_all("energy_contract"):
+		var eid: String = e.id
+		var b := UIKit.button(e.name, func(): UIKit.act(sim.sign_energy_contract(eid)), e.description)
+		b.disabled = eid == str(sim.state.energy.get("contract_id", ""))
+		erow.add_child(b)
+	card.add_child(erow)
+	return card.get_parent()

@@ -391,6 +391,13 @@
       "related": ["holofote", "filosofia", "paper", "pesos_abertos", "memoria_reputacao", "limiar_reputacao", "imprensa"], "tab": "Estratégia"
     },
     {
+      "id": "datacenter_proprio", "term": "Datacenter próprio", "category": "compute", "aliases": ["datacenter", "hardware próprio", "energia", "depreciação"],
+      "short": "Construir onde rodar GPUs compradas: caro e lento no começo, mais barato por mês depois.",
+      "long": "A obra custa à vista e leva meses. Pronto, o datacenter dá uma capacidade de energia (kW). Cada GPU comprada custa {cfg:infra.purchase_months} meses de aluguel e depois só manutenção ({pct:infra.maintenance_share} do aluguel) e energia (kW × {cfg:infra.hours_per_month} horas × preço do MWh). O hardware deprecia em {cfg:infra.depreciation_years} anos na DRE; obra e compra saem do caixa como investimento. A revenda vale o que falta depreciar, com piso de {pct:infra.resale_floor}. Energia: mercado livre (oscila até {pct:infra.spot_swing}), contrato fixo ou renovável (mais caro, dá reputação).",
+      "gains": "Compute bem mais barato por mês", "pays": "Investimento alto, meses de obra e hardware preso a uma geração",
+      "related": ["compute", "pflops"], "tab": "Compute"
+    },
+    {
       "id": "incidente", "term": "Incidente", "category": "modelos", "aliases": ["incidentes", "jailbreak", "vazamento", "alucinação"],
       "short": "Problema público com um modelo lançado (jailbreak, alucinação, vazamento, uso malicioso). Quanto menos seguro o modelo, mais provável.",
       "long": "Chance por mês do modelo na API: {pct:incidents.base_chance} × (falta de segurança)^{cfg:incidents.safety_exponent} × exposição, que vai de {cfg:incidents.min_exposure} a 1,5 conforme o mercado amadurece. Com segurança 50 e mercado no meio, dá cerca de 3% ao mês; com 80, cerca de 0,5%. Pesos abertos podem ser usados de forma maliciosa. Cada incidente tira reputação na hora e pede uma resposta até o fim do mês seguinte; depois dele há {cfg:incidents.cooldown_months} meses sem outro.",

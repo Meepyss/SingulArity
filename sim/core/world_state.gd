@@ -57,6 +57,10 @@ var reputation_log: Array = []       # [{date, axis, delta, source}]
 var reputation_scars: Array = []     # [{axis, amount, source, date}] tetos abaixo de 100
 var thresholds_active: Dictionary = {} # limiar -> data em que ligou
 var press: Array = []                 # [{date, kind, tone, text}] manchetes
+# Compute avançado
+var datacenters: Array = []           # [{id, tier, name, started, ready, announced}]
+var owned_gpus: Array = []            # [{id, gpu_id, name, qty, pflops_each, power_kw, unit_price, bought}]
+var energy: Dictionary = {}           # {contract_id, price (por MWh), until}
 # Segurança e incidentes
 var pending_incidents: Array = []     # [{key, incident_id, model_id, created}] respostas em aberto
 var incident_log: Array = []          # [{date, incident_id, model, response_id, success, default}]
@@ -121,7 +125,7 @@ func _init() -> void:
 
 func reset_month_acc() -> void:
 	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0, "grants": 0,
-		"events": 0, "awards": 0, "intel": 0, "incidents": 0}
+		"events": 0, "awards": 0, "intel": 0, "incidents": 0, "infra": 0.0, "capex": 0}
 
 
 func is_funded() -> bool:
@@ -192,6 +196,8 @@ func _normalize_after_load() -> void:
 			e.skills[k] = int(e.skills[k])
 	for c in clusters:
 		_ints(c, ["qty", "monthly_cost"])
+	for l in owned_gpus:
+		_ints(l, ["qty", "unit_price"])
 	for r in rivals.values():
 		_ints(r, ["releases", "cash", "months_negative"])
 	for row in statements:
@@ -278,6 +284,8 @@ func metrics() -> Dictionary:
 		"thresholds_active": thresholds_active.size(),
 		"intel_avg": _rival_avg("intel"),
 		"incidents_total": incidents_total,
+		"owned_units": owned_gpus.reduce(func(acc, l): return acc + int(l.qty), 0),
+		"datacenters": datacenters.size(),
 		"relation_avg": _rival_avg("relation"),
 		"reputation_scars": reputation_scars.reduce(func(a, sc): return a + float(sc.amount), 0.0),
 	}
@@ -306,4 +314,5 @@ const _FIELDS := [
 	"era_id", "era_goals", "era_history", "pending_events", "event_log", "events_joined",
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
+	"datacenters", "owned_gpus", "energy",
 ]

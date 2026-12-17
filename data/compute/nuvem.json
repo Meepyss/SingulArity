@@ -1,10 +1,10 @@
 {
 	"type": "gpu",
 	"items": [
-		{"id": "k1", "name": "Nuvem K-1", "pflops": 0.5, "monthly_cost": 15000, "unlock_year": 2017},
-		{"id": "k2", "name": "Nuvem K-2", "pflops": 2, "monthly_cost": 35000, "unlock_year": 2018},
-		{"id": "t3", "name": "Nuvem T-3", "pflops": 10, "monthly_cost": 90000, "unlock_year": 2020},
-		{"id": "h4", "name": "Nuvem H-4", "pflops": 50, "monthly_cost": 220000, "unlock_year": 2022},
-		{"id": "b5", "name": "Nuvem B-5", "pflops": 250, "monthly_cost": 600000, "unlock_year": 2024}
+		{"id": "k1", "name": "Nuvem K-1", "pflops": 0.5, "monthly_cost": 15000, "unlock_year": 2017, "power_kw": 20},
+		{"id": "k2", "name": "Nuvem K-2", "pflops": 2, "monthly_cost": 35000, "unlock_year": 2018, "power_kw": 30},
+		{"id": "t3", "name": "Nuvem T-3", "pflops": 10, "monthly_cost": 90000, "unlock_year": 2020, "power_kw": 60},
+		{"id": "h4", "name": "Nuvem H-4", "pflops": 50, "monthly_cost": 220000, "unlock_year": 2022, "power_kw": 100},
+		{"id": "b5", "name": "Nuvem B-5", "pflops": 250, "monthly_cost": 600000, "unlock_year": 2024, "power_kw": 150}
 	]
 }
