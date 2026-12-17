@@ -191,3 +191,20 @@ func test_save_antigo_migra() -> void:
 	var loaded := Simulation.from_dict(res.data.sim, data)
 	assert_eq(loaded.state.chat.launched, false)
 	assert_eq(loaded.state.enterprise_contracts.size(), 0)
+
+
+func test_chat_entra_no_run_rate() -> void:
+	_model(90.0, 50.0)
+	var before := FinanceSystem.run_rate(sim)
+	sim.launch_chat(20.0)
+	assert_eq(FinanceSystem.run_rate(sim) - before, int(sim.cfg.products.chat_monthly_fixed))
+
+
+func test_previsao_de_atendimento_com_contrato() -> void:
+	_model(95.0, 70.0)
+	_compute(1)
+	var o := _offer("orgao_publico")
+	assert_almost_eq(ProductSystem.served_after(sim, float(o.tokens_m)), 1.0, 0.0001, "compute sobrando")
+	var cap := MarketSystem.player_capacity(sim, sim.state.active_model())
+	assert_true(ProductSystem.served_after(sim, cap * 2.0) < float(sim.cfg.products.enterprise_min_served),
+		"contrato maior que a capacidade: a previsão mostra o risco antes de aceitar")
