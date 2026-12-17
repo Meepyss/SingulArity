@@ -170,6 +170,7 @@ static func respond(sim: Simulation, key: String, response_id: String, by_defaul
 	if blocked != "":
 		return blocked
 	sim.state.pending_incidents.erase(p)
+	TalentSystem.on_incident_response(sim, response_id)
 	var cost := int(r.get("cost", 0))
 	if cost > 0:
 		sim.state.month_acc.incidents = int(sim.state.month_acc.get("incidents", 0)) + cost

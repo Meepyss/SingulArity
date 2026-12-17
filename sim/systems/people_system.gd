@@ -60,6 +60,7 @@ static func generate_candidate(sim: Simulation) -> Dictionary:
 	var areas := sim.data.get_all("research_area")
 	person["research_area"] = areas[rng.randi_range(0, areas.size() - 1)].id if not areas.is_empty() else ""
 	IntelSystem.maybe_ex_rival(sim, person)
+	TalentSystem.assign_perk(sim, person)
 	return person
 
 
@@ -68,7 +69,7 @@ static func generate_candidate(sim: Simulation) -> Dictionary:
 ## Fase 2: multiplicador da chance de candidato estrela, somando reputação
 ## científica, filosofia, papers recentes e ecossistema aberto.
 static func talent_mult(sim: Simulation) -> float:
-	return maxf(0.0, ReputationSystem.talent_mult(sim) * IdentitySystem.modifier(sim, "talent") * (1.0 + OpennessSystem.talent_bonus(sim)) * SpotlightSystem.talent_mult(sim))
+	return maxf(0.0, ReputationSystem.talent_mult(sim) * IdentitySystem.modifier(sim, "talent") * TalentSystem.modifier(sim, "talent") * (1.0 + OpennessSystem.talent_bonus(sim)) * SpotlightSystem.talent_mult(sim))
 
 
 static func market_salary(sim: Simulation, person: Dictionary) -> int:
@@ -183,12 +184,14 @@ static func tick_month(sim: Simulation) -> void:
 		if pace_term < 0:
 			pace_term *= float(t.get("pace_tolerance", 1.0))
 		var idle_term := -float(c.unassigned_morale_penalty) if e.team == "" else 0.0
-		var target := clampf(float(c.morale_base) + salary_term + pace_term + idle_term + float(t.get("morale_base", 0)), 0.0, 100.0)
+		var target := clampf(float(c.morale_base) + salary_term + pace_term + idle_term + float(t.get("morale_base", 0)) + TalentSystem.morale_term(sim, e), 0.0, 100.0)
 		e.morale = clampf(e.morale + (target - e.morale) * float(c.morale_adjust_rate), 0.0, 100.0)
 		var threshold := float(c.morale_quit_threshold)
 		if e.morale < threshold and rng.randf() < (threshold - e.morale) / 100.0 + 0.05:
 			quitters.append(e)
 	for q in quitters:
 		s.employees.erase(q)
+		for o in s.poach_offers.filter(func(x): return x.employee_id == q.id):
+			s.poach_offers.erase(o)
 		sim.notify("%s pediu demissão (moral %d)." % [q.name, int(q.morale)], "warning")
 	refresh_candidates(sim)

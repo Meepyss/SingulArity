@@ -52,6 +52,13 @@ const SCHEMAS := {
 		"power_kw": TYPE_FLOAT,
 		"monthly_fixed": TYPE_FLOAT,
 	},
+	"star_perk": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"team": TYPE_STRING,
+		"effects": TYPE_DICTIONARY,
+	},
 	"model_focus": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,

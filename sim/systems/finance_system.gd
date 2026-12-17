@@ -66,7 +66,8 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 	var depreciation := InfraSystem.depreciation(sim, closed)
 	var capex := int(acc.get("capex", 0))
 	var products := int(acc.get("products", 0))
-	var total := salaries + compute + office + severance + data_cost + legal + events + intel + incidents + infra + depreciation + products
+	var talent := int(acc.get("talent", 0))
+	var total := salaries + compute + office + severance + data_cost + legal + events + intel + incidents + infra + depreciation + products + talent
 	# Receita total = API + chat + contratos enterprise; as partes ficam na DRE.
 	var api_revenue := revenue
 	var chat_revenue := int(acc.get("chat_revenue", 0))
@@ -97,6 +98,7 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 		"intel": intel,
 		"incidents": incidents,
 		"products": products,
+		"talent": talent,
 		"infra": infra,
 		"depreciation": depreciation,
 		"capex": capex,

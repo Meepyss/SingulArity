@@ -1,0 +1,17 @@
+{
+	"type": "star_perk",
+	"items": [
+		{"id": "visionaria", "name": "Visão de pesquisa", "team": "research",
+		 "description": "Enxerga caminhos que ninguém vê: a pesquisa do lab inteiro anda mais rápido.", "effects": {"research_speed": 0.12}},
+		{"id": "mestre_do_treino", "name": "Mestre do treino", "team": "training",
+		 "description": "Conhece cada truque de estabilidade: treinos andam mais rápido.", "effects": {"training_speed": 0.12}},
+		{"id": "guardia", "name": "Guardiã da segurança", "team": "training",
+		 "description": "Revisa cada modelo antes de sair: modelos treinados saem mais seguros.", "effects": {"safety": 4}},
+		{"id": "ima_de_talentos", "name": "Ímã de talentos", "team": "",
+		 "description": "Gente boa quer trabalhar com ela: mais candidatos estrela aparecem.", "effects": {"talent": 0.2}},
+		{"id": "celebridade", "name": "Celebridade da área", "team": "",
+		 "description": "Dá palestras e entrevistas: o lab ganha holofote todo mês.", "effects": {"spotlight_month": 0.6}},
+		{"id": "fiel", "name": "Fiel à missão", "team": "",
+		 "description": "Acredita no lab: quase nunca aceita proposta de rival.", "effects": {"poach_resist": 0.7}}
+	]
+}

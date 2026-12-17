@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 11
+const CURRENT_SAVE_VERSION := 12
 const SAVE_DIR := "user://saves"
 
 
@@ -187,6 +187,20 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 				st10["chat"] = {}
 			if not st10.has("api_apps"):
 				st10["api_apps"] = 0.0
+		11:
+			# Pessoas avançado: cultura começa no meio (TalentSystem.ensure_state),
+			# sem propostas de rivais. Estrelas antigas ganham habilidade única
+			# (TalentSystem.ensure_state).
+			var st11: Dictionary = d.get("sim", {}).get("state", {})
+			for key in ["culture_log", "poach_offers"]:
+				if not st11.has(key):
+					st11[key] = []
+			if not st11.has("hunt_last"):
+				st11["hunt_last"] = {}
+			if not st11.has("culture"):
+				st11["culture"] = -1.0
+			if not st11.has("talent_lost"):
+				st11["talent_lost"] = 0
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

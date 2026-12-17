@@ -398,6 +398,20 @@
       "related": ["compute", "pflops"], "tab": "Compute"
     },
     {
+      "id": "cultura", "term": "Cultura da empresa", "category": "pessoas", "aliases": ["cultura", "segurança vs. velocidade"],
+      "short": "Eixo de 0 (velocidade) a 100 (segurança) que anda com as decisões do lab.",
+      "long": "Red teaming e alinhamento alto puxam para segurança; crunch, lançar modelo inseguro e minimizar incidente puxam para velocidade. A filosofia puxa devagar para o lado dela. Em segurança total, os modelos saem com +{cfg:talent.culture_safety_points} de segurança e pesquisa e treino andam {pct:talent.culture_speed_swing} mais devagar; em velocidade total, o contrário. Quem é de segurança fica mais feliz numa cultura cuidadosa; quem é de engenharia, numa rápida.",
+      "gains": "Segurança ou velocidade como traço do lab", "pays": "A outra ponta, e a moral de quem pensa diferente",
+      "related": ["moral", "seguranca"], "tab": "Pessoas"
+    },
+    {
+      "id": "headhunter", "term": "Headhunter e propostas de rivais", "category": "pessoas", "aliases": ["poaching", "proposta de rival", "headhunter"],
+      "short": "Rivais tentam levar sua gente; você pode tentar levar a deles.",
+      "long": "Gente com habilidade {cfg:talent.poach_min_skill}+ ou estrela recebe propostas de rivais com caixa, mais ainda quando ganha abaixo do mercado. Cobrir iguala o salário; liberar perde a pessoa; sem resposta ela decide pela proposta e pela moral. O headhunter custa {cfg:talent.hunt_fee_months} salários de uma estrela, traz alguém de um rival (metade das vezes estrela) pedindo {pct:talent.hunt_salary_mult} do mercado (uma busca a cada {cfg:talent.hunt_cooldown_months} meses), atrasa o próximo lançamento do rival e piora a relação.",
+      "gains": "Estrelas que você não acharia no mercado", "pays": "Taxa, salário alto e um rival mais hostil",
+      "related": ["talento_estrela", "moral"], "tab": "Pessoas"
+    },
+    {
       "id": "foco_modelo", "term": "Foco do modelo", "category": "mercado", "aliases": ["especialização", "foco", "código", "multimodal", "agentes"],
       "short": "Especializar o modelo em código, multimodal ou agentes troca um pouco de capacidade geral por vantagem em produtos.",
       "long": "Escolhido na spec do treino. Generalista não perde nada. Código atrai desenvolvedores na API, multimodal atrai o público do chat e agentes abre os contratos de automação mais caros. Alguns clientes enterprise só aceitam um foco específico.",

@@ -20,6 +20,10 @@ func rebuild() -> void:
 	top.add_child(UIKit.option(items, sel, func(id): UIKit.act(sim.set_work_pace(id))))
 	content.add_child(top.get_parent())
 
+	if not s.poach_offers.is_empty():
+		content.add_child(_poach_card().get_parent())
+	content.add_child(_culture_card().get_parent())
+
 	var team := UIKit.card("Equipe (%d pessoas · folha %s/mês)" % [s.employees.size(), UIKit.money(PeopleSystem.total_salaries(sim))])
 	team.add_child(UIKit.wrap("Pesquisa gera pontos para a árvore. Treino acelera e melhora os modelos. Produto melhora a API (atrai clientes e serve mais tokens por GPU)."))
 	var hints := UIKit.hbox(2)
@@ -44,12 +48,71 @@ func rebuild() -> void:
 		crows.append(_person_row(c, false))
 	cand.add_child(UIKit.table(["Nome", Glossary.label("Área", "area_pesquisa", 13), "Pesq.", "Eng.", "Dados", "Seg.", "Personalidade", "Mercado", "Pede", "Contratar para", "", ""], crows))
 	content.add_child(cand.get_parent())
+	content.add_child(_hunt_card().get_parent())
+
+
+## Propostas de rivais para gente da equipe.
+func _poach_card() -> VBoxContainer:
+	var box := UIKit.card("Rivais querendo levar sua gente")
+	box.add_child(UIKit.wrap("Cobrir iguala o salário à proposta e sobe a moral. Liberar perde a pessoa na hora. Sem resposta até o prazo, ela decide sozinha: quanto maior a proposta e menor a moral, mais chance de ir."))
+	var rows := []
+	for o in sim.state.poach_offers:
+		var e := sim.state.find_by_id(sim.state.employees, str(o.employee_id))
+		var cur := int(e.get("salary", 0))
+		rows.append([("★ " if e.get("star", false) else "") + str(o.name), o.rival_name, UIKit.money(cur), UIKit.money(o.salary),
+			UIKit.date_br(o.deadline),
+			UIKit.button("Cobrir", func(): UIKit.act(sim.counter_poach(o.id)), "Folha sobe %s por mês" % UIKit.money(int(o.salary) - cur)),
+			UIKit.button("Liberar", func(): UIKit.act(sim.release_to_rival(o.id)))])
+	box.add_child(UIKit.table(["Pessoa", "Rival", "Ganha hoje", "Proposta", "Prazo", "", ""], rows))
+	return box
+
+
+## Cultura da empresa: eixo segurança x velocidade e o que mexeu nela.
+func _culture_card() -> VBoxContainer:
+	var s := sim.state
+	var c: Dictionary = TalentSystem.cfg(sim)
+	var box := Glossary.title(UIKit.card("Cultura da empresa: %s" % TalentSystem.culture_name(sim)), "cultura")
+	box.add_child(UIKit.wrap("Vai de velocidade (0) a segurança (100) e anda com as decisões: red teaming e alinhamento puxam para segurança; crunch, lançar inseguro e minimizar incidentes puxam para velocidade. A filosofia puxa devagar para o lado dela."))
+	var row := UIKit.hbox(12)
+	row.add_child(UIKit.label("Velocidade", 0, UIKit.MUTED))
+	var bar := UIKit.progress(float(s.culture), 100.0)
+	bar.custom_minimum_size.x = 260
+	row.add_child(bar)
+	row.add_child(UIKit.label("Segurança  (%d)" % int(s.culture), 0, UIKit.MUTED))
+	box.add_child(row)
+	var axis := TalentSystem.culture_axis(sim)
+	box.add_child(UIKit.label("Agora: segurança dos modelos %+.1f · pesquisa e treino %+d%% · moral de quem é de segurança %+.0f, de engenharia %+.0f" % [
+		axis * float(c.culture_safety_points), int(roundf(-axis * float(c.culture_speed_swing) * 100.0)),
+		axis * float(c.culture_morale_points), -axis * float(c.culture_morale_points)], 14))
+	for entry in s.culture_log.slice(-3):
+		box.add_child(UIKit.muted("%s: %s (%+.1f)" % [UIKit.date_br(entry.date), entry.why, float(entry.delta)], 13))
+	return box
+
+
+## Headhunter: buscar gente nos rivais.
+func _hunt_card() -> VBoxContainer:
+	var box := Glossary.title(UIKit.card("Headhunter"), "headhunter")
+	box.add_child(UIKit.wrap("Traz um candidato de um rival, com boa chance de ser estrela, pedindo mais que o mercado. A taxa sai na hora. O rival atrasa o próximo lançamento e a relação piora."))
+	box.add_child(UIKit.label("Taxa: %s · uma busca a cada %d meses" % [UIKit.money(TalentSystem.hunt_fee(sim)), int(TalentSystem.cfg(sim).hunt_cooldown_months)], 14))
+	var row := UIKit.hbox(8)
+	for r in RivalSystem.active_rivals(sim):
+		var why := TalentSystem.hunt_block_reason(sim, r.id)
+		var b := UIKit.button(r.name, func(): UIKit.act(sim.hunt_talent(r.id)), why if why != "" else "Buscar alguém de %s" % r.name)
+		b.disabled = why != ""
+		row.add_child(b)
+	box.add_child(row)
+	return box
 
 
 func _person_row(p: Dictionary, employed: bool) -> Array:
 	var t := PeopleSystem.get_trait(sim, p)
 	var name := UIKit.label(("★ " if p.star else "") + p.name)
 	name.tooltip_text = "Especialidade: %s" % PeopleSystem.SKILL_NAMES[p.specialty]
+	var perk := TalentSystem.perk_of(sim, p)
+	if not perk.is_empty():
+		var where := "" if str(perk.team) == "" else " (vale na equipe de %s)" % PeopleSystem.TEAM_NAMES[perk.team]
+		name.tooltip_text += "\n★ %s: %s%s" % [perk.name, perk.description, where]
+		name.text += "  · " + str(perk.name)
 	name.mouse_filter = Control.MOUSE_FILTER_PASS
 	var row: Array = [name]
 	var area := UIKit.label(ResearchSystem.area_name(sim, p.get("research_area", "")), 0, UIKit.MUTED)

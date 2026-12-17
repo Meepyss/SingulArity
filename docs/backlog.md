@@ -3,7 +3,7 @@
 > **Cópia em Markdown para agents.** Origem: [Claude Doc](https://claude.ai/artifact/ECu2xCbzDPMCTaVVChQ4YS), exportado e atualizado em 2026-12-16 (autor: Rodrigo).
 > Esta cópia é um retrato daquela data. Se ela contradizer o código ou o `README.md`, o código vale. Veja `AGENTS.md`.
 
-Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 7 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória, inteligência e relações com rivais). Depois do plano de ritmo vieram os épicos de segurança e incidentes, compute avançado e produtos; falta pessoas avançado. A Fase 4 tem um protótipo descartável; a interface em painéis vai virar a interface dentro do mundo 3D.
+Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 7 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória, inteligência e relações com rivais). Depois do plano de ritmo vieram os épicos de segurança e incidentes, compute avançado, produtos e pessoas avançado, o que fecha a Fase 2. A Fase 4 tem um protótipo descartável; a interface em painéis vai virar a interface dentro do mundo 3D.
 
 ## Pilares de design
 
@@ -143,9 +143,11 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 
 ### Pessoas avançado
 
-- [ ] Poaching nos dois sentidos: rivais tentam levar seus talentos e você tenta levar os deles
-- [ ] Pesquisadores estrela com traits únicos
-- [ ] Cultura da empresa afetada pelas decisões (segurança vs. velocidade)
+- [x] Poaching nos dois sentidos: rivais tentam levar seus talentos e você tenta levar os deles
+- [x] Pesquisadores estrela com traits únicos
+- [x] Cultura da empresa afetada pelas decisões (segurança vs. velocidade)
+- [ ] Rivais com equipe nomeada (hoje quem sai do seu lab some no rival, sem efeito na força dele)
+- [ ] Eventos de cultura (manifesto interno, saída em grupo de pesquisadores de segurança)
 
 ### Rivais com personalidade
 

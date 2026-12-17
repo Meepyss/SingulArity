@@ -70,6 +70,7 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	WorldSystem.ensure_state(sim)
 	InfraSystem.ensure_state(sim)
 	ProductSystem.ensure_state(sim)
+	TalentSystem.ensure_state(sim)
 	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
 	sim._connect_clock()
 	return sim
@@ -87,6 +88,7 @@ func _on_day_passed(date: SimDate) -> void:
 	FinanceSystem.accrue_day(self, date)
 	ResearchSystem.tick_day(self)
 	ModelSystem.tick_day(self)
+	TalentSystem.tick_day(self)
 
 
 ## Ordem do fechamento: mercado do mês que acabou (com as ofertas que valiam
@@ -102,6 +104,7 @@ func _on_month_passed(date: SimDate) -> void:
 	DataSystem.tick_month(self, closed)
 	FinanceSystem.close_month(self, closed, revenue)
 	PeopleSystem.tick_month(self)
+	TalentSystem.tick_month(self)
 	RivalSystem.tick_month(self, date)
 	IntelSystem.tick_month(self)
 	ReputationSystem.tick_month(self)
@@ -264,6 +267,15 @@ func sell_gpus(lot_id: String, qty: int = 0) -> String:
 func sign_energy_contract(contract_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else InfraSystem.sign_contract(self, contract_id))
 
+func counter_poach(offer_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else TalentSystem.counter_offer(self, offer_id))
+
+func release_to_rival(offer_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else TalentSystem.release(self, offer_id))
+
+func hunt_talent(rival_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else TalentSystem.hunt(self, rival_id))
+
 func launch_chat(price: float) -> String:
 	return _done(_blocked() if _blocked() != "" else ProductSystem.launch_chat(self, price))
 
@@ -389,6 +401,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 		ReputationSystem.init(sim)
 	InfraSystem.ensure_state(sim)
 	ProductSystem.ensure_state(sim)
+	TalentSystem.ensure_state(sim)
 	if not d.get("state", {}).has("thresholds_active"):
 		ThresholdSystem.init_silent(sim)
 	sim._connect_clock()
