@@ -139,7 +139,7 @@ static func morale_term(sim: Simulation, person: Dictionary) -> float:
 
 # Ganchos chamados por outros sistemas.
 
-static func on_training_start(sim: Simulation, alignment_share: float) -> void:
+static func on_training_done(sim: Simulation, alignment_share: float) -> void:
 	var c := cfg(sim)
 	if alignment_share >= float(c.culture_alignment_from):
 		shift_culture(sim, float(c.culture_alignment), "Treino com alinhamento alto")
@@ -296,9 +296,9 @@ static func hunt(sim: Simulation, rival_id: String) -> String:
 	var spec: String = person.specialty
 	if rng.randf() < float(c.hunt_star_chance):
 		person.star = true
-		person.skills[spec] = rng.randi_range(88, 100)
+		person.skills[spec] = rng.randi_range(int(c.hunt_star_skill_min), int(c.hunt_star_skill_max))
 	else:
-		person.skills[spec] = maxi(int(person.skills[spec]), rng.randi_range(80, 90))
+		person.skills[spec] = maxi(int(person.skills[spec]), rng.randi_range(int(c.hunt_skill_min), int(c.hunt_skill_max)))
 	person.erase("perk")
 	assign_perk(sim, person)
 	person.from_lab = rival_id

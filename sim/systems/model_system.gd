@@ -192,7 +192,6 @@ static func start_training(sim: Simulation, spec: Dictionary) -> String:
 		"min_days": est.min_days,
 		"days": 0,
 	}
-	TalentSystem.on_training_start(sim, float(spec.get("alignment_share", 0.0)))
 	return ""
 
 
@@ -237,6 +236,8 @@ static func tick_day(sim: Simulation) -> void:
 	}
 	sim.state.models.append(model)
 	sim.state.training = {}
+	# A cultura só anda com treino concluído: começar e cancelar não conta.
+	TalentSystem.on_training_done(sim, float(job.get("alignment_share", 0.0)))
 	sim.notify("Pré-treino concluído: %s. Avaliação em andamento por %d dias; a capacidade real pode sair até %d%% acima ou abaixo da prevista (%s)." % [
 		model.name, int(c.eval_days), int(100 * float(c.eval_noise)), Simulation.fmt(model.capability)], "success", true)
 

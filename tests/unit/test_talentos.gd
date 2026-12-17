@@ -140,7 +140,7 @@ func test_headhunter_traz_candidato_e_atrasa_rival() -> void:
 
 func test_cultura_anda_com_decisoes() -> void:
 	var start := float(sim.state.culture)
-	TalentSystem.on_training_start(sim, 0.2)
+	TalentSystem.on_training_done(sim, 0.2)
 	assert_true(float(sim.state.culture) > start)
 	var mid := float(sim.state.culture)
 	TalentSystem.on_incident_response(sim, "minimizar")
@@ -190,3 +190,15 @@ func test_save_antigo_migra() -> void:
 	var loaded := Simulation.from_dict(res.data.sim, data)
 	assert_almost_eq(float(loaded.state.culture), float(sim.cfg.talent.culture_start), 0.001)
 	assert_eq(loaded.state.poach_offers.size(), 0)
+
+
+func test_comecar_e_cancelar_treino_nao_mexe_na_cultura() -> void:
+	sim.rent_compute("t3", 10)
+	_employee(false, "", "training", "engineering")
+	sim.state.researched.append_array(Array(sim.cfg.training.get("required_techs", [])))
+	var size: Dictionary = data.get_all("model_size")[0]
+	var start := float(sim.state.culture)
+	for i in 3:
+		assert_eq(sim.start_training({"size_id": size.id, "budget_mult": 1.0, "alignment_share": 0.3, "techs": []}), "")
+		sim.cancel_training()
+	assert_almost_eq(float(sim.state.culture), start, 0.0001)
