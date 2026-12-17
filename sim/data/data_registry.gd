@@ -52,6 +52,27 @@ const SCHEMAS := {
 		"power_kw": TYPE_FLOAT,
 		"monthly_fixed": TYPE_FLOAT,
 	},
+	"model_focus": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"unlock_year": TYPE_FLOAT,
+		"capability_mult": TYPE_FLOAT,
+		"chat_appeal": TYPE_FLOAT,
+		"api_utility": TYPE_FLOAT,
+	},
+	"enterprise_client": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"unlock_year": TYPE_FLOAT,
+		"min_capability": TYPE_FLOAT,
+		"min_safety": TYPE_FLOAT,
+		"months": TYPE_FLOAT,
+		"monthly_value": TYPE_FLOAT,
+		"tokens_m": TYPE_FLOAT,
+		"penalty": TYPE_FLOAT,
+	},
 	"energy_contract": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -231,6 +252,7 @@ const SCHEMAS := {
 const OPTIONAL := {
 	"gpu": {"power_kw": TYPE_FLOAT},
 	"energy_contract": {"reputation": TYPE_DICTIONARY},
+	"enterprise_client": {"focus": TYPE_STRING, "reputation_done": TYPE_DICTIONARY},
 	"tech": {"kind": TYPE_STRING, "description": TYPE_STRING, "effects": TYPE_DICTIONARY, "tier": TYPE_FLOAT, "risk": TYPE_FLOAT},
 	"research_area": {"description": TYPE_STRING},
 	"world_event": {"to_year": TYPE_FLOAT, "every_years": TYPE_FLOAT},
@@ -567,6 +589,10 @@ func validate_references() -> void:
 			errors.append("tech \"%s\": \"tier\" deve ser de 1 a 5" % id)
 	_validate_strategy_references()
 	_validate_glossary_references()
+	var focuses: Dictionary = _items.get("model_focus", {})
+	for cl in _items.get("enterprise_client", {}).values():
+		if str(cl.get("focus", "")) != "" and not focuses.is_empty() and not focuses.has(str(cl.focus)):
+			errors.append("cliente \"%s\": foco \"%s\" não existe" % [cl.id, cl.focus])
 	var events: Dictionary = _items.get("world_event", {})
 	for t in _items.get("reputation_threshold", {}).values():
 		if t.effect == "event_chance" and not events.is_empty() and not events.has(str(t.get("event", ""))):

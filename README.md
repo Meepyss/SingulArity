@@ -647,6 +647,49 @@ Medido com o bot, 8 seeds e 96 meses, contra a main de antes deste épico:
 
 **Save versão 10:** saves antigos começam sem datacenter, sem hardware e no mercado livre de energia.
 
+### Produtos: chat, contratos enterprise, foco e apps
+
+A API era a única receita. Agora há quatro peças, todas em `ProductSystem` (`sim/systems/product_system.gd`), com números no bloco `products` de `balance.json`, focos em `data/products/focos.json` e clientes em `data/products/clientes.json`. Na interface ficam na aba Mercado (chat e contratos) e na spec do modelo (foco).
+
+- **Chat para consumidor** (a partir de 2019, modelo com capacidade 40+): lançar custa $500 mil e a operação $60 mil por mês. A fatia do público que assina segue uma logística da atratividade:
+
+  `u = base + a·(capacidade − melhor rival) + r·(rep. pública − 50) + h·holofote + apelo do foco − e·ln(preço / $20)`
+
+  Os usuários andam 30% do caminho por mês até o alvo. Cada usuário consome 2 milhões de tokens por mês do compute de inferência.
+- **Compute primeiro para produtos:** chat e contratos usam a inferência antes da API (`ProductSystem.api_capacity`). Sem compute para todos, parte dos usuários cancela e os contratos podem cair.
+- **Contratos enterprise:** propostas aparecem por sorteio (stream `enterprise`), no máximo 3 abertas, e valem 3 meses. Cada uma exige capacidade e segurança mínimas e, em algumas, um foco. Aceito, o contrato paga todo mês enquanto o modelo na API cumprir, estiver no ar e tiver compute (90% ou mais). Se falhar num fechamento, há multa, perda de reputação pública e fim do contrato. Alguns dão reputação ao concluir.
+- **Foco do modelo** (spec do treino): generalista (sem perda), código (−5% de capacidade, +0,25 de utilidade na API, exigido por clientes de software), multimodal (−6%, apelo no chat, exigido por estúdios) e agentes (2023, −8%, os contratos mais caros).
+- **Ecossistema de apps:** apps sobre a API crescem com a fatia e com preço abaixo da referência, e somam utilidade da API no logit com retorno decrescente (teto de 0,6).
+- **DRE:** a receita passa a ser API + chat + enterprise, com as partes em linhas próprias. Custos de produtos (lançamento, operação do chat, multas) ficam em "Produtos".
+- **Leituras para o 3D:** `chat_target`, `reserved_tokens`, `api_capacity`, `served_fraction`, `requirement_gap` e `api_utility`.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Lançar o chat | Receita recorrente que não depende do preço da API | $500 mil, custo fixo e compute de inferência |
+| Assinatura cara | Mais receita por usuário | Menos usuários |
+| Aceitar um contrato | Receita alta e previsível, às vezes reputação | Obrigação: trocar de modelo, sair do ar ou faltar compute vira multa |
+| Foco especializado | Vantagem na API, no chat ou em contratos exclusivos | De 5% a 8% de capacidade geral |
+| API barata | Mais apps, API mais atraente | Menos receita por token |
+
+O bot lança o chat no preço de referência quando tem 10 vezes o custo de lançamento em caixa. Ele aceita contratos que cumpre e que não tomam mais que metade da capacidade, e escolhe o foco pelo estilo: cauteloso generalista, equilibrado código e agressivo agentes.
+
+Medido com o bot, 8 seeds e 96 meses, contra a main com o compute avançado:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Sobreviventes (cauteloso / equilibrado / agressivo) | 6 / 7 / 8 | 7 / 7 / 7 |
+| Receita no fim, mediana ($ mi/mês) | 3,8 / 9,1 / 10,5 | 9,5 / 13,4 / 18,2 |
+| Caixa no fim, mediana ($ mi) | 3,0 / 12,8 / 11,2 | 8,2 / 9,3 / 9,1 |
+| Parte da receita vinda de produtos (média da partida) | - | 17–31% / 8–22% / 6–17% |
+| Pico de usuários do chat (mil) | - | 13–99 / 32–144 / 45–280 |
+
+**Pontos de atenção:**
+- O cauteloso é quem mais ganha: a API dele é pequena e os contratos de segurança alta (banco, hospital) combinam com o estilo.
+- O caixa do equilibrado e do agressivo caiu um pouco, mesmo com mais receita: eles reinvestem em compute, e duas das perdas foram afastamento pelo board, não falência.
+- Os contratos são o produto mais forte para o bot (até 5 ao mesmo tempo). O chat fica entre 30 e 280 mil usuários; dá para subir o peso dele se a ideia for um mercado de consumo maior.
+
+**Save versão 11:** saves antigos começam sem chat, sem contratos e sem apps. Modelos antigos contam como generalistas.
+
 ### Interface
 
 Painéis montados em código com o `UIKit` (tema escuro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.

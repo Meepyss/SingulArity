@@ -398,6 +398,27 @@
       "related": ["compute", "pflops"], "tab": "Compute"
     },
     {
+      "id": "foco_modelo", "term": "Foco do modelo", "category": "mercado", "aliases": ["especialização", "foco", "código", "multimodal", "agentes"],
+      "short": "Especializar o modelo em código, multimodal ou agentes troca um pouco de capacidade geral por vantagem em produtos.",
+      "long": "Escolhido na spec do treino. Generalista não perde nada. Código atrai desenvolvedores na API, multimodal atrai o público do chat e agentes abre os contratos de automação mais caros. Alguns clientes enterprise só aceitam um foco específico.",
+      "gains": "Vantagem na API, no chat ou em contratos que exigem o foco", "pays": "De 5% a 8% da capacidade geral",
+      "related": ["capacidade", "produto_chat", "contrato_enterprise"], "tab": "Modelos"
+    },
+    {
+      "id": "produto_chat", "term": "Chat para consumidor", "category": "mercado", "aliases": ["chat", "assinatura", "usuários ativos"],
+      "short": "Assinatura mensal para o público, liberada em {cfg:products.chat_unlock_year}.",
+      "long": "Lançar custa ${cfg:products.chat_launch_cost} e a operação ${cfg:products.chat_monthly_fixed} por mês. Os usuários crescem com capacidade acima do melhor rival, holofote e reputação pública, e caem com preço alto. Cada usuário consome {cfg:products.chat_tokens_m_per_user} milhões de tokens por mês do compute de inferência, antes da API; sem compute para todos, parte cancela.",
+      "gains": "Receita recorrente que não depende do preço da API", "pays": "Compute de inferência e custo fixo mensal",
+      "related": ["foco_modelo", "holofote"], "tab": "Mercado"
+    },
+    {
+      "id": "contrato_enterprise", "term": "Contrato enterprise", "category": "mercado", "aliases": ["enterprise", "cliente corporativo", "multa"],
+      "short": "Clientes grandes que pagam todo mês enquanto o modelo cumpre as exigências.",
+      "long": "Propostas aparecem com o tempo e valem por {cfg:products.enterprise_offer_months} meses. Cada uma exige capacidade e segurança mínimas e às vezes um foco. Aceito, o contrato paga todo mês se o modelo na API cumprir, estiver no ar e houver compute. Se falhar num fechamento, o cliente rompe: multa e reputação pública.",
+      "gains": "Receita alta e previsível, às vezes reputação ao concluir", "pays": "Obrigação: trocar para um modelo pior ou sair do ar custa multa",
+      "related": ["foco_modelo", "seguranca"], "tab": "Mercado"
+    },
+    {
       "id": "incidente", "term": "Incidente", "category": "modelos", "aliases": ["incidentes", "jailbreak", "vazamento", "alucinação"],
       "short": "Problema público com um modelo lançado (jailbreak, alucinação, vazamento, uso malicioso). Quanto menos seguro o modelo, mais provável.",
       "long": "Chance por mês do modelo na API: {pct:incidents.base_chance} × (falta de segurança)^{cfg:incidents.safety_exponent} × exposição, que vai de {cfg:incidents.min_exposure} a 1,5 conforme o mercado amadurece. Com segurança 50 e mercado no meio, dá cerca de 3% ao mês; com 80, cerca de 0,5%. Pesos abertos podem ser usados de forma maliciosa. Cada incidente tira reputação na hora e pede uma resposta até o fim do mês seguinte; depois dele há {cfg:incidents.cooldown_months} meses sem outro.",

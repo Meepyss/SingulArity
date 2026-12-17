@@ -61,6 +61,11 @@ var press: Array = []                 # [{date, kind, tone, text}] manchetes
 var datacenters: Array = []           # [{id, tier, name, started, ready, announced}]
 var owned_gpus: Array = []            # [{id, gpu_id, name, qty, pflops_each, power_kw, unit_price, bought}]
 var energy: Dictionary = {}           # {contract_id, price (por MWh), until}
+var chat: Dictionary = {}             # {launched, price, users, launched_on, served}
+var enterprise_offers: Array = []     # ofertas abertas (cópia do cliente + id, client_id, expires)
+var enterprise_contracts: Array = []  # contratos ativos (oferta + months_left, started)
+var enterprise_log: Array = []        # [{date, text}]
+var api_apps: float = 0.0             # apps de terceiros sobre a API
 # Segurança e incidentes
 var pending_incidents: Array = []     # [{key, incident_id, model_id, created}] respostas em aberto
 var incident_log: Array = []          # [{date, incident_id, model, response_id, success, default}]
@@ -125,7 +130,8 @@ func _init() -> void:
 
 func reset_month_acc() -> void:
 	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0, "grants": 0,
-		"events": 0, "awards": 0, "intel": 0, "incidents": 0, "infra": 0.0, "capex": 0}
+		"events": 0, "awards": 0, "intel": 0, "incidents": 0, "infra": 0.0, "capex": 0,
+		"products": 0, "chat_revenue": 0, "enterprise_revenue": 0}
 
 
 func is_funded() -> bool:
@@ -212,7 +218,11 @@ func _normalize_after_load() -> void:
 	_ints(training, ["min_days", "days"])
 	for m in models:
 		_ints(m, ["stage_days_left", "red_team_rounds", "announce_days"])
-	for k in ["severance", "funding", "data", "legal", "grants", "events", "awards"]:
+	for k in enterprise_offers + enterprise_contracts:
+		_ints(k, ["months", "monthly_value", "penalty", "min_capability", "min_safety"])
+		if k.has("months_left"):
+			k.months_left = int(k.months_left)
+	for k in ["severance", "funding", "data", "legal", "grants", "events", "awards", "products", "chat_revenue", "enterprise_revenue"]:
 		month_acc[k] = int(month_acc.get(k, 0))
 	for k in ["salaries", "compute"]:
 		month_acc[k] = float(month_acc.get(k, 0.0))
@@ -286,6 +296,10 @@ func metrics() -> Dictionary:
 		"incidents_total": incidents_total,
 		"owned_units": owned_gpus.reduce(func(acc, l): return acc + int(l.qty), 0),
 		"datacenters": datacenters.size(),
+		"chat_users": int(chat.get("users", 0.0)),
+		"enterprise_active": enterprise_contracts.size(),
+		"api_apps": api_apps,
+		"product_revenue": int(last.get("chat_revenue", 0)) + int(last.get("enterprise_revenue", 0)),
 		"relation_avg": _rival_avg("relation"),
 		"reputation_scars": reputation_scars.reduce(func(a, sc): return a + float(sc.amount), 0.0),
 	}
@@ -314,5 +328,5 @@ const _FIELDS := [
 	"era_id", "era_goals", "era_history", "pending_events", "event_log", "events_joined",
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
-	"datacenters", "owned_gpus", "energy",
+	"datacenters", "owned_gpus", "energy", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps",
 ]

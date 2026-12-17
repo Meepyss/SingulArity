@@ -26,7 +26,7 @@ extends RefCounted
 ##   mais holofote, passar da janela custa reputação pública.
 
 
-## spec = {name, size_id, budget_mult, alignment_share, techs: [ids de técnicas "model"]}
+## spec = {name, size_id, budget_mult, alignment_share, techs: [ids de técnicas "model"], focus}
 ## Devolve os números previstos e "errors" (lista vazia = dá para treinar).
 static func estimate(sim: Simulation, spec: Dictionary) -> Dictionary:
 	var errors := []
@@ -51,6 +51,15 @@ static func estimate(sim: Simulation, spec: Dictionary) -> Dictionary:
 	scores.capability = snappedf(scores.capability * data_factor, 0.1)
 	scores.safety = snappedf(clampf(scores.safety + DataSystem.safety_delta(sim) + IdentitySystem.modifier(sim, "safety"), 0.0, 100.0), 0.1)
 	scores["data_factor"] = data_factor
+	# Foco (especialização): troca capacidade geral por vantagem em produtos.
+	var focus := sim.data.get_item("model_focus", str(spec.get("focus", ProductSystem.FOCUS_DEFAULT)))
+	if focus.is_empty():
+		errors.append("Foco de modelo desconhecido.")
+	else:
+		if int(focus.unlock_year) > sim.clock.date.year:
+			errors.append("O foco %s só fica disponível em %d." % [focus.name, int(focus.unlock_year)])
+		scores.capability = snappedf(scores.capability * float(focus.capability_mult), 0.1)
+	scores["focus"] = str(spec.get("focus", ProductSystem.FOCUS_DEFAULT))
 
 	var tpf := ComputeSystem.training_pflops(sim)
 	var speed := training_speed(sim)
@@ -173,6 +182,7 @@ static func start_training(sim: Simulation, spec: Dictionary) -> String:
 		"budget_mult": float(spec.get("budget_mult", 1.0)),
 		"alignment_share": float(spec.get("alignment_share", 0.0)),
 		"techs": Array(spec.get("techs", [])).duplicate(),
+		"focus": est.focus,
 		"capability": est.capability,
 		"safety": est.safety,
 		"inference_cost": est.inference_cost,
@@ -213,6 +223,7 @@ static func tick_day(sim: Simulation) -> void:
 		"safety": job.safety,
 		"inference_cost": job.inference_cost,
 		"techs": job.techs,
+		"focus": str(job.get("focus", ProductSystem.FOCUS_DEFAULT)),
 		"trained": sim.clock.date.to_iso(),
 		"launched": false,
 		"launch_date": "",

@@ -2,7 +2,9 @@ extends GamePanel
 ## Finanças: DRE dos últimos meses, no formato de demonstrativo de resultado.
 
 const LINES := [
-	["revenue", "Receita da API", false],
+	["revenue", "Receita (API e produtos)", false],
+	["chat_revenue", "   dela, assinaturas do chat", false],
+	["enterprise_revenue", "   dela, contratos enterprise", false],
 	["grants", "Bolsas e contratos de pesquisa", false],
 	["awards", "Prêmios de metas da era", false],
 	["contracts", "Contratos com o governo", false],
@@ -15,6 +17,7 @@ const LINES := [
 	["events", "(-) Eventos (conferências, feiras)", true],
 	["intel", "(-) Inteligência e parcerias", true],
 	["incidents", "(-) Respostas a incidentes", true],
+	["products", "(-) Produtos (chat, multas de contrato)", true],
 	["infra", "(-) Datacenter próprio (energia, manutenção)", true],
 	["depreciation", "(-) Depreciação do hardware", true],
 	["total_costs", "= Custos totais", true],

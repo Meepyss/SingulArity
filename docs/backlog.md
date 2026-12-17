@@ -3,7 +3,7 @@
 > **Cópia em Markdown para agents.** Origem: [Claude Doc](https://claude.ai/artifact/ECu2xCbzDPMCTaVVChQ4YS), exportado e atualizado em 2026-12-16 (autor: Rodrigo).
 > Esta cópia é um retrato daquela data. Se ela contradizer o código ou o `README.md`, o código vale. Veja `AGENTS.md`.
 
-Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 7 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória, inteligência e relações com rivais). Depois do plano de ritmo vieram os épicos de segurança e incidentes e de compute avançado; faltam produtos e pessoas avançado. A Fase 4 tem um protótipo descartável; a interface em painéis vai virar a interface dentro do mundo 3D.
+Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 7 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória, inteligência e relações com rivais). Depois do plano de ritmo vieram os épicos de segurança e incidentes, compute avançado e produtos; falta pessoas avançado. A Fase 4 tem um protótipo descartável; a interface em painéis vai virar a interface dentro do mundo 3D.
 
 ## Pilares de design
 
@@ -128,10 +128,12 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 
 ### Produtos
 
-- [ ] Chat para consumidor com assinatura e usuários ativos
-- [ ] Contratos enterprise com exigências de qualidade e prazo
-- [ ] Modelos especializados (código, multimodal, agentes)
-- [ ] Ecossistema de apps sobre a API do jogador
+- [x] Chat para consumidor com assinatura e usuários ativos
+- [x] Contratos enterprise com exigências de qualidade e prazo
+- [x] Modelos especializados (código, multimodal, agentes)
+- [x] Ecossistema de apps sobre a API do jogador
+- [ ] Rivais com chat e contratos próprios (hoje só o jogador tem produtos além da API)
+- [ ] Renegociar ou pedir prazo num contrato em risco, em vez de só pagar a multa
 
 ### Investidores
 
