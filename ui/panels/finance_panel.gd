@@ -17,6 +17,7 @@ const LINES := [
 	["events", "(-) Eventos (conferências, feiras)", true],
 	["intel", "(-) Inteligência e parcerias", true],
 	["incidents", "(-) Respostas a incidentes", true],
+	["talent", "(-) Headhunter", true],
 	["products", "(-) Produtos (chat, multas de contrato)", true],
 	["infra", "(-) Datacenter próprio (energia, manutenção)", true],
 	["depreciation", "(-) Depreciação do hardware", true],

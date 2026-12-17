@@ -10,9 +10,9 @@ extends RefCounted
 ##   agressivo: contrata e aluga mais, aposta em modelos grandes
 
 const STYLES := {
-	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"]},
-	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"]},
-	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"]},
+	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false},
+	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false},
+	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true},
 }
 
 var style: Dictionary
@@ -37,6 +37,7 @@ func act(sim: Simulation) -> void:
 	if not s.is_funded():
 		sim.accept_funding(style.funding)
 	_manage_people(sim)
+	_manage_talent(sim)
 	_manage_compute(sim)
 	_manage_research(sim)
 	_manage_models(sim)
@@ -77,6 +78,29 @@ func _budget_ok(sim: Simulation, extra_monthly: int) -> bool:
 		revenue = int(s.statements.back().revenue)
 	var burn := FinanceSystem.run_rate(sim) + extra_monthly - revenue
 	return burn <= 0 or burn <= float(s.cash - InfraSystem.committed(sim)) * float(style.max_burn_share)
+
+
+## Disputa de talentos: cobre a proposta se o aumento cabe no orçamento; o
+## agressivo manda o headhunter atrás de rivais quando sobra caixa.
+func _manage_talent(sim: Simulation) -> void:
+	for o in sim.state.poach_offers.duplicate():
+		var e := sim.state.find_by_id(sim.state.employees, str(o.employee_id))
+		if not e.is_empty() and _budget_ok(sim, int(o.salary) - int(e.salary)):
+			sim.counter_poach(o.id)
+		else:
+			sim.release_to_rival(o.id)
+	if not style.hunt:
+		return
+	var fee := TalentSystem.hunt_fee(sim)
+	if sim.state.cash < fee * int(TalentSystem.cfg(sim).bot_hunt_cash_mult):
+		return
+	for r in RivalSystem.active_rivals(sim):
+		if TalentSystem.hunt_block_reason(sim, r.id) == "":
+			sim.hunt_talent(r.id)
+			var p: Dictionary = sim.state.candidates[0]
+			if _budget_ok(sim, int(p.salary)):
+				sim.hire(p.id, "research")
+			return
 
 
 func _manage_people(sim: Simulation) -> void:

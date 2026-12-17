@@ -690,6 +690,43 @@ Medido com o bot, 8 seeds e 96 meses, contra a main com o compute avançado:
 
 **Save versão 11:** saves antigos começam sem chat, sem contratos e sem apps. Modelos antigos contam como generalistas.
 
+### Pessoas avançado: disputa de talentos, estrelas e cultura
+
+Regras em `TalentSystem` (`sim/systems/talent_system.gd`), números no bloco `talent` de `balance.json` e habilidades das estrelas em `data/people/estrelas.json`. Na interface, tudo fica na aba Pessoas.
+
+- **Rivais levando sua gente:** quem tem habilidade 80+ ou é estrela pode receber proposta de um rival com caixa (no máximo uma por mês). A chance sobe quando a pessoa ganha abaixo do mercado. A proposta pausa o jogo e vale 30 dias. Cobrir iguala o salário e sobe a moral; liberar perde a pessoa. Sem resposta, ela decide sozinha: quanto maior a proposta e menor a moral, mais chance de ir.
+- **Headhunter:** custa 6 salários de mercado de uma estrela e traz alguém de um rival, com 50% de chance de ser estrela, pedindo 140% do mercado. O rival atrasa o próximo lançamento em um mês e a relação cai 10. Uma busca a cada 6 meses.
+- **Estrelas com habilidade única:** visão de pesquisa (+12% de pesquisa, na equipe de Pesquisa), mestre do treino (+12% de velocidade de treino), guardiã da segurança (+4 de segurança nos modelos, no Treino), ímã de talentos, celebridade (holofote todo mês) e fiel à missão (resiste a propostas). Cada habilidade conta uma vez só: duas estrelas iguais não dobram o efeito.
+- **Cultura da empresa:** um eixo de 0 (velocidade) a 100 (segurança). Red teaming e alinhamento alto puxam para segurança; crunch, lançar modelo com segurança abaixo de 30 e minimizar incidente puxam para velocidade. A filosofia puxa devagar (segurança 75, comercial 25). Com `c = (cultura − 50) / 50`: segurança dos modelos `+8·c`, pesquisa e treino `×(1 − 0,05·c)`, moral de quem é de segurança `+6·c` e de engenharia `−6·c`.
+- **Leituras para o 3D:** `culture_axis`, `culture_name`, `perk_of`, `perk_active`, `poach_chance` e `hunt_block_reason`.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Cobrir proposta | Mantém a pessoa, moral sobe | Folha mais alta |
+| Liberar | Folha menor | Perde a pessoa, que vai para o rival |
+| Headhunter | Estrelas que o mercado não traz; atrasa o rival | Taxa, salário de 140% e relação pior |
+| Cultura de segurança | Modelos mais seguros, gente de segurança feliz | Pesquisa e treino mais lentos, engenharia insatisfeita |
+| Cultura de velocidade | Pesquisa e treino mais rápidos | Modelos menos seguros |
+
+O bot cobre propostas quando o aumento cabe no orçamento e libera quando não cabe. Só o agressivo usa o headhunter, quando tem 100 vezes a taxa em caixa.
+
+Medido com o bot, 8 seeds e 96 meses, contra a main com produtos:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Sobreviventes (cauteloso / equilibrado / agressivo) | 8 / 7 / 7 | 8 / 6 / 8 |
+| Caixa no fim, mediana ($ mi) | 16,6 / 16,6 / 13,5 | 9,5 / 15,1 / 21,2 |
+| Capacidade no fim, mediana | 114 / 116 / 127 | 112 / 114 / 141 |
+| Cultura no fim | - | 82–85 / 49–50 / 25 |
+| Pessoas levadas por rivais (por partida) | - | 0–1 / 0–2 / 1–6 |
+
+**Pontos de atenção:**
+- A primeira versão deixou o agressivo forte demais (caixa mediano de $225 mi, até 29 estrelas). Três mudanças corrigiram isso: cada habilidade passou a contar uma vez só, o headhunter passou a fazer uma busca a cada 6 meses (antes era um intervalo por rival) e a taxa passou de 3 para 6 salários.
+- O cauteloso perde um pouco de velocidade com a cultura de segurança: o caixa mediano caiu, mas os 8 seguem vivos. A segurança extra rende mais em incidentes e contratos que exigem segurança do que o bot aproveita.
+- O equilibrado perdeu uma partida por afastamento pelo board, não por falência. As perdas ficam na faixa do ruído entre seeds.
+
+**Save versão 12:** saves antigos começam com cultura 50, sem propostas de rivais, e estrelas antigas ganham uma habilidade única.
+
 ### Interface
 
 Painéis montados em código com o `UIKit` (tema escuro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.

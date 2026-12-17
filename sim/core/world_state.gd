@@ -66,6 +66,11 @@ var enterprise_offers: Array = []     # ofertas abertas (cópia do cliente + id,
 var enterprise_contracts: Array = []  # contratos ativos (oferta + months_left, started)
 var enterprise_log: Array = []        # [{date, text}]
 var api_apps: float = 0.0             # apps de terceiros sobre a API
+var culture: float = -1.0             # 0 (velocidade) a 100 (segurança); -1 = ainda não iniciada
+var culture_log: Array = []           # [{date, delta, why}]
+var poach_offers: Array = []          # propostas de rivais: [{id, employee_id, name, rival_id, rival_name, salary, deadline}]
+var hunt_last: Dictionary = {}        # rival id -> data da última abordagem do headhunter
+var talent_lost: int = 0              # pessoas levadas por rivais
 # Segurança e incidentes
 var pending_incidents: Array = []     # [{key, incident_id, model_id, created}] respostas em aberto
 var incident_log: Array = []          # [{date, incident_id, model, response_id, success, default}]
@@ -131,7 +136,7 @@ func _init() -> void:
 func reset_month_acc() -> void:
 	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0, "grants": 0,
 		"events": 0, "awards": 0, "intel": 0, "incidents": 0, "infra": 0.0, "capex": 0,
-		"products": 0, "chat_revenue": 0, "enterprise_revenue": 0}
+		"products": 0, "chat_revenue": 0, "enterprise_revenue": 0, "talent": 0}
 
 
 func is_funded() -> bool:
@@ -215,6 +220,9 @@ func _normalize_after_load() -> void:
 	for l in lawsuits:
 		_ints(l, ["cost"])
 	_ints(ipo, ["amount", "last_quarter_revenue"])
+	talent_lost = int(talent_lost)
+	for o in poach_offers:
+		_ints(o, ["salary"])
 	_ints(training, ["min_days", "days"])
 	for m in models:
 		_ints(m, ["stage_days_left", "red_team_rounds", "announce_days"])
@@ -222,7 +230,7 @@ func _normalize_after_load() -> void:
 		_ints(k, ["months", "monthly_value", "penalty", "min_capability", "min_safety"])
 		if k.has("months_left"):
 			k.months_left = int(k.months_left)
-	for k in ["severance", "funding", "data", "legal", "grants", "events", "awards", "products", "chat_revenue", "enterprise_revenue"]:
+	for k in ["severance", "funding", "data", "legal", "grants", "events", "awards", "products", "chat_revenue", "enterprise_revenue", "talent"]:
 		month_acc[k] = int(month_acc.get(k, 0))
 	for k in ["salaries", "compute"]:
 		month_acc[k] = float(month_acc.get(k, 0.0))
@@ -299,6 +307,9 @@ func metrics() -> Dictionary:
 		"chat_users": int(chat.get("users", 0.0)),
 		"enterprise_active": enterprise_contracts.size(),
 		"api_apps": api_apps,
+		"culture": culture,
+		"stars": employees.filter(func(e): return e.get("star", false)).size(),
+		"talent_lost": talent_lost,
 		"product_revenue": int(last.get("chat_revenue", 0)) + int(last.get("enterprise_revenue", 0)),
 		"relation_avg": _rival_avg("relation"),
 		"reputation_scars": reputation_scars.reduce(func(a, sc): return a + float(sc.amount), 0.0),
@@ -328,5 +339,5 @@ const _FIELDS := [
 	"era_id", "era_goals", "era_history", "pending_events", "event_log", "events_joined",
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
-	"datacenters", "owned_gpus", "energy", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps",
+	"datacenters", "owned_gpus", "energy", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
 ]
