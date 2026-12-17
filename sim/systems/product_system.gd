@@ -76,6 +76,19 @@ static func served_fraction(sim: Simulation) -> float:
 	return clampf(MarketSystem.player_capacity(sim, sim.state.active_model()) / need, 0.0, 1.0)
 
 
+## Custo fixo mensal dos produtos (entra no run rate).
+static func monthly_fixed(sim: Simulation) -> int:
+	return int(cfg(sim).chat_monthly_fixed) if sim.state.chat.get("launched", false) else 0
+
+
+## Fração atendida se um contrato pedindo `extra_tokens` fosse aceito agora.
+static func served_after(sim: Simulation, extra_tokens: float) -> float:
+	var need := reserved_tokens(sim) + extra_tokens
+	if need <= 0.0:
+		return 1.0
+	return clampf(MarketSystem.player_capacity(sim, sim.state.active_model()) / need, 0.0, 1.0)
+
+
 # --- Chat para consumidor -----------------------------------------------------------------
 
 static func chat_block_reason(sim: Simulation) -> String:

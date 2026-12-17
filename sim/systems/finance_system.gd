@@ -29,7 +29,7 @@ static func office_cost(sim: Simulation) -> int:
 
 
 static func run_rate(sim: Simulation) -> int:
-	return PeopleSystem.total_salaries(sim) + ComputeSystem.monthly_cost(sim) + office_cost(sim) + InfraSystem.monthly_operating(sim)
+	return PeopleSystem.total_salaries(sim) + ComputeSystem.monthly_cost(sim) + office_cost(sim) + InfraSystem.monthly_operating(sim) + ProductSystem.monthly_fixed(sim)
 
 
 static func accrue_day(sim: Simulation, date: SimDate) -> void:

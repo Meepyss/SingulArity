@@ -256,11 +256,16 @@ func _enterprise_card() -> VBoxContainer:
 		var rows := []
 		for o in s.enterprise_offers:
 			var gap := ProductSystem.requirement_gap(sim, o)
-			var act: Control = UIKit.button("Aceitar", func(): UIKit.act(sim.accept_enterprise(o.id))) if gap == "" else UIKit.muted(gap, 13)
+			var after := ProductSystem.served_after(sim, float(o.tokens_m))
+			var risk := after < float(ProductSystem.cfg(sim).enterprise_min_served)
+			var act: Control = UIKit.button("Aceitar", func(): UIKit.act(sim.accept_enterprise(o.id)),
+				"Com este contrato, chat e contratos teriam %s do compute que pedem. Abaixo de %s, contratos caem com multa." % [
+				UIKit.pct(after, 0), UIKit.pct(float(ProductSystem.cfg(sim).enterprise_min_served), 0)]) if gap == "" else UIKit.muted(gap, 13)
 			rows.append([o.name, "%d / %d" % [int(o.min_capability), int(o.min_safety)], str(sim.data.get_item("model_focus", str(o.get("focus", ""))).get("name", "—")),
-				UIKit.money_short(o.monthly_value), "%d meses" % int(o.months), UIKit.money_short(o.penalty), UIKit.date_br(o.expires), act,
+				UIKit.money_short(o.monthly_value), "%d meses" % int(o.months), UIKit.money_short(o.penalty),
+				UIKit.label("%s · %s" % [UIKit.tokens(float(o.tokens_m)), UIKit.pct(after, 0)], 0, UIKit.BAD if risk else UIKit.TEXT), UIKit.date_br(o.expires), act,
 				UIKit.button("Recusar", func(): UIKit.act(sim.decline_enterprise(o.id)))])
-		box.add_child(UIKit.table(["Proposta", "Cap. / seg.", "Foco", "Por mês", "Prazo", "Multa", "Vale até", "", ""], rows))
+		box.add_child(UIKit.table(["Proposta", "Cap. / seg.", "Foco", "Por mês", "Prazo", "Multa", "Consumo · atendido depois", "Vale até", "", ""], rows))
 	if not s.enterprise_contracts.is_empty():
 		var rows := []
 		for k in s.enterprise_contracts:
@@ -268,5 +273,8 @@ func _enterprise_card() -> VBoxContainer:
 			rows.append([k.name, UIKit.money_short(k.monthly_value), "%d meses" % int(k.months_left),
 				UIKit.label("em dia" if gap == "" else "em risco: " + gap, 0, UIKit.GOOD if gap == "" else UIKit.BAD)])
 		box.add_child(UIKit.table(["Contrato ativo", "Por mês", "Faltam", "Situação"], rows))
+	box.add_child(UIKit.muted("Inferência: %s por mês, %s reservados para chat e contratos (atendidos %s)." % [
+		UIKit.tokens(MarketSystem.player_capacity(sim, s.active_model())), UIKit.tokens(ProductSystem.reserved_tokens(sim)),
+		UIKit.pct(ProductSystem.served_fraction(sim), 0)], 14))
 	box.add_child(UIKit.label("Apps sobre a sua API: %s (mais share e preço menor atraem desenvolvedores; cada app deixa a API mais atraente)" % UIKit.num(float(s.api_apps), 0), 14))
 	return box
