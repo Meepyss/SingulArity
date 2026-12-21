@@ -260,8 +260,9 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Rodada de balanceamento guiada pela telemetria, incluindo o caixa das rodadas de investimento, que hoje está alto para a economia
 - [ ] Bot de teste mais esperto, que prevê lançamentos rivais e não aluga compute até o limite de queima
 - [ ] Passar a interface do código para cenas `.tscn` a partir do layout no Figma
-- [ ] Fazer o teste de fumaça da interface falhar com erro de script, não só com crash
-- [ ] Arte, áudio e tema visual da interface
+- [x] Fazer o teste de fumaça da interface falhar com erro de script, não só com crash
+- [x] Tema visual da interface: Terminal de Operações ([`guia-visual.md`](guia-visual.md))
+- [ ] Áudio e ícones da interface
 - [ ] Localização em português e inglês
 - [ ] Build e publicação (itch.io para testes, Steam depois)
 
@@ -313,7 +314,7 @@ O que evitar, para não virar cópia:
 - Datacenter dentro do escritório como no Software Inc: no SingulArity ele é um prédio próprio, em escala industrial, que é o diferencial do tema
 
 - [ ] Montar moodboard próprio no Figma com as referências acima, outros jogos do gênero e fotos reais de laboratórios e datacenters
-- [ ] Definir guia visual do SingulArity (paleta, forma dos móveis, estilo dos avatares) antes de produzir qualquer asset
+- [ ] Aprovar o guia visual do SingulArity (paleta, forma dos móveis, estilo dos avatares) antes de produzir qualquer asset. Proposta com estudo renderizado em [`guia-visual.md`](guia-visual.md)
 
 ### Arquitetura
 

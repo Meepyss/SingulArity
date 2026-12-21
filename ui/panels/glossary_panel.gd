@@ -96,7 +96,7 @@ func _build_detail() -> void:
 	if t.has("formula"):
 		_section("Como é calculado")
 		var f := UIKit.wrap(Glossary.field(t, "formula"), 14, UIKit.WARN)
-		var bg := UIKit._box(Color("10161d"), UIKit.BORDER, 6, 10)
+		var bg := UIKit.control_box(UIKit.INPUT, UIKit.BORDER, 10)
 		f.add_theme_stylebox_override("normal", bg)
 		_detail.add_child(f)
 	if t.has("gains") or t.has("pays"):

@@ -116,7 +116,7 @@ func _reputation_card() -> Control:
 			var parts := []
 			for c in causes:
 				parts.append("%s%s %s" % ["+" if float(c.delta) > 0 else "", UIKit.num(float(c.delta), 1), c.source])
-			box.add_child(UIKit.muted("Recentes: " + " · ".join(parts), 12))
+			box.add_child(UIKit.wrap("Recentes: " + " · ".join(parts), 12))
 	box.add_child(UIKit.wrap("Todo mês cada eixo anda um pouco em direção a 50. Ganhar fica mais difícil perto do topo, e perdas grandes deixam cicatriz.", 12))
 	var head := UIKit.hbox(4)
 	head.add_child(UIKit.label("Limiares", 14, UIKit.ACCENT))
@@ -124,7 +124,7 @@ func _reputation_card() -> Control:
 	box.add_child(head)
 	for t in sim.data.get_all("reputation_threshold"):
 		var on := ThresholdSystem.is_active(sim, t.id)
-		box.add_child(UIKit.muted("%s %s · %s ≥ %d · %s" % ["✓" if on else "○", t.name, ReputationSystem.NAMES[t.axis].to_lower(), int(t.min), t.description], 12))
+		box.add_child(UIKit.wrap("%s %s · %s ≥ %d · %s" % ["✓" if on else "○", t.name, ReputationSystem.NAMES[t.axis].to_lower(), int(t.min), t.description], 12))
 	return box.get_parent()
 
 
@@ -197,8 +197,8 @@ func _data_card() -> Control:
 			biggest = z
 	var total := DataSystem.total_btokens(sim)
 	var need := DataSystem.needed_btokens(sim, float(biggest.params_b))
-	box.add_child(UIKit.label("Estoque: %s bi de tokens · qualidade média %s · segurança %s%s" % [UIKit.num(total, 0), UIKit.pct(DataSystem.avg_quality(sim), 0),
-		"+" if DataSystem.safety_delta(sim) >= 0 else "", UIKit.num(DataSystem.safety_delta(sim))], 15))
+	box.add_child(UIKit.wrap("Estoque: %s bi de tokens · qualidade média %s · segurança %s%s" % [UIKit.num(total, 0), UIKit.pct(DataSystem.avg_quality(sim), 0),
+		"+" if DataSystem.safety_delta(sim) >= 0 else "", UIKit.num(DataSystem.safety_delta(sim))], 15, UIKit.TEXT))
 	box.add_child(UIKit.muted("O maior modelo viável hoje (%s) pede %s bi de tokens. Fator de capacidade com o estoque atual: x%s (vai de x%s a x%s)." % [biggest.name, UIKit.num(need, 0),
 		UIKit.num(DataSystem.capability_factor(sim, float(biggest.params_b)), 2), UIKit.num(float(sim.cfg.strategy.data.factor_min), 2),
 		UIKit.num(float(sim.cfg.strategy.data.factor_min) + float(sim.cfg.strategy.data.factor_range), 2)]))

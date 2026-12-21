@@ -18,12 +18,13 @@ var y_max_fixed: float = NAN
 
 const PAD_LEFT := 70.0
 const PAD_RIGHT := 12.0
-const PAD_TOP := 34.0
+const PAD_TOP := 48.0
+const LEGEND_Y := 32.0
 const PAD_BOTTOM := 24.0
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(320, 220)
+	custom_minimum_size = Vector2(320, 230)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
@@ -35,10 +36,15 @@ func set_data(p_labels: Array, p_series: Array) -> void:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
-	var fs := 12
-	draw_rect(Rect2(Vector2.ZERO, size), UIKit.CARD)
-	draw_rect(Rect2(Vector2.ZERO, size), UIKit.BORDER, false, 1.0)
-	draw_string(font, Vector2(12, 20), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIKit.ACCENT)
+	var fs := UIKit.font_size(12)
+	var title_size := UIKit.font_size(15)
+	var heading := UIKit.heading_text(title)
+	# Título sobre a borda, como nos cards; a legenda tem a linha de baixo só dela.
+	var top := float(UIKit.TITLE_DROP)
+	draw_style_box(UIKit.card_box(), Rect2(0, top, size.x, size.y - top))
+	var title_width := UIKit.heading_font.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
+	draw_rect(Rect2(14, top - 1, title_width + 12, 3), UIKit.BG)
+	draw_string(UIKit.heading_font, Vector2(20, top + title_size * 0.36), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size, UIKit.ACCENT)
 
 	var n := labels.size()
 	var start := maxi(0, n - window)
@@ -98,7 +104,7 @@ func _draw() -> void:
 		var s: Dictionary = series[idx]
 		var w := font.get_string_size(s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		lx -= w
-		draw_string(font, Vector2(lx, 20), s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+		draw_string(font, Vector2(lx, LEGEND_Y), s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 		lx -= 14
-		draw_rect(Rect2(lx, 11, 10, 10), s.color)
+		draw_rect(Rect2(lx, LEGEND_Y - 9, 10, 10), s.color)
 		lx -= 12

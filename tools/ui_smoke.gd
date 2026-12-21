@@ -1,12 +1,29 @@
 extends SceneTree
 ## Teste de fumaça da interface: abre a tela principal, aceita a rodada seed,
 ## joga alguns meses com o bot e visita todas as abas. Serve para pegar erro de
-## script nos painéis sem precisar clicar. Com --screenshots=PASTA, salva uma
+## script nos painéis sem precisar clicar: qualquer um faz o teste sair com código 1. Com --screenshots=PASTA, salva uma
 ## imagem de cada aba (precisa de janela: rode com xvfb-run no Linux sem tela).
+## No fim confere se alguma aba ficou larga demais para 1600 px.
 ##
 ## Uso: godot --headless -s tools/ui_smoke.gd
 ##      xvfb-run godot -s tools/ui_smoke.gd -- --screenshots=/tmp/telas
 
+## Conta erros de script: sem isso o Godot só imprime o erro e sai com código 0.
+class ErrorCounter extends Logger:
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String,
+			_editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			count += 1
+
+
+## Largura que sobra para uma aba em 1600 px, sem a coluna de notificações,
+## margens e barra de rolagem. Acima disso a coluna sai da tela.
+const MAX_CONTENT_WIDTH := 1200
+
+var _too_wide := false
+var _errors := ErrorCounter.new()
 var _frames := 0
 var _main: Control
 var _shots := ""
@@ -14,6 +31,7 @@ var _tab := 0
 
 
 func _initialize() -> void:
+	OS.add_logger(_errors)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshots="):
 			_shots = arg.trim_prefix("--screenshots=")
@@ -23,6 +41,10 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	_frames += 1
+	if _errors.count > 0:
+		printerr("UI com erro de script: veja acima")
+		quit(1)
+		return false
 	var gs = root.get_node("GameState")
 	if _frames == 5:
 		gs.new_game(7)
@@ -39,11 +61,24 @@ func _process(_delta: float) -> bool:
 		var tabs: TabContainer = _main._tabs
 		if _tab < tabs.get_tab_count():
 			if _frames % 12 == 0:
-				_screenshot("%02d_%s" % [_tab + 1, tabs.get_tab_title(_tab).to_lower()])
+				_screenshot("%02d_%s" % [_tab + 1, _main._panels[_tab].name.to_lower()])
 				_tab += 1
 			else:
 				tabs.current_tab = _tab
 		else:
+			for panel in _main._panels:
+				panel.rebuild()
+				var width: float = panel.content.get_combined_minimum_size().x
+				if width > MAX_CONTENT_WIDTH:
+					printerr("Aba %s: conteúdo com %d px, máximo %d" % [panel.name, width, MAX_CONTENT_WIDTH])
+					_too_wide = true
+			var root_width: float = tabs.get_parent().get_parent().get_combined_minimum_size().x
+			if root_width > 1600.0:
+				printerr("Tela inteira com %d px, máximo 1600 (barra superior?)" % root_width)
+				_too_wide = true
+			if _too_wide:
+				quit(1)
+				return false
 			print("UI ok: %d abas visitadas" % tabs.get_tab_count())
 			return true
 	return false

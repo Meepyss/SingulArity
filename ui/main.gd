@@ -25,6 +25,8 @@ var _dirty: Dictionary = {}  # índice da aba -> precisa de rebuild
 
 var _date_label: Label
 var _cash_label: Label
+var _runway_label: Label
+var _share_label: Label
 var _speed_buttons: Array[Button] = []
 var _auto_pause_button: Button
 var _pause_button: Button
@@ -69,6 +71,11 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		var tab: int = event.keycode - KEY_F1
+		if tab >= 0 and tab < _panels.size() and _overlay == null:
+			_tabs.current_tab = tab
+			get_viewport().set_input_as_handled()
+			return
 		match event.keycode:
 			KEY_SPACE:
 				GameClock.toggle_pause()
@@ -104,13 +111,14 @@ func _build_ui() -> void:
 		var panel: GamePanel = load(PANELS[i][1]).new()
 		panel.name = PANELS[i][0]
 		_tabs.add_child(panel)
+		_tabs.set_tab_title(i, "F%d %s" % [i + 1, UIKit.heading_text(PANELS[i][0])])
 		_panels.append(panel)
 
 	var side := PanelContainer.new()
 	side.custom_minimum_size.x = 340
 	var sbox := UIKit.vbox(6)
 	side.add_child(sbox)
-	sbox.add_child(UIKit.label("Notificações", 17, UIKit.ACCENT))
+	sbox.add_child(UIKit.heading("Log de eventos", 15))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -124,27 +132,53 @@ func _build_ui() -> void:
 	_toast.visible = false
 	_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_toast.position.y -= 60
-	var toast_bg := UIKit._box(Color("2b1d1d"), UIKit.BAD, 6, 12)
-	_toast.add_theme_stylebox_override("normal", toast_bg)
 	_toast.custom_minimum_size.x = 600
 	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_toast)
+	if UIKit.scanlines() > 0.0:
+		add_child(_build_scanlines())
+
+
+## Linhas de tela por cima de tudo, uma imagem de 1 x 4 px repetida.
+func _build_scanlines() -> Control:
+	var img := Image.create_empty(1, 4, false, Image.FORMAT_RGBA8)
+	for y in 2:
+		img.set_pixel(0, y, Color(0, 0, 0, UIKit.scanlines()))
+	var r := TextureRect.new()
+	r.texture = ImageTexture.create_from_image(img)
+	r.stretch_mode = TextureRect.STRETCH_TILE
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.z_index = 1
+	return r
+
+
+## Par "RÓTULO valor" da barra superior. Devolve o Label do valor.
+func _top_stat(row: Container, caption: String, term_id: String = "") -> Label:
+	var pair := UIKit.hbox(6)
+	pair.add_child(UIKit.muted(UIKit.heading_text(caption), 13))
+	var value := UIKit.label("", 16)
+	pair.add_child(value)
+	if term_id != "":
+		Glossary.attach(value, term_id)
+	row.add_child(pair)
+	return value
 
 
 func _build_top_bar() -> Control:
 	var bar := PanelContainer.new()
-	var row := UIKit.hbox(14)
+	var row := UIKit.hbox(10)
 	bar.add_child(row)
-	row.add_child(UIKit.label("SingulArity", 22, UIKit.ACCENT))
-	_date_label = UIKit.label("", 19)
-	row.add_child(_date_label)
-	_cash_label = UIKit.label("", 19)
-	row.add_child(Glossary.attach(_cash_label, "caixa"))
+	row.add_child(UIKit.heading("SingulArity", 20))
+	_date_label = _top_stat(row, "Data")
+	_cash_label = _top_stat(row, "Caixa", "caixa")
+	_runway_label = _top_stat(row, "Runway", "runway")
+	_share_label = _top_stat(row, "Share", "market_share")
 	row.add_child(UIKit.spacer())
 
 	_pause_button = UIKit.button("Pausar", GameClock.toggle_pause, "Espaço")
-	_pause_button.custom_minimum_size.x = 96
+	_pause_button.custom_minimum_size.x = 84
 	row.add_child(_pause_button)
 	for i in 3:
 		var b := UIKit.button("%dx" % (i + 1), GameClock.set_speed.bind(i), "Tecla %d" % (i + 1))
@@ -157,13 +191,14 @@ func _build_top_bar() -> Control:
 	row.add_child(_auto_pause_button)
 	row.add_child(VSeparator.new())
 	_seed_input = LineEdit.new()
-	_seed_input.placeholder_text = "seed (vazio = aleatória)"
-	_seed_input.custom_minimum_size.x = 120
+	_seed_input.placeholder_text = "seed"
+	_seed_input.tooltip_text = "Número da partida: a mesma seed repete os mesmos sorteios. Vazio = aleatória"
+	_seed_input.custom_minimum_size.x = 90
 	row.add_child(_seed_input)
-	row.add_child(UIKit.button("Novo jogo", _on_new_game))
+	row.add_child(UIKit.button("Novo", _on_new_game, "Começa outra partida"))
 	row.add_child(UIKit.button("Salvar", func(): GameState.save_game("slot1")))
 	row.add_child(UIKit.button("Carregar", func(): GameState.load_game("slot1")))
-	row.add_child(UIKit.button("Telemetria", func(): OS.shell_open(Telemetry.folder_absolute_path()), "Abre a pasta dos CSVs"))
+	row.add_child(UIKit.button("CSVs", func(): OS.shell_open(Telemetry.folder_absolute_path()), "Abre a pasta dos CSVs de telemetria"))
 	return bar
 
 
@@ -216,9 +251,13 @@ func _on_sim_notification(entry: Dictionary) -> void:
 
 
 func _add_notification(entry: Dictionary) -> void:
-	var box := UIKit.vbox(0)
-	box.add_child(UIKit.muted(UIKit.date_br(entry.date), 12))
-	box.add_child(UIKit.wrap(entry.message, 14, UIKit.LEVEL_COLORS.get(entry.level, UIKit.TEXT)))
+	var box := UIKit.hbox(8)
+	var date := UIKit.muted(UIKit.date_br(entry.date).erase(6, 2), 12)  # 01/07/19
+	date.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	box.add_child(date)
+	var message := UIKit.wrap(entry.message, 13, UIKit.LEVEL_COLORS.get(entry.level, UIKit.TEXT))
+	message.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(message)
 	_notif_list.add_child(box)
 	_notif_list.move_child(box, 0)
 	while _notif_list.get_child_count() > 60:
@@ -232,8 +271,11 @@ func _refresh_top() -> void:
 	var sim := GameState.sim
 	var clock := sim.clock
 	_date_label.text = UIKit.date_br(clock.date.to_iso())
-	_cash_label.text = "Caixa %s" % UIKit.money(sim.state.cash)
+	_cash_label.text = UIKit.money(sim.state.cash)
 	_cash_label.add_theme_color_override("font_color", UIKit.BAD if sim.state.cash < 0 else UIKit.TEXT)
+	var runway := FinanceSystem.runway_months(sim)
+	_runway_label.text = "sem queima" if runway < 0 else "%s m" % UIKit.num(runway)
+	_share_label.text = UIKit.pct(sim.state.market_share)
 	_pause_button.text = "Seguir" if clock.paused else "Pausar"
 	for i in _speed_buttons.size():
 		_speed_buttons[i].button_pressed = (i == clock.speed_index and not clock.paused)
@@ -243,7 +285,7 @@ func _refresh_top() -> void:
 func _show_toast(message: String, level: String) -> void:
 	_toast.text = message
 	var color: Color = UIKit.LEVEL_COLORS.get(level, UIKit.TEXT)
-	_toast.add_theme_stylebox_override("normal", UIKit._box(UIKit.CARD, color, 6, 12))
+	_toast.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, color, 12))
 	_toast.visible = true
 	_toast_timer = 4.0
 
@@ -254,7 +296,7 @@ func _open_overlay(width: float = 760) -> VBoxContainer:
 	_close_overlay()
 	GameClock.set_paused(true)
 	_overlay = ColorRect.new()
-	(_overlay as ColorRect).color = Color(0, 0, 0, 0.7)
+	(_overlay as ColorRect).color = UIKit.OVERLAY
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_overlay)
 	var center := CenterContainer.new()
@@ -275,7 +317,7 @@ func _close_overlay() -> void:
 func _show_funding() -> void:
 	var sim := GameState.sim
 	var box := _open_overlay(900)
-	box.add_child(UIKit.label("Rodada seed", 26, UIKit.ACCENT))
+	box.add_child(UIKit.heading("Rodada seed", 26))
 	box.add_child(UIKit.wrap("Janeiro de 2017. Você tem %s no banco e uma ideia: modelos de linguagem vão mudar tudo. Escolha quem financia o começo do %s. Não há resposta certa: menos diluição significa menos dinheiro para errar." % [
 		UIKit.money(sim.state.cash), sim.state.company_name], 15, UIKit.TEXT))
 	var row := UIKit.hbox(12)
@@ -292,14 +334,14 @@ func _show_funding() -> void:
 				_close_overlay()))
 		row.add_child(c.get_parent())
 	box.add_child(row)
-	box.add_child(UIKit.wrap("Depois: contrate na aba Pessoas, alugue GPUs em Compute, escolha pesquisas e treine o primeiro modelo. Espaço pausa; teclas 1, 2 e 3 mudam a velocidade. Passe o mouse sobre um termo para ver o que ele significa; nas abas, o ? ao lado abre a explicação completa na aba Glossário.", 13))
+	box.add_child(UIKit.wrap("Depois: contrate na aba Pessoas, alugue GPUs em Compute, escolha pesquisas e treine o primeiro modelo. Espaço pausa; teclas 1, 2 e 3 mudam a velocidade; F1 a F11 trocam de aba. Passe o mouse sobre um termo para ver o que ele significa; nas abas, o ? ao lado abre a explicação completa na aba Glossário.", 13))
 
 
 func _show_game_over() -> void:
 	var sim := GameState.sim
 	var s := sim.state
 	var box := _open_overlay(640)
-	box.add_child(UIKit.label(s.game_over.get("title", "Fim de jogo"), 28, UIKit.BAD))
+	box.add_child(UIKit.heading(s.game_over.get("title", "Fim de jogo"), 28, UIKit.BAD))
 	box.add_child(UIKit.wrap(s.game_over.get("message", ""), 15, UIKit.TEXT))
 	var best := {}
 	for m in s.models:

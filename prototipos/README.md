@@ -5,3 +5,4 @@ Código para medir custo ou testar uma ideia antes de assumir um épico. Nada aq
 | Pasta | O que mede | Resultado |
 | --- | --- | --- |
 | [`mundo3d/`](mundo3d/) | Fase 4: sala, mesas no grid, colaboradores andando até a mesa, benchmark de avatares e racks | [`docs/fase4-prototipo.md`](../docs/fase4-prototipo.md) |
+| [`arte3d/`](arte3d/) | Estudo de paleta e formas do 3D, numa imagem | [`docs/guia-visual.md`](../docs/guia-visual.md) |

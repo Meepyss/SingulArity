@@ -5,19 +5,20 @@ extends Control
 
 signal tech_clicked(tech_id: String)
 
-const NODE_SIZE := Vector2(250, 64)
+const NODE_SIZE := Vector2(270, 64)
 const COL_GAP := 60.0
 const ROW_GAP := 14.0
 const TOP := 34.0
 
-const STATUS_COLORS := {
-	ResearchSystem.Status.DONE: Color("2e5d3a"),
-	ResearchSystem.Status.RESEARCHING: Color("1f4f6b"),
-	ResearchSystem.Status.AVAILABLE: Color("263241"),
-	ResearchSystem.Status.LOCKED_PREREQ: Color("1b222b"),
-	ResearchSystem.Status.LOCKED_YEAR: Color("161b21"),
-	ResearchSystem.Status.LOCKED_BRANCH: Color("3a1f24"),
-	ResearchSystem.Status.LOCKED_AREA: Color("2b2618"),
+## Estado da técnica -> token de cor do tema (UIKit.TECH_COLORS).
+const STATUS_TOKENS := {
+	ResearchSystem.Status.DONE: "done",
+	ResearchSystem.Status.RESEARCHING: "researching",
+	ResearchSystem.Status.AVAILABLE: "available",
+	ResearchSystem.Status.LOCKED_PREREQ: "locked_prereq",
+	ResearchSystem.Status.LOCKED_YEAR: "locked_year",
+	ResearchSystem.Status.LOCKED_BRANCH: "locked_branch",
+	ResearchSystem.Status.LOCKED_AREA: "locked_area",
 }
 
 var _positions: Dictionary = {}  # tech id -> Vector2 (canto superior esquerdo)
@@ -70,14 +71,14 @@ func _add_node(sim: Simulation, t: Dictionary, pos: Vector2) -> void:
 		ResearchSystem.Status.DONE:
 			line2 = "Concluída"
 		ResearchSystem.Status.LOCKED_YEAR:
-			line2 = "Disponível em %d" % int(t.unlock_year)
+			line2 = "Em %d" % int(t.unlock_year)
 		ResearchSystem.Status.LOCKED_BRANCH:
 			line2 = "Ramo fechado"
 		ResearchSystem.Status.LOCKED_AREA:
 			line2 = "Pede %s nível %d" % [ResearchSystem.area_name(sim, t.category), ResearchSystem.required_level(t)]
 		_:
 			var prog: float = sim.state.research_progress.get(t.id, 0.0)
-			line2 = "%s / %d pontos" % [UIKit.num(prog, 0), int(ResearchSystem.cost_of(sim, t.id))]
+			line2 = "%s / %d pts" % [UIKit.num(prog, 0), int(ResearchSystem.cost_of(sim, t.id))]
 			if queued >= 0:
 				line2 += "  ·  fila #%d" % (queued + 1)
 	var kind := "modelo" if t.get("kind", "global") == "model" else "global"
@@ -88,10 +89,10 @@ func _add_node(sim: Simulation, t: Dictionary, pos: Vector2) -> void:
 	var term_id := Glossary.for_tech(t.id)
 	if term_id != "":
 		b.tooltip_text += "\n\n" + Glossary.wrap_text(Glossary.field(Glossary.get_term(term_id), "short")) + "\n(Mais na aba Glossário.)"
-	var box := UIKit._box(STATUS_COLORS[st], UIKit.ACCENT if st == ResearchSystem.Status.RESEARCHING else UIKit.BORDER, 6, 8)
+	var box := UIKit.control_box(UIKit.TECH_COLORS[STATUS_TOKENS[st]], UIKit.ACCENT if st == ResearchSystem.Status.RESEARCHING else UIKit.BORDER, 8)
 	b.add_theme_stylebox_override("normal", box)
-	b.add_theme_font_size_override("font_size", 13)
-	if st in [ResearchSystem.Status.LOCKED_YEAR, ResearchSystem.Status.DONE, ResearchSystem.Status.LOCKED_BRANCH]:
+	b.add_theme_font_size_override("font_size", UIKit.font_size(13))
+	if st in [ResearchSystem.Status.LOCKED_YEAR, ResearchSystem.Status.LOCKED_BRANCH]:
 		b.add_theme_color_override("font_color", UIKit.MUTED)
 	b.pressed.connect(func(): tech_clicked.emit(t.id))
 	add_child(b)
@@ -144,7 +145,7 @@ static func effects_text(t: Dictionary) -> String:
 
 
 func _draw() -> void:
-	var font := get_theme_default_font()
+	var font := UIKit.heading_font
 	for col in _years.size():
 		draw_string(font, Vector2(col * (NODE_SIZE.x + COL_GAP), 20), str(_years[col]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.ACCENT)
 	var sim := GameState.sim
@@ -157,6 +158,6 @@ func _draw() -> void:
 				continue
 			var a: Vector2 = _positions[req] + Vector2(NODE_SIZE.x, NODE_SIZE.y / 2)
 			var b: Vector2 = _positions[id] + Vector2(0, NODE_SIZE.y / 2)
-			var color := UIKit.GOOD.darkened(0.3) if req in sim.state.researched else UIKit.BORDER.lightened(0.15)
+			var color: Color = UIKit.TECH_COLORS.link_done if req in sim.state.researched else UIKit.TECH_COLORS.link
 			var mid := (a.x + b.x) / 2
 			draw_polyline(PackedVector2Array([a, Vector2(mid, a.y), Vector2(mid, b.y), b]), color, 2.0)
