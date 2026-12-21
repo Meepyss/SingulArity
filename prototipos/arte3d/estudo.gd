@@ -3,92 +3,52 @@ extends SceneTree
 ## um corredor de racks montados com primitivas, só para ver a paleta e as formas
 ## no renderer Compatibility. Nada aqui deve ser importado por sim/ ou ui/.
 ##
-## Três direções com a mesma sala, câmera e renderer, para comparar só o estilo:
-##   a  Maquete no escuro: cor chapada quente sobre fundo quase preto
-##   b  Holograma: volumes pretos com arestas de luz âmbar
-##   c  Maquete diurna: peças claras de canto arredondado, vidro e verde em volta
+## Com --lotado, monta um andar com 200 pessoas para testar a leitura de longe.
 ##
-## Uso: xvfb-run -s "-screen 0 1600x900x24" godot -s prototipos/arte3d/estudo.gd -- --direcao=b --screenshot=/tmp/estudo.png
+## Uso: xvfb-run -s "-screen 0 1600x900x24" godot -s prototipos/arte3d/estudo.gd -- --screenshot=/tmp/estudo.png --lotado
 
-var FUNDO := Color("0b0a07")
-var PISO := Color("4a4436")
-var PISO_LINHA := Color("5a5342")
-var PISO_DC := Color("2f2d28")
-var PAREDE := Color("b8a98a")
-var PAREDE_TOPO := Color("efe3c4")
-var MADEIRA := Color("8a6a42")
-var METAL := Color("3b3930")
-var TELA := Color("ffb000")
-var RACK := Color("1d1b16")
-var PLANTA := Color("5f9a4a")
-var VASO := Color("a5583c")
+const FUNDO := Color("d9cfb8")
+const PISO := Color("c9a877")
+const PISO_LINHA := Color("b8966a")
+const PISO_DC := Color("b9bdb8")
+const PAREDE := Color("e6e0d2")
+const PAREDE_TOPO := Color("f2ead8")
+const MADEIRA := Color("e2c795")
+const METAL := Color("8d958f")
+const TELA := Color("ffb000")
+const RACK := Color("2c3230")
+const PLANTA := Color("6fa354")
+const VASO := Color("d9784f")
 const CABELOS := [Color("2a2019"), Color("6b4526"), Color("c9a15a"), Color("8c8578")]
 const PELES := [Color("f0cfae"), Color("c68e63"), Color("8a5a3c"), Color("5c3b28")]
-var EQUIPES := {"pesquisa": Color("9f7dff"), "treino": Color("e87bb0"), "produto": Color("43bbc5"), "sem_equipe": Color("a0957d")}
+const EQUIPES := {"pesquisa": Color("7a5be0"), "treino": Color("d9568f"), "produto": Color("1f97a8"), "sem_equipe": Color("8a8474")}
+const SOL := Color("fff1d6")
+const SOL_ENERGIA := 0.5
+const AMBIENTE := Color("c9d6ea")
+const AMBIENTE_ENERGIA := 0.34
 
 var _root: Node3D
 var _frames := 0
 var _shot := "estudo.png"
-var _dir := "a"
-var _sol := Color("ffe9c4")
-var _sol_energia := 0.62
-var _ambiente_cor := Color("cfc6e0")  # sombra levemente fria contra a luz quente
-var _ambiente_energia := 0.38
-var ARESTA := Color("b97f0a")
+var _lotado := false
 
 
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot="):
 			_shot = arg.trim_prefix("--screenshot=")
-		if arg.begins_with("--direcao="):
-			_dir = arg.trim_prefix("--direcao=")
-	_estilo()
+		if arg == "--lotado":
+			_lotado = true
 	_root = Node3D.new()
 	root.add_child(_root)
 	root.msaa_3d = Viewport.MSAA_4X
 	_ambiente()
-	_escritorio()
-	_datacenter()
-	if _dir == "b":
-		_grade()
-	if _dir == "c":
+	if _lotado:
+		_andar_lotado()
+	else:
+		_escritorio()
+		_datacenter()
 		_entorno()
-
-
-func _estilo() -> void:
-	match _dir:
-		"b":
-			PISO = Color("0f0d08")
-			PISO_LINHA = Color("4a3608")
-			PISO_DC = Color("0f0d08")
-			PAREDE = Color("15120a")
-			PAREDE_TOPO = Color("ffb000")
-			MADEIRA = Color("1c170b")
-			METAL = Color("17130a")
-			RACK = Color("100d07")
-			PLANTA = Color("3f7a34")
-			VASO = Color("1c170b")
-			_sol_energia = 0.25
-			_ambiente_energia = 0.85
-			_ambiente_cor = Color.WHITE
-		"c":
-			FUNDO = Color("d9cfb8")
-			PISO = Color("c9a877")
-			PISO_LINHA = Color("b8966a")
-			PISO_DC = Color("b9bdb8")
-			PAREDE = Color("e6e0d2")
-			PAREDE_TOPO = Color("f2ead8")
-			MADEIRA = Color("e2c795")
-			METAL = Color("8d958f")
-			RACK = Color("2c3230")
-			PLANTA = Color("6fa354")
-			VASO = Color("d9784f")
-			EQUIPES = {"pesquisa": Color("7a5be0"), "treino": Color("d9568f"), "produto": Color("1f97a8"), "sem_equipe": Color("8a8474")}
-			_sol = Color("fff1d6")
-			_sol_energia = 0.5
-			_ambiente_cor = Color("c9d6ea")
-			_ambiente_energia = 0.34
 
 
 func _process(_delta: float) -> bool:
@@ -105,51 +65,32 @@ func _ambiente() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = FUNDO
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = _ambiente_cor
-	env.ambient_light_energy = _ambiente_energia
+	env.ambient_light_color = AMBIENTE
+	env.ambient_light_energy = AMBIENTE_ENERGIA
 	we.environment = env
 	_root.add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.light_color = _sol
-	sun.light_energy = _sol_energia
-	sun.shadow_enabled = _dir != "b"
+	sun.light_color = SOL
+	sun.light_energy = SOL_ENERGIA
+	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0
 	sun.rotation_degrees = Vector3(-52, 25, 0)
 	_root.add_child(sun)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 17.0
+	cam.size = 34.0 if _lotado else 17.0
 	_root.add_child(cam)
-	cam.look_at_from_position(Vector3(10.0, 0, 4.2) + Vector3(20, 20, 20), Vector3(10.0, 0, 4.2))
+	var alvo := Vector3(17, 0, 13) if _lotado else Vector3(10.0, 0, 4.2)
+	cam.look_at_from_position(alvo + Vector3(30, 30, 30), alvo)
 
 
 func _caixa(tam: Vector3, pos: Vector3, cor: Color, luminoso: bool = false, pai: Node3D = null) -> MeshInstance3D:
 	var menor := minf(tam.x, minf(tam.y, tam.z))
-	if _dir == "c" and menor >= 0.05 and not luminoso and tam.x < 5.0 and tam.z < 5.0:
+	if menor >= 0.05 and not luminoso and tam.x < 5.0 and tam.z < 5.0:
 		return _peca(_arredondada(tam, minf(0.09, menor * 0.45)), pos, cor, false, pai)
 	var m := BoxMesh.new()
 	m.size = tam
-	if _dir == "b" and menor >= 0.05 and not luminoso:
-		_arestas(tam, pos, pai)
 	return _peca(m, pos, cor, luminoso, pai)
-
-
-## As 12 arestas de uma caixa como barras finas sem sombreamento.
-func _arestas(tam: Vector3, pos: Vector3, pai: Node3D) -> void:
-	var g := 0.028
-	for eixo in 3:
-		var u := (eixo + 1) % 3
-		var v := (eixo + 2) % 3
-		for su in [-0.5, 0.5]:
-			for sv in [-0.5, 0.5]:
-				var t := Vector3.ONE * g
-				t[eixo] = tam[eixo] + g
-				var c := pos
-				c[u] += tam[u] * su
-				c[v] += tam[v] * sv
-				var m := BoxMesh.new()
-				m.size = t
-				_peca(m, c, ARESTA, true, pai)
 
 
 ## Caixa com cantos arredondados: cada ponto da grade vai para o núcleo interno
@@ -232,8 +173,8 @@ func _escritorio() -> void:
 				_pessoa(pos + Vector3(0, 0, 0.75 * lado), EQUIPES[ids[linha]], k, true)
 			k += 1
 	_pessoa(Vector3(10.9, 0, 6.2), EQUIPES.sem_equipe, 1, false)
-	_aviso(Vector3(10.9, 2.0, 6.2), Color("ffe066"))
-	_aviso(Vector3(5.4, 1.75, 5.65), Color("ff6a4d"))
+	_aviso(Vector3(10.9, 2.0, 6.2), Color("ffe066"), false)
+	_aviso(Vector3(5.4, 1.75, 5.65), Color("ff6a4d"), true)
 	for p in [Vector3(0.6, 0, 0.6), Vector3(11.4, 0, 0.6), Vector3(0.6, 0, 9.3)]:
 		_planta(p)
 	# Quadro de métricas: a mesma linguagem da interface, na parede.
@@ -287,13 +228,21 @@ func _pessoa(pos: Vector3, cor: Color, i: int, sentada: bool) -> void:
 	_peca(cabelo, Vector3(0, 1.35, 0), CABELOS[(i * 3 + 1) % 4], false, n)
 
 
-func _aviso(pos: Vector3, cor: Color) -> void:
-	var losango := SphereMesh.new()
-	losango.radius = 0.17
-	losango.height = 0.46
-	losango.radial_segments = 4
-	losango.rings = 1
-	_peca(losango, pos, cor, true)
+func _aviso(pos: Vector3, cor: Color, grave: bool) -> void:
+	# Tamanho acompanha o zoom para ficar constante na tela, e a forma também
+	# separa os dois casos: losango é grave, bola é atenção.
+	var escala := 2.0 if _lotado else 1.0
+	var forma := SphereMesh.new()
+	forma.radius = 0.17
+	forma.height = 0.44 if grave else 0.34
+	forma.radial_segments = 4 if grave else 16
+	forma.rings = 1 if grave else 8
+	pos.y += 0.25 * (escala - 1.0)
+	_peca(forma, pos, cor, true).scale = Vector3.ONE * escala
+	# Contorno escuro pelo avesso da malha: sem ele o amarelo some no piso claro.
+	var borda := _peca(forma, pos, RACK, true)
+	borda.scale = Vector3.ONE * escala * 1.35
+	(borda.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_FRONT
 
 
 func _planta(pos: Vector3) -> void:
@@ -326,15 +275,7 @@ func _datacenter() -> void:
 				_caixa(Vector3(0.02, 0.05, 0.6), Vector3(x + 0.46, 0.35 + led * 0.27, z), cor, true)
 
 
-## Direção b: chão infinito em grade, como um radar.
-func _grade() -> void:
-	for i in range(-14, 38, 2):
-		_caixa(Vector3(0.03, 0.01, 60), Vector3(i, -0.25, 5), Color("2a1f08"), true)
-	for i in range(-22, 34, 2):
-		_caixa(Vector3(60, 0.01, 0.03), Vector3(11, -0.25, i), Color("2a1f08"), true)
-
-
-## Direção c: terreno, caminho, árvores redondas, tapete e janelas.
+## Terreno, caminho, árvores redondas, tapete e janelas.
 func _entorno() -> void:
 	_caixa(Vector3(90, 0.2, 90), Vector3(10, -0.35, 5), Color("93ad72"))
 	_caixa(Vector3(1.6, 0.2, 80), Vector3(12.8, -0.31, 5), FUNDO)
@@ -361,3 +302,24 @@ func _arvore(pos: Vector3) -> void:
 		copa.radius = c[0]
 		copa.height = c[0] * 1.8
 		_peca(copa, pos + Vector3(c[2], c[1], 0), PLANTA)
+
+
+## 200 pessoas em 20 ilhas de 10, uma equipe por bloco de ilhas, com 1 em cada
+## 12 em estado fora do normal.
+func _andar_lotado() -> void:
+	_caixa(Vector3(90, 0.2, 90), Vector3(17, -0.35, 13), Color("93ad72"))
+	_caixa(Vector3(35, 0.2, 27), Vector3(17, -0.1, 13), PISO)
+	_parede(Vector3(35, 1.4, 0.2), Vector3(17, 0.7, -0.5))
+	_parede(Vector3(0.2, 1.4, 27), Vector3(-0.5, 0.7, 13))
+	var ids := ["pesquisa", "pesquisa", "treino", "treino", "produto"]
+	var k := 0
+	for bloco in 5:
+		for ilha in 4:
+			for lugar in 10:
+				var lado := -1.0 if lugar < 5 else 1.0
+				var pos := Vector3(1.8 + ilha * 8.6 + (lugar % 5) * 1.6, 0, 2.2 + bloco * 5.2 + lado * 0.5)
+				_mesa(pos, lado)
+				_pessoa(pos + Vector3(0, 0, 0.75 * lado), EQUIPES[ids[bloco]], k, true)
+				if k % 12 == 5:
+					_aviso(pos + Vector3(0, 1.85, 0.75 * lado), Color("ff6a4d") if k % 24 == 5 else Color("ffe066"), k % 24 == 5)
+				k += 1
