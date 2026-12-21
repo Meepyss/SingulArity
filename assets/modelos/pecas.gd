@@ -1,0 +1,57 @@
+class_name Pecas
+extends RefCounted
+## Catálogo das peças 3D feitas no Blender (fonte: arte/blender/pecas.py).
+## Entrega a malha já com o material comum e monta o MultiMesh de um tipo.
+## Só apresentação: nada daqui entra na simulação.
+
+const PASTA := "res://assets/modelos/"
+
+## Limite de triângulos por peça. Estimativa para 200 avatares e 2.000 racks num
+## vídeo integrado; confira com prototipos/mundo3d/bench.gd --pecas=1.
+const LIMITES := {
+	"mesa": 350, "cadeira": 300, "rack": 300,
+	"avatar_em_pe": 650, "avatar_sentado": 650,
+	"cabelo_curto": 200, "cabelo_coque": 200, "cabelo_longo": 200,
+	"planta": 350, "arvore": 450, "quadro": 100,
+	"parede": 50, "parede_baixa": 50, "parede_janela": 50, "coluna": 50, "coluna_baixa": 50,
+	"piso_escritorio": 4, "piso_datacenter": 4,
+	"aviso_grave": 50, "aviso_atencao": 350,
+}
+const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo"]
+const EQUIPES := {"research": 0, "training": 1, "product": 2, "": 3}
+enum Luz { APAGADA, LIGADA, FALHA }
+
+static var _malhas := {}
+
+
+static func malha(nome: String) -> Mesh:
+	if not _malhas.has(nome):
+		var cena: Node = load(PASTA + nome + ".glb").instantiate()
+		var no: MeshInstance3D = cena if cena is MeshInstance3D else cena.find_children("*", "MeshInstance3D", true, false)[0]
+		var m: Mesh = no.mesh.duplicate()
+		m.surface_set_material(0, load(PASTA + "peca.tres"))
+		_malhas[nome] = m
+		cena.free()
+	return _malhas[nome]
+
+
+## Dados por instância lidos pelo shader.
+static func variacao(equipe: int = 3, pele: int = 0, cabelo: int = 0, luz: Luz = Luz.LIGADA) -> Color:
+	return Color(equipe, pele, cabelo, luz)
+
+
+## Todas as cópias de uma peça numa chamada de desenho. `dados` tem um Color de
+## variacao() por instância; vazio usa o padrão, com as luzes ligadas.
+static func varias(nome: String, onde: Array, dados: Array = []) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = malha(nome)
+	mm.instance_count = onde.size()
+	for i in onde.size():
+		mm.set_instance_transform(i, onde[i])
+		mm.set_instance_custom_data(i, dados[i] if i < dados.size() else variacao())
+	var no := MultiMeshInstance3D.new()
+	no.name = nome
+	no.multimesh = mm
+	return no

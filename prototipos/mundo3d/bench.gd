@@ -6,6 +6,7 @@ extends SceneTree
 ##   godot -s prototipos/mundo3d/bench.gd --rendering-method gl_compatibility -- --avatars=200 --racks=2000
 ##   godot -s prototipos/mundo3d/bench.gd --rendering-method forward_plus -- --avatars=200 --racks=2000 --mode=multimesh
 ## Opções: --avatars=N --racks=M --mode=nodes|multimesh --shadows=0|1 --seconds=S
+##   --pecas=1 troca as primitivas pelas peças do Blender (com --mode=multimesh)
 ##   nodes: cada avatar é um Node3D com NavigationAgent3D e Label3D (como no protótipo)
 ##   multimesh: avatares desenhados por MultiMesh e caminhos pedidos ao NavigationServer3D
 
@@ -13,7 +14,7 @@ const AvatarScript := preload("res://prototipos/mundo3d/avatar.gd")
 const AREA := 60.0
 const WARMUP_S := 2.0
 
-var opts := {"avatars": 200, "racks": 2000, "mode": "nodes", "shadows": 1, "seconds": 6.0}
+var opts := {"avatars": 200, "racks": 2000, "mode": "nodes", "shadows": 1, "seconds": 6.0, "pecas": 0}
 var _world: Node3D
 var _nav: NavigationRegion3D
 var _avatars: Array = []          # modo nodes
@@ -79,7 +80,12 @@ func _build() -> void:
 
 	# Racks no "datacenter" ao lado, sempre por MultiMesh.
 	var racks := int(opts.racks)
-	if racks > 0:
+	if racks > 0 and int(opts.pecas) == 1:
+		var onde := []
+		for i in racks:
+			onde.append(Transform3D(Basis(), Vector3(AREA + 5 + (i % 50) * 1.0, 0.0, (i / 50) * 1.6)))
+		_world.add_child(Pecas.varias("rack", onde))
+	elif racks > 0:
 		var mmi := MultiMeshInstance3D.new()
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -97,7 +103,19 @@ func _build() -> void:
 		_world.add_child(mmi)
 
 	var n := int(opts.avatars)
-	if opts.mode == "multimesh":
+	if opts.mode == "multimesh" and int(opts.pecas) == 1:
+		var zero := []
+		zero.resize(n)
+		zero.fill(Transform3D())
+		var corpo := Pecas.varias("avatar_em_pe", zero)
+		var cabelo := Pecas.varias("cabelo_curto", zero)
+		_world.add_child(corpo)
+		_world.add_child(cabelo)
+		_mm_body = corpo.multimesh
+		_mm_head = cabelo.multimesh
+		for i in n:
+			_paths.append({"pos": _random_point(), "path": PackedVector3Array(), "i": 0})
+	elif opts.mode == "multimesh":
 		_mm_body = _make_mm(CapsuleMesh.new(), Color(0.25, 0.55, 0.95), n)
 		_mm_head = _make_mm(SphereMesh.new(), Color(0.93, 0.8, 0.68), n)
 		for i in n:
@@ -196,9 +214,11 @@ func _update_avatars(delta: float) -> void:
 				a.i += 1
 			else:
 				a.pos += dir.normalized() * 1.6 * dt
-			var xf := Transform3D(Basis(), a.pos + Vector3(0, 0.55, 0))
+			# A origem das peças do Blender é no chão; a das primitivas, no centro.
+			var pecas := int(opts.pecas) == 1
+			var xf := Transform3D(Basis(), a.pos + Vector3(0, 0.0 if pecas else 0.55, 0))
 			_mm_body.set_instance_transform(k, xf)
-			_mm_head.set_instance_transform(k, xf.translated(Vector3(0, 0.73, 0)))
+			_mm_head.set_instance_transform(k, xf if pecas else xf.translated(Vector3(0, 0.73, 0)))
 	else:
 		for a in _avatars:
 			if not a.has_target or a.sitting:
@@ -219,7 +239,8 @@ func _report() -> void:
 	var result := {
 		"renderer": RenderingServer.get_current_rendering_method(),
 		"gpu": RenderingServer.get_video_adapter_name(),
-		"mode": opts.mode, "avatars": int(opts.avatars), "racks": int(opts.racks), "shadows": int(opts.shadows),
+		"mode": opts.mode, "avatars": int(opts.avatars), "racks": int(opts.racks), "shadows": int(opts.shadows), "pecas": int(opts.pecas),
+		"triangulos": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
 		"frames": f.size(), "fps_avg": snappedf(1000.0 / avg_ms, 0.1), "frame_ms_avg": snappedf(avg_ms, 0.01),
 		"frame_ms_p95": snappedf(p95_ms, 0.01), "script_avatares_ms": snappedf(proc_total / _proc_us.size() / 1000.0, 0.01),
 		"draw_calls": _draw_calls,

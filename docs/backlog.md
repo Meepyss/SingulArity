@@ -285,7 +285,8 @@ Protótipo, medições e propostas de decisão em [`fase4-prototipo.md`](fase4-p
 - [ ] Protótipo descartável de 2 a 3 semanas: uma sala, posicionar mesas, um colaborador andando até a mesa. Medir o custo real antes de assumir a fase
 - [x] Definir o estilo de arte: Campus diurno, isométrico de cantos arredondados ([`guia-visual.md`](guia-visual.md))
 - [x] Definir o pipeline dos modelos: todo objeto 3D é modelado no Blender e exportado em glTF, sem kits prontos ([`guia-visual.md`](guia-visual.md))
-- [ ] Medir quantos triângulos cada tipo de peça pode ter com 200 avatares e 2.000 racks
+- [x] Primeiras 20 peças definitivas (mesa, cadeira, rack, avatares, paredes, pisos, plantas e avisos) em `assets/modelos/`
+- [ ] Medir as peças com 200 avatares e 2.000 racks numa GPU real e ajustar os limites de triângulos
 - [ ] Decidir o renderer (Compatibility, Mobile ou Forward+) e aceitar o impacto no build web
 - [ ] Definir o modo automático para quem não quer construir e quanto ele rende a menos
 
