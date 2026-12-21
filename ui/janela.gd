@@ -19,7 +19,7 @@ var _barra: HBoxContainer
 
 
 func _init(nome: String, icone: String, redimensiona: bool = false) -> void:
-	add_theme_stylebox_override("panel", moldura())
+	add_theme_stylebox_override("panel", moldura(UIKit.BG if redimensiona else UIKit.CARD))
 	var caixa := UIKit.vbox(8)
 	add_child(caixa)
 	_barra = UIKit.hbox(8)
@@ -63,11 +63,12 @@ func _linhas_de_tela() -> Control:
 
 
 ## Fundo opaco e sombra: sem a sombra a janela gruda no piso claro do campus.
-static func moldura() -> StyleBoxFlat:
-	var s := UIKit.control_box(UIKit.CARD, UIKit.BORDER, 12)
+static func moldura(fundo: Color = UIKit.CARD) -> StyleBoxFlat:
+	var s := UIKit.control_box(fundo, UIKit.BORDER, 12)
+	s.set_corner_radius_all(int(UIKit.card_box().corner_radius_top_left))
 	s.content_margin_top = 8
 	s.content_margin_bottom = 10
-	s.shadow_color = Color(0, 0, 0, 0.35)
+	s.shadow_color = Color(0, 0, 0, 0.28)
 	s.shadow_size = 10
 	s.shadow_offset = Vector2(0, 4)
 	return s

@@ -6,7 +6,7 @@ Cópias em Markdown dos documentos de design do SingulArity, para leitura por ag
 | --- | --- | --- | --- |
 | [`backlog.md`](backlog.md) | Pilares de design e tarefas por fase (0 a 4), com o que já está feito | [Backlog do SingulArity](https://claude.ai/artifact/ECu2xCbzDPMCTaVVChQ4YS) | 2026-12-16 |
 | [`plano-ritmo-fase2.md`](plano-ritmo-fase2.md) | Diagnóstico do ritmo atual, proposta de eras, calendário, pesquisa com áreas, reputação, concorrência e ordem dos próximos PRs | [Plano de ritmo e profundidade da Fase 2](https://claude.ai/artifact/2MwP39SedHiziQxJC9qacX) | 2026-12-16 |
-| [`guia-visual.md`](guia-visual.md) | Estilo Terminal de Operações: regras da interface e proposta de paleta, formas e luz do mundo 3D | Escrito direto no repositório | 2026-12-21 |
+| [`guia-visual.md`](guia-visual.md) | Estilo Campus claro: regras da interface e proposta de paleta, formas e luz do mundo 3D | Escrito direto no repositório | 2026-12-21 |
 | [`fase4-prototipo.md`](fase4-prototipo.md) | Protótipo descartável do mundo 3D: medições, aprendizados e decisões propostas (arte, renderer, modo automático) | Escrito direto no repositório | 2026-12-16 |
 | [`referencia-software-inc.md`](referencia-software-inc.md) | Sistemas do Software Inc e o equivalente de cada um no tema de laboratório de IA | [Software Inc como referência](https://claude.ai/artifact/Y1YGCo7gkHMjRfKyJcYdko) | 2026-12-16 |
 

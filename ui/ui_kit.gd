@@ -25,6 +25,9 @@ static var BAD: Color
 static var WARN: Color
 static var INPUT: Color
 static var OVERLAY: Color
+## Fundo de botão ligado e a cor do que vai por cima dele.
+static var PRESSED: Color
+static var ON_PRESSED: Color
 
 ## Uma cor fixa por lab, usada em gráficos e no leaderboard.
 static var LAB_COLORS: Dictionary = {}
@@ -77,6 +80,8 @@ static func apply_tokens(id: String) -> bool:
 	WARN = _colors.warn
 	INPUT = _colors.input
 	OVERLAY = _colors.overlay
+	PRESSED = _colors.button_pressed
+	ON_PRESSED = _colors.on_pressed
 	_body_font = _font(t.fonts.body)
 	heading_font = _font(t.fonts.heading, int(_shape.heading_spacing))
 	number_font = _font(t.fonts.number)
@@ -130,7 +135,7 @@ static func build_theme() -> Theme:
 	t.set_stylebox("panel", "PanelContainer", card_box())
 	t.set_stylebox("normal", "Button", _box(c.button, BORDER, r, 10))
 	t.set_stylebox("hover", "Button", _box(c.button_hover, c.button_hover_border, r, 10))
-	t.set_stylebox("pressed", "Button", _box(c.button_pressed, ACCENT, r, 10))
+	t.set_stylebox("pressed", "Button", _box(c.button_pressed, c.button_hover_border, r, 10))
 	t.set_stylebox("disabled", "Button", _box(c.button_disabled, BORDER, r, 10))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	for type in ["Button", "OptionButton"]:
@@ -165,6 +170,8 @@ static func build_theme() -> Theme:
 	t.set_stylebox("panel", "TabContainer", _box(BG, BG, 0, 0))
 	t.set_stylebox("normal", "LineEdit", _box(INPUT, BORDER, r, 8))
 	t.set_stylebox("focus", "LineEdit", _box(Color.TRANSPARENT, ACCENT, r, 8))
+	t.set_stylebox("read_only", "LineEdit", _box(c.button_disabled, BORDER, r, 8))
+	t.set_color("font_uneditable_color", "LineEdit", c.text_disabled)
 	t.set_color("font_color", "LineEdit", TEXT)
 	t.set_color("font_placeholder_color", "LineEdit", MUTED)
 	t.set_color("caret_color", "LineEdit", ACCENT)
@@ -189,10 +196,10 @@ static func build_theme() -> Theme:
 	t.set_stylebox("grabber_area", "HSlider", _box(c.progress, c.progress, bar, 4))
 	t.set_stylebox("grabber_area_highlight", "HSlider", _box(ACCENT, ACCENT, bar, 4))
 	for type in ["VScrollBar", "HScrollBar"]:
-		t.set_stylebox("scroll", type, _box(BG, BG, bar, 4))
-		t.set_stylebox("grabber", type, _box(Color(MUTED, 0.5), Color.TRANSPARENT, bar, 4))
-		t.set_stylebox("grabber_highlight", type, _box(MUTED, Color.TRANSPARENT, bar, 4))
-		t.set_stylebox("grabber_pressed", type, _box(ACCENT, Color.TRANSPARENT, bar, 4))
+		t.set_stylebox("scroll", type, _box(CARD_HOVER, CARD_HOVER, bar, 4))
+		t.set_stylebox("grabber", type, _box(BORDER, BORDER, bar, 4))
+		t.set_stylebox("grabber_highlight", type, _box(MUTED, MUTED, bar, 4))
+		t.set_stylebox("grabber_pressed", type, _box(ACCENT, ACCENT, bar, 4))
 	for type in ["HSeparator", "VSeparator"]:
 		var line := StyleBoxLine.new()
 		line.color = BORDER
@@ -219,7 +226,7 @@ static func titled_card_box() -> StyleBoxFlat:
 ## Tarja fina na altura da linha, para a borda não riscar o texto do título.
 static func title_strip() -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = BG
+	s.bg_color = CARD
 	s.content_margin_left = 6
 	s.content_margin_right = 6
 	s.expand_margin_top = -(TITLE_DROP - 2)

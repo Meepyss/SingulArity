@@ -92,7 +92,7 @@ func _draw() -> void:
 	var top := float(UIKit.TITLE_DROP)
 	draw_style_box(UIKit.card_box(), Rect2(0, top, size.x, size.y - top))
 	var title_width := UIKit.heading_font.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
-	draw_rect(Rect2(14, top - 1, title_width + 12, 3), UIKit.BG)
+	draw_rect(Rect2(14, top - 1, title_width + 12, 3), UIKit.CARD)
 	draw_string(UIKit.heading_font, Vector2(20, top + title_size * 0.36), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size, UIKit.ACCENT)
 
 	var n := labels.size()

@@ -7,14 +7,14 @@ extends RefCounted
 ## viram variáveis no Figma, e trocar uma cor é editar uma linha. Custo: não há
 ## prévia no editor do Godot; use tools/ui_smoke.gd com --screenshots.
 ##
-## O jogo usa só o Terminal de Operações. Um segundo arquivo na pasta já é lido e
-## testado, o que serve para um futuro modo de alto contraste.
+## O jogo usa o Campus claro (DEFAULT_ID). O Terminal de Operações, escuro, segue
+## na pasta e nos testes; não há seletor no jogo.
 ##
 ## Os temas ficam em ui/ e não em data/ porque não são regra de jogo: a
 ## simulação, o bot e o save não sabem que eles existem.
 
 const DIR := "res://ui/temas"
-const DEFAULT_ID := "terminal"
+const DEFAULT_ID := "claro"
 
 ## Tokens obrigatórios por seção. O teste confere todos os arquivos.
 const REQUIRED := {
