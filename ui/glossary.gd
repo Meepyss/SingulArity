@@ -148,6 +148,9 @@ static func help_button(id: String) -> Button:
 	b.add_theme_color_override("font_color", UIKit.ACCENT)
 	b.add_theme_color_override("font_hover_color", UIKit.TEXT)
 	b.custom_minimum_size = Vector2(18, 18)
+	# Sem as margens de botão, o "?" não estica a linha do rótulo.
+	for state in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.tooltip_text = tooltip(id)
 	b.mouse_default_cursor_shape = Control.CURSOR_HELP

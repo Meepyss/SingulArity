@@ -78,13 +78,18 @@ func _board_card() -> Control:
 	if s.board.is_empty():
 		box.add_child(UIKit.muted("Nenhum investidor com assento no board. Por enquanto, só você decide."))
 		return box.get_parent()
-	box.add_child(UIKit.label("Membros: %s" % ", ".join(s.board.map(func(id): return sim.data.get_item("investor", id).get("name", id))), 14))
+	box.add_child(UIKit.wrap("Membros: %s" % ", ".join(s.board.map(func(id): return sim.data.get_item("investor", id).get("name", id))), 14, UIKit.TEXT))
 	var vetoes := []
 	for action in InvestorSystem.ACTION_NAMES:
 		var names := InvestorSystem.vetoed_by(sim, action)
 		if not names.is_empty():
 			vetoes.append("%s (%s)" % [InvestorSystem.ACTION_NAMES[action], ", ".join(names)])
-	box.add_child(Glossary.label("Vetos: %s" % ("; ".join(vetoes) if not vetoes.is_empty() else "nenhum"), "veto", 13))
+	var veto_row := UIKit.hbox(2)
+	var veto_text := UIKit.wrap("Vetos: %s" % ("; ".join(vetoes) if not vetoes.is_empty() else "nenhum"), 13)
+	veto_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	veto_row.add_child(Glossary.attach(veto_text, "veto"))
+	veto_row.add_child(Glossary.help_button("veto"))
+	box.add_child(veto_row)
 	if s.board_goals.is_empty():
 		box.add_child(UIKit.muted("Sem metas ativas."))
 	else:
@@ -115,7 +120,9 @@ func _ipo_card() -> Control:
 	var errors := InvestorSystem.ipo_errors(sim)
 	for e in errors:
 		box.add_child(UIKit.muted("• " + e))
-	var b := UIKit.button("Abrir capital", func(): UIKit.act(sim.go_public()))
+	var b := UIKit.button("Abrir capital", func(): UIKit.confirm("Abrir o capital?",
+		"Não tem volta. Você vende %s da empresa e o mercado passa a cobrar crescimento todo trimestre." % UIKit.pct(float(sim.cfg.strategy.investors.ipo.float), 0),
+		"Abrir capital", func(): UIKit.act(sim.go_public())))
 	b.disabled = not errors.is_empty()
 	box.add_child(b)
 	return box.get_parent()

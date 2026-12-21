@@ -51,7 +51,9 @@ sim/                 Simulação (sem dependência de cena)
 arte/blender/          Fonte das peças 3D (script do Blender)
 assets/modelos/       Peças 3D em glTF, paleta, shader e catálogo (Pecas)
 ui/                  Interface por painéis, montada em código
-  main.gd            Barra superior, abas, notificações, rodada seed, fim de jogo
+  main.gd            Barra superior, abas, pendências, log, menu, rodada seed, fim de jogo
+  pendencias.gd      O que pede decisão agora, lido do estado
+  preferencias.gd    Tamanho da interface, em user://interface.cfg (fora do save)
   panels/            Uma aba por arquivo (Painel, Pessoas, Compute, Pesquisa...)
   widgets/           LineChart (gráfico de linhas), TechTreeView (árvore) e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
@@ -735,6 +737,8 @@ Medido com o bot, 8 seeds e 96 meses, contra a main com produtos:
 ### Interface
 
 Painéis montados em código com o `UIKit` (tema escuro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.
+
+O que pede decisão sai de `Pendencias.listar(sim)`: `[{nivel, painel, texto, detalhe}]`, recalculado a cada dia e nunca salvo. Sistema novo que faça uma pergunta ao jogador entra ali. Ação grave ou sem volta passa por `UIKit.confirm()`. As regras de uso estão em [`docs/guia-visual.md`](docs/guia-visual.md).
 
 Gráficos (`LineChart`) e a árvore (`TechTreeView`) são desenhados com `_draw`, sem plugins. Quando o layout do Figma existir, os painéis podem virar cenas `.tscn` sem mexer na simulação.
 

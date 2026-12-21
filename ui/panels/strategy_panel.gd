@@ -29,12 +29,18 @@ func rebuild() -> void:
 
 
 ## Botão que respeita vetos: se alguém veta, o botão vira "contra o veto".
-func vetoable_button(text: String, action: String, call: Callable) -> Control:
+## Com `warning`, pede confirmação antes (ações sem volta).
+func vetoable_button(text: String, action: String, call: Callable, warning: String = "") -> Control:
 	var names := InvestorSystem.vetoed_by(sim, action)
+	var run := func(override: bool):
+		if warning == "":
+			UIKit.act(call.call(override))
+		else:
+			UIKit.confirm("%s?" % text, warning, text, func(): UIKit.act(call.call(override)))
 	if names.is_empty():
-		return UIKit.button(text, func(): UIKit.act(call.call(false)))
+		return UIKit.button(text, run.bind(false))
 	var cost := int(roundf(float(sim.cfg.strategy.investors.disobey_pressure) * IdentitySystem.modifier(sim, "board_pressure")))
-	var b := UIKit.button("%s (contra o veto)" % text, func(): UIKit.act(call.call(true)),
+	var b := UIKit.button("%s (contra o veto)" % text, run.bind(true),
 		"%s veta esta ação. Fazer mesmo assim aumenta a pressão do board em %d." % [" e ".join(names), cost])
 	b.add_theme_color_override("font_color", UIKit.WARN)
 	return b
@@ -152,7 +158,8 @@ func _openness_card() -> Control:
 	var box := Glossary.title(UIKit.card("Aberto ou fechado"), "pesos_abertos")
 	box.add_child(UIKit.wrap("Publicar dá reputação científica e atrai talento, mas os rivais passam a usar a técnica em %d meses. Liberar pesos cria ecossistema e reputação, mas a receita da API daquele modelo cai para %d%%. As duas coisas não têm volta." % [int(c.paper_rival_lag_months), int(100 * float(c.weights_revenue_mult))], 13))
 	box.add_child(Glossary.label("Ecossistema aberto: %s de 100 · bônus de mercado +%s · talento +%s" % [UIKit.num(s.ecosystem, 0), UIKit.num(OpennessSystem.market_utility(sim), 2), UIKit.pct(OpennessSystem.talent_bonus(sim), 0)], "ecossistema", 14, UIKit.TEXT))
-	var cols := UIKit.hbox(16)
+	var cols := HFlowContainer.new()  # as colunas empilham quando não cabem
+	cols.add_theme_constant_override("h_separation", 16)
 	var papers := UIKit.vbox(6)
 	papers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	papers.add_child(Glossary.label("Papers", "paper", 15, UIKit.ACCENT))
@@ -177,7 +184,8 @@ func _openness_card() -> Control:
 		if not m.launched:
 			continue
 		var action: Control = UIKit.muted("pesos abertos") if OpennessSystem.is_open(m) else \
-			vetoable_button("Liberar pesos", "release_weights", func(o): return sim.release_weights(m.id, o))
+			vetoable_button("Liberar pesos", "release_weights", func(o): return sim.release_weights(m.id, o),
+				"Não tem volta: qualquer um baixa %s, e a receita da API dele cai para %d%%." % [m.name, int(100 * float(c.weights_revenue_mult))])
 		var warn := "" if float(m.safety) >= float(c.weights_safe_threshold) else " (governo reage mal)"
 		rows.append([m.name, UIKit.muted("cap. %s · seg. %s%s" % [UIKit.num(m.capability, 0), UIKit.num(m.safety, 0), warn]), action])
 	if rows.is_empty():

@@ -6,6 +6,7 @@ var _spec := {"name": "", "size_id": "", "budget_mult": 1.0, "alignment_share": 
 var _estimate_box: VBoxContainer
 var _train_bar: ProgressBar
 var _train_label: Label
+var _train_detail: Label
 
 
 func rebuild() -> void:
@@ -22,6 +23,8 @@ func rebuild() -> void:
 		_train_bar = UIKit.progress(0, 1.0)
 		_train_bar.custom_minimum_size.x = 600
 		tr.add_child(_train_bar)
+		_train_detail = UIKit.wrap("", 14, UIKit.TEXT)
+		tr.add_child(_train_detail)
 		var hints := UIKit.hbox(2)
 		for term_id in ["capacidade", "seguranca", "custo_inferencia", "pf_dias"]:
 			hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
@@ -29,7 +32,9 @@ func rebuild() -> void:
 		tr.add_child(UIKit.wrap("Previsto: capacidade %s · segurança %s · custo de inferência %s. Mais compute de treino ou uma equipe maior encurtam o prazo, até o mínimo de %d dias do pré-treino (preparar dados, rodadas de teste e ajustes). Depois vêm %d dias de avaliação, que revelam a capacidade real." % [
 			UIKit.num(s.training.capability), UIKit.num(s.training.safety), UIKit.num(s.training.inference_cost, 2), int(s.training.get("min_days", 0)), int(sim.cfg.training.eval_days)]))
 		tr.add_child(hints)
-		tr.add_child(UIKit.button("Cancelar treino (perde o compute gasto)", func(): UIKit.act(sim.cancel_training())))
+		tr.add_child(UIKit.button("Cancelar treino (perde o compute gasto)", func(): UIKit.confirm("Cancelar o treino de %s?" % s.training.name,
+			"Os %s PF-dias já gastos se perdem, e um novo treino começa do zero." % UIKit.big(s.training.compute_done),
+			"Cancelar treino", func(): UIKit.act(sim.cancel_training()))))
 		content.add_child(tr.get_parent())
 	else:
 		content.add_child(_build_spec())
@@ -48,16 +53,23 @@ func rebuild() -> void:
 			if not m.launched and ModelSystem.stage(m) != "pronto":
 				action = UIKit.muted("aguarde a etapa", 13)
 			elif not m.launched:
-				action = UIKit.hbox(6)
-				action.add_child(Glossary.attach(UIKit.button("Lançar", func(): UIKit.act(sim.launch_model(m.id)), "Publica no leaderboard e passa a servir na API"), "leaderboard"))
+				# São até quatro botões: numa coluna da tabela não cabem na tela.
+				action = UIKit.muted("ações acima", 13)
+				var ready := HFlowContainer.new()
+				ready.add_theme_constant_override("h_separation", 6)
+				ready.add_child(UIKit.label("%s, pronto para lançar:" % m.name))
+				list.add_child(ready)
+				ready.add_child(Glossary.attach(UIKit.button("Lançar", func(): UIKit.act(sim.launch_model(m.id)), "Publica no leaderboard e passa a servir na API"), "leaderboard"))
 				var vetoed := not InvestorSystem.vetoed_by(sim, "release_weights").is_empty()
-				action.add_child(Glossary.attach(UIKit.button("Lançar aberto" + (" (contra o veto)" if vetoed else ""), func(): UIKit.act(sim.launch_model(m.id, true, vetoed))), "pesos_abertos"))
+				ready.add_child(Glossary.attach(UIKit.button("Lançar aberto" + (" (contra o veto)" if vetoed else ""), func(): UIKit.confirm("Lançar %s com pesos abertos?" % m.name,
+					"Não tem volta: qualquer um baixa o modelo, e a receita da API dele cai para %d%%." % int(100 * float(sim.cfg.strategy.openness.weights_revenue_mult)),
+					"Lançar aberto", func(): UIKit.act(sim.launch_model(m.id, true, vetoed)))), "pesos_abertos"))
 				var rt := ModelSystem.next_red_team_gain(sim, m)
 				if rt > 0.0:
-					action.add_child(UIKit.button("Red teaming (+%s seg.)" % UIKit.num(rt), func(): UIKit.act(sim.red_team_model(m.id)),
+					ready.add_child(UIKit.button("Red teaming (+%s seg.)" % UIKit.num(rt), func(): UIKit.act(sim.red_team_model(m.id)),
 						"%d dias de testes adversariais. Mais seguro, mas o holofote cai e os rivais andam enquanto isso." % int(sim.cfg.training.red_team_days)))
 				if str(m.get("announced", "")) == "":
-					action.add_child(UIKit.button("Anunciar", func(): UIKit.act(sim.announce_model(m.id)),
+					ready.add_child(UIKit.button("Anunciar", func(): UIKit.act(sim.announce_model(m.id)),
 						"Holofote agora. Lance em até %d dias para ganhar mais; atrasar custa reputação pública." % int(sim.cfg.training.announce_window_days)))
 			elif m.id != s.active_model_id:
 				action = UIKit.button("Pôr na API", func(): UIKit.act(sim.set_active_model(m.id)))
@@ -131,7 +143,12 @@ func _build_spec() -> Control:
 		if f.id == _spec.focus:
 			fsel = focuses.size()
 		focuses.append(["%s (%s da capacidade): %s" % [f.name, UIKit.pct(float(f.capability_mult), 0), f.description], f.id])
-	grid.add_child(UIKit.option(focuses, fsel, func(id): _spec.focus = id; _update_estimate()))
+	var focus_pick := UIKit.option(focuses, fsel, func(id): _spec.focus = id; _update_estimate())
+	# A descrição inteira aparece na lista aberta; fechado, o botão corta.
+	focus_pick.fit_to_longest_item = false
+	focus_pick.clip_text = true
+	focus_pick.custom_minimum_size.x = 860
+	grid.add_child(focus_pick)
 
 	grid.add_child(Glossary.label("Técnicas de modelo", "tecnica_global_modelo"))
 	var techs := ResearchSystem.model_techs(sim, sim.state.researched)
@@ -191,7 +208,7 @@ func _update_estimate() -> void:
 		UIKit.big(est.compute_pflop_days), eta, UIKit.days(est.min_days), UIKit.money_short(cost)], 15, UIKit.TEXT))
 	_estimate_box.add_child(UIKit.wrap("Depois do pré-treino: %d dias de avaliação. Antes de lançar, dá para fazer red teaming (%d dias por rodada) ou anunciar o modelo." % [
 		int(sim.cfg.training.eval_days), int(sim.cfg.training.red_team_days)]))
-	_estimate_box.add_child(UIKit.muted("Dados de treino: capacidade x%s · segurança %s%s pela qualidade dos dados. Compre dados na aba Estratégia." % [
+	_estimate_box.add_child(UIKit.wrap("Dados de treino: capacidade x%s · segurança %s%s pela qualidade dos dados. Compre dados na aba Estratégia." % [
 		UIKit.num(float(est.get("data_factor", 1.0)), 2), "+" if DataSystem.safety_delta(sim) >= 0 else "", UIKit.num(DataSystem.safety_delta(sim))]))
 	_estimate_box.add_child(hints)
 	var launch_err := IdentitySystem.check_launch(sim, est)
@@ -210,8 +227,10 @@ func refresh_live() -> void:
 	if sim == null or _train_bar == null or not is_instance_valid(_train_bar) or sim.state.training.is_empty():
 		return
 	var job := sim.state.training
-	_train_bar.max_value = job.compute_needed
-	_train_bar.value = job.compute_done
+	_train_bar.value = ModelSystem.progress(job)
 	var eta := ModelSystem.eta_days(sim)
-	_train_label.text = "%s parâmetros · %s de %s PF-dias (%s) · %s" % [job.size_name, UIKit.big(job.compute_done), UIKit.big(job.compute_needed),
-		UIKit.pct(job.compute_done / job.compute_needed, 0), "parado: sem compute de treino ou equipe" if eta < 0 else "faltam " + UIKit.days(eta)]
+	_train_label.text = "%s parâmetros · %s do pré-treino · %s" % [job.size_name, UIKit.pct(ModelSystem.progress(job), 0),
+		"parado: sem compute de treino ou equipe" if eta < 0 else "faltam " + UIKit.days(eta)]
+	_train_detail.text = "Compute: %s de %s PF-dias · prazo: dia %d de no mínimo %d%s" % [UIKit.big(job.compute_done), UIKit.big(job.compute_needed),
+		int(job.get("days", 0)), int(job.get("min_days", 0)),
+		". O compute já bastou: mais GPUs não aceleram este treino." if ModelSystem.compute_pronto(job) else ""]

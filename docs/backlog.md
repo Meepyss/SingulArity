@@ -262,6 +262,9 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Passar a interface do código para cenas `.tscn` a partir do layout no Figma
 - [x] Fazer o teste de fumaça da interface falhar com erro de script, não só com crash
 - [x] Tema visual da interface: Terminal de Operações ([`guia-visual.md`](guia-visual.md))
+- [x] UX da interface: lista "Precisa de você", marcas nas abas, confirmação do que não tem volta, menu, tamanho da interface, log com filtro e leitura de valores nos gráficos
+- [ ] Dispensar sugestões e escolher o que pausa o jogo, por tipo de aviso
+- [ ] Teste de usabilidade com 3 a 5 pessoas que nunca viram o jogo, nos primeiros 20 minutos
 - [ ] Áudio e ícones da interface
 - [ ] Localização em português e inglês
 - [ ] Build e publicação (itch.io para testes, Steam depois)

@@ -95,6 +95,20 @@ func _lab_name(lab_id: String) -> String:
 	return sim.data.get_item("rival", lab_id).get("name", lab_id).split(" ")[0]
 
 
+## " · antes: $98 mil": resultado do mês anterior, para comparar.
+func _versus_before() -> String:
+	var st := sim.state.statements
+	return " · antes: %s" % UIKit.money_short(int(st[-2].get("net_income", 0))) if st.size() >= 2 else ""
+
+
+func _share_delta() -> String:
+	var h: Array = sim.state.share_history.get("player", [])
+	if h.size() < 2:
+		return "mês passado"
+	var change := float(h[-1]) - float(h[-2])
+	return "%s no mês" % UIKit.delta(snappedf(change * 100.0, 0.1), UIKit.num(absf(change) * 100.0) + " pp")
+
+
 func refresh_live() -> void:
 	if sim == null:
 		return
@@ -105,13 +119,13 @@ func refresh_live() -> void:
 	_kpi_row.add_child(UIKit.kpi("Caixa", UIKit.money(s.cash), runway_text, UIKit.BAD if s.cash < 0 else UIKit.TEXT))
 	var last: Dictionary = s.statements.back() if not s.statements.is_empty() else {}
 	var net := int(last.get("net_income", 0))
-	_kpi_row.add_child(UIKit.kpi("Resultado do último mês", UIKit.money(net), "receita %s" % UIKit.money_short(last.get("revenue", 0)), UIKit.GOOD if net >= 0 else UIKit.BAD))
+	_kpi_row.add_child(UIKit.kpi("Resultado do último mês", UIKit.money(net), "receita %s%s" % [UIKit.money_short(last.get("revenue", 0)), _versus_before()], UIKit.GOOD if net >= 0 else UIKit.BAD))
 	_kpi_row.add_child(UIKit.kpi("Compute", "%s PFLOPS" % UIKit.num(ComputeSystem.total_pflops(sim)),
 		"%s treino · %s inferência" % [UIKit.pct(s.training_share, 0), UIKit.pct(1.0 - s.training_share, 0)]))
 	var m := s.active_model()
 	_kpi_row.add_child(UIKit.kpi("Modelo na API", m.get("name", "nenhum"),
 		"capacidade %s · segurança %s" % [UIKit.num(m.capability), UIKit.num(m.safety)] if not m.is_empty() else "treine e lance um modelo"))
-	_kpi_row.add_child(UIKit.kpi("Market share", UIKit.pct(s.market_share), "mês passado"))
+	_kpi_row.add_child(UIKit.kpi("Market share", UIKit.pct(s.market_share), _share_delta()))
 	var mat := SpotlightSystem.maturity(sim)
 	_kpi_row.add_child(Glossary.kpi(UIKit.kpi("Holofote", UIKit.num(SpotlightSystem.value(sim), 0),
 		"%s da atenção · mercado: %s (%d)" % [UIKit.pct(SpotlightSystem.attention_share(sim), 0), SpotlightSystem.stage_name(mat), int(mat)]), "holofote"))
@@ -120,12 +134,8 @@ func refresh_live() -> void:
 	var lines := []
 	if not s.is_funded():
 		lines.append(["Escolha a rodada seed para começar.", UIKit.WARN])
-	for p in s.pending_incidents:
-		lines.append(["Incidente sem resposta: %s (aba Mundo)." % sim.data.get_item("incident", p.incident_id).get("name", p.incident_id), UIKit.BAD])
 	if IncidentSystem.is_offline(sim):
 		lines.append(["API fora do ar até %s, por causa de um incidente." % UIKit.month_br(s.model_offline_until.substr(0, 7)), UIKit.WARN])
-	for p in s.pending_events:
-		lines.append(["Decisão em aberto: %s (aba Mundo)." % sim.data.get_item("world_event", p.event_id).get("name", p.event_id), UIKit.WARN])
 	var era := WorldSystem.current_era(sim)
 	if not era.is_empty():
 		lines.append(["%s · %d de %d metas" % [era.name, s.era_goals.size(), era.goals.size()], UIKit.TEXT])
@@ -134,10 +144,8 @@ func refresh_live() -> void:
 	var target := ResearchSystem.current_target(sim)
 	if target != "":
 		lines.append(["Pesquisando %s (%s pontos/dia)" % [sim.data.get_item("tech", target).name, UIKit.num(ResearchSystem.points_per_day(sim))], UIKit.TEXT])
-	elif PeopleSystem.team(sim, "research").size() > 0:
-		lines.append(["Equipe de pesquisa parada: escolha uma técnica na aba Pesquisa.", UIKit.WARN])
 	if not s.training.is_empty():
-		lines.append(["Treinando %s: %s" % [s.training.name, UIKit.pct(s.training.compute_done / s.training.compute_needed, 0)], UIKit.TEXT])
+		lines.append(["Treinando %s: %s" % [s.training.name, UIKit.pct(ModelSystem.progress(s.training), 0)], UIKit.TEXT])
 	var market := s.last_market
 	if not m.is_empty() and not market.is_empty() and market.player_demand > 0:
 		var util := float(market.player_served) / maxf(market.player_capacity, 1.0)

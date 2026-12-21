@@ -4,9 +4,14 @@ extends GamePanel
 var _progress: ProgressBar
 var _progress_label: Label
 var _tree: TechTreeView
+var _tree_scroll: ScrollContainer
+var _tree_pos := Vector2i(-1, 0)  # -1 = ainda não rolou: abre no ano passado, com o atual ao lado
 
 
 func rebuild() -> void:
+	# Cada ação refaz a aba; sem guardar a posição, a árvore voltaria a 2017.
+	if is_instance_valid(_tree_scroll):
+		_tree_pos = Vector2i(_tree_scroll.scroll_horizontal, _tree_scroll.scroll_vertical)
 	UIKit.clear(content)
 	if sim == null:
 		return
@@ -49,7 +54,6 @@ func rebuild() -> void:
 		flow.add_theme_constant_override("h_separation", 18)
 		head.add_child(flow)
 	content.add_child(head.get_parent())
-	content.add_child(_areas_card())
 
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.y = 560
@@ -59,6 +63,10 @@ func rebuild() -> void:
 	scroll.add_child(_tree)
 	content.add_child(scroll)
 	_tree.build(sim)
+	_tree_scroll = scroll
+	if _tree_pos.x < 0:
+		_tree_pos.x = int(_tree.year_x(sim.clock.date.year - 1))
+	_restore_tree_scroll.call_deferred()
 
 	var legend := UIKit.hbox(16)
 	for st in [ResearchSystem.Status.DONE, ResearchSystem.Status.RESEARCHING, ResearchSystem.Status.AVAILABLE, ResearchSystem.Status.LOCKED_PREREQ, ResearchSystem.Status.LOCKED_YEAR, ResearchSystem.Status.LOCKED_BRANCH, ResearchSystem.Status.LOCKED_AREA]:
@@ -68,7 +76,16 @@ func rebuild() -> void:
 		legend.add_child(sw)
 		legend.add_child(UIKit.muted(["Concluída", "Pesquisando", "Disponível", "Falta pré-requisito", "Ainda não inventada", "Ramo fechado", "Falta nível na área"][st], 13))
 	content.add_child(legend)
+	content.add_child(_areas_card())
 	refresh_live()
+
+
+## A rolagem só aceita valor depois que o conteúdo novo ganha tamanho.
+func _restore_tree_scroll() -> void:
+	await get_tree().process_frame
+	if is_instance_valid(_tree_scroll):
+		_tree_scroll.scroll_horizontal = _tree_pos.x
+		_tree_scroll.scroll_vertical = _tree_pos.y
 
 
 ## Áreas de pesquisa: nível, experiência até o próximo e quem pesquisa nelas.
@@ -101,8 +118,15 @@ func _areas_card() -> Control:
 func _on_tech_clicked(id: String) -> void:
 	if id in sim.state.research_queue:
 		UIKit.act(sim.prioritize_research(id))
-	else:
-		UIKit.act(sim.enqueue_research(id))
+		return
+	var branch := IdentitySystem.branch_of(sim, id)
+	if not branch.is_empty() and branch.exclusion == "lock" and IdentitySystem.branch_state(sim, branch.id) == "open":
+		var closed := ", ".join(Array(branch.excludes).map(func(x): return sim.data.get_item("research_branch", x).get("name", x)))
+		UIKit.confirm("Seguir pelo ramo %s?" % branch.name,
+			"O primeiro dia desta pesquisa fecha de vez: %s." % closed,
+			"Seguir por %s" % branch.name, func(): UIKit.act(sim.enqueue_research(id)))
+		return
+	UIKit.act(sim.enqueue_research(id))
 
 
 func refresh_live() -> void:

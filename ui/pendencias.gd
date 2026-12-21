@@ -1,0 +1,104 @@
+class_name Pendencias
+extends RefCounted
+## O que pede uma decisão agora, lido do estado da partida. Alimenta a lista
+## "Precisa de você" e as marcas nas abas.
+##
+## Regras da lista:
+## - só entra o que o jogador resolve com uma ação, e some quando ele resolve;
+## - fato consumado (rival lançou, pesquisa terminou) fica no log;
+## - nada fica guardado: a lista é recalculada, então não vai para o save.
+
+## Do mais grave para o menos. O nome também é o nível de cor e símbolo do UIKit.
+const URGENTE := "error"
+const ATENCAO := "warning"
+const SUGESTAO := "info"
+const ORDEM := [URGENTE, ATENCAO, SUGESTAO]
+
+
+## [{nivel, painel, texto, detalhe}], do mais grave para o menos. `painel` é o
+## nome da aba onde se resolve.
+static func listar(sim: Simulation) -> Array:
+	var out := []
+	if sim == null or not sim.state.is_funded() or sim.state.is_game_over():
+		return out
+	_dinheiro(sim, out)
+	_respostas(sim, out)
+	_equipe_e_pesquisa(sim, out)
+	_modelos(sim, out)
+	var ordenada := []
+	for nivel in ORDEM:
+		ordenada.append_array(out.filter(func(p): return p.nivel == nivel))
+	return ordenada
+
+
+static func _add(out: Array, nivel: String, painel: String, texto: String, detalhe: String = "") -> void:
+	out.append({"nivel": nivel, "painel": painel, "texto": texto, "detalhe": detalhe})
+
+
+static func _dinheiro(sim: Simulation, out: Array) -> void:
+	var s := sim.state
+	if s.cash < 0:
+		_add(out, URGENTE, "Finanças", "Caixa negativo", "Volte ao azul em até %d fechamentos de mês ou o lab vai à falência." % maxi(1, int(sim.cfg.bankruptcy.grace_months) - s.months_negative + 1))
+		return
+	var meses := FinanceSystem.runway_months(sim)
+	if meses >= 0.0 and meses < float(sim.cfg.bankruptcy.low_runway_months):
+		_add(out, ATENCAO, "Finanças", "Caixa para %s meses" % UIKit.num(meses), "Corte custos, aumente a receita ou abra uma rodada em Investidores.")
+
+
+## Perguntas com prazo: sem resposta, o jogo decide sozinho.
+static func _respostas(sim: Simulation, out: Array) -> void:
+	var s := sim.state
+	for p in s.pending_incidents:
+		_add(out, URGENTE, "Mundo", "Incidente: %s" % sim.data.get_item("incident", p.incident_id).get("name", p.incident_id), "Escolha a resposta até o fim do mês.")
+	for o in s.poach_offers:
+		_add(out, URGENTE, "Pessoas", "%s quer levar %s" % [o.rival_name, o.name], "Cubra ou libere até %s." % UIKit.date_br(o.deadline))
+	for p in s.pending_events:
+		_add(out, ATENCAO, "Mundo", sim.data.get_item("world_event", p.event_id).get("name", p.event_id), "Decisão do calendário em aberto.")
+	if not s.round_offers.is_empty():
+		_add(out, ATENCAO, "Investidores", "Propostas de investimento: %d" % s.round_offers.size(), "Válidas até %s." % UIKit.date_br(s.round_offers[0].expires))
+	for o in s.enterprise_offers:
+		# Contrato que o modelo de hoje não atende não é decisão, é meta futura.
+		if ProductSystem.requirement_gap(sim, o) == "":
+			_add(out, ATENCAO, "Mercado", "Contrato: %s" % o.name, "%s por mês. Responda até %s." % [UIKit.money_short(o.monthly_value), UIKit.date_br(o.expires)])
+
+
+static func _modelos(sim: Simulation, out: Array) -> void:
+	var s := sim.state
+	var no_ar := s.active_model()
+	var em_etapa := false
+	for m in s.models:
+		if m.launched:
+			continue
+		if ModelSystem.stage(m) != "pronto":
+			em_etapa = true
+		elif float(m.capability) > float(no_ar.get("capability", 0.0)):
+			# Modelo pronto que não supera o que está no ar pode ficar guardado.
+			_add(out, ATENCAO, "Modelos", "%s pronto para lançar" % m.name, "Lance agora ou faça red teaming antes.")
+	var mercado := s.last_market
+	if not no_ar.is_empty() and float(mercado.get("player_demand", 0.0)) > float(mercado.get("player_capacity", 0.0)) and not IncidentSystem.is_offline(sim):
+		_add(out, ATENCAO, "Compute", "API sem capacidade", "Pedidos ficaram sem resposta no último mês. Aumente a inferência ou suba o preço.")
+	if ComputeSystem.total_pflops(sim) <= 0.0:
+		_add(out, SUGESTAO, "Compute", "Nenhuma GPU alugada", "Sem compute não há treino nem API.")
+	elif not s.training.is_empty():
+		if PeopleSystem.team(sim, "training").is_empty() or ComputeSystem.training_pflops(sim) <= 0.0:
+			_add(out, ATENCAO, "Pessoas" if PeopleSystem.team(sim, "training").is_empty() else "Compute", "Treino parado", "Falta gente na equipe de treino ou compute para treino.")
+		elif ModelSystem.compute_pronto(s.training):
+			_add(out, SUGESTAO, "Compute", "Compute de treino ocioso", "%s já usou todo o compute que precisa. Falta só o prazo mínimo." % s.training.name)
+	elif not em_etapa and _pode_treinar(sim):
+		_add(out, SUGESTAO, "Modelos", "Nenhum modelo em treino", "O compute de treino está parado.")
+
+
+static func _pode_treinar(sim: Simulation) -> bool:
+	return Array(sim.cfg.training.get("required_techs", [])).all(func(id): return id in sim.state.researched)
+
+
+static func _equipe_e_pesquisa(sim: Simulation, out: Array) -> void:
+	if sim.state.employees.is_empty():
+		_add(out, SUGESTAO, "Pessoas", "Contrate a primeira pessoa", "Comece por alguém para a equipe de Pesquisa.")
+	elif PeopleSystem.team(sim, "research").is_empty():
+		_add(out, SUGESTAO, "Pessoas", "Ninguém na pesquisa", "Mova ou contrate alguém para a equipe de Pesquisa.")
+	elif PeopleSystem.team(sim, "training").is_empty() and sim.state.training.is_empty() and _pode_treinar(sim):
+		_add(out, SUGESTAO, "Pessoas", "Ninguém no treino", "Sem equipe de treino, nenhum modelo começa.")
+	if ResearchSystem.current_target(sim) == "":
+		var parada := not PeopleSystem.team(sim, "research").is_empty()
+		_add(out, ATENCAO if parada else SUGESTAO, "Pesquisa", "Escolha uma pesquisa", "A equipe de pesquisa está parada." if parada else "")
