@@ -284,7 +284,8 @@ Protótipo, medições e propostas de decisão em [`fase4-prototipo.md`](fase4-p
 
 - [ ] Protótipo descartável de 2 a 3 semanas: uma sala, posicionar mesas, um colaborador andando até a mesa. Medir o custo real antes de assumir a fase
 - [x] Definir o estilo de arte: Campus diurno, isométrico de cantos arredondados ([`guia-visual.md`](guia-visual.md))
-- [ ] Definir o pipeline dos modelos (Blender para glTF, kits CC0 para acelerar)
+- [x] Definir o pipeline dos modelos: todo objeto 3D é modelado no Blender e exportado em glTF, sem kits prontos ([`guia-visual.md`](guia-visual.md))
+- [ ] Medir quantos triângulos cada tipo de peça pode ter com 200 avatares e 2.000 racks
 - [ ] Decidir o renderer (Compatibility, Mobile ou Forward+) e aceitar o impacto no build web
 - [ ] Definir o modo automático para quem não quer construir e quanto ele rende a menos
 
@@ -356,6 +357,7 @@ Depende do épico "Compute avançado" da Fase 2: o custo, a energia e o prazo da
 
 - [ ] Câmera isométrica ou orbital com zoom e troca entre escritório e datacenter
 - [ ] Modo construção com prévia do item, rotação, custo ao vivo e desfazer
+- [x] Definir o layout da interface sobre o mundo: janelas flutuantes, com protótipo em [`prototipos/janelas/`](../prototipos/janelas/)
 - [ ] Interface dentro do mundo 3D substituindo os painéis atuais, sem perder nenhuma função (lê o mesmo estado da simulação)
 
 ### Performance e qualidade
