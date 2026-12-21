@@ -80,6 +80,23 @@ FPS médio (maior é melhor):
 - A cena é simples (primitivas, uma luz). Forward+ só compensaria com muitas luzes, GI ou pós-processo, que o estilo proposto não usa.
 - Diferenças pequenas entre Compatibility e Mobile podem ser ruído; os FPS absolutos podem mudar no 4.6.
 
+### Com as peças do Blender
+
+Mesma cena com 200 avatares e 2.000 racks em `MultiMesh`, com sombra, trocando as primitivas dos avatares e racks pelas peças definitivas (`--pecas=1`). Medido no container, em `llvmpipe`:
+
+| Peças | Draw calls | Triângulos por frame, com sombra | FPS por software |
+| --- | ---: | ---: | ---: |
+| Primitivas | 467 | 305 mil | 19 |
+| Blender | 467 | 3,1 milhões | 4,9 |
+
+As chamadas de desenho não mudam; os triângulos crescem dez vezes. O FPS por software não representa uma máquina real. Falta rodar no notebook com a Iris Xe:
+
+```bash
+godot -s prototipos/mundo3d/bench.gd --rendering-method gl_compatibility -- --mode=multimesh --pecas=1
+```
+
+Se ficar pesado, o primeiro corte é a sombra dos racks, que respondem pela maior parte dos triângulos.
+
 ### O que os números dizem
 
 1. **Draw call é o gargalo estrutural, não a física.** Cada objeto com malha e material próprios vira uma chamada, e a sombra direcional multiplica isso por cerca de 3,5 no Compatibility. Só as 120 mesas soltas já custam 120 chamadas. No jogo, mobília igual precisa ser agrupada (`MultiMesh` por tipo de item ou malha mesclada por sala), e não um nó por móvel.

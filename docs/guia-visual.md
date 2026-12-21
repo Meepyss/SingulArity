@@ -50,15 +50,15 @@ A imagem é do protótipo em [`prototipos/janelas/`](../prototipos/janelas/), qu
 
 Direção escolhida pelo Rodrigo em 21/12/2026 entre três versões da mesma cena (maquete escura, holograma e campus diurno).
 
-![Estudo do Campus diurno: escritório, datacenter e jardim](img/estudo-3d.png)
+![Campus diurno: escritório, datacenter e jardim](img/estudo-3d.png)
 
-A imagem é um estudo feito só com primitivas no renderer Compatibility ([`prototipos/arte3d/estudo.gd`](../prototipos/arte3d/estudo.gd)). Serve para julgar cor, proporção e leitura, não como asset.
+A imagem usa as peças definitivas do Blender no renderer Compatibility, montadas por [`prototipos/arte3d/campus.gd`](../prototipos/arte3d/campus.gd). Só o chão (gramado e caminhos) é um plano do Godot.
 
 ### Princípios
 
 1. **O mundo é claro, a interface é escura.** O campus fica de dia o tempo todo e os painéis do terminal entram por cima com fundo opaco. O contraste separa sozinho o que é mundo do que é comando.
 2. **O escritório é madeira, o datacenter é concreto.** O chão diz onde se está; os racks escuros são o maior bloco preto da cena e puxam o olho para o que o lab tem de mais caro.
-3. **Âmbar é luz de máquina ligada.** Tela acesa, LED, faixa de corredor. Mesa sem ninguém fica com a tela apagada. (O estudo acende todas.)
+3. **Âmbar é luz de máquina ligada.** Tela acesa, LED, faixa de corredor. Mesa sem ninguém fica com a tela apagada.
 4. **Cor saturada só em quem importa.** Roupa da equipe, avisos e LEDs. Madeira, parede, concreto e gramado ficam em tons médios.
 
 ### Paleta
@@ -89,8 +89,35 @@ São as cores do material, antes da luz: na tela o piso e o gramado aparecem mai
 - **Aviso** sobre a cabeça, só em estado fora do normal: losango vermelho para moral baixa, bola amarela para sem mesa ou ocioso. Sempre com contorno escuro e **tamanho constante na tela**, qualquer que seja o zoom. Clicar dá o motivo.
 - **Paredes recortadas:** as duas do fundo com 1,4 m, as duas da frente com 0,35 m.
 - **Entorno:** gramado, caminhos e árvores redondas. São cenário e saem primeiro se faltar desempenho.
-- **Todo objeto é modelado no Blender** (regra do Rodrigo, 21/12/2026) e exportado em `.glb`. Nada de primitivas do Godot nem de kits prontos no jogo; o estudo acima usa primitivas por ser descartável. Prefira modelar por script Python, que fica versionado e gera a mesma peça de novo; [`prototipos/blender/pecas.py`](../prototipos/blender/pecas.py) é o exemplo.
+- **Todo objeto é modelado no Blender** (regra do Rodrigo, 21/12/2026) e exportado em `.glb`. Nada de primitivas do Godot nem de kits prontos no jogo. Veja "Peças" abaixo.
 - **Câmera** ortográfica isométrica, girando em passos de 90°.
+
+### Peças
+
+![Vitrine das peças: postos, avatares, avisos e racks nos três estados](img/pecas-3d.png)
+
+A fonte é [`arte/blender/pecas.py`](../arte/blender/pecas.py): cada função modela uma peça e exporta um `.glb` em `assets/modelos/`. Para mudar uma peça, edite a função e rode:
+
+```bash
+blender -b --factory-startup --python-exit-code 1 -P arte/blender/pecas.py -- assets/modelos
+godot --headless --import
+```
+
+| Peça | Triângulos |
+| --- | ---: |
+| Avatar em pé / sentado | 516 / 586 |
+| Cabelo curto / coque / longo | 132 / 196 / 182 |
+| Mesa com computador / cadeira | 280 / 248 |
+| Rack | 260 |
+| Árvore / planta | 420 / 346 |
+| Módulos de parede, coluna e piso (1 m) | 4 a 46 |
+| Quadro / aviso grave / aviso de atenção | 62 / 16 / 336 |
+
+- **Um material para tudo.** Cada face aponta para um quadradinho de `paleta.png`, e `peca.gdshader` troca equipe, pele, cabelo e luzes por instância. Assim todas as cópias de uma peça saem numa chamada de desenho.
+- **No código**, use `Pecas.varias("rack", posicoes, dados)`, com `Pecas.variacao(equipe, pele, cabelo, luz)` para cada cópia. O cabelo é uma peça à parte, na mesma posição do avatar.
+- **Limites** por peça ficam em `Pecas.LIMITES`, e `test_pecas.gd` cobra. São estimativa: falta medir numa GPU real.
+- **Cor nova** entra na `PALETA` do script. A ordem das linhas 2 a 5 é lida pelo shader.
+- **LOD automático desligado** na importação: ele deformava avisos e cabelos de longe, e as peças já são leves.
 
 ### Luz
 
@@ -100,13 +127,13 @@ Uma luz direcional quente (`#fff1d6`, energia 0,5) com sombra e ambiente azulado
 
 ![Andar com 200 pessoas em 20 ilhas](img/estudo-3d-lotado.png)
 
-Vista do andar inteiro em 1600 x 900 (`estudo.gd -- --lotado`):
+Vista do andar inteiro em 1600 x 900 (`campus.gd -- --lotado`), com 265 mil triângulos em 28 chamadas de desenho:
 
 - **A equipe se lê** pela cor da roupa, porque cada bloco de ilhas é de uma equipe. Com equipes misturadas não foi testado.
 - **O aviso não se lia** no tamanho original: tinha poucos pixels e o amarelo se confundia com os monitores âmbar. Daí o contorno, a forma própria e o tamanho constante.
 - **O rosto e a pessoa não se leem** nessa distância, e tudo bem: identidade fica para o zoom próximo ou o clique.
 
-O teste é de leitura, não de desempenho: cada peça aqui é um nó. O custo com `MultiMesh` está medido em [`fase4-prototipo.md`](fase4-prototipo.md).
+O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-prototipo.md).
 
 ## Trade-offs
 
@@ -136,7 +163,8 @@ Nenhuma imagem ou modelo do jogo foi usado aqui.
 ## Pontos em aberto
 
 - Montar o moodboard no Figma com fotos reais de labs e datacenters. As duas paletas já estão lá como variáveis, no arquivo "SingulArity: guia visual"; se divergirem, valem o JSON e este guia.
-- Medir quantos triângulos cada tipo de peça pode ter: as de teste têm de 2.000 a 3.700, provavelmente demais para 200 avatares e 2.000 racks.
+- Medir as peças numa GPU real e ajustar `Pecas.LIMITES`.
+- Animar o avatar: hoje são duas poses, em pé e sentado.
 - Dar aos painéis uma versão compacta: abertos, eles cobrem o centro da tela.
 - Testar equipes misturadas na mesma sala.
 - Definir como um rack mostra a geração da GPU (altura, cor do painel ou quantidade de LEDs).

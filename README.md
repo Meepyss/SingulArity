@@ -48,6 +48,8 @@ sim/                 Simulação (sem dependência de cena)
   save/              SaveSystem: save em JSON com versão e migrações
   telemetry/         TelemetryWriter: CSV por partida, uma linha por mês
   autoload/          EventBus, GameState, GameClock, Telemetry
+arte/blender/          Fonte das peças 3D (script do Blender)
+assets/modelos/       Peças 3D em glTF, paleta, shader e catálogo (Pecas)
 ui/                  Interface por painéis, montada em código
   main.gd            Barra superior, abas, notificações, rodada seed, fim de jogo
   panels/            Uma aba por arquivo (Painel, Pessoas, Compute, Pesquisa...)

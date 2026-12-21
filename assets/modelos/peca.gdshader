@@ -1,0 +1,45 @@
+shader_type spatial;
+render_mode specular_disabled;
+// Material único de todas as peças 3D. A cor vem da paleta (paleta.png, gerada
+// por arte/blender/pecas.py): cada face da malha aponta para um quadradinho.
+//
+// INSTANCE_CUSTOM troca o que muda de uma instância para outra:
+//   x = equipe (0 pesquisa, 1 treino, 2 produto, 3 nenhuma)
+//   y = tom de pele (0 a 3)   z = cabelo (0 a 3)
+//   w = estado das luzes (0 apagado, 1 ligado, 2 com falha)
+
+uniform sampler2D paleta : source_color, filter_nearest;
+
+varying flat vec4 escolha;
+
+void vertex() {
+	escolha = INSTANCE_CUSTOM;
+}
+
+vec3 cor(int coluna, int linha) {
+	return texelFetch(paleta, ivec2(coluna, linha), 0).rgb;
+}
+
+void fragment() {
+	ivec2 q = ivec2(UV * vec2(textureSize(paleta, 0)));
+	bool luz = q.y == 5;
+	if (q.y == 2) {
+		int estado = int(escolha.w + 0.5);
+		if (q.x == 0) {
+			q = ivec2(int(escolha.x + 0.5), 3);
+		} else if (q.x == 1) {
+			q = ivec2(4 + int(escolha.y + 0.5), 3);
+		} else if (q.x == 2) {
+			q = ivec2(int(escolha.z + 0.5), 4);
+		} else if (q.x == 3 || q.x == 4) {
+			luz = true;
+			q = ivec2(estado == 0 ? 7 : (estado == 2 ? 6 : q.x + 1), 4);
+		}
+	}
+	vec3 c = cor(q.x, q.y);
+	// Luz de máquina e aviso saem na cor exata da paleta. Somar emissão à cor
+	// iluminada estourava o âmbar para amarelo.
+	ALBEDO = luz ? vec3(0.0) : c;
+	EMISSION = luz ? c : vec3(0.0);
+	ROUGHNESS = 1.0;
+}
