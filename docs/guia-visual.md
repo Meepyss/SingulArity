@@ -2,7 +2,7 @@
 
 Estilo escolhido pelo Rodrigo em 21/12/2026 entre três propostas. A ideia: o jogador comanda o lab de uma mesa de operações. A interface é o terminal; o mundo 3D é o que esse terminal monitora.
 
-A parte de interface descreve o que está no código. A parte de 3D é **proposta**: define paleta e formas antes de produzir qualquer asset, como o [`backlog.md`](backlog.md) pede, e pode mudar no moodboard do Figma.
+A parte de interface descreve o que está no código. A parte de 3D é a direção aprovada: define paleta e formas antes de produzir qualquer asset, como o [`backlog.md`](backlog.md) pede. Ainda não há código do jogo que a use.
 
 ## Interface
 
@@ -30,46 +30,66 @@ Regras:
 
 As sete cores de lab foram escolhidas para continuar distintas entre si em visão normal e nas simulações de protanopia e deuteranopia (menor distância OKLab entre dois labs: 19,4 e 11,1; os pisos usados foram 15 e 8). Trocar uma delas pede refazer essa conta.
 
-## Mundo 3D (proposta)
+## Mundo 3D: Campus diurno
 
-![Estudo de paleta e formas: escritório e datacenter](img/estudo-3d.png)
+Direção escolhida pelo Rodrigo em 21/12/2026 entre três versões da mesma cena (maquete escura, holograma e campus diurno).
+
+![Estudo do Campus diurno: escritório, datacenter e jardim](img/estudo-3d.png)
 
 A imagem é um estudo feito só com primitivas no renderer Compatibility ([`prototipos/arte3d/estudo.gd`](../prototipos/arte3d/estudo.gd)). Serve para julgar cor, proporção e leitura, não como asset.
 
 ### Princípios
 
-1. **O fundo é o do terminal.** O prédio flutua sobre o mesmo quase preto da interface, e assim os painéis entram por cima sem emenda.
-2. **O escritório é quente e o datacenter é escuro.** Gente trabalha em madeira e parede clara; máquina vive no escuro, desenhada pelos LEDs. Dá para saber onde se está sem ler nada.
-3. **Âmbar é luz de máquina ligada.** Tela acesa, LED, faixa de corredor. Mesa sem ninguém fica com a tela apagada, então a sala mostra a ocupação sozinha.
-4. **Cor saturada só em quem importa.** Cenário em tons de terra; a roupa da equipe e os avisos são os pontos de cor.
+1. **O mundo é claro, a interface é escura.** O campus fica de dia o tempo todo e os painéis do terminal entram por cima com fundo opaco. O contraste separa sozinho o que é mundo do que é comando.
+2. **O escritório é madeira, o datacenter é concreto.** O chão diz onde se está; os racks escuros são o maior bloco preto da cena e puxam o olho para o que o lab tem de mais caro.
+3. **Âmbar é luz de máquina ligada.** Tela acesa, LED, faixa de corredor. Mesa sem ninguém fica com a tela apagada. (O estudo acende todas.)
+4. **Cor saturada só em quem importa.** Roupa da equipe, avisos e LEDs. Madeira, parede, concreto e gramado ficam em tons médios.
 
 ### Paleta
 
 | Elemento | Cor | Observação |
 | --- | --- | --- |
-| Piso do escritório / linhas do grid | `#4a4436` / `#5a5342` | Grid sempre visível, discreto |
-| Piso do datacenter | `#2f2d28` | |
-| Parede / topo da parede | `#b8a98a` / `#efe3c4` | O topo claro desenha a planta da sala |
-| Madeira / metal | `#8a6a42` / `#3b3930` | |
-| Rack, monitor | `#1d1b16` | Corpo escuro para o LED aparecer |
+| Gramado / caminhos e fundo | `#93ad72` / `#d9cfb8` | |
+| Piso do escritório / linhas do grid | `#c9a877` / `#b8966a` | Grid discreto |
+| Piso do datacenter | `#b9bdb8` | Concreto |
+| Parede / topo da parede | `#e6e0d2` / `#f2ead8` | O topo claro desenha a planta da sala |
+| Vidro | `#9fc6d6` | Opaco: transparência custa ordenação no Compatibility |
+| Madeira / metal | `#e2c795` / `#8d958f` | |
+| Rack, monitor, contorno de aviso | `#2c3230` | |
+| Tapete | `#cf8f7a` | Marca áreas de equipe ou convivência |
+| Copa e planta / tronco / vaso | `#6fa354` / `#8a6a4a` / `#d9784f` | |
 | Tela, LED normal | `#ffb000` | Igual a `colors.accent` |
 | LED saudável, LED com falha | `#8be36b`, `#ff6a4d` | Iguais a `good` e `bad` |
-| Planta / vaso | `#5f9a4a` / `#a5583c` | |
-| Pesquisa, Treino, Produto | `#9f7dff`, `#e87bb0`, `#43bbc5` | Roupa; nenhuma repete cor de estado |
-| Sem equipe | `#a0957d` | Neutro, de propósito |
+| Pesquisa, Treino, Produto | `#7a5be0`, `#d9568f`, `#1f97a8` | Roupa; nenhuma repete cor de estado |
+| Sem equipe | `#8a8474` | Neutro, de propósito |
+
+São as cores do material, antes da luz: na tela o piso e o gramado aparecem mais claros.
 
 ### Formas
 
 - **Grid de 1 m**, como no protótipo. Mesa ocupa 2 x 1, rack 1 x 1.
-- **Peças em blocos, com poucas faces** e cor chapada, sem textura. Cada tipo de móvel é uma malha só, para caber num `MultiMesh`.
+- **Peças de cantos arredondados**, cor chapada, sem textura. Cada tipo de móvel é uma malha só, para caber num `MultiMesh`.
 - **Avatar** sem esqueleto: tronco em cone truncado, cabeça e cabelo, com cerca de 1,5 m e cabeça grande. Rosto sem traços. Tom de pele e cabelo variam por colaborador; a roupa mostra a equipe.
-- **Aviso** em losango sobre a cabeça, só em estado fora do normal: vermelho para moral baixa, amarelo para sem mesa ou ocioso. Clicar dá o motivo.
+- **Aviso** sobre a cabeça, só em estado fora do normal: losango vermelho para moral baixa, bola amarela para sem mesa ou ocioso. Sempre com contorno escuro e **tamanho constante na tela**, qualquer que seja o zoom. Clicar dá o motivo.
 - **Paredes recortadas:** as duas do fundo com 1,4 m, as duas da frente com 0,35 m.
+- **Entorno:** gramado, caminhos e árvores redondas. São cenário e saem primeiro se faltar desempenho.
 - **Câmera** ortográfica isométrica, girando em passos de 90°.
 
 ### Luz
 
-Uma luz direcional quente (`#ffe9c4`) com sombra e ambiente frio e fraco (`#cfc6e0`). Telas e LEDs usam material sem sombreamento, não emissão: no estudo, a emissão somada à luz estourou o âmbar para amarelo.
+Uma luz direcional quente (`#fff1d6`, energia 0,5) com sombra e ambiente azulado (`#c9d6ea`, energia 0,34). Mais que isso estoura as paredes para branco. Telas, LEDs e avisos usam material sem sombreamento, não emissão: a emissão somada à luz estourou o âmbar para amarelo.
+
+### Teste com 200 colaboradores
+
+![Andar com 200 pessoas em 20 ilhas](img/estudo-3d-lotado.png)
+
+Vista do andar inteiro em 1600 x 900 (`estudo.gd -- --lotado`):
+
+- **A equipe se lê** pela cor da roupa, porque cada bloco de ilhas é de uma equipe. Com equipes misturadas não foi testado.
+- **O aviso não se lia** no tamanho original: tinha poucos pixels e o amarelo se confundia com os monitores âmbar. Daí o contorno, a forma própria e o tamanho constante.
+- **O rosto e a pessoa não se leem** nessa distância, e tudo bem: identidade fica para o zoom próximo ou o clique.
+
+O teste é de leitura, não de desempenho: cada peça aqui é um nó. O custo com `MultiMesh` está medido em [`fase4-prototipo.md`](fase4-prototipo.md).
 
 ## Trade-offs
 
@@ -79,14 +99,24 @@ Uma luz direcional quente (`#ffe9c4`) com sombra e ambiente frio e fraco (`#cfc6
 | Fonte monoespaçada | Números alinham em coluna sem esforço | Ocupa mais largura; textos longos quebram mais cedo |
 | Linhas de tela (`shape.scanlines`) | Personalidade de monitor antigo | Tira um pouco de nitidez; está em 0,1 e pode ir a 0 no JSON |
 | Cor chapada sem textura no 3D | Arte barata e poucos materiais | Menos riqueza de perto; o zoom máximo precisa de limite |
+| Mundo claro sob interface escura | Cena acolhedora, com vida, e painéis bem separados dela | Contraste forte entre os dois; os painéis precisam de fundo opaco |
+| Campus com jardim e cantos arredondados | Identidade própria do lugar, bom para crescer em vários prédios | Mais modelos e mais triângulos que uma maquete de caixas |
 | Equipe pela cor da roupa | Lê de longe com muita gente | Só cabem poucas equipes, e quem não distingue as cores precisa do clique ou de um ícone |
 
 ## Distância do Software Inc
 
-O [backlog](backlog.md) lista o jogo como referência de leitura e mecânica, não de arte. O que afasta o SingulArity: fundo de terminal no lugar de cidade e gramado, datacenter como prédio próprio e dominante, e âmbar como luz de máquina. Nenhuma imagem ou modelo do jogo foi usado aqui.
+O [backlog](backlog.md) lista o jogo como referência de leitura e mecânica, não de arte. O Campus diurno é a mais próxima dele das três direções, por ter gramado e luz do dia, então a distância precisa ser cuidada nos modelos:
+
+- datacenter como prédio próprio e dominante, em escala industrial, não uma sala de servidores;
+- móveis arredondados e avatares sem rosto, desenhados do zero;
+- âmbar como luz de máquina e a interface de terminal por cima;
+- campus isolado com jardim, sem ruas, carros ou quarteirões de cidade.
+
+Nenhuma imagem ou modelo do jogo foi usado aqui.
 
 ## Pontos em aberto
 
-- Levar esta paleta para variáveis no Figma e montar o moodboard com fotos reais de labs e datacenters.
-- Testar a leitura com 200 colaboradores: o estudo tem 9.
+- Montar o moodboard no Figma com fotos reais de labs e datacenters. As duas paletas já estão lá como variáveis, no arquivo "SingulArity: guia visual"; se divergirem, valem o JSON e este guia.
+- Escolher o pipeline dos modelos (Blender para glTF, kits CC0).
+- Testar equipes misturadas na mesma sala.
 - Definir como um rack mostra a geração da GPU (altura, cor do painel ou quantidade de LEDs).

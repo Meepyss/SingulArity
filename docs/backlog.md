@@ -283,7 +283,8 @@ Trade-offs principais:
 Protótipo, medições e propostas de decisão em [`fase4-prototipo.md`](fase4-prototipo.md). Os itens abaixo ficam abertos até o Rodrigo decidir.
 
 - [ ] Protótipo descartável de 2 a 3 semanas: uma sala, posicionar mesas, um colaborador andando até a mesa. Medir o custo real antes de assumir a fase
-- [ ] Definir o estilo de arte (low-poly isométrico, por exemplo) e o pipeline (Blender para glTF, kits CC0 para acelerar)
+- [x] Definir o estilo de arte: Campus diurno, isométrico de cantos arredondados ([`guia-visual.md`](guia-visual.md))
+- [ ] Definir o pipeline dos modelos (Blender para glTF, kits CC0 para acelerar)
 - [ ] Decidir o renderer (Compatibility, Mobile ou Forward+) e aceitar o impacto no build web
 - [ ] Definir o modo automático para quem não quer construir e quanto ele rende a menos
 
@@ -314,7 +315,7 @@ O que evitar, para não virar cópia:
 - Datacenter dentro do escritório como no Software Inc: no SingulArity ele é um prédio próprio, em escala industrial, que é o diferencial do tema
 
 - [ ] Montar moodboard próprio no Figma com as referências acima, outros jogos do gênero e fotos reais de laboratórios e datacenters
-- [ ] Aprovar o guia visual do SingulArity (paleta, forma dos móveis, estilo dos avatares) antes de produzir qualquer asset. Proposta com estudo renderizado em [`guia-visual.md`](guia-visual.md)
+- [x] Aprovar o guia visual do SingulArity (paleta, forma dos móveis, estilo dos avatares) antes de produzir qualquer asset. Direção Campus diurno em [`guia-visual.md`](guia-visual.md)
 
 ### Arquitetura
 
