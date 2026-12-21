@@ -23,7 +23,7 @@ Ordem de autoridade quando houver conflito: **código e testes > `README.md` > `
 
 ## Regras de arquitetura (não quebre)
 
-- **Simulação separada da interface.** Regra de jogo mora em `sim/` (classes `RefCounted`, sem cena nem autoload). A interface (`ui/`) só chama ações pela `Simulation` via `GameState`.
+- **Simulação separada da interface.** Regra de jogo mora em `sim/` (classes `RefCounted`, sem cena nem autoload). A interface (`ui/`) só chama ações pela `Simulation` via `GameState`. O mundo 3D (`mundo3d/`) só lê o estado e avisa onde o jogador clicou; quem age é a interface.
 - **Sistemas com funções estáticas** que recebem a `Simulation` (ex.: `PeopleSystem.hire(sim, id)`). Não guarde referência à `Simulation` dentro de um sistema: cria ciclo de `RefCounted`.
 - **Orientado a dados.** Números de balanceamento ficam em `data/config/balance.json`; conteúdo (técnicas, rivais, fontes de dados, investidores...) em `data/**.json`, validado pelo `DataRegistry`. Não coloque números mágicos no código.
 - **Números de JSON chegam como `float`** no Godot. Use `int()` ao ler campos inteiros.

@@ -1,13 +1,16 @@
+class_name Janela
 extends PanelContainer
 ## Janela flutuante: arrasta pela barra de título, vem para a frente ao clicar,
 ## redimensiona pelo canto e nunca sai da área livre entre as barras.
 
 signal fechada
 
-const Icones := preload("icones.gd")
 const MINIMO := Vector2(280, 120)
 
 var corpo: VBoxContainer
+var titulo: Label
+## O jogador tirou a janela do lugar: ela não volta sozinha para o canto.
+var movida := false
 ## Área em que a janela pode ficar, em coordenadas do pai.
 var area := Rect2(0, 0, 1600, 900)
 
@@ -15,7 +18,7 @@ var _arrasto := Vector2.INF
 var _barra: HBoxContainer
 
 
-func _init(titulo: String, icone: String, redimensiona: bool = false) -> void:
+func _init(nome: String, icone: String, redimensiona: bool = false) -> void:
 	add_theme_stylebox_override("panel", moldura())
 	var caixa := UIKit.vbox(8)
 	add_child(caixa)
@@ -24,15 +27,18 @@ func _init(titulo: String, icone: String, redimensiona: bool = false) -> void:
 	_barra.mouse_default_cursor_shape = Control.CURSOR_MOVE
 	_barra.gui_input.connect(_ao_arrastar)
 	_barra.add_child(Icones.novo(icone, UIKit.ACCENT, 18))
-	_barra.add_child(UIKit.heading(titulo, 14))
+	titulo = UIKit.heading(nome, 14)
+	_barra.add_child(titulo)
 	_barra.add_child(UIKit.spacer())
-	var x := UIKit.button("x", fechar, "Fechar (Esc)")
+	var x := UIKit.button("x", fechar, "Fechar")
 	x.focus_mode = Control.FOCUS_NONE
 	_barra.add_child(x)
 	caixa.add_child(_barra)
 	corpo = UIKit.vbox(8)
 	corpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	caixa.add_child(corpo)
+	if UIKit.scanlines() > 0.0:
+		add_child(_linhas_de_tela())
 	if redimensiona:
 		var alca := UIKit.muted("//", 12)
 		alca.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -40,6 +46,20 @@ func _init(titulo: String, icone: String, redimensiona: bool = false) -> void:
 		alca.mouse_default_cursor_shape = Control.CURSOR_FDIAGSIZE
 		alca.gui_input.connect(_ao_redimensionar)
 		caixa.add_child(alca)
+
+
+## Linhas de monitor antigo, uma imagem de 1 x 4 px repetida. Só nas janelas: o
+## mundo fica limpo.
+func _linhas_de_tela() -> Control:
+	var img := Image.create_empty(1, 4, false, Image.FORMAT_RGBA8)
+	for y in 2:
+		img.set_pixel(0, y, Color(0, 0, 0, UIKit.scanlines()))
+	var r := TextureRect.new()
+	r.texture = ImageTexture.create_from_image(img)
+	r.stretch_mode = TextureRect.STRETCH_TILE
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
 
 
 ## Fundo opaco e sombra: sem a sombra a janela gruda no piso claro do campus.
@@ -80,11 +100,13 @@ func _ao_arrastar(event: InputEvent) -> void:
 		_arrasto = event.global_position - global_position if event.pressed else Vector2.INF
 	elif event is InputEventMouseMotion and _arrasto != Vector2.INF:
 		global_position = event.global_position - _arrasto
+		movida = true
 		encaixar()
 
 
 func _ao_redimensionar(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		movida = true
 		size = (size + event.relative).clamp(MINIMO, area.end - position)
 
 

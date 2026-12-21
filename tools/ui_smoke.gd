@@ -3,8 +3,9 @@ extends SceneTree
 ## joga alguns meses com o bot e visita todas as abas. Serve para pegar erro de
 ## script nos painéis sem precisar clicar: qualquer um faz o teste sair com código 1. Com --screenshots=PASTA, salva uma
 ## imagem de cada aba (precisa de janela: rode com xvfb-run no Linux sem tela).
-## No fim confere se alguma aba ficou larga demais para 1600 px, se a barra cabe
-## no maior tamanho de interface e se menu e confirmação abrem e fecham.
+## Confere também se o campus mostra todo mundo e responde ao clique, se alguma
+## aba ficou larga demais, se as barras cabem no maior tamanho de interface e se
+## menu e confirmação abrem e fecham.
 ##
 ## Uso: godot --headless -s tools/ui_smoke.gd
 ##      xvfb-run godot -s tools/ui_smoke.gd -- --screenshots=/tmp/telas
@@ -19,11 +20,10 @@ class ErrorCounter extends Logger:
 			count += 1
 
 
-## Largura que sobra para uma aba em 1600 px, sem a coluna de notificações,
-## margens e barra de rolagem. Acima disso a coluna sai da tela.
+## Largura de conteúdo que cabe na janela de uma aba, sem margens e rolagem.
 const MAX_CONTENT_WIDTH := 1200
 
-var _too_wide := false
+var _failed := false
 var _errors := ErrorCounter.new()
 var _frames := 0
 var _main: Control
@@ -59,32 +59,68 @@ func _process(_delta: float) -> bool:
 		gs.sim.advance_months(int(OS.get_environment("UI_SMOKE_MONTHS")) if OS.get_environment("UI_SMOKE_MONTHS") != "" else 30)
 		gs.sim.month_closed.disconnect(bot.on_month_closed)
 		_main._close_overlay()
-	if _frames >= 20 and _frames % 6 == 0:
-		var tabs: TabContainer = _main._tabs
-		if _tab < tabs.get_tab_count():
-			if _frames % 12 == 0:
-				_screenshot("%02d_%s" % [_tab + 1, _main._panels[_tab].name.to_lower()])
+	if _frames == 24:
+		_check_campus(gs.sim)
+		_screenshot("00_campus")
+	if _frames >= 30 and _frames % 6 == 0:
+		var total: int = _main.PANELS.size()
+		if _tab < total:
+			var nome: String = _main.PANELS[_tab][0]
+			if _main._painel_aberto() == nome:
+				_screenshot("%02d_%s" % [_tab + 1, nome.to_lower()])
 				_tab += 1
 			else:
-				tabs.current_tab = _tab
+				_main.abrir(nome)
 		else:
 			for panel in _main._panels:
 				panel.rebuild()
 				var width: float = panel.content.get_combined_minimum_size().x
 				if width > MAX_CONTENT_WIDTH:
-					printerr("Aba %s: conteúdo com %d px, máximo %d" % [panel.name, width, MAX_CONTENT_WIDTH])
-					_too_wide = true
-			var root_width: float = tabs.get_parent().get_parent().get_combined_minimum_size().x
-			if root_width > 1600.0:
-				printerr("Tela inteira com %d px, máximo 1600 (barra superior?)" % root_width)
-				_too_wide = true
+					_fail("Aba %s: conteúdo com %d px, máximo %d" % [panel.name, width, MAX_CONTENT_WIDTH])
 			_check_windows()
-			if _too_wide:
+			if _failed:
 				quit(1)
 				return false
-			print("UI ok: %d abas visitadas" % tabs.get_tab_count())
+			print("UI ok: %d abas visitadas" % total)
 			return true
 	return false
+
+
+func _fail(text: String) -> void:
+	printerr(text)
+	_failed = true
+
+
+## O mundo mostra todo mundo, e clicar numa pessoa ou num lugar abre o card ou a
+## aba certa.
+func _check_campus(sim: Simulation) -> void:
+	var campus: Node3D = _main.campus
+	var gente := sim.state.employees.size() + sim.state.candidates.size()
+	if campus.planta.pessoas.size() != gente:
+		_fail("Campus com %d pessoas, a partida tem %d" % [campus.planta.pessoas.size(), gente])
+	# Clique de verdade, pela tela: pega também um painel invisível que roube o mouse.
+	var candidato: String = sim.state.candidates[-1].id
+	_click(campus.camera.na_tela(campus.planta.pessoas[candidato].lugar + Vector3(0, 0.8, 0)))
+	if _main._pessoa_id != candidato or not _main._janelas[_main.PESSOA].visible:
+		_fail("Clicar numa pessoa não abriu o card dela (abriu %s)" % [_main._pessoa_id if _main._pessoa_id != "" else _main._painel_aberto()])
+	_main._on_escape()
+	for zona in campus.planta.zonas:
+		campus.clicou.emit("", zona)
+		if _main._painel_aberto() != zona.painel:
+			_fail("Clicar em %s não abriu %s" % [zona.id, zona.painel])
+		_main._on_escape()
+	if _main._painel_aberto() != "" or _main._overlay != null:
+		_fail("Esc não voltou para o campus")
+
+
+func _click(pos: Vector2) -> void:
+	for pressed in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = pressed
+		e.position = pos
+		e.global_position = pos
+		root.push_input(e, true)
 
 
 ## Menu, confirmação e o maior tamanho de interface.
@@ -94,16 +130,12 @@ func _check_windows() -> void:
 	_main._show_confirm("Teste?", "Texto.", "Fazer", func(): ran[0] = true)
 	_main._on_escape()
 	if _main._overlay != null or ran[0]:
-		printerr("Esc não fechou a confirmação sem agir")
-		_too_wide = true
+		_fail("Esc não fechou a confirmação sem agir")
 	var biggest: float = Preferencias.ESCALAS.max()
-	root.content_scale_factor = biggest
-	_main._arrange_side()
-	var bar_width: float = _main._tabs_margin.get_parent().get_combined_minimum_size().x
-	if bar_width > 1600.0 / biggest:
-		printerr("Interface em %d%%: %d px, máximo %d" % [roundi(biggest * 100), bar_width, 1600.0 / biggest])
-		_too_wide = true
-	root.content_scale_factor = 1.0
+	for faixa in [_main._barra, _main._dock]:
+		var width: float = faixa.get_combined_minimum_size().x
+		if width > 1600.0 / biggest - 2 * _main.MARGEM:
+			_fail("Barra com %d px não cabe na interface em %d%%" % [width, roundi(biggest * 100)])
 
 
 func _screenshot(name: String) -> void:

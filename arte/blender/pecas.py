@@ -23,7 +23,7 @@ from mathutils import Matrix, Vector
 # --- Paleta ------------------------------------------------------------------
 # Linhas 0 e 1: cor fixa. Linha 2: trocada por instância (aqui vai um exemplo,
 # para a peça aparecer colorida fora do jogo). Linhas 3 e 4: opções da troca.
-# Linha 5: cor fixa que não recebe luz. O shader depende desta ordem.
+# Linha 5: cor fixa que não recebe luz. Linha 6: cor fixa do terreno. O shader depende desta ordem.
 PALETA = [
     [("madeira", "e2c795"), ("metal", "8d958f"), ("equipamento", "2c3230"), ("servidor", "414a47"),
      ("parede", "e6e0d2"), ("parede_topo", "f2ead8"), ("vidro", "9fc6d6"), ("vaso", "d9784f")],
@@ -37,6 +37,8 @@ PALETA = [
      ("luz_tela", "ffb000"), ("luz_ok", "8be36b"), ("luz_falha", "ff6a4d"), ("luz_apagada", "1b201e")],
     [("aviso_grave", "ff6a4d"), ("aviso_atencao", "ffe066"), ("contorno", "2c3230"), ("grafico", "ffb000"),
      ("livre_1", "ff00ff"), ("livre_2", "ff00ff"), ("livre_3", "ff00ff"), ("livre_4", "ff00ff")],
+    [("gramado", "93ad72"), ("caminho", "d9cfb8"), ("terra_obra", "b08f6a"), ("obra", "d9784f"),
+     ("livre_5", "ff00ff"), ("livre_6", "ff00ff"), ("livre_7", "ff00ff"), ("livre_8", "ff00ff")],
 ]
 COLUNAS, LINHAS = 8, len(PALETA)
 UV = {nome: ((c + 0.5) / COLUNAS, 1.0 - (l + 0.5) / LINHAS)
@@ -418,6 +420,71 @@ def piso_datacenter():
     _piso("piso_dc_linha", "piso_dc")
 
 
+def chao_gramado():
+    """Terreno de 1 m; o jogo estica a peça, que é de uma cor só."""
+    tampo(1, 1, (0, 0, 0), "gramado")
+
+
+def chao_caminho():
+    tampo(1, 1, (0, 0, 0), "caminho")
+
+
+def chao_obra():
+    tampo(1, 1, (0, 0, 0), "terra_obra")
+
+
+def antena():
+    """Enlace com a nuvem: prato numa base de concreto, com armário ao lado."""
+    caixa((2.6, 2.6, 0.12), (0, 0, 0.06), "piso_dc", 0.03)
+    tubo([((0, 0, 0.12), 0.32), ((0, 0, 0.3), 0.26), ((0, 0, 1.35), 0.13), ((0, 0, 1.5), 0.13)], "metal", 10)
+    eixo = Vector((0, -0.72, 0.69)).normalized()
+    c = Vector((0, 0.02, 1.62))
+    # prato: casca de fora (costas) e casca de dentro
+    tubo([(c - eixo * 0.16, 0), (c - eixo * 0.14, 0.3), (c + eixo * 0.06, 0.78), (c + eixo * 0.3, 1.1), (c + eixo * 0.34, 1.1)],
+         ["metal", "metal", "metal", "parede_topo"], 18)
+    tubo([(c + eixo * 0.34, 1.1), (c + eixo * 0.34, 1.04), (c + eixo * 0.12, 0.74), (c - eixo * 0.05, 0.3), (c - eixo * 0.06, 0)],
+         ["parede_topo", "parede", "parede", "parede"], 18)
+    foco = c + eixo * 0.95
+    tubo([(c - eixo * 0.05, 0.03), (foco, 0.03)], "metal", 5)
+    esfera(0.1, foco, "equipamento", 8, 5)
+    caixa((0.7, 0.5, 1.1), (0.85, 0.75, 0.67), "equipamento", 0.03)
+    placa(0.4, 0.05, (0.85, 0.497, 1.0), "tela")
+    placa(0.4, 0.05, (0.85, 0.497, 0.88), "led")
+
+
+def guindaste():
+    """Grua de obra: aparece enquanto um datacenter está em construção."""
+    caixa((1.3, 1.3, 0.2), (0, 0, 0.1), "piso_dc", 0.03)
+    for x in (-0.2, 0.2):
+        for y in (-0.2, 0.2):
+            caixa((0.07, 0.07, 4.2), (x, y, 2.3), "obra", sem=("z-", "z+"))
+    for i in range(6):
+        z = 0.5 + i * 0.68
+        for y in (-0.2, 0.2):
+            caixa((0.4, 0.05, 0.05), (0, y, z), "obra", sem=("x-", "x+"))
+        for x in (-0.2, 0.2):
+            caixa((0.05, 0.4, 0.05), (x, 0, z), "obra", sem=("y-", "y+"))
+    caixa((0.55, 0.55, 0.45), (0, 0, 4.55), "parede_topo", 0.03)
+    placa(0.36, 0.22, (0, -0.277, 4.6), "vidro")
+    caixa((4.4, 0.2, 0.16), (1.5, 0, 4.88), "obra", 0.02)
+    caixa((0.7, 0.45, 0.4), (-0.75, 0, 4.66), "metal", 0.03)
+    tubo([((0, 0, 4.9), 0.07), ((0, 0, 5.6), 0.04)], "obra", 5)
+    tubo([((0, 0, 5.55), 0.02), ((3.4, 0, 4.95), 0.02)], "equipamento", 4)
+    tubo([((2.9, 0, 4.85), 0.02), ((2.9, 0, 2.3), 0.02)], "equipamento", 4)
+    caixa((0.9, 0.5, 0.35), (2.9, 0, 2.1), "madeira", 0.02)
+
+
+def placa_terreno():
+    """Placa de terreno livre, com o desenho do rack que cabe ali."""
+    for x in (-0.6, 0.6):
+        caixa((0.08, 0.08, 1.1), (x, 0.03, 0.55), "tronco", sem=("z-",))
+    caixa((1.7, 0.08, 0.95), (0, 0, 1.3), "equipamento", 0.02)
+    for i in range(3):
+        placa(0.36, 0.62, (-0.5 + i * 0.5, -0.045, 1.3), "servidor")
+        for k in range(3):
+            placa(0.26, 0.06, (-0.5 + i * 0.5, -0.05, 1.12 + k * 0.18), "grafico")
+
+
 def aviso_grave():
     c = (0, 0, 0)
     contorno(tubo([((0, 0, -0.24), 0), ((0, 0, 0), 0.17), ((0, 0, 0.24), 0)], "aviso_grave", 4), 1.35, c)
@@ -430,6 +497,7 @@ def aviso_atencao():
 
 PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado, cabelo_curto, cabelo_coque, cabelo_longo, planta, arvore,
          parede, parede_baixa, parede_janela, coluna, coluna_baixa, quadro, piso_escritorio, piso_datacenter,
+         chao_gramado, chao_caminho, chao_obra, antena, guindaste, placa_terreno,
          aviso_grave, aviso_atencao]
 
 

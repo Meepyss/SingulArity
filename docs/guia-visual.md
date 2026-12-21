@@ -2,7 +2,7 @@
 
 Estilo escolhido pelo Rodrigo em 21/12/2026 entre três propostas. A ideia: o jogador comanda o lab de uma mesa de operações. A interface é o terminal; o mundo 3D é o que esse terminal monitora.
 
-A parte de interface descreve o que está no código. A parte de 3D é a direção aprovada: define paleta e formas antes de produzir qualquer asset, como o [`backlog.md`](backlog.md) pede. Ainda não há código do jogo que a use.
+As duas partes descrevem o que está no código.
 
 ## Interface
 
@@ -32,32 +32,44 @@ As sete cores de lab foram escolhidas para continuar distintas entre si em visã
 
 ### Regras de uso (UX)
 
-![Painel com a lista "Precisa de você", marcas nas abas e log filtrável](img/interface-painel.png)
+![Aba Painel aberta sobre o campus](img/interface-painel.png)
 
-- **O que pede decisão tem lugar próprio.** `Pendencias.listar(sim)` alimenta a lista "Precisa de você" e as marcas nas abas. Só entra o que o jogador resolve com uma ação, com o nome da aba onde se resolve. Fato consumado vai para o log.
-- **Três níveis:** urgente (losango vermelho), atenção (bola amarela) e sugestão (ponto, sem marca na aba).
+- **O que pede decisão tem lugar próprio.** `Pendencias.listar(sim)` alimenta a lista "Precisa de você" e as marcas no dock e nas plaquinhas. Só entra o que o jogador resolve com uma ação, com o nome da aba onde se resolve. Fato consumado vai para o log.
+- **Três níveis:** urgente (losango vermelho), atenção (bola amarela) e sugestão (ponto, sem marca).
 - **Cor nunca sozinha.** Todo nível tem símbolo em `UIKit.LEVEL_SYMBOLS`. No log, quem carrega a cor é o símbolo; o texto fica neutro.
 - **Confirmar só o que é grave ou sem volta,** com `UIKit.confirm(título, efeito, ação, callback)`. O texto diz o que se perde e o botão nomeia a ação; nunca "Tem certeza?" com "Sim". Hoje: demitir, cancelar treino, pesos abertos, IPO, ramo que fecha outro, carregar e nova partida.
 - **Barra só com o que se usa o tempo todo.** O resto fica no Menu (Esc).
 - **Quando o jogo para sozinho, ele diz por quê.**
-- **Texto de 12 px no mínimo** na base de 1600 x 900 (cerca de 14 px em 1080p), e o jogador aumenta para 110% ou 125%. Acima de 100% a coluna da direita abre por cima das abas (tecla L).
+- **Texto de 12 px no mínimo** na base de 1600 x 900 (cerca de 14 px em 1080p), e o jogador aumenta para 110% ou 125%.
 - **Aba não passa de 1200 px de conteúdo,** nem com a partida cheia. O CI confere com 30 e 84 meses.
 
-## Menus e widgets: janelas flutuantes
+## O jogo na tela: campus com janelas flutuantes
 
-Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janelas flutuantes e prancheta clara). Vale para a interface sobre o mundo 3D, na Fase 4; o jogo atual continua em abas.
+Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janelas flutuantes e prancheta clara). No mesmo dia ele pediu para juntar interface e mundo 3D num jogo só: o campus é a tela do jogo, e as abas viraram janelas sobre ele.
 
-![Protótipo: campus em tela cheia com barra, dock e widgets](img/janelas-flutuantes.png)
+![O jogo: campus com plaquinhas, cards e dock](img/jogo-campus.png)
 
-A imagem é do protótipo em [`prototipos/janelas/`](../prototipos/janelas/), que roda com os painéis reais do jogo. O campus ali é uma imagem.
-
-- **O mundo ocupa a tela inteira.** Em cima, a barra de estado (data, caixa, runway, share, velocidade). Embaixo, o dock com Construir e as onze áreas. As duas ficam centralizadas, a 16 px da borda.
-- **Dois tipos de janela.** Widget é pequeno (cerca de 310 px) e fica nos cantos: Alertas, Treino, Seleção, Construir. Painel é a aba inteira de hoje (1240 x 640) e abre no centro.
-- **Um painel por vez.** Abrir outro troca o anterior. Os widgets se recolhem enquanto há painel aberto e voltam quando ele fecha.
-- **Janela** tem fundo opaco, borda de 1 px, sombra e título em âmbar com ícone. Arrasta pelo título, vem para a frente ao clicar e nunca sai da área entre as barras. Só painel muda de tamanho.
-- **Teclado:** F1 a F11 abrem os painéis, B abre Construir, Esc fecha a janela da frente e, sem janela aberta, chama o menu.
-- **Menu** é uma janela sobre o próprio campus, com o jogo pausado.
+- **O mundo ocupa a tela inteira.** Em cima, a barra de estado (data, caixa, runway, share, velocidade). Embaixo, o dock com as onze abas e os três cards.
+- **Informação mora onde acontece.** Cada lugar tem uma plaquinha com o número que importa (`Etiquetas.conteudo`): pesquisa atual, treino, modelo no ar, equipe, nuvem, datacenter. Clicar nela ou no lugar abre a aba. Informação nova que tem lugar no mundo entra na plaquinha, não num card.
+- **Pessoa se resolve no mundo.** Clicar em alguém abre um card com contratar, trocar de equipe e dar aumento (`Cartoes.pessoa`). Demitir fica só na aba Pessoas, de propósito.
+- **Card** (316 px) fica num canto: "Precisa de você", Placar, Log e Pessoa. O dock mostra e esconde os três primeiros.
+- **Aba** abre no centro (até 1264 x 760), uma por vez. Enquanto há aba aberta, cards e plaquinhas saem da frente.
+- **Janela** tem fundo opaco, borda de 1 px, sombra e título em âmbar com ícone. Arrasta pelo título e nunca sai da área entre as barras. Só aba muda de tamanho.
+- **Teclado:** F1 a F11 abrem as abas, L abre o log, Esc fecha a janela aberta e, sem nenhuma, chama o menu.
 - **Ícones** são traços de 1,8 px em grade de 24, sempre com o nome embaixo no dock.
+
+### Como o campus é montado
+
+`PlantaCampus.montar(sim)` calcula a planta a partir do estado; `Campus` desenha. Nada entra no save e nada muda a regra do jogo.
+
+| No campus | O que mostra |
+| --- | --- |
+| Fileiras de mesas | Uma faixa por equipe; monitor aceso é mesa ocupada. Cresce com o número de pessoas |
+| Gente em pé na recepção | Candidatos do mês (na frente) e quem está sem equipe (com aviso amarelo) |
+| Losango vermelho | Moral abaixo do ponto em que a pessoa pode pedir demissão |
+| Antena | GPUs alugadas na nuvem |
+| Placa, guindaste, prédio com racks | Terreno livre, obra e datacenter pronto. Racks seguem a energia em uso, não a contagem de GPUs |
+| LEDs vermelhos nos racks | API fora do ar |
 
 ## Mundo 3D: Campus diurno
 
@@ -65,7 +77,7 @@ Direção escolhida pelo Rodrigo em 21/12/2026 entre três versões da mesma cen
 
 ![Campus diurno: escritório, datacenter e jardim](img/estudo-3d.png)
 
-A imagem usa as peças definitivas do Blender no renderer Compatibility, montadas por [`prototipos/arte3d/campus.gd`](../prototipos/arte3d/campus.gd). Só o chão (gramado e caminhos) é um plano do Godot.
+A imagem usa as peças definitivas do Blender no renderer Compatibility, montadas por [`prototipos/arte3d/campus.gd`](../prototipos/arte3d/campus.gd). No jogo, o chão também é peça do Blender.
 
 ### Princípios
 
@@ -125,6 +137,8 @@ godot --headless --import
 | Árvore / planta | 420 / 346 |
 | Módulos de parede, coluna e piso (1 m) | 4 a 46 |
 | Quadro / aviso grave / aviso de atenção | 62 / 16 / 336 |
+| Antena / guindaste / placa de terreno | 478 / 472 / 88 |
+| Chão (gramado, caminho, obra) | 2 |
 
 - **Um material para tudo.** Cada face aponta para um quadradinho de `paleta.png`, e `peca.gdshader` troca equipe, pele, cabelo e luzes por instância. Assim todas as cópias de uma peça saem numa chamada de desenho.
 - **No código**, use `Pecas.varias("rack", posicoes, dados)`, com `Pecas.variacao(equipe, pele, cabelo, luz)` para cada cópia. O cabelo é uma peça à parte, na mesma posição do avatar.
@@ -154,11 +168,13 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 | --- | --- | --- |
 | Um só estilo, sem seletor de tema | Uma combinação para testar e manter | Quem prefere fundo claro não tem opção; um segundo JSON em `ui/temas/` cobre isso no futuro |
 | Fonte monoespaçada | Números alinham em coluna sem esforço | Ocupa mais largura; textos longos quebram mais cedo |
-| Linhas de tela (`shape.scanlines`) | Personalidade de monitor antigo | Tira um pouco de nitidez; está em 0,1 e pode ir a 0 no JSON |
+| Linhas de tela (`shape.scanlines`), só nas janelas | Personalidade de monitor antigo | Tira um pouco de nitidez; está em 0,1 e pode ir a 0 no JSON |
 | Cor chapada sem textura no 3D | Arte barata e poucos materiais | Menos riqueza de perto; o zoom máximo precisa de limite |
 | Pendências calculadas do estado, sem guardar "lido" | Some sozinha quando resolvida e não entra no save | O jogador não consegue dispensar uma sugestão que não quer seguir |
 | Confirmação em ações sem volta | Um clique errado não custa a partida | Um clique a mais para quem já decidiu |
-| Coluna da direita com largura fixa | Cabe sempre, inclusive com a interface maior | Não dá mais para arrastar a divisória do log |
+| Campus como tela do jogo | Um jogo só: a decisão acontece onde a coisa está | Mais custo de vídeo que painéis 2D; quem quer só números abre as abas pelo teclado |
+| Prédio que se monta sozinho | Funciona já, sem regra nova nem save | O jogador ainda não constrói nem escolhe onde ficam as coisas |
+| Caminhada em ângulo reto, sem malha de navegação | Barata e sem rebake quando o prédio cresce | Pessoas podem se atravessar; não serve para planta livre |
 | Janelas flutuantes, não painéis fixos | O campus aparece inteiro enquanto se joga | Um painel aberto cobre o centro da cena, e o jogador gerencia janelas |
 | Todo objeto modelado no Blender | Identidade própria e controle de forma, cor e peso | Mais trabalho por peça que usar kit pronto |
 | Mundo claro sob interface escura | Cena acolhedora, com vida, e painéis bem separados dela | Contraste forte entre os dois; os painéis precisam de fundo opaco |

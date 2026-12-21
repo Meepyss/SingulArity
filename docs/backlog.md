@@ -3,7 +3,7 @@
 > **Cópia em Markdown para agents.** Origem: [Claude Doc](https://claude.ai/artifact/ECu2xCbzDPMCTaVVChQ4YS), exportado e atualizado em 2026-12-16 (autor: Rodrigo).
 > Esta cópia é um retrato daquela data. Se ela contradizer o código ou o `README.md`, o código vale. Veja `AGENTS.md`.
 
-Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 7 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória, inteligência e relações com rivais). Depois do plano de ritmo vieram os épicos de segurança e incidentes, compute avançado, produtos e pessoas avançado, o que fecha a Fase 2. A Fase 4 tem um protótipo descartável; a interface em painéis vai virar a interface dentro do mundo 3D.
+Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 7 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória, inteligência e relações com rivais). Depois do plano de ritmo vieram os épicos de segurança e incidentes, compute avançado, produtos e pessoas avançado, o que fecha a Fase 2. A Fase 4 começou pela apresentação: o jogo acontece no campus 3D, que se monta sozinho a partir da partida, com as abas em janelas. Construir à mão ainda não existe.
 
 ## Pilares de design
 
@@ -324,7 +324,7 @@ O que evitar, para não virar cópia:
 
 ### Arquitetura
 
-- [ ] Camada `world3d/` que só lê a `Simulation` via `GameState` e envia ações, sem regra de jogo
+- [x] Camada `mundo3d/` que só lê a `Simulation` via `GameState` e envia ações, sem regra de jogo
 - [ ] Modelo de layout no `WorldState` (terrenos, prédios, grid, salas, objetos) com save versionado e migração
 - [ ] Catálogo de itens em JSON (`data/items/`): preço, manutenção, consumo de energia, espaço ocupado e efeitos
 - [ ] Testes headless do layout: validação de posicionamento, custos e efeitos, sem abrir cena
@@ -343,8 +343,8 @@ O que evitar, para não virar cópia:
 
 - [ ] Avatares com animações básicas (andar, sentar, digitar, reunião)
 - [ ] Pathfinding com `NavigationServer3D` entre mesa, copa e salas de reunião
-- [ ] Indicador visual de estado sobre o avatar (moral baixa, crunch, ocioso)
-- [ ] Clicar no avatar abre o painel do colaborador
+- [x] Indicador visual de estado sobre o avatar (moral baixa e sem equipe; crunch ainda não tem sinal)
+- [x] Clicar no avatar abre o card do colaborador
 
 ### Datacenter próprio
 
@@ -359,12 +359,12 @@ Depende do épico "Compute avançado" da Fase 2: o custo, a energia e o prazo da
 
 ### Câmera e interface
 
-- [ ] Câmera isométrica ou orbital com zoom e troca entre escritório e datacenter
+- [x] Câmera isométrica com zoom, giro e enquadramento do campus inteiro
 - [ ] Modo construção com prévia do item, rotação, custo ao vivo e desfazer
-- [x] Definir o layout da interface sobre o mundo: janelas flutuantes, com protótipo em [`prototipos/janelas/`](../prototipos/janelas/)
-- [ ] Interface dentro do mundo 3D substituindo os painéis atuais, sem perder nenhuma função (lê o mesmo estado da simulação)
+- [x] Definir o layout da interface sobre o mundo: janelas flutuantes, descritas em [`guia-visual.md`](guia-visual.md)
+- [x] Interface dentro do mundo 3D substituindo os painéis atuais, sem perder nenhuma função (lê o mesmo estado da simulação)
 
 ### Performance e qualidade
 
 - [ ] Meta de desempenho (por exemplo, 60 fps com 200 colaboradores e 2.000 GPUs) usando `MultiMeshInstance3D` para racks, LOD e avatares atualizados em tick reduzido
-- [ ] Teste de fumaça da cena 3D na CI
+- [x] Teste de fumaça da cena 3D na CI (`ui_smoke.gd` clica no campus)
