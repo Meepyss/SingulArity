@@ -1,34 +1,36 @@
-# Guia visual: Terminal de Operações
+# Guia visual: Campus claro
 
-Estilo escolhido pelo Rodrigo em 21/12/2026 entre três propostas. A ideia: o jogador comanda o lab de uma mesa de operações. A interface é o terminal; o mundo 3D é o que esse terminal monitora.
+Interface de papel claro, com texto grafite e âmbar, na mesma luz do campus 3D. O Rodrigo pediu o tema claro em 21/12/2026, depois de ver o jogo com o Terminal de Operações, escuro, que ele tinha escolhido no mesmo dia. Layout, fonte e funções vieram do Terminal; mudaram as cores, os cantos e as linhas de tela, que saíram.
 
 As duas partes descrevem o que está no código.
 
 ## Interface
 
-Os valores moram em [`ui/temas/terminal.json`](../ui/temas/terminal.json) e só lá. O `UIKit` lê o arquivo e monta o `Theme` do Godot. Os nomes dos tokens (`colors.accent`, `labs.helix`...) servem como nomes de variáveis no Figma.
+Os valores moram em [`ui/temas/claro.json`](../ui/temas/claro.json) e só lá. O `UIKit` lê o arquivo e monta o `Theme` do Godot. Os nomes dos tokens (`colors.accent`, `labs.helix`...) servem como nomes de variáveis no Figma. O tema escuro segue em `ui/temas/terminal.json`, coberto pelos testes, mas sem seletor no jogo: para voltar a ele, troque `ThemeTokens.DEFAULT_ID`.
 
 | Papel | Token | Cor |
 | --- | --- | --- |
-| Fundo da tela | `colors.bg` | `#0b0a07` |
-| Fundo de card | `colors.card` | `#13110c` |
-| Borda | `colors.border` | `#3a3322` |
-| Texto | `colors.text` | `#efe3c4` |
-| Texto secundário | `colors.muted` | `#a0957d` |
-| Destaque, seleção, jogador | `colors.accent` | `#ffb000` |
-| Bom, atenção, ruim | `good`, `warn`, `bad` | `#8be36b`, `#ffe066`, `#ff6a4d` |
+| Fundo da tela | `colors.bg` | `#f0e9da` |
+| Fundo de card | `colors.card` | `#fffdf7` |
+| Borda | `colors.border` | `#cfc3a8` |
+| Texto | `colors.text` | `#2c3230` |
+| Texto secundário | `colors.muted` | `#5f6560` |
+| Destaque, seleção, jogador | `colors.accent` | `#8f4e00` |
+| Botão ligado (texto em `on_pressed`) | `colors.button_pressed` | `#ffb000` |
+| Bom, atenção, ruim | `good`, `warn`, `bad` | `#2b7220`, `#7a6200`, `#bb2d18` |
 
 Regras:
 
 - **Fonte:** IBM Plex Mono em tudo (licença OFL, em `ui/fontes/`). 600 em títulos e números grandes, 400 no resto.
-- **Âmbar é ação ou foco.** Título, item selecionado, barra de progresso e a linha do jogador nos gráficos. Texto corrido nunca é âmbar.
+- **Âmbar é ação ou foco, em dois tons.** O vivo (`button_pressed`, `progress`) só preenche área; escrito sobre branco ele não se lê, então título e ícone usam o queimado (`accent`). Título, item selecionado, barra de progresso e a linha do jogador nos gráficos. Texto corrido nunca é âmbar.
 - **Verde, amarelo e vermelho são só estado.** Não use como cor de categoria.
-- **Cantos retos, borda de 1 px, título de card sobre a borda** e em maiúsculas (`UIKit.card("Título")` já faz).
+- **Card branco sobre janela creme.** `card` é o que se lê; `bg` é o fundo da janela que os separa.
+- **Cantos levemente arredondados (8 px em card, 5 px em controle), borda de 1 px, título de card sobre a borda** e em maiúsculas (`UIKit.card("Título")` já faz).
 - **Barras em blocos** (`UIKit.progress`).
 - **Contraste mínimo** de 4,5:1 em texto e 3:1 em linhas de gráfico. O teste `test_temas.gd` cobra os dois.
 - **Texto longo usa `UIKit.wrap`, não `UIKit.label`.** Fonte monoespaçada é larga, e uma linha que não quebra empurra o log para fora da tela. O `ui_smoke.gd` falha se isso acontecer em 1600 px.
 
-As sete cores de lab foram escolhidas para continuar distintas entre si em visão normal e nas simulações de protanopia e deuteranopia (menor distância OKLab entre dois labs: 19,4 e 11,1; os pisos usados foram 15 e 8). Trocar uma delas pede refazer essa conta.
+As sete cores de lab foram escolhidas para continuar distintas entre si em visão normal e nas simulações de protanopia e deuteranopia (menor distância OKLab entre dois labs: 20,3 e 11,5; os pisos usados foram 15 e 8). A Kairo ficou marrom quase preto de propósito: com sete cores escuras o bastante para o fundo branco, faltam matizes, e a diferença dela é a luminosidade. Trocar uma delas pede refazer essa conta.
 
 ### Regras de uso (UX)
 
@@ -81,7 +83,7 @@ A imagem usa as peças definitivas do Blender no renderer Compatibility, montada
 
 ### Princípios
 
-1. **O mundo é claro, a interface é escura.** O campus fica de dia o tempo todo e os painéis do terminal entram por cima com fundo opaco. O contraste separa sozinho o que é mundo do que é comando.
+1. **Mundo e interface são claros.** O campus fica de dia o tempo todo e os painéis entram por cima com fundo opaco. Quem separa os dois é a cor (creme e branco sobre verde), a borda e a sombra; por isso card, janela e plaquinha sempre têm sombra.
 2. **O escritório é madeira, o datacenter é concreto.** O chão diz onde se está; os racks escuros são o maior bloco preto da cena e puxam o olho para o que o lab tem de mais caro.
 3. **Âmbar é luz de máquina ligada.** Tela acesa, LED, faixa de corredor. Mesa sem ninguém fica com a tela apagada.
 4. **Cor saturada só em quem importa.** Roupa da equipe, avisos e LEDs. Madeira, parede, concreto e gramado ficam em tons médios.
@@ -166,9 +168,10 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 
 | Escolha | Ganha | Paga |
 | --- | --- | --- |
-| Um só estilo, sem seletor de tema | Uma combinação para testar e manter | Quem prefere fundo claro não tem opção; um segundo JSON em `ui/temas/` cobre isso no futuro |
+| Um só estilo, sem seletor de tema | Uma combinação para testar e manter | Quem prefere fundo escuro não tem opção no jogo; o JSON escuro já existe, falta o seletor |
 | Fonte monoespaçada | Números alinham em coluna sem esforço | Ocupa mais largura; textos longos quebram mais cedo |
-| Linhas de tela (`shape.scanlines`), só nas janelas | Personalidade de monitor antigo | Tira um pouco de nitidez; está em 0,1 e pode ir a 0 no JSON |
+| Sem linhas de tela (`shape.scanlines` em 0) | Texto mais nítido | Menos cara de monitor antigo |
+| Suavização de serrilhado no 3D (MSAA 2x) | Beiradas mais limpas | Custa vídeo; não medido em GPU real. Desliga em `project.godot` |
 | Cor chapada sem textura no 3D | Arte barata e poucos materiais | Menos riqueza de perto; o zoom máximo precisa de limite |
 | Pendências calculadas do estado, sem guardar "lido" | Some sozinha quando resolvida e não entra no save | O jogador não consegue dispensar uma sugestão que não quer seguir |
 | Confirmação em ações sem volta | Um clique errado não custa a partida | Um clique a mais para quem já decidiu |
@@ -177,7 +180,7 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 | Caminhada em ângulo reto, sem malha de navegação | Barata e sem rebake quando o prédio cresce | Pessoas podem se atravessar; não serve para planta livre |
 | Janelas flutuantes, não painéis fixos | O campus aparece inteiro enquanto se joga | Um painel aberto cobre o centro da cena, e o jogador gerencia janelas |
 | Todo objeto modelado no Blender | Identidade própria e controle de forma, cor e peso | Mais trabalho por peça que usar kit pronto |
-| Mundo claro sob interface escura | Cena acolhedora, com vida, e painéis bem separados dela | Contraste forte entre os dois; os painéis precisam de fundo opaco |
+| Interface clara sobre mundo claro | Jogo e painéis parecem uma coisa só | Menos separação que o escuro, compensada com sombra; cansa mais em sala escura; cores de estado e de lab precisam ser mais fechadas |
 | Campus com jardim e cantos arredondados | Identidade própria do lugar, bom para crescer em vários prédios | Mais modelos e mais triângulos que uma maquete de caixas |
 | Equipe pela cor da roupa | Lê de longe com muita gente | Só cabem poucas equipes, e quem não distingue as cores precisa do clique ou de um ícone |
 
@@ -187,7 +190,7 @@ O [backlog](backlog.md) lista o jogo como referência de leitura e mecânica, n�
 
 - datacenter como prédio próprio e dominante, em escala industrial, não uma sala de servidores;
 - móveis arredondados e avatares sem rosto, desenhados do zero;
-- âmbar como luz de máquina e a interface de terminal por cima;
+- âmbar como luz de máquina e a fonte de terminal na interface;
 - campus isolado com jardim, sem ruas, carros ou quarteirões de cidade.
 
 Nenhuma imagem ou modelo do jogo foi usado aqui.
@@ -196,7 +199,7 @@ Nenhuma imagem ou modelo do jogo foi usado aqui.
 
 - Texto menor ainda abaixo dos 18 px em 1080p que a diretriz de acessibilidade do Xbox pede; só em 125% chega lá.
 - Alinhar números à direita nas tabelas e encurtar os parágrafos no topo dos cards.
-- Montar o moodboard no Figma com fotos reais de labs e datacenters. As duas paletas já estão lá como variáveis, no arquivo "SingulArity: guia visual"; se divergirem, valem o JSON e este guia.
+- Montar o moodboard no Figma com fotos reais de labs e datacenters. O arquivo "SingulArity: guia visual" ainda traz a paleta escura da interface e precisa receber a clara; enquanto divergirem, valem o JSON e este guia.
 - Medir as peças numa GPU real e ajustar `Pecas.LIMITES`.
 - Animar o avatar: hoje são duas poses, em pé e sentado.
 - Dar aos painéis uma versão compacta: abertos, eles cobrem o centro da tela.

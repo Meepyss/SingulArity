@@ -1,0 +1,69 @@
+{
+	"id": "claro",
+	"name": "Campus claro",
+	"description": "Papel claro com texto grafite e âmbar, na mesma luz do campus 3D. Pedido pelo Rodrigo em 21/12/2026.",
+	"colors": {
+		"bg": "#f0e9da",
+		"card": "#fffdf7",
+		"card_hover": "#f6f0e2",
+		"border": "#cfc3a8",
+		"text": "#2c3230",
+		"muted": "#5f6560",
+		"accent": "#8f4e00",
+		"good": "#2b7220",
+		"bad": "#bb2d18",
+		"warn": "#7a6200",
+		"button": "#f4eddd",
+		"button_hover": "#fff0cc",
+		"button_hover_border": "#d98e00",
+		"button_pressed": "#ffb000",
+		"on_pressed": "#2c3230",
+		"button_disabled": "#f6f1e6",
+		"text_disabled": "#9a978a",
+		"input": "#ffffff",
+		"progress": "#e59a00",
+		"overlay": "#2c323073"
+	},
+	"labs": {
+		"player": "#c27c00",
+		"helix": "#343eec",
+		"vanta": "#db3675",
+		"meridian": "#0a6821",
+		"kairo": "#37270e",
+		"aegis": "#2794bb",
+		"sable": "#75337e"
+	},
+	"levels": {
+		"info": "#5f6560",
+		"success": "#2b7220",
+		"warning": "#7a6200",
+		"error": "#bb2d18",
+		"rival": "#7440a8"
+	},
+	"tech": {
+		"done": "#d5ebc9",
+		"researching": "#ffe3a3",
+		"available": "#fffdf7",
+		"locked_prereq": "#f3eddf",
+		"locked_year": "#ece5d5",
+		"locked_branch": "#f8ddd4",
+		"locked_area": "#f5ecc0",
+		"link": "#b3a685",
+		"link_done": "#5f9a4a"
+	},
+	"fonts": {
+		"body": "res://ui/fontes/ibm-plex-mono-latin-400-normal.woff2",
+		"heading": "res://ui/fontes/ibm-plex-mono-latin-600-normal.woff2",
+		"number": "res://ui/fontes/ibm-plex-mono-latin-600-normal.woff2"
+	},
+	"shape": {
+		"radius_card": 8,
+		"radius_control": 5,
+		"chamfer": false,
+		"scanlines": 0.0,
+		"uppercase_headings": true,
+		"heading_spacing": 1,
+		"font_scale": 0.93,
+		"block_bars": true
+	}
+}

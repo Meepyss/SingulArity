@@ -745,7 +745,7 @@ Medido com o bot, 8 seeds e 96 meses, contra a main com produtos:
 
 ### Interface
 
-Painéis montados em código com o `UIKit` (tema escuro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.
+Painéis montados em código com o `UIKit` (tema claro, cards, tabelas). Cada aba é um `GamePanel` com dois níveis de atualização: `rebuild()` refaz listas e botões quando o jogador age, quando o mês fecha ou quando a aba fica visível; `refresh_live()` só troca textos e barras a cada dia. Refazer tudo a cada dia piscaria a tela e tiraria o foco dos campos.
 
 O que pede decisão sai de `Pendencias.listar(sim)`: `[{nivel, painel, texto, detalhe}]`, recalculado a cada dia e nunca salvo. Sistema novo que faça uma pergunta ao jogador entra ali. Ação grave ou sem volta passa por `UIKit.confirm()`. As regras de uso estão em [`docs/guia-visual.md`](docs/guia-visual.md).
 

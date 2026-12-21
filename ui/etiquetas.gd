@@ -137,6 +137,8 @@ func _nova(painel: String) -> Dictionary:
 	var no := PanelContainer.new()
 	no.custom_minimum_size.x = LARGURA_MIN
 	var moldura := UIKit.control_box(UIKit.CARD, UIKit.BORDER, 8)
+	moldura.shadow_color = Color(0, 0, 0, 0.25)
+	moldura.shadow_size = 4
 	moldura.content_margin_top = 3
 	moldura.content_margin_bottom = 5
 	no.add_theme_stylebox_override("panel", moldura)
