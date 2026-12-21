@@ -63,7 +63,7 @@ func rebuild() -> void:
 	var legend := UIKit.hbox(16)
 	for st in [ResearchSystem.Status.DONE, ResearchSystem.Status.RESEARCHING, ResearchSystem.Status.AVAILABLE, ResearchSystem.Status.LOCKED_PREREQ, ResearchSystem.Status.LOCKED_YEAR, ResearchSystem.Status.LOCKED_BRANCH, ResearchSystem.Status.LOCKED_AREA]:
 		var sw := ColorRect.new()
-		sw.color = TechTreeView.STATUS_COLORS[st]
+		sw.color = UIKit.TECH_COLORS[TechTreeView.STATUS_TOKENS[st]]
 		sw.custom_minimum_size = Vector2(14, 14)
 		legend.add_child(sw)
 		legend.add_child(UIKit.muted(["Concluída", "Pesquisando", "Disponível", "Falta pré-requisito", "Ainda não inventada", "Ramo fechado", "Falta nível na área"][st], 13))

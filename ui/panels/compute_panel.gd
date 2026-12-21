@@ -81,9 +81,9 @@ func _infra_card() -> Control:
 	var c: Dictionary = sim.cfg.infra
 	card.add_child(UIKit.wrap("Construir custa à vista e leva meses. Pronto, você compra GPUs (preço de %d meses de aluguel) e paga só energia e manutenção. O hardware fica preso à geração comprada e deprecia em %d anos." % [
 		int(c.purchase_months), int(c.depreciation_years)]))
-	card.add_child(UIKit.label("Energia: %s de %s kW em uso · %s/MWh (%s) · operação %s/mês · depreciação %s/mês" % [
+	card.add_child(UIKit.wrap("Energia: %s de %s kW em uso · %s/MWh (%s) · operação %s/mês · depreciação %s/mês" % [
 		UIKit.num(InfraSystem.power_used(sim), 0), UIKit.num(InfraSystem.power_capacity(sim), 0), UIKit.money(int(InfraSystem.energy_price(sim))),
-		InfraSystem.contract(sim).get("name", ""), UIKit.money(InfraSystem.monthly_operating(sim)), UIKit.money(InfraSystem.depreciation(sim))], 14))
+		InfraSystem.contract(sim).get("name", ""), UIKit.money(InfraSystem.monthly_operating(sim)), UIKit.money(InfraSystem.depreciation(sim))], 14, UIKit.TEXT))
 	var trow := []
 	for t in sim.data.get_all("datacenter"):
 		var id: String = t.id

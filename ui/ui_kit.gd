@@ -9,66 +9,220 @@ extends RefCounted
 ## o visual final existir, os painéis podem virar cenas .tscn sem mudar a
 ## simulação.
 
-const BG := Color("0f141a")
-const CARD := Color("19212b")
-const CARD_HOVER := Color("222c38")
-const BORDER := Color("2a3644")
-const TEXT := Color("e6edf3")
-const MUTED := Color("8b98a5")
-const ACCENT := Color("4fc3f7")
-const GOOD := Color("66bb6a")
-const BAD := Color("ef5350")
-const WARN := Color("ffb74d")
+## Valores do tema ativo, preenchidos por apply_tokens() a partir de ui/temas/.
+## São variáveis com nome de constante para os painéis lerem UIKit.ACCENT como
+## sempre. Atenção: a cor é copiada quando o controle nasce, então elas não podem
+## ir para um const nem mudar com a tela já montada.
+static var BG: Color
+static var CARD: Color
+static var CARD_HOVER: Color
+static var BORDER: Color
+static var TEXT: Color
+static var MUTED: Color
+static var ACCENT: Color
+static var GOOD: Color
+static var BAD: Color
+static var WARN: Color
+static var INPUT: Color
+static var OVERLAY: Color
 
 ## Uma cor fixa por lab, usada em gráficos e no leaderboard.
-const LAB_COLORS := {
-	"player": Color("4fc3f7"),
-	"helix": Color("ab47bc"),
-	"vanta": Color("ff7043"),
-	"meridian": Color("9ccc65"),
-	"kairo": Color("ffca28"),
-	"aegis": Color("26a69a"),
-	"sable": Color("ec407a"),
-}
+static var LAB_COLORS: Dictionary = {}
+static var LEVEL_COLORS: Dictionary = {}
+## Estados da árvore de tecnologia, mais "link" e "link_done" (linhas).
+static var TECH_COLORS: Dictionary = {}
 
-const LEVEL_COLORS := {
-	"info": Color("8b98a5"),
-	"success": Color("66bb6a"),
-	"warning": Color("ffb74d"),
-	"error": Color("ef5350"),
-	"rival": Color("ce93d8"),
-}
+## Distância do topo do card até a borda, metade da altura do título.
+const TITLE_DROP := 10
+
+static var theme_id: String = ""
+static var heading_font: Font
+static var number_font: Font
+static var _body_font: Font
+static var _colors: Dictionary = {}
+static var _shape: Dictionary = {}
+
+
+static func _static_init() -> void:
+	apply_tokens(ThemeTokens.DEFAULT_ID)
+
+
+## Troca os valores do tema. Devolve false (e mantém o atual) se o arquivo tem erro.
+static func apply_tokens(id: String) -> bool:
+	var t := ThemeTokens.read(id)
+	if t.is_empty():
+		return false
+	theme_id = id
+	_colors = _to_colors(t.colors)
+	_shape = t.shape
+	LAB_COLORS = _to_colors(t.labs)
+	LEVEL_COLORS = _to_colors(t.levels)
+	TECH_COLORS = _to_colors(t.tech)
+	BG = _colors.bg
+	CARD = _colors.card
+	CARD_HOVER = _colors.card_hover
+	BORDER = _colors.border
+	TEXT = _colors.text
+	MUTED = _colors.muted
+	ACCENT = _colors.accent
+	GOOD = _colors.good
+	BAD = _colors.bad
+	WARN = _colors.warn
+	INPUT = _colors.input
+	OVERLAY = _colors.overlay
+	_body_font = _font(t.fonts.body)
+	heading_font = _font(t.fonts.heading, int(_shape.heading_spacing))
+	number_font = _font(t.fonts.number)
+	return true
+
+
+static func _to_colors(section: Dictionary) -> Dictionary:
+	var out := {}
+	for k in section:
+		out[k] = Color(str(section[k]))
+	return out
+
+
+## Fonte do tema com a padrão do Godot como reserva: os arquivos são o recorte
+## latino, sem símbolos como a estrela dos talentos.
+static func _font(path: String, spacing: int = 0) -> Font:
+	if path == "":
+		return ThemeDB.fallback_font
+	var f := FontVariation.new()
+	f.base_font = load(path)
+	f.fallbacks = [ThemeDB.fallback_font]
+	f.spacing_glyph = spacing
+	return f
 
 
 static func lab_color(lab_id: String) -> Color:
 	return LAB_COLORS.get(lab_id, MUTED)
 
 
+## Tamanho de fonte ajustado ao tema (fonte monoespaçada ocupa mais largura).
+static func font_size(size: int) -> int:
+	return maxi(10, roundi(size * float(_shape.font_scale)))
+
+
+## Intensidade das linhas de tela do tema (0 = sem efeito).
+static func scanlines() -> float:
+	return float(_shape.scanlines)
+
+
+static func heading_text(text: String) -> String:
+	return text.to_upper() if _shape.uppercase_headings else text
+
+
 static func build_theme() -> Theme:
 	var t := Theme.new()
-	t.default_font_size = 15
+	var c := _colors
+	var r := int(_shape.radius_control)
+	t.default_font = _body_font
+	t.default_font_size = font_size(15)
 	t.set_color("font_color", "Label", TEXT)
-	var panel := _box(CARD, BORDER, 8)
-	panel.set_content_margin_all(14)
-	t.set_stylebox("panel", "PanelContainer", panel)
-	t.set_stylebox("normal", "Button", _box(Color("263241"), BORDER, 6, 10))
-	t.set_stylebox("hover", "Button", _box(Color("2f3e50"), ACCENT.darkened(0.3), 6, 10))
-	t.set_stylebox("pressed", "Button", _box(ACCENT.darkened(0.45), ACCENT, 6, 10))
-	t.set_stylebox("disabled", "Button", _box(Color("1b222b"), BORDER, 6, 10))
+	t.set_stylebox("panel", "PanelContainer", card_box())
+	t.set_stylebox("normal", "Button", _box(c.button, BORDER, r, 10))
+	t.set_stylebox("hover", "Button", _box(c.button_hover, c.button_hover_border, r, 10))
+	t.set_stylebox("pressed", "Button", _box(c.button_pressed, ACCENT, r, 10))
+	t.set_stylebox("disabled", "Button", _box(c.button_disabled, BORDER, r, 10))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	t.set_color("font_color", "Button", TEXT)
-	t.set_color("font_disabled_color", "Button", MUTED.darkened(0.3))
+	for type in ["Button", "OptionButton"]:
+		t.set_color("font_color", type, TEXT)
+		t.set_color("font_hover_color", type, TEXT)
+		t.set_color("font_focus_color", type, TEXT)
+		t.set_color("font_pressed_color", type, c.on_pressed)
+		t.set_color("font_hover_pressed_color", type, c.on_pressed)
+		t.set_color("font_disabled_color", type, c.text_disabled)
+	t.set_constant("modulate_arrow", "OptionButton", 1)
+	# Caixa de seleção: marcada não vira botão "aceso", só a caixinha muda.
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		t.set_stylebox(state, "CheckBox", _box(Color.TRANSPARENT, Color.TRANSPARENT, r, 6))
+	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		t.set_color(state, "CheckBox", TEXT)
+	t.set_color("font_disabled_color", "CheckBox", c.text_disabled)
+	t.set_color("checkbox_checked_color", "CheckBox", ACCENT)
+	t.set_color("checkbox_unchecked_color", "CheckBox", MUTED)
+	# O TabContainer tem itens próprios e ignora os do TabBar.
+	for type in ["TabContainer", "TabBar"]:
+		var selected := _box(CARD, BORDER, 0, 8)
+		selected.border_width_bottom = 0
+		selected.border_width_top = 2
+		selected.border_color = ACCENT
+		t.set_stylebox("tab_selected", type, selected)
+		t.set_stylebox("tab_unselected", type, _box(BG, BORDER, 0, 8))
+		t.set_stylebox("tab_hovered", type, _box(CARD_HOVER, BORDER, 0, 8))
+		t.set_stylebox("tab_focus", type, StyleBoxEmpty.new())
+		t.set_color("font_selected_color", type, TEXT)
+		t.set_color("font_hovered_color", type, TEXT)
+		t.set_color("font_unselected_color", type, MUTED)
 	t.set_stylebox("panel", "TabContainer", _box(BG, BG, 0, 0))
-	t.set_stylebox("tab_selected", "TabBar", _box(CARD, ACCENT, 6, 12))
-	t.set_stylebox("tab_unselected", "TabBar", _box(BG, BORDER, 6, 12))
-	t.set_stylebox("tab_hovered", "TabBar", _box(CARD_HOVER, BORDER, 6, 12))
-	t.set_color("font_selected_color", "TabBar", TEXT)
-	t.set_color("font_unselected_color", "TabBar", MUTED)
-	t.set_stylebox("normal", "LineEdit", _box(Color("10161d"), BORDER, 6, 8))
-	t.set_stylebox("panel", "PopupMenu", _box(CARD, BORDER, 6, 6))
-	t.set_stylebox("background", "ProgressBar", _box(Color("10161d"), BORDER, 4, 0))
-	t.set_stylebox("fill", "ProgressBar", _box(ACCENT.darkened(0.2), ACCENT.darkened(0.2), 4, 0))
+	t.set_stylebox("normal", "LineEdit", _box(INPUT, BORDER, r, 8))
+	t.set_stylebox("focus", "LineEdit", _box(Color.TRANSPARENT, ACCENT, r, 8))
+	t.set_color("font_color", "LineEdit", TEXT)
+	t.set_color("font_placeholder_color", "LineEdit", MUTED)
+	t.set_color("caret_color", "LineEdit", ACCENT)
+	t.set_color("clear_button_color", "LineEdit", MUTED)
+	t.set_color("selection_color", "LineEdit", Color(ACCENT, 0.35))
+	for arrow in ["up", "down"]:
+		t.set_color(arrow + "_icon_modulate", "SpinBox", MUTED)
+		t.set_color(arrow + "_hover_icon_modulate", "SpinBox", TEXT)
+		t.set_color(arrow + "_pressed_icon_modulate", "SpinBox", ACCENT)
+	t.set_stylebox("panel", "PopupMenu", _box(CARD, BORDER, r, 6))
+	t.set_stylebox("hover", "PopupMenu", _box(CARD_HOVER, CARD_HOVER, 0))
+	t.set_color("font_color", "PopupMenu", TEXT)
+	t.set_color("font_hover_color", "PopupMenu", TEXT)
+	t.set_color("font_disabled_color", "PopupMenu", c.text_disabled)
+	t.set_stylebox("panel", "TooltipPanel", _box(CARD_HOVER, BORDER, r, 12))
+	t.set_color("font_color", "TooltipLabel", TEXT)
+	t.set_color("font_shadow_color", "TooltipLabel", Color.TRANSPARENT)
+	var bar := mini(r, 4)
+	t.set_stylebox("background", "ProgressBar", _box(INPUT, BORDER, bar, 0))
+	t.set_stylebox("fill", "ProgressBar", _box(c.progress, c.progress, bar, 0))
+	t.set_stylebox("slider", "HSlider", _box(INPUT, BORDER, bar, 4))
+	t.set_stylebox("grabber_area", "HSlider", _box(c.progress, c.progress, bar, 4))
+	t.set_stylebox("grabber_area_highlight", "HSlider", _box(ACCENT, ACCENT, bar, 4))
+	for type in ["VScrollBar", "HScrollBar"]:
+		t.set_stylebox("scroll", type, _box(BG, BG, bar, 4))
+		t.set_stylebox("grabber", type, _box(Color(MUTED, 0.5), Color.TRANSPARENT, bar, 4))
+		t.set_stylebox("grabber_highlight", type, _box(MUTED, Color.TRANSPARENT, bar, 4))
+		t.set_stylebox("grabber_pressed", type, _box(ACCENT, Color.TRANSPARENT, bar, 4))
+	for type in ["HSeparator", "VSeparator"]:
+		var line := StyleBoxLine.new()
+		line.color = BORDER
+		line.vertical = type == "VSeparator"
+		t.set_stylebox("separator", type, line)
 	return t
+
+
+## Moldura de card, também usada pelos gráficos.
+static func card_box() -> StyleBoxFlat:
+	var s := _box(CARD, BORDER, int(_shape.radius_card))
+	s.set_content_margin_all(14)
+	return s
+
+
+## Moldura com a borda de cima 9 px abaixo do topo: o título fica sobre a linha.
+static func titled_card_box() -> StyleBoxFlat:
+	var s := card_box()
+	s.expand_margin_top = -TITLE_DROP
+	s.content_margin_top = 0
+	return s
+
+
+## Tarja fina na altura da linha, para a borda não riscar o texto do título.
+static func title_strip() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = BG
+	s.content_margin_left = 6
+	s.content_margin_right = 6
+	s.expand_margin_top = -(TITLE_DROP - 2)
+	s.expand_margin_bottom = -(TITLE_DROP - 2)
+	return s
+
+
+## Caixa com o raio de canto dos controles do tema.
+static func control_box(bg: Color, border: Color, margin: int) -> StyleBoxFlat:
+	return _box(bg, border, int(_shape.radius_control), margin)
 
 
 static func _box(bg: Color, border: Color, radius: int, margin: int = -1) -> StyleBoxFlat:
@@ -76,7 +230,13 @@ static func _box(bg: Color, border: Color, radius: int, margin: int = -1) -> Sty
 	s.bg_color = bg
 	s.border_color = border
 	s.set_border_width_all(1)
-	s.set_corner_radius_all(radius)
+	if _shape.get("chamfer", false) and radius >= 6:
+		# corner_detail 1 troca o arco por uma reta: vira canto chanfrado.
+		s.corner_detail = 1
+		s.corner_radius_top_left = radius
+		s.corner_radius_bottom_right = radius
+	else:
+		s.set_corner_radius_all(radius)
 	if margin >= 0:
 		s.content_margin_left = margin
 		s.content_margin_right = margin
@@ -91,9 +251,17 @@ static func label(text: String, size: int = 0, color: Color = TEXT) -> Label:
 	var l := Label.new()
 	l.text = text
 	if size > 0:
-		l.add_theme_font_size_override("font_size", size)
+		l.add_theme_font_size_override("font_size", font_size(size))
 	if color != TEXT:
 		l.add_theme_color_override("font_color", color)
+	return l
+
+
+## Título de card, janela ou marca, na fonte de título do tema.
+static func heading(text: String, size: int = 17, color: Color = ACCENT) -> Label:
+	var l := label(text, size, color)
+	l.uppercase = _shape.uppercase_headings
+	l.add_theme_font_override("font", heading_font)
 	return l
 
 
@@ -123,7 +291,11 @@ static func card(title: String = "") -> VBoxContainer:
 	box.add_theme_constant_override("separation", 8)
 	pc.add_child(box)
 	if title != "":
-		box.add_child(label(title, 17, ACCENT))
+		pc.add_theme_stylebox_override("panel", titled_card_box())
+		var h := heading(title, 15)
+		h.add_theme_stylebox_override("normal", title_strip())
+		h.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		box.add_child(h)
 	return box
 
 
@@ -147,10 +319,16 @@ static func spacer() -> Control:
 
 static func kpi(title: String, value: String, sub: String = "", value_color: Color = TEXT) -> Control:
 	var box := card()
-	box.add_child(muted(title))
-	box.add_child(label(value, 24, value_color))
+	var caption := muted(title)
+	caption.uppercase = _shape.uppercase_headings
+	box.add_child(caption)
+	var v := label(value, 24, value_color)
+	v.add_theme_font_override("font", number_font)
+	box.add_child(v)
 	if sub != "":
-		box.add_child(muted(sub, 12))
+		# Quebra em vez de alargar: seis KPIs lado a lado empurravam a coluna de
+		# notificações para fora da tela.
+		box.add_child(UIKit.wrap(sub, 12))
 	box.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return box.get_parent()
 
@@ -185,7 +363,7 @@ static func option(items: Array, selected: int, on_select: Callable) -> OptionBu
 
 
 static func progress(value: float, max_value: float = 100.0) -> ProgressBar:
-	var p := ProgressBar.new()
+	var p := BlockBar.new() if _shape.block_bars else ProgressBar.new()
 	p.max_value = max_value
 	p.value = value
 	p.custom_minimum_size = Vector2(120, 16)

@@ -178,8 +178,8 @@ func _update_estimate() -> void:
 	for m in sim.state.leaderboard:
 		best = maxf(best, m.capability)
 	var eta: String = "—" if est.eta_days < 0 else UIKit.days(est.eta_days)
-	_estimate_box.add_child(UIKit.label("Previsão: capacidade %s (melhor do mercado hoje: %s) · segurança %s · custo de inferência %s" % [
-		UIKit.num(est.capability), UIKit.num(best), UIKit.num(est.safety), UIKit.num(est.inference_cost, 2)], 15))
+	_estimate_box.add_child(UIKit.wrap("Previsão: capacidade %s (melhor do mercado hoje: %s) · segurança %s · custo de inferência %s" % [
+		UIKit.num(est.capability), UIKit.num(best), UIKit.num(est.safety), UIKit.num(est.inference_cost, 2)], 15, UIKit.TEXT))
 	var days := maxf(est.compute_days, 0)
 	var cost := ComputeSystem.monthly_cost(sim) * sim.state.training_share * days / 30.0
 	var hints := UIKit.hbox(2)
@@ -187,8 +187,8 @@ func _update_estimate() -> void:
 	for term_id in ["capacidade", "seguranca", "custo_inferencia", "pf_dias", "dados_treino"]:
 		hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
 		hints.add_child(Glossary.help_button(term_id))
-	_estimate_box.add_child(UIKit.label("Compute: %s PF-dias · prazo do pré-treino: %s (mínimo de %s para esse tamanho) · custo aproximado de compute: %s" % [
-		UIKit.big(est.compute_pflop_days), eta, UIKit.days(est.min_days), UIKit.money_short(cost)], 15))
+	_estimate_box.add_child(UIKit.wrap("Compute: %s PF-dias · prazo do pré-treino: %s (mínimo de %s para esse tamanho) · custo aproximado de compute: %s" % [
+		UIKit.big(est.compute_pflop_days), eta, UIKit.days(est.min_days), UIKit.money_short(cost)], 15, UIKit.TEXT))
 	_estimate_box.add_child(UIKit.wrap("Depois do pré-treino: %d dias de avaliação. Antes de lançar, dá para fazer red teaming (%d dias por rodada) ou anunciar o modelo." % [
 		int(sim.cfg.training.eval_days), int(sim.cfg.training.red_team_days)]))
 	_estimate_box.add_child(UIKit.muted("Dados de treino: capacidade x%s · segurança %s%s pela qualidade dos dados. Compre dados na aba Estratégia." % [

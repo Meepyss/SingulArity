@@ -51,8 +51,11 @@ sim/                 Simulação (sem dependência de cena)
 ui/                  Interface por painéis, montada em código
   main.gd            Barra superior, abas, notificações, rodada seed, fim de jogo
   panels/            Uma aba por arquivo (Painel, Pessoas, Compute, Pesquisa...)
-  widgets/           LineChart (gráfico de linhas) e TechTreeView (árvore)
-  ui_kit.gd          Tema, cores, cards, tabelas e formatação pt-BR
+  widgets/           LineChart (gráfico de linhas), TechTreeView (árvore) e BlockBar
+  temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
+  fontes/            IBM Plex Mono (licença OFL)
+  theme_tokens.gd    Lê e valida os tokens
+  ui_kit.gd          Aplica os tokens: cards, tabelas e formatação pt-BR
   glossary.gd        Tooltips e botões "?" ligados ao glossário
 data/                Conteúdo do jogo em JSON
   config/            balance.json (todos os números de balanceamento) e nomes

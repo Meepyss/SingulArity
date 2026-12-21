@@ -144,7 +144,7 @@ static func help_button(id: String) -> Button:
 	b.text = "?"
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 12)
+	b.add_theme_font_size_override("font_size", UIKit.font_size(12))
 	b.add_theme_color_override("font_color", UIKit.ACCENT)
 	b.add_theme_color_override("font_hover_color", UIKit.TEXT)
 	b.custom_minimum_size = Vector2(18, 18)
@@ -169,12 +169,16 @@ static func title(card_box: VBoxContainer, id: String) -> VBoxContainer:
 	if card_box.get_child_count() == 0 or not card_box.get_child(0) is Label:
 		return card_box
 	var t: Label = card_box.get_child(0)
-	var h := UIKit.hbox(4)
+	var h := UIKit.hbox(0)
 	card_box.add_child(h)
 	card_box.move_child(h, 0)
 	card_box.remove_child(t)
 	h.add_child(attach(t, id))
-	h.add_child(help_button(id))
+	var b := help_button(id)
+	b.flat = false
+	for state in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, UIKit.title_strip())
+	h.add_child(b)
 	return card_box
 
 

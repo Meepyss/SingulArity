@@ -16,12 +16,16 @@ func _ready() -> void:
 
 	var mid := UIKit.hbox(12)
 	content.add_child(mid)
-	_status = UIKit.card("Situação do lab")
-	_status.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid.add_child(_status.get_parent())
-	_calendar = UIKit.card("Calendário: próximos marcos")
-	_calendar.get_parent().custom_minimum_size.x = 420
-	mid.add_child(_calendar.get_parent())
+	var status_card := UIKit.card("Situação do lab")
+	_status = UIKit.vbox()
+	status_card.add_child(_status)
+	status_card.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_child(status_card.get_parent())
+	var calendar_card := UIKit.card("Calendário: próximos marcos")
+	_calendar = UIKit.vbox()
+	calendar_card.add_child(_calendar)
+	calendar_card.get_parent().custom_minimum_size.x = 420
+	mid.add_child(calendar_card.get_parent())
 
 	var charts1 := UIKit.hbox(12)
 	content.add_child(charts1)

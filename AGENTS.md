@@ -16,6 +16,7 @@ Textos do jogo, comentários, nomes de arquivos de dados, commits e PRs são em 
 | O que já foi feito e o que falta, por fase e épico | [`docs/backlog.md`](docs/backlog.md) |
 | Proposta de ritmo da Fase 2 (eras, calendário, pesquisa com áreas, ordem dos próximos PRs) | [`docs/plano-ritmo-fase2.md`](docs/plano-ritmo-fase2.md) |
 | Referência de design (Software Inc) e a tradução de cada sistema para o tema de IA | [`docs/referencia-software-inc.md`](docs/referencia-software-inc.md) |
+| Estilo visual: cores, fontes, componentes e proposta para o 3D | [`docs/guia-visual.md`](docs/guia-visual.md) |
 | Índice e regras de manutenção dos documentos | [`docs/README.md`](docs/README.md) |
 
 Ordem de autoridade quando houver conflito: **código e testes > `README.md` > `docs/`**. Os arquivos em `docs/` são cópias de documentos de planejamento e podem estar atrasados em relação ao código.

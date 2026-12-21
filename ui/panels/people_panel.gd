@@ -81,9 +81,9 @@ func _culture_card() -> VBoxContainer:
 	row.add_child(UIKit.label("Segurança  (%d)" % int(s.culture), 0, UIKit.MUTED))
 	box.add_child(row)
 	var axis := TalentSystem.culture_axis(sim)
-	box.add_child(UIKit.label("Agora: segurança dos modelos %+.1f · pesquisa e treino %+d%% · moral de quem é de segurança %+.0f, de engenharia %+.0f" % [
+	box.add_child(UIKit.wrap("Agora: segurança dos modelos %+.1f · pesquisa e treino %+d%% · moral de quem é de segurança %+.0f, de engenharia %+.0f" % [
 		axis * float(c.culture_safety_points), int(roundf(-axis * float(c.culture_speed_swing) * 100.0)),
-		axis * float(c.culture_morale_points), -axis * float(c.culture_morale_points)], 14))
+		axis * float(c.culture_morale_points), -axis * float(c.culture_morale_points)], 14, UIKit.TEXT))
 	for entry in s.culture_log.slice(-3):
 		box.add_child(UIKit.muted("%s: %s (%+.1f)" % [UIKit.date_br(entry.date), entry.why, float(entry.delta)], 13))
 	return box

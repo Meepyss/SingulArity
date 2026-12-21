@@ -82,11 +82,11 @@ func _spotlight_card() -> VBoxContainer:
 	var mat := SpotlightSystem.maturity(sim)
 	card.add_child(UIKit.wrap("No começo quase ninguém paga por IA: quem sobrevive é quem chama atenção, porque atenção vira bolsa de pesquisa, rodada e talento. A cada marco histórico o mercado amadurece e a receita de clientes passa a mandar. O holofote cai %d%% por mês; papers, lançamentos, recordes, pesos abertos e marcos fazem ele subir." % int(100 * float(SpotlightSystem.cfg(sim).decay))))
 	card.add_child(Glossary.label("Maturidade do mercado", "maturidade_mercado", 13))
-	card.add_child(UIKit.label("Mercado: %s · maturidade %d de 100 · tamanho %s do de referência" % [SpotlightSystem.stage_name(mat), int(mat), UIKit.pct(SpotlightSystem.market_mult(sim, sim.clock.date), 0)], 15))
+	card.add_child(UIKit.wrap("Mercado: %s · maturidade %d de 100 · tamanho %s do de referência" % [SpotlightSystem.stage_name(mat), int(mat), UIKit.pct(SpotlightSystem.market_mult(sim, sim.clock.date), 0)], 15, UIKit.TEXT))
 	var grants := int(s.statements.back().get("grants", 0)) if not s.statements.is_empty() else 0
-	card.add_child(UIKit.label("Seu holofote: %s (cai %s no próximo mês) · %s da atenção · bolsas no último mês: %s · bolo de bolsas hoje: %s/mês" % [
+	card.add_child(UIKit.wrap("Seu holofote: %s (cai %s no próximo mês) · %s da atenção · bolsas no último mês: %s · bolo de bolsas hoje: %s/mês" % [
 		UIKit.num(SpotlightSystem.value(sim), 0), UIKit.num(SpotlightSystem.next_decay(sim), 1), UIKit.pct(SpotlightSystem.attention_share(sim), 0),
-		UIKit.money_short(grants), UIKit.money_short(SpotlightSystem.grant_pool(sim, sim.clock.date))], 14))
+		UIKit.money_short(grants), UIKit.money_short(SpotlightSystem.grant_pool(sim, sim.clock.date))], 14, UIKit.TEXT))
 	var rows := []
 	var ids := SpotlightSystem.contenders(sim)
 	ids.sort_custom(func(a, b): return SpotlightSystem.value(sim, a) > SpotlightSystem.value(sim, b))
@@ -161,12 +161,12 @@ func _update_preview() -> void:
 	var p := MarketSystem.preview(sim, _price_edit.value)
 	var price := float(_price_edit.value)
 	var target_rev := minf(p.player_demand_target, p.player_capacity) * price
-	_preview.add_child(UIKit.label("Previsão a $%s: no próximo mês, demanda de %s e receita ~%s. Quando os clientes terminarem de migrar: demanda de %s e receita ~%s/mês." % [
+	_preview.add_child(UIKit.wrap("Previsão a $%s: no próximo mês, demanda de %s e receita ~%s. Quando os clientes terminarem de migrar: demanda de %s e receita ~%s/mês." % [
 		UIKit.num(price, 2), UIKit.tokens(p.player_demand), UIKit.money_short(p.player_revenue),
-		UIKit.tokens(p.player_demand_target), UIKit.money_short(target_rev)], 15))
+		UIKit.tokens(p.player_demand_target), UIKit.money_short(target_rev)], 15, UIKit.TEXT))
 	_preview.add_child(UIKit.muted("Capacidade de inferência: %s por mês. Clientes migram aos poucos: metade da mudança acontece a cada mês." % UIKit.tokens(p.player_capacity), 14))
 	if p.player_demand_target > p.player_capacity:
-		_preview.add_child(UIKit.label("A demanda passa da capacidade: suba o preço ou mande mais compute para inferência.", 14, UIKit.WARN))
+		_preview.add_child(UIKit.wrap("A demanda passa da capacidade: suba o preço ou mande mais compute para inferência.", 14, UIKit.WARN))
 
 
 ## Inteligência, relação, parceria e histórico de cada rival ativo. Painel
@@ -237,9 +237,9 @@ func _chat_card() -> VBoxContainer:
 		row.add_child(UIKit.button("+$5", func(): UIKit.act(sim.set_chat_price(price + 5.0))))
 		box.add_child(row)
 		var target := ProductSystem.chat_target(sim, sim.clock.date, price)
-		box.add_child(UIKit.label("%s usuários (alvo hoje: %s) · atendidos %s · receita ~%s/mês" % [
+		box.add_child(UIKit.wrap("%s usuários (alvo hoje: %s) · atendidos %s · receita ~%s/mês" % [
 			UIKit.big(float(s.chat.users)), UIKit.big(target), UIKit.pct(float(s.chat.get("served", 1.0)), 0),
-			UIKit.money_short(float(s.chat.users) * price)], 14))
+			UIKit.money_short(float(s.chat.users) * price)], 14, UIKit.TEXT))
 		return box
 	box.add_child(row)
 	return box
@@ -276,5 +276,5 @@ func _enterprise_card() -> VBoxContainer:
 	box.add_child(UIKit.muted("Inferência: %s por mês, %s reservados para chat e contratos (atendidos %s)." % [
 		UIKit.tokens(MarketSystem.player_capacity(sim, s.active_model())), UIKit.tokens(ProductSystem.reserved_tokens(sim)),
 		UIKit.pct(ProductSystem.served_fraction(sim), 0)], 14))
-	box.add_child(UIKit.label("Apps sobre a sua API: %s (mais share e preço menor atraem desenvolvedores; cada app deixa a API mais atraente)" % UIKit.num(float(s.api_apps), 0), 14))
+	box.add_child(UIKit.wrap("Apps sobre a sua API: %s (mais share e preço menor atraem desenvolvedores; cada app deixa a API mais atraente)" % UIKit.num(float(s.api_apps), 0), 14, UIKit.TEXT))
 	return box

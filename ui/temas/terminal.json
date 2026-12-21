@@ -1,0 +1,69 @@
+{
+	"id": "terminal",
+	"name": "Terminal de Operações",
+	"description": "Mesa de operações de um lab: denso, monoespaçado, âmbar sobre preto. Escolhido pelo Rodrigo em 21/12/2026.",
+	"colors": {
+		"bg": "#0b0a07",
+		"card": "#13110c",
+		"card_hover": "#1b1810",
+		"border": "#3a3322",
+		"text": "#efe3c4",
+		"muted": "#a0957d",
+		"accent": "#ffb000",
+		"good": "#8be36b",
+		"bad": "#ff6a4d",
+		"warn": "#ffe066",
+		"button": "#1b1810",
+		"button_hover": "#282314",
+		"button_hover_border": "#ffb000",
+		"button_pressed": "#ffb000",
+		"on_pressed": "#0b0a07",
+		"button_disabled": "#13110c",
+		"text_disabled": "#6b6351",
+		"input": "#0b0a07",
+		"progress": "#ffb000",
+		"overlay": "#000000c0"
+	},
+	"labs": {
+		"player": "#ffb000",
+		"helix": "#9f7dff",
+		"vanta": "#f86c71",
+		"meridian": "#77fc9e",
+		"kairo": "#8f7201",
+		"aegis": "#43bbc5",
+		"sable": "#c5168b"
+	},
+	"levels": {
+		"info": "#a0957d",
+		"success": "#8be36b",
+		"warning": "#ffe066",
+		"error": "#ff6a4d",
+		"rival": "#d6a2ff"
+	},
+	"tech": {
+		"done": "#1f3318",
+		"researching": "#3d2c05",
+		"available": "#221e13",
+		"locked_prereq": "#16140e",
+		"locked_year": "#100e0a",
+		"locked_branch": "#351510",
+		"locked_area": "#2c2808",
+		"link": "#5a5038",
+		"link_done": "#5f9a4a"
+	},
+	"fonts": {
+		"body": "res://ui/fontes/ibm-plex-mono-latin-400-normal.woff2",
+		"heading": "res://ui/fontes/ibm-plex-mono-latin-600-normal.woff2",
+		"number": "res://ui/fontes/ibm-plex-mono-latin-600-normal.woff2"
+	},
+	"shape": {
+		"radius_card": 0,
+		"radius_control": 0,
+		"chamfer": false,
+		"scanlines": 0.1,
+		"uppercase_headings": true,
+		"heading_spacing": 1,
+		"font_scale": 0.93,
+		"block_bars": true
+	}
+}
