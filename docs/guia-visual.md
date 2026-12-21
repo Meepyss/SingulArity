@@ -30,6 +30,19 @@ Regras:
 
 As sete cores de lab foram escolhidas para continuar distintas entre si em visão normal e nas simulações de protanopia e deuteranopia (menor distância OKLab entre dois labs: 19,4 e 11,1; os pisos usados foram 15 e 8). Trocar uma delas pede refazer essa conta.
 
+### Regras de uso (UX)
+
+![Painel com a lista "Precisa de você", marcas nas abas e log filtrável](img/interface-painel.png)
+
+- **O que pede decisão tem lugar próprio.** `Pendencias.listar(sim)` alimenta a lista "Precisa de você" e as marcas nas abas. Só entra o que o jogador resolve com uma ação, com o nome da aba onde se resolve. Fato consumado vai para o log.
+- **Três níveis:** urgente (losango vermelho), atenção (bola amarela) e sugestão (ponto, sem marca na aba).
+- **Cor nunca sozinha.** Todo nível tem símbolo em `UIKit.LEVEL_SYMBOLS`. No log, quem carrega a cor é o símbolo; o texto fica neutro.
+- **Confirmar só o que é grave ou sem volta,** com `UIKit.confirm(título, efeito, ação, callback)`. O texto diz o que se perde e o botão nomeia a ação; nunca "Tem certeza?" com "Sim". Hoje: demitir, cancelar treino, pesos abertos, IPO, ramo que fecha outro, carregar e nova partida.
+- **Barra só com o que se usa o tempo todo.** O resto fica no Menu (Esc).
+- **Quando o jogo para sozinho, ele diz por quê.**
+- **Texto de 12 px no mínimo** na base de 1600 x 900 (cerca de 14 px em 1080p), e o jogador aumenta para 110% ou 125%. Acima de 100% a coluna da direita abre por cima das abas (tecla L).
+- **Aba não passa de 1200 px de conteúdo,** nem com a partida cheia. O CI confere com 30 e 84 meses.
+
 ## Menus e widgets: janelas flutuantes
 
 Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janelas flutuantes e prancheta clara). Vale para a interface sobre o mundo 3D, na Fase 4; o jogo atual continua em abas.
@@ -143,6 +156,9 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 | Fonte monoespaçada | Números alinham em coluna sem esforço | Ocupa mais largura; textos longos quebram mais cedo |
 | Linhas de tela (`shape.scanlines`) | Personalidade de monitor antigo | Tira um pouco de nitidez; está em 0,1 e pode ir a 0 no JSON |
 | Cor chapada sem textura no 3D | Arte barata e poucos materiais | Menos riqueza de perto; o zoom máximo precisa de limite |
+| Pendências calculadas do estado, sem guardar "lido" | Some sozinha quando resolvida e não entra no save | O jogador não consegue dispensar uma sugestão que não quer seguir |
+| Confirmação em ações sem volta | Um clique errado não custa a partida | Um clique a mais para quem já decidiu |
+| Coluna da direita com largura fixa | Cabe sempre, inclusive com a interface maior | Não dá mais para arrastar a divisória do log |
 | Janelas flutuantes, não painéis fixos | O campus aparece inteiro enquanto se joga | Um painel aberto cobre o centro da cena, e o jogador gerencia janelas |
 | Todo objeto modelado no Blender | Identidade própria e controle de forma, cor e peso | Mais trabalho por peça que usar kit pronto |
 | Mundo claro sob interface escura | Cena acolhedora, com vida, e painéis bem separados dela | Contraste forte entre os dois; os painéis precisam de fundo opaco |
@@ -162,6 +178,8 @@ Nenhuma imagem ou modelo do jogo foi usado aqui.
 
 ## Pontos em aberto
 
+- Texto menor ainda abaixo dos 18 px em 1080p que a diretriz de acessibilidade do Xbox pede; só em 125% chega lá.
+- Alinhar números à direita nas tabelas e encurtar os parágrafos no topo dos cards.
 - Montar o moodboard no Figma com fotos reais de labs e datacenters. As duas paletas já estão lá como variáveis, no arquivo "SingulArity: guia visual"; se divergirem, valem o JSON e este guia.
 - Medir as peças numa GPU real e ajustar `Pecas.LIMITES`.
 - Animar o avatar: hoje são duas poses, em pé e sentado.

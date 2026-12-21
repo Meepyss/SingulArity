@@ -3,7 +3,8 @@ extends SceneTree
 ## joga alguns meses com o bot e visita todas as abas. Serve para pegar erro de
 ## script nos painéis sem precisar clicar: qualquer um faz o teste sair com código 1. Com --screenshots=PASTA, salva uma
 ## imagem de cada aba (precisa de janela: rode com xvfb-run no Linux sem tela).
-## No fim confere se alguma aba ficou larga demais para 1600 px.
+## No fim confere se alguma aba ficou larga demais para 1600 px, se a barra cabe
+## no maior tamanho de interface e se menu e confirmação abrem e fecham.
 ##
 ## Uso: godot --headless -s tools/ui_smoke.gd
 ##      xvfb-run godot -s tools/ui_smoke.gd -- --screenshots=/tmp/telas
@@ -32,6 +33,7 @@ var _tab := 0
 
 func _initialize() -> void:
 	OS.add_logger(_errors)
+	Preferencias.path = "user://smoke_interface.cfg"  # não usa a do jogador
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshots="):
 			_shots = arg.trim_prefix("--screenshots=")
@@ -76,12 +78,32 @@ func _process(_delta: float) -> bool:
 			if root_width > 1600.0:
 				printerr("Tela inteira com %d px, máximo 1600 (barra superior?)" % root_width)
 				_too_wide = true
+			_check_windows()
 			if _too_wide:
 				quit(1)
 				return false
 			print("UI ok: %d abas visitadas" % tabs.get_tab_count())
 			return true
 	return false
+
+
+## Menu, confirmação e o maior tamanho de interface.
+func _check_windows() -> void:
+	_main._show_menu()
+	var ran := [false]
+	_main._show_confirm("Teste?", "Texto.", "Fazer", func(): ran[0] = true)
+	_main._on_escape()
+	if _main._overlay != null or ran[0]:
+		printerr("Esc não fechou a confirmação sem agir")
+		_too_wide = true
+	var biggest: float = Preferencias.ESCALAS.max()
+	root.content_scale_factor = biggest
+	_main._arrange_side()
+	var bar_width: float = _main._tabs_margin.get_parent().get_combined_minimum_size().x
+	if bar_width > 1600.0 / biggest:
+		printerr("Interface em %d%%: %d px, máximo %d" % [roundi(biggest * 100), bar_width, 1600.0 / biggest])
+		_too_wide = true
+	root.content_scale_factor = 1.0
 
 
 func _screenshot(name: String) -> void:

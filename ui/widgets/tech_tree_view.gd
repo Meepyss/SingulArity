@@ -49,6 +49,15 @@ func build(sim: Simulation) -> void:
 	queue_redraw()
 
 
+## Posição horizontal da coluna de um ano (ou da última, se passou do fim).
+func year_x(year: int) -> float:
+	var col := 0
+	for i in _years.size():
+		if int(_years[i]) <= year:
+			col = i
+	return col * (NODE_SIZE.x + COL_GAP)
+
+
 func _req_y(t: Dictionary) -> float:
 	if t.requires.is_empty():
 		return 0.0

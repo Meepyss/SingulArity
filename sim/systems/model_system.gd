@@ -315,6 +315,19 @@ static func announce(sim: Simulation, model_id: String) -> String:
 	return ""
 
 
+## Andamento do pré-treino, de 0 a 1. Ele acaba quando o compute E o prazo
+## mínimo se completam, então vale o mais atrasado dos dois.
+static func progress(job: Dictionary) -> float:
+	var by_compute := float(job.compute_done) / maxf(float(job.compute_needed), 0.001)
+	var by_time := float(job.get("days", 0)) / maxf(float(job.get("min_days", 0)), 1.0) if int(job.get("min_days", 0)) > 0 else 1.0
+	return clampf(minf(by_compute, by_time), 0.0, 1.0)
+
+
+## O compute já bastou e só falta o prazo mínimo: mais GPUs não aceleram.
+static func compute_pronto(job: Dictionary) -> bool:
+	return float(job.compute_done) >= float(job.compute_needed)
+
+
 ## Dias até o fim do treino atual no ritmo de hoje (-1 = parado).
 static func eta_days(sim: Simulation) -> int:
 	var job: Dictionary = sim.state.training

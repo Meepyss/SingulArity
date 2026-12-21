@@ -24,7 +24,7 @@ func rebuild() -> void:
 func _expand(card: VBoxContainer) -> Control:
 	var panel := card.get_parent()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.custom_minimum_size.x = 420
+	panel.custom_minimum_size.x = 360
 	return panel
 
 
@@ -93,9 +93,11 @@ func _era_card() -> Control:
 		var value := WorldSystem.metric(sim, g.metric)
 		var target := float(g.target)
 		var bar := UIKit.progress(minf(value, target), maxf(target, 0.0001))
-		bar.custom_minimum_size.x = 120
+		bar.custom_minimum_size.x = 90
+		var reward := UIKit.wrap(_effects_text(g.get("reward", {})), 12)
+		reward.custom_minimum_size.x = 170
 		rows.append([UIKit.label(("✓ " if done else "") + g.name, 0, UIKit.GOOD if done else UIKit.TEXT), bar,
-			UIKit.muted(_metric_text(g.metric, value, target)), UIKit.muted(_effects_text(g.get("reward", {})), 12)])
+			UIKit.muted(_metric_text(g.metric, value, target)), reward])
 	card.add_child(UIKit.table(["Meta", "Progresso", "", "Recompensa"], rows, 0))
 	return _expand(card)
 
@@ -121,7 +123,7 @@ func _climate_card() -> Control:
 		card.add_child(UIKit.wrap(c.get("description", "")))
 		var start := SimDate.from_iso(str(c.start) + "-01")
 		var left := int(c.months) - sim.clock.date.months_since(start)
-		card.add_child(UIKit.label("Demanda de API ×%s · valuations ×%s · faltam %d meses" % [UIKit.num(float(c.demand_mult), 2), UIKit.num(float(c.valuation_mult), 2), left], 14))
+		card.add_child(UIKit.wrap("Demanda de API ×%s · valuations ×%s · faltam %d meses" % [UIKit.num(float(c.demand_mult), 2), UIKit.num(float(c.valuation_mult), 2), left], 14, UIKit.TEXT))
 	return _expand(card)
 
 
@@ -131,7 +133,7 @@ func _calendar_card() -> Control:
 	if items.is_empty():
 		card.add_child(UIKit.muted("Nada marcado."))
 	for it in items:
-		card.add_child(UIKit.label("%s · %s" % [UIKit.date_br(it.date), it.text], 14))
+		card.add_child(UIKit.wrap("%s · %s" % [UIKit.date_br(it.date), it.text], 14, UIKit.TEXT))
 	return _expand(card)
 
 
@@ -148,7 +150,7 @@ func _history_card() -> Control:
 		var ev := sim.data.get_item("world_event", l.event_id)
 		var choice := WorldSystem.choice_of(sim, l.event_id, l.choice_id)
 		var tail := "" if not choice.has("chance") else (" (deu certo)" if l.success else " (não deu certo)")
-		card.add_child(UIKit.muted("%s · %s: %s%s%s" % [UIKit.date_br(l.date), ev.get("name", l.event_id), choice.get("name", l.choice_id), tail,
+		card.add_child(UIKit.wrap("%s · %s: %s%s%s" % [UIKit.date_br(l.date), ev.get("name", l.event_id), choice.get("name", l.choice_id), tail,
 			" · padrão" if l.get("default", false) else ""], 13))
 	return _expand(card)
 
@@ -163,7 +165,7 @@ func _press_card() -> Control:
 	var colors := {"good": UIKit.GOOD, "bad": UIKit.BAD, "neutral": UIKit.TEXT}
 	for i in range(feed.size() - 1, maxi(feed.size() - 11, -1), -1):
 		var p: Dictionary = feed[i]
-		card.add_child(UIKit.label("%s · %s" % [UIKit.date_br(p.date), p.text], 13, colors.get(p.tone, UIKit.TEXT)))
+		card.add_child(UIKit.wrap("%s · %s" % [UIKit.date_br(p.date), p.text], 13, colors.get(p.tone, UIKit.TEXT)))
 	return card.get_parent()
 
 

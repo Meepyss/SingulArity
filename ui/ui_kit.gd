@@ -35,6 +35,13 @@ static var TECH_COLORS: Dictionary = {}
 ## Distância do topo do card até a borda, metade da altura do título.
 const TITLE_DROP := 10
 
+## Símbolo de cada nível de mensagem: a cor nunca é o único sinal.
+const LEVEL_SYMBOLS := {"error": "◆", "warning": "●", "success": "✓", "rival": "»", "info": "·"}
+
+## Quem mostra a janela de confirmação: (título, texto, ação, callback). A tela
+## principal preenche; sem ela (testes, protótipos), a ação roda direto.
+static var confirmer: Callable
+
 static var theme_id: String = ""
 static var heading_font: Font
 static var number_font: Font
@@ -101,7 +108,7 @@ static func lab_color(lab_id: String) -> Color:
 
 ## Tamanho de fonte ajustado ao tema (fonte monoespaçada ocupa mais largura).
 static func font_size(size: int) -> int:
-	return maxi(10, roundi(size * float(_shape.font_scale)))
+	return maxi(12, roundi(size * float(_shape.font_scale)))
 
 
 ## Intensidade das linhas de tela do tema (0 = sem efeito).
@@ -144,13 +151,13 @@ static func build_theme() -> Theme:
 	t.set_color("checkbox_unchecked_color", "CheckBox", MUTED)
 	# O TabContainer tem itens próprios e ignora os do TabBar.
 	for type in ["TabContainer", "TabBar"]:
-		var selected := _box(CARD, BORDER, 0, 8)
+		var selected := _box(CARD, BORDER, 0, 6)
 		selected.border_width_bottom = 0
 		selected.border_width_top = 2
 		selected.border_color = ACCENT
 		t.set_stylebox("tab_selected", type, selected)
-		t.set_stylebox("tab_unselected", type, _box(BG, BORDER, 0, 8))
-		t.set_stylebox("tab_hovered", type, _box(CARD_HOVER, BORDER, 0, 8))
+		t.set_stylebox("tab_unselected", type, _box(BG, BORDER, 0, 6))
+		t.set_stylebox("tab_hovered", type, _box(CARD_HOVER, BORDER, 0, 6))
 		t.set_stylebox("tab_focus", type, StyleBoxEmpty.new())
 		t.set_color("font_selected_color", type, TEXT)
 		t.set_color("font_hovered_color", type, TEXT)
@@ -284,6 +291,15 @@ static func button(text: String, callback: Callable, tooltip: String = "") -> Bu
 	return b
 
 
+## Pede confirmação antes de uma ação grave ou sem volta. Só para esses casos:
+## confirmar tudo ensina a clicar sem ler. `action` nomeia a ação no botão.
+static func confirm(title: String, text: String, action: String, callback: Callable) -> void:
+	if confirmer.is_valid():
+		confirmer.call(title, text, action, callback)
+	else:
+		callback.call()
+
+
 static func card(title: String = "") -> VBoxContainer:
 	## Devolve a VBox de dentro do card; o card em si é o pai dela.
 	var pc := PanelContainer.new()
@@ -335,7 +351,7 @@ static func kpi(title: String, value: String, sub: String = "", value_color: Col
 
 ## Tabela simples com GridContainer. `rows` é uma lista de listas de Control ou String.
 static func table(headers: Array, rows: Array, expand_col: int = 0) -> GridContainer:
-	var g := GridContainer.new()
+	var g := Tabela.new()
 	g.columns = headers.size()
 	g.add_theme_constant_override("h_separation", 16)
 	g.add_theme_constant_override("v_separation", 6)
@@ -371,6 +387,15 @@ static func progress(value: float, max_value: float = 100.0) -> ProgressBar:
 	return p
 
 
+## Símbolo colorido do nível, para acompanhar um texto em cor neutra.
+static func level_mark(level: String, size: int = 14) -> Label:
+	var l := label(LEVEL_SYMBOLS.get(level, "·"), size, LEVEL_COLORS.get(level, MUTED))
+	l.custom_minimum_size.x = 14
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return l
+
+
 static func clear(node: Node) -> void:
 	for c in node.get_children():
 		node.remove_child(c)
@@ -393,6 +418,13 @@ static func pct(value: float, decimals: int = 1) -> String:
 
 static func num(value: float, decimals: int = 1) -> String:
 	return String.num(value, decimals).replace(".", ",")
+
+
+## Variação para texto pequeno: "▲ 1,2 pp", "▼ 0,4 pp" ou "estável".
+static func delta(change: float, text: String) -> String:
+	if is_zero_approx(change):
+		return "estável"
+	return "%s %s" % ["▲" if change > 0.0 else "▼", text]
 
 
 ## 1234567 -> "1,2 mi"; para tokens e PF-dias.

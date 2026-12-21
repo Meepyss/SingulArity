@@ -249,7 +249,7 @@ static func _tick_contracts(sim: Simulation, closed: SimDate, served: float) -> 
 		if gap != "":
 			acc.products = int(acc.get("products", 0)) + int(k.penalty)
 			var applied := ReputationSystem.apply(sim, {"public": -float(c.enterprise_breach_public)}, "Contrato quebrado com %s" % k.name)
-			sim.notify("%s rompeu o contrato (%s). Multa de %s e %s." % [k.name, gap, FinanceSystem.format_money(int(k.penalty)), ReputationSystem.describe(applied)], "danger", true)
+			sim.notify("%s rompeu o contrato (%s). Multa de %s e %s." % [k.name, gap, FinanceSystem.format_money(int(k.penalty)), ReputationSystem.describe(applied)], "error", true)
 			_log(sim, "Rompido: %s (%s)" % [k.name, gap])
 			sim.state.enterprise_contracts.erase(k)
 			continue

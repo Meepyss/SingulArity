@@ -16,6 +16,8 @@ var window: int = 36
 var include_zero: bool = true
 var y_max_fixed: float = NAN
 
+var _hover: int = -1  # mês sob o mouse, para a leitura dos valores
+
 const PAD_LEFT := 70.0
 const PAD_RIGHT := 12.0
 const PAD_TOP := 48.0
@@ -32,6 +34,53 @@ func set_data(p_labels: Array, p_series: Array) -> void:
 	labels = p_labels
 	series = p_series
 	queue_redraw()
+
+
+func _ready() -> void:
+	mouse_exited.connect(func(): _set_hover(-1))
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_set_hover(month_at(event.position.x))
+
+
+func _set_hover(i: int) -> void:
+	if i != _hover:
+		_hover = i
+		queue_redraw()
+
+
+## Índice do mês mais perto de `x`, ou -1 fora da área do gráfico.
+func month_at(x: float) -> int:
+	var start := maxi(0, labels.size() - window)
+	var count := labels.size() - start
+	var width := size.x - PAD_LEFT - PAD_RIGHT
+	if count < 1 or x < PAD_LEFT - 8 or x > PAD_LEFT + width + 8:
+		return -1
+	return start + clampi(roundi((x - PAD_LEFT) / width * (count - 1)), 0, count - 1)
+
+
+## Caixa com o mês e o valor de cada série, da maior para a menor.
+func _draw_reading(font: Font, fs: int, x: float, plot: Rect2) -> void:
+	draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), UIKit.MUTED, 1.0)
+	var rows := series.filter(func(s): return _hover < s.values.size())
+	rows.sort_custom(func(a, b): return float(a.values[_hover]) > float(b.values[_hover]))
+	var texts := rows.map(func(s): return "%s  %s" % [s.name, value_format.call(float(s.values[_hover]))])
+	var w := font.get_string_size(UIKit.month_br(str(labels[_hover])), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	for t in texts:
+		w = maxf(w, font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16)
+	var line := fs + 5.0
+	var box := Rect2(x + 10, plot.position.y, w + 20, line * (rows.size() + 1) + 8)
+	if box.end.x > size.x - 2:
+		box.position.x = x - 10 - box.size.x
+	draw_style_box(UIKit.control_box(UIKit.CARD_HOVER, UIKit.BORDER, 8), box)
+	var y := box.position.y + line
+	draw_string(font, Vector2(box.position.x + 10, y), UIKit.month_br(str(labels[_hover])), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.MUTED)
+	for i in rows.size():
+		y += line
+		draw_rect(Rect2(box.position.x + 10, y - 9, 10, 10), rows[i].color)
+		draw_string(font, Vector2(box.position.x + 26, y), texts[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 
 
 func _draw() -> void:
@@ -108,3 +157,6 @@ func _draw() -> void:
 		lx -= 14
 		draw_rect(Rect2(lx, LEGEND_Y - 9, 10, 10), s.color)
 		lx -= 12
+
+	if _hover >= start and _hover < n:
+		_draw_reading(font, fs, x_of.call(_hover), plot)

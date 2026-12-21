@@ -139,7 +139,9 @@ func _person_row(p: Dictionary, employed: bool) -> Array:
 			teams.append([PeopleSystem.TEAM_NAMES[id], id])
 		row.append(UIKit.option(teams, PeopleSystem.TEAMS.find(p.team), func(id): UIKit.act(sim.assign_team(p.id, id))))
 		row.append(UIKit.button("+10%", func(): UIKit.act(sim.set_salary(p.id, int(roundf(p.salary * 1.1 / 100.0) * 100))), "Aumento de 10%"))
-		row.append(UIKit.button("Demitir", func(): UIKit.act(sim.fire(p.id)), "Rescisão de %s e queda de moral da equipe" % UIKit.money(p.salary)))
+		row.append(UIKit.button("Demitir", func(): UIKit.confirm("Demitir %s?" % p.name,
+			"A rescisão custa %s, a moral da equipe cai e a pessoa não volta." % UIKit.money(p.salary),
+			"Demitir", func(): UIKit.act(sim.fire(p.id))), "Rescisão de %s e queda de moral da equipe" % UIKit.money(p.salary)))
 	else:
 		row.append(UIKit.muted(UIKit.money(market), 15))
 		row.append(UIKit.label(UIKit.money(p.salary)))
