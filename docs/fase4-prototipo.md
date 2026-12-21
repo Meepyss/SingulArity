@@ -94,7 +94,7 @@ FPS médio (maior é melhor):
 
 ### Estilo de arte e pipeline
 
-**Proposta:** low-poly isométrico com cores chapadas e uma luz direcional com sombra, como no protótipo. Mobília e prédios em Blender exportados como glTF, começando por kits CC0 para acelerar e trocando aos poucos por peças próprias. Avatares estilizados sem esqueleto (corpo e cabeça separados, animação procedural de andar, sentar e digitar).
+**Proposta:** low-poly isométrico com cores chapadas e uma luz direcional com sombra, como no protótipo. Mobília e prédios em Blender exportados como glTF, sem kits prontos (decisão do Rodrigo em 21/12/2026: todo objeto é modelado no Blender). Avatares estilizados sem esqueleto (corpo e cabeça separados, animação procedural de andar, sentar e digitar).
 
 - Ganha: custo de arte baixo, leitura clara com muita gente na tela, funciona bem em Compatibility e em máquina fraca.
 - Paga: visual menos rico; animação procedural tem teto (gestos, reunião e interação entre avatares ficam limitados). Se um dia quisermos avatares com esqueleto, o custo de arte e de CPU (skinning) sobe bastante.

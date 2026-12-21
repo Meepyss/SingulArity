@@ -30,6 +30,22 @@ Regras:
 
 As sete cores de lab foram escolhidas para continuar distintas entre si em visão normal e nas simulações de protanopia e deuteranopia (menor distância OKLab entre dois labs: 19,4 e 11,1; os pisos usados foram 15 e 8). Trocar uma delas pede refazer essa conta.
 
+## Menus e widgets: janelas flutuantes
+
+Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janelas flutuantes e prancheta clara). Vale para a interface sobre o mundo 3D, na Fase 4; o jogo atual continua em abas.
+
+![Protótipo: campus em tela cheia com barra, dock e widgets](img/janelas-flutuantes.png)
+
+A imagem é do protótipo em [`prototipos/janelas/`](../prototipos/janelas/), que roda com os painéis reais do jogo. O campus ali é uma imagem.
+
+- **O mundo ocupa a tela inteira.** Em cima, a barra de estado (data, caixa, runway, share, velocidade). Embaixo, o dock com Construir e as onze áreas. As duas ficam centralizadas, a 16 px da borda.
+- **Dois tipos de janela.** Widget é pequeno (cerca de 310 px) e fica nos cantos: Alertas, Treino, Seleção, Construir. Painel é a aba inteira de hoje (1240 x 640) e abre no centro.
+- **Um painel por vez.** Abrir outro troca o anterior. Os widgets se recolhem enquanto há painel aberto e voltam quando ele fecha.
+- **Janela** tem fundo opaco, borda de 1 px, sombra e título em âmbar com ícone. Arrasta pelo título, vem para a frente ao clicar e nunca sai da área entre as barras. Só painel muda de tamanho.
+- **Teclado:** F1 a F11 abrem os painéis, B abre Construir, Esc fecha a janela da frente e, sem janela aberta, chama o menu.
+- **Menu** é uma janela sobre o próprio campus, com o jogo pausado.
+- **Ícones** são traços de 1,8 px em grade de 24, sempre com o nome embaixo no dock.
+
 ## Mundo 3D: Campus diurno
 
 Direção escolhida pelo Rodrigo em 21/12/2026 entre três versões da mesma cena (maquete escura, holograma e campus diurno).
@@ -73,6 +89,7 @@ São as cores do material, antes da luz: na tela o piso e o gramado aparecem mai
 - **Aviso** sobre a cabeça, só em estado fora do normal: losango vermelho para moral baixa, bola amarela para sem mesa ou ocioso. Sempre com contorno escuro e **tamanho constante na tela**, qualquer que seja o zoom. Clicar dá o motivo.
 - **Paredes recortadas:** as duas do fundo com 1,4 m, as duas da frente com 0,35 m.
 - **Entorno:** gramado, caminhos e árvores redondas. São cenário e saem primeiro se faltar desempenho.
+- **Todo objeto é modelado no Blender** (regra do Rodrigo, 21/12/2026) e exportado em `.glb`. Nada de primitivas do Godot nem de kits prontos no jogo; o estudo acima usa primitivas por ser descartável. Prefira modelar por script Python, que fica versionado e gera a mesma peça de novo; [`prototipos/blender/pecas.py`](../prototipos/blender/pecas.py) é o exemplo.
 - **Câmera** ortográfica isométrica, girando em passos de 90°.
 
 ### Luz
@@ -99,6 +116,8 @@ O teste é de leitura, não de desempenho: cada peça aqui é um nó. O custo co
 | Fonte monoespaçada | Números alinham em coluna sem esforço | Ocupa mais largura; textos longos quebram mais cedo |
 | Linhas de tela (`shape.scanlines`) | Personalidade de monitor antigo | Tira um pouco de nitidez; está em 0,1 e pode ir a 0 no JSON |
 | Cor chapada sem textura no 3D | Arte barata e poucos materiais | Menos riqueza de perto; o zoom máximo precisa de limite |
+| Janelas flutuantes, não painéis fixos | O campus aparece inteiro enquanto se joga | Um painel aberto cobre o centro da cena, e o jogador gerencia janelas |
+| Todo objeto modelado no Blender | Identidade própria e controle de forma, cor e peso | Mais trabalho por peça que usar kit pronto |
 | Mundo claro sob interface escura | Cena acolhedora, com vida, e painéis bem separados dela | Contraste forte entre os dois; os painéis precisam de fundo opaco |
 | Campus com jardim e cantos arredondados | Identidade própria do lugar, bom para crescer em vários prédios | Mais modelos e mais triângulos que uma maquete de caixas |
 | Equipe pela cor da roupa | Lê de longe com muita gente | Só cabem poucas equipes, e quem não distingue as cores precisa do clique ou de um ícone |
@@ -117,6 +136,7 @@ Nenhuma imagem ou modelo do jogo foi usado aqui.
 ## Pontos em aberto
 
 - Montar o moodboard no Figma com fotos reais de labs e datacenters. As duas paletas já estão lá como variáveis, no arquivo "SingulArity: guia visual"; se divergirem, valem o JSON e este guia.
-- Escolher o pipeline dos modelos (Blender para glTF, kits CC0).
+- Medir quantos triângulos cada tipo de peça pode ter: as de teste têm de 2.000 a 3.700, provavelmente demais para 200 avatares e 2.000 racks.
+- Dar aos painéis uma versão compacta: abertos, eles cobrem o centro da tela.
 - Testar equipes misturadas na mesma sala.
 - Definir como um rack mostra a geração da GPU (altura, cor do painel ou quantidade de LEDs).
