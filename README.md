@@ -50,11 +50,18 @@ sim/                 Simulação (sem dependência de cena)
   autoload/          EventBus, GameState, GameClock, Telemetry
 arte/blender/          Fonte das peças 3D (script do Blender)
 assets/modelos/       Peças 3D em glTF, paleta, shader e catálogo (Pecas)
-ui/                  Interface por painéis, montada em código
-  main.gd            Barra superior, abas, pendências, log, menu, rodada seed, fim de jogo
+mundo3d/             O campus 3D, que é a tela do jogo (só lê a simulação)
+  planta_campus.gd   O que fica onde, calculado do estado; testável sem cena
+  campus.gd          Desenha a planta, move as pessoas e resolve cliques
+  camera_campus.gd   Câmera: andar, aproximar, girar e enquadrar
+ui/                  Interface por cima do campus, montada em código
+  main.gd            Barra, dock, janelas, pendências, log, menu, rodada seed, fim de jogo
+  etiquetas.gd       Plaquinhas presas aos lugares do campus
+  cartoes.gd         Cards da pessoa clicada e do placar dos labs
+  janela.gd          Janela flutuante; icones.gd tem os ícones
   pendencias.gd      O que pede decisão agora, lido do estado
   preferencias.gd    Tamanho da interface, em user://interface.cfg (fora do save)
-  panels/            Uma aba por arquivo (Painel, Pessoas, Compute, Pesquisa...)
+  panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
   widgets/           LineChart (gráfico de linhas), TechTreeView (árvore) e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
   fontes/            IBM Plex Mono (licença OFL)
@@ -87,7 +94,9 @@ tools/               simulate.gd, ui_smoke.gd e análise em Python
 6. **Mercado.** Lançar publica o modelo no leaderboard (com benchmarks) e coloca na API. O jogador define o preço por milhão de tokens e vê a previsão de demanda e receita.
 7. **Fim de jogo.** Caixa negativo por mais de 2 meses seguidos (configurável) é falência.
 
-Atalhos: espaço pausa, 1/2/3 mudam a velocidade.
+O jogo acontece no campus 3D. O escritório cresce com a equipe, os candidatos esperam na recepção, a antena mostra a nuvem alugada e os datacenters aparecem em obra e depois com racks. Clique numa pessoa para contratar, trocar de equipe ou dar aumento; clique num lugar ou na plaquinha dele para abrir a aba correspondente.
+
+Atalhos: espaço pausa, 1/2/3 mudam a velocidade, F1 a F11 abrem as abas, L abre o log, Esc fecha a janela aberta ou chama o menu. Câmera: arrastar ou WASD, roda do mouse, Q/E giram e C mostra o campus inteiro.
 
 ## Como se joga (Fase 2)
 

@@ -1,0 +1,201 @@
+class_name Etiquetas
+extends Control
+## Plaquinhas presas aos lugares do campus: o número que importa de cada área,
+## à vista sem abrir janela. Clicar abre a aba daquela área.
+
+const LARGURA_MIN := 130.0
+const LARGURA_MAX := 210.0
+
+var ao_abrir: Callable       # recebe o nome da aba
+
+var _placas := {}            # id da zona -> {no, titulo, valor, barra, marca}
+var _nome: Label             # nome de quem está sob o cursor ou selecionado
+
+
+func _init() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	set_anchors_preset(PRESET_FULL_RECT)
+	_nome = UIKit.label("", 13)
+	_nome.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, UIKit.ACCENT, 5))
+	_nome.mouse_filter = MOUSE_FILTER_IGNORE
+	_nome.visible = false
+	add_child(_nome)
+
+
+# --- Conteúdo ---------------------------------------------------------------------
+
+## O que cada lugar mostra: {titulo, valor, detalhe, parte (0 a 1, ou -1 sem barra)}.
+static func conteudo(sim: Simulation, zona: String) -> Dictionary:
+	match zona:
+		"pesquisa":
+			return _pesquisa(sim)
+		"treino":
+			return _treino(sim)
+		"produto":
+			return _produto(sim)
+		"equipe":
+			return _equipe(sim)
+		"nuvem":
+			return _placa("Nuvem", "%s PFLOPS" % UIKit.num(ComputeSystem.total_pflops(sim) - InfraSystem.owned_pflops(sim)),
+				"%s/mês" % UIKit.money_short(ComputeSystem.monthly_cost(sim)))
+		"terreno":
+			return _placa("Terreno", "Construir datacenter", "livre")
+	return _datacenter(sim, zona.trim_prefix("dc_"))
+
+
+static func _placa(titulo: String, valor: String, detalhe: String = "", parte: float = -1.0) -> Dictionary:
+	return {"titulo": titulo, "valor": valor, "detalhe": detalhe, "parte": parte}
+
+
+static func _dias(n: int) -> String:
+	return "parado" if n < 0 else "faltam %s" % UIKit.days(n)
+
+
+static func _pesquisa(sim: Simulation) -> Dictionary:
+	var alvo := ResearchSystem.current_target(sim)
+	if alvo == "":
+		return _placa("Pesquisa", "Nada na fila")
+	var feito := float(sim.state.research_progress.get(alvo, 0.0)) / maxf(ResearchSystem.cost_of(sim, alvo), 0.001)
+	return _placa("Pesquisa", str(sim.data.get_item("tech", alvo).get("name", alvo)), _dias(ResearchSystem.eta_days(sim)), clampf(feito, 0.0, 1.0))
+
+
+static func _treino(sim: Simulation) -> Dictionary:
+	var t: Dictionary = sim.state.training
+	if not t.is_empty():
+		return _placa("Treino", str(t.name), _dias(ModelSystem.eta_days(sim)), ModelSystem.progress(t))
+	for m in sim.state.models:
+		if not m.launched and ModelSystem.stage(m) != "pronto":
+			return _placa("Treino", str(m.name), ModelSystem.stage_name(m))
+	return _placa("Treino", "Nenhum modelo em treino")
+
+
+static func _produto(sim: Simulation) -> Dictionary:
+	var m := sim.state.active_model()
+	if m.is_empty():
+		return _placa("Produto", "Nada no ar")
+	if IncidentSystem.is_offline(sim):
+		return _placa("Produto", str(m.name), "fora do ar até %s" % UIKit.date_br(sim.state.model_offline_until))
+	return _placa("Produto", str(m.name), "%s do mercado" % UIKit.pct(sim.state.market_share))
+
+
+static func _equipe(sim: Simulation) -> Dictionary:
+	var gente := sim.state.employees
+	var candidatos := "%d candidatos" % sim.state.candidates.size()
+	if gente.is_empty():
+		return _placa("Equipe", "Ninguém contratado", candidatos)
+	var moral: float = gente.reduce(func(soma, e): return soma + float(e.morale), 0.0) / gente.size()
+	return _placa("Equipe", "%d %s · moral %d" % [gente.size(), "pessoa" if gente.size() == 1 else "pessoas", int(moral)], candidatos)
+
+
+static func _datacenter(sim: Simulation, id: String) -> Dictionary:
+	var dc := sim.state.find_by_id(sim.state.datacenters, id)
+	if dc.is_empty():
+		return _placa("Datacenter", "")
+	if not InfraSystem.is_ready(sim, dc):
+		var inicio := SimDate.from_iso(str(dc.started))
+		var fim := SimDate.from_iso(str(dc.ready))
+		var total := maxi(1, fim.months_since(inicio))
+		return _placa(dc.name, "Em obra", "pronto em %s" % UIKit.date_br(dc.ready), clampf(float(sim.clock.date.months_since(inicio)) / total, 0.0, 1.0))
+	# O hardware é do lab, não de um prédio: cada um mostra a parte que lhe cabe.
+	var kw := float(sim.data.get_item("datacenter", dc.tier).power_kw)
+	var parte := kw / maxf(InfraSystem.power_capacity(sim), 1.0)
+	var uso := InfraSystem.power_used(sim) * parte
+	return _placa(dc.name, "%s PFLOPS" % UIKit.num(InfraSystem.owned_pflops(sim) * parte),
+		"%s de %s kW" % [UIKit.num(uso, 0), UIKit.num(kw, 0)], uso / maxf(kw, 1.0))
+
+
+# --- Tela -------------------------------------------------------------------------
+
+## Refaz textos e barras. `niveis`: aba -> pior pendência, para a marca.
+func atualizar(sim: Simulation, zonas: Array, niveis: Dictionary) -> void:
+	var vistas := {}
+	for z in zonas:
+		vistas[z.id] = true
+		if not _placas.has(z.id):
+			_placas[z.id] = _nova(z.painel)
+		var placa: Dictionary = _placas[z.id]
+		var c := conteudo(sim, z.id)
+		placa.titulo.text = UIKit.heading_text(c.titulo)
+		placa.valor.text = c.valor
+		var letras: float = UIKit.number_font.get_string_size(c.valor, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.font_size(14)).x
+		placa.valor.custom_minimum_size.x = minf(ceilf(letras) + 2.0, LARGURA_MAX)
+		placa.detalhe.text = c.detalhe
+		placa.detalhe.visible = c.detalhe != ""
+		placa.barra.visible = c.parte >= 0.0
+		placa.barra.value = maxf(c.parte, 0.0) * 100.0
+		var nivel: String = niveis.get(z.painel, "")
+		placa.marca.text = UIKit.LEVEL_SYMBOLS.get(nivel, "") if nivel in [Pendencias.URGENTE, Pendencias.ATENCAO] else ""
+		placa.marca.add_theme_color_override("font_color", UIKit.LEVEL_COLORS.get(nivel, UIKit.TEXT))
+		placa.no.reset_size()
+	for id in _placas.keys():
+		if not vistas.has(id):
+			_placas[id].no.queue_free()
+			_placas.erase(id)
+
+
+func _nova(painel: String) -> Dictionary:
+	var no := PanelContainer.new()
+	no.custom_minimum_size.x = LARGURA_MIN
+	var moldura := UIKit.control_box(UIKit.CARD, UIKit.BORDER, 8)
+	moldura.content_margin_top = 3
+	moldura.content_margin_bottom = 5
+	no.add_theme_stylebox_override("panel", moldura)
+	no.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	no.tooltip_text = "Abrir %s" % painel
+	no.mouse_entered.connect(func(): moldura.border_color = UIKit.ACCENT)
+	no.mouse_exited.connect(func(): moldura.border_color = UIKit.BORDER)
+	no.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			no.accept_event()
+			ao_abrir.call(painel))
+	var caixa := UIKit.vbox(0)
+	no.add_child(caixa)
+	var topo := UIKit.hbox(6)
+	var titulo := UIKit.heading("", 12)
+	var marca := UIKit.label("", 13)
+	var detalhe := UIKit.muted("", 12)
+	topo.add_child(titulo)
+	topo.add_child(marca)
+	topo.add_child(UIKit.spacer())
+	topo.add_child(detalhe)
+	caixa.add_child(topo)
+	var valor := UIKit.label("", 14)
+	valor.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	caixa.add_child(valor)
+	var barra := UIKit.progress(0.0)
+	barra.custom_minimum_size.y = 6
+	caixa.add_child(barra)
+	for c in [caixa, topo, titulo, marca, valor, barra, detalhe] + topo.get_children():
+		c.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(no)
+	return {"no": no, "titulo": titulo, "valor": valor, "detalhe": detalhe, "barra": barra, "marca": marca}
+
+
+## Segue a câmera. `livre` é a área entre as barras; `ocupados`, os cards
+## abertos: a placa que ficaria embaixo de um deles some.
+func posicionar(campus: Campus, livre: Rect2, ocupados: Array) -> void:
+	var postas: Array[Rect2] = []
+	var zonas: Array = campus.planta.get("zonas", []).filter(func(z): return _placas.has(z.id))
+	# De baixo para cima na tela: quando duas placas se encostam, a de cima sobe
+	# e se afasta do prédio.
+	zonas.sort_custom(func(a, b): return campus.camera.na_tela(a.ancora).y > campus.camera.na_tela(b.ancora).y)
+	for z in zonas:
+		var no: Control = _placas[z.id].no
+		var ponto := campus.camera.na_tela(z.ancora)
+		var lateral: bool = z.id in ["pesquisa", "treino", "produto", "equipe"]
+		var r := Rect2(ponto - Vector2(no.size.x + 4.0 if lateral else no.size.x / 2.0, no.size.y), no.size)
+		for outra in postas:
+			if r.grow(3.0).intersects(outra):
+				r.position.y = outra.position.y - r.size.y - 5.0
+		no.visible = livre.has_point(ponto) and livre.encloses(r) and not ocupados.any(func(o): return o.intersects(r))
+		if no.visible:
+			postas.append(r)
+		no.position = r.position.round()
+
+
+func nomear(texto: String, onde: Vector2) -> void:
+	_nome.visible = texto != "" and onde != Vector2.INF
+	if _nome.visible:
+		_nome.text = texto
+		_nome.reset_size()
+		_nome.position = (onde - Vector2(_nome.size.x / 2.0, _nome.size.y + 4.0)).round()

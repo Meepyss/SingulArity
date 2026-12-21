@@ -1,38 +1,61 @@
 extends Control
-## Tela principal: barra superior (data, caixa, tempo), abas de gestão à esquerda
-## e, à direita, o que precisa de decisão e o log. Menu, confirmações, rodada seed
-## e fim de jogo são janelas por cima.
+## Tela do jogo: o campus 3D ocupa tudo e a interface fica por cima dele.
 ##
-## A interface é montada em código (ver UIKit). Cada aba é um GamePanel.
+## - Barra no topo (data, caixa, tempo) e dock embaixo, sempre à vista.
+## - Plaquinhas presas aos lugares do campus (ver Etiquetas).
+## - Cards nos cantos: "Precisa de você", placar dos labs, log e a pessoa clicada.
+## - Abas de gestão (GamePanel) em janelas, uma por vez. Menu, confirmações,
+##   rodada seed e fim de jogo param o tempo e ficam por cima de tudo.
+##
+## A interface é montada em código (ver UIKit).
 
 const PANELS := [
-	["Painel", "res://ui/panels/dashboard_panel.gd"],
-	["Mundo", "res://ui/panels/world_panel.gd"],
-	["Pessoas", "res://ui/panels/people_panel.gd"],
-	["Compute", "res://ui/panels/compute_panel.gd"],
-	["Pesquisa", "res://ui/panels/research_panel.gd"],
-	["Modelos", "res://ui/panels/models_panel.gd"],
-	["Mercado", "res://ui/panels/market_panel.gd"],
-	["Finanças", "res://ui/panels/finance_panel.gd"],
-	["Estratégia", "res://ui/panels/strategy_panel.gd"],
-	["Investidores", "res://ui/panels/investors_panel.gd"],
-	["Glossário", "res://ui/panels/glossary_panel.gd"],
+	["Painel", "res://ui/panels/dashboard_panel.gd", "painel"],
+	["Mundo", "res://ui/panels/world_panel.gd", "mundo"],
+	["Pessoas", "res://ui/panels/people_panel.gd", "pessoas"],
+	["Compute", "res://ui/panels/compute_panel.gd", "compute"],
+	["Pesquisa", "res://ui/panels/research_panel.gd", "pesquisa"],
+	["Modelos", "res://ui/panels/models_panel.gd", "modelos"],
+	["Mercado", "res://ui/panels/market_panel.gd", "mercado"],
+	["Finanças", "res://ui/panels/finance_panel.gd", "financas"],
+	["Estratégia", "res://ui/panels/strategy_panel.gd", "estrategia"],
+	["Investidores", "res://ui/panels/investors_panel.gd", "invest"],
+	["Glossário", "res://ui/panels/glossary_panel.gd", "gloss"],
 ]
+## Cards do canto: [nome, nome no dock, ícone, canto (0 a 1), aberto no começo].
+const CARDS := [
+	["Precisa de você", "Avisos", "avisos", Vector2(1, 0), true],
+	["Placar", "Placar", "placar", Vector2(0, 1), true],
+	["Log de eventos", "Log", "log", Vector2(1, 1), false],
+]
+const PESSOA := "Pessoa"
 
-const SIDE_WIDTH := 340
-## Largura de uma aba (1200 de conteúdo mais margens e rolagem). Se não sobra
-## isso ao lado da coluna, ela passa a abrir por cima.
-const TAB_WIDTH := 1240
+const MARGEM := 12.0
+const CARD_WIDTH := 316.0
+const LOG_HEIGHT := 240.0
+## Largura em que as abas foram desenhadas: 1200 de conteúdo, margens e rolagem.
+const TAM_PAINEL := Vector2(1264, 760)
+const ARRASTO_MIN := 6.0  # abaixo disso, soltar o botão conta como clique
 const LOG_FILTERS := [["Tudo", []], ["Meu lab", ["error", "warning", "success", "info"]], ["Alertas", ["error", "warning"]], ["Rivais", ["rival"]]]
 const LOG_MAX := 60
 const PEND_MAX := 5
 const SLOT := "slot1"
 
-var _tabs: TabContainer
-var _panels: Array[GamePanel] = []
-var _dirty: Dictionary = {}  # índice da aba -> precisa de rebuild
+var campus: Campus
 
-var _brand: Label
+var _panels: Array[GamePanel] = []
+var _dirty: Dictionary = {}  # nome da janela -> precisa refazer
+var _janelas: Dictionary = {}  # nome -> Janela
+var _cards: Control   # camada dos cards; some enquanto há aba aberta
+var _abas: Control    # camada das abas
+var _etiquetas: Etiquetas
+var _barra: PanelContainer
+var _dock: PanelContainer
+var _dock_buttons: Dictionary = {}
+var _dock_marks: Dictionary = {}
+var _niveis: Dictionary = {}  # aba -> pior pendência
+var _pessoa_id := ""
+
 var _date_label: Label
 var _cash_label: Label
 var _runway_label: Label
@@ -40,21 +63,20 @@ var _share_label: Label
 var _speed_buttons: Array[Button] = []
 var _auto_pause_button: Button
 var _pause_button: Button
-var _side: PanelContainer
-var _side_button: Button
-var _side_open := false  # só vale com a coluna por cima das abas
-var _tabs_margin: MarginContainer
-var _pend_title: Label
 var _pend_list: VBoxContainer
 var _pend_seen := ""  # evita refazer a lista quando nada mudou
-var _pend_icons := {}
+var _placar: VBoxContainer
+var _pessoa: VBoxContainer
 var _log_filter := 0
+var _notif_list: VBoxContainer
 var _toast: Label
 var _toast_timer: float = 0.0
-var _notif_list: VBoxContainer
 var _overlay: Control
 var _overlay_closable := false
 var _resume_after := false
+var _clique := Vector2.INF  # onde o botão desceu, enquanto não vira arrasto
+var _arrastando := false
+var _arrumar_pendente := true
 
 
 func _ready() -> void:
@@ -63,8 +85,7 @@ func _ready() -> void:
 	Glossary.opener = open_glossary
 	UIKit.confirmer = _show_confirm
 	get_window().content_scale_factor = Preferencias.escala()
-	get_viewport().size_changed.connect(_arrange_side)
-	_arrange_side()
+	get_viewport().size_changed.connect(func(): _arrumar_pendente = true)
 	EventBus.day_passed.connect(func(_d): _on_day())
 	EventBus.paused_changed.connect(func(_p): _refresh_top())
 	EventBus.speed_changed.connect(func(_s): _refresh_top())
@@ -85,6 +106,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Glossary.opener = Callable()
 	UIKit.confirmer = Callable()
+	Icones.limpar()
 
 
 func _process(delta: float) -> void:
@@ -92,128 +114,199 @@ func _process(delta: float) -> void:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
 			_toast.visible = false
-	# Reconstrói só a aba visível; as outras esperam ficar visíveis.
-	var current := _tabs.current_tab
-	if _dirty.get(current, false):
-		_dirty[current] = false
-		_panels[current].rebuild()
+	if _arrumar_pendente:
+		_arrumar_pendente = false
+		_arrumar()
+	# Reconstrói só o que está à vista; o resto espera a janela abrir.
+	for nome in _dirty.keys():
+		if _janelas[nome].visible:
+			_dirty.erase(nome)
+			_refazer(nome)
+	_atualizar_mundo()
 
 
+## Plaquinhas e nome da pessoa seguem a câmera a cada quadro.
+func _atualizar_mundo() -> void:
+	var livre := _area()
+	_etiquetas.visible = _overlay == null and _painel_aberto() == ""
+	if not _etiquetas.visible or not GameState.has_game():
+		return
+	var ocupados := _janelas.values().filter(func(j): return j.is_visible_in_tree()).map(func(j): return Rect2(j.position, j.size))
+	_etiquetas.posicionar(campus, livre, ocupados)
+	var quem := campus.apontada if campus.apontada != "" else _pessoa_id
+	var e := _achar_pessoa(quem)
+	_etiquetas.nomear(("★ " if e.get("star", false) else "") + str(e.get("name", "")), campus.cabeca_na_tela(quem))
+	var em_algo: bool = campus.apontada != "" or not campus.zona_apontada.is_empty()
+	Input.set_default_cursor_shape(Input.CURSOR_DRAG if _arrastando else (Input.CURSOR_POINTING_HAND if em_algo else Input.CURSOR_ARROW))
+
+
+func _achar_pessoa(id: String) -> Dictionary:
+	if id == "":
+		return {}
+	var e := GameState.sim.state.find_by_id(GameState.sim.state.employees, id)
+	return e if not e.is_empty() else GameState.sim.state.find_by_id(GameState.sim.state.candidates, id)
+
+
+# --- Entrada ----------------------------------------------------------------------
+
+## Só chega aqui o que nenhum botão ou janela usou: é o mundo.
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		var tab: int = event.keycode - KEY_F1
-		if tab >= 0 and tab < _panels.size() and _overlay == null:
-			_tabs.current_tab = tab
+	if event is InputEventMouse:
+		if _overlay == null:
+			_mouse_no_mundo(event)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if _tecla(event.keycode):
 			get_viewport().set_input_as_handled()
-			return
-		if event.keycode == KEY_ESCAPE:
-			_on_escape()
-			get_viewport().set_input_as_handled()
-			return
-		if _overlay != null:
-			return
-		match event.keycode:
-			KEY_L:
-				_toggle_side()
-			KEY_SPACE:
-				GameClock.toggle_pause()
-			KEY_1, KEY_2, KEY_3:
-				GameClock.set_speed(event.keycode - KEY_1)
-			_:
-				return
-		get_viewport().set_input_as_handled()
+
+
+func _mouse_no_mundo(event: InputEventMouse) -> void:
+	if event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				if event.pressed:
+					campus.camera.aproximar(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT:
+				if event.pressed:
+					_clique = event.position
+				else:
+					if _clique != Vector2.INF and not _arrastando and event.button_index == MOUSE_BUTTON_LEFT:
+						campus.clicar(event.position)
+					_clique = Vector2.INF
+					_arrastando = false
+	elif event is InputEventMouseMotion and _clique != Vector2.INF:
+		if event.button_mask == 0:  # soltou em cima de uma janela
+			_clique = Vector2.INF
+			_arrastando = false
+		elif _arrastando or event.position.distance_to(_clique) > ARRASTO_MIN:
+			_arrastando = true
+			campus.camera.arrastar(event.relative)
+
+
+func _tecla(tecla: Key) -> bool:
+	if tecla == KEY_ESCAPE:
+		_on_escape()
+		return true
+	if _overlay != null:
+		return false
+	var aba: int = tecla - KEY_F1
+	if aba >= 0 and aba < PANELS.size():
+		alternar(PANELS[aba][0])
+		return true
+	match tecla:
+		KEY_L:
+			alternar("Log de eventos")
+		KEY_Q:
+			campus.camera.girar(-1)
+		KEY_E:
+			campus.camera.girar(1)
+		KEY_C:
+			campus.enquadrar(_area_do_mundo())
+		KEY_SPACE:
+			GameClock.toggle_pause()
+		KEY_1, KEY_2, KEY_3:
+			GameClock.set_speed(tecla - KEY_1)
+		_:
+			return false
+	return true
+
+
+func _on_campus_clicou(pessoa: String, zona: Dictionary) -> void:
+	if pessoa != "":
+		_pessoa_id = pessoa
+		campus.selecionada = pessoa
+		abrir(PESSOA)
+	else:
+		abrir(zona.painel)
 
 
 # --- Montagem ---------------------------------------------------------------------
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = UIKit.BG
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	# Sem isto a tela cheia engoliria os cliques antes de chegarem ao mundo.
+	mouse_filter = MOUSE_FILTER_IGNORE
+	get_viewport().msaa_3d = Viewport.MSAA_4X
+	campus = Campus.new()
+	add_child(campus)
+	campus.clicou.connect(_on_campus_clicou)
 
-	var root := UIKit.vbox(0)
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(root)
-	root.add_child(_build_top_bar())
+	_etiquetas = Etiquetas.new()
+	_etiquetas.ao_abrir = abrir
+	add_child(_etiquetas)
+	_cards = _nova_camada()
+	_abas = _nova_camada()
+	_barra = _build_top_bar()
+	add_child(_barra)
+	_dock = _build_dock()
+	add_child(_dock)
 
-	_tabs_margin = MarginContainer.new()
-	_tabs_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(_tabs_margin)
-
-	_tabs = TabContainer.new()
-	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tabs.tab_changed.connect(func(_i): _dirty[_tabs.current_tab] = true)
-	_tabs_margin.add_child(_tabs)
-	for i in PANELS.size():
-		var panel: GamePanel = load(PANELS[i][1]).new()
-		panel.name = PANELS[i][0]
-		_tabs.add_child(panel)
-		_tabs.set_tab_title(i, "F%d %s" % [i + 1, UIKit.heading_text(PANELS[i][0])])
+	for p in PANELS:
+		var corpo := _nova_janela(p[0], p[2], true)
+		var panel: GamePanel = load(p[1]).new()
+		panel.name = p[0]
+		panel.size_flags_vertical = SIZE_EXPAND_FILL
+		corpo.add_child(panel)
 		_panels.append(panel)
+	_pend_list = _novo_card(CARDS[0][0], CARDS[0][2])
+	_placar = _novo_card(CARDS[1][0], CARDS[1][2])
+	_build_log(_novo_card(CARDS[2][0], CARDS[2][2]))
+	_pessoa = _novo_card(PESSOA, "pessoas")
+	for c in CARDS:
+		_janelas[c[0]].visible = c[4]
+	_marcar_dock()
 
-	_side = PanelContainer.new()
-	_side.anchor_left = 1.0
-	_side.anchor_right = 1.0
-	_side.anchor_bottom = 1.0
-	_side.offset_left = -SIDE_WIDTH
-	add_child(_side)
-	var sbox := UIKit.vbox(6)
-	_side.add_child(sbox)
-	_pend_title = UIKit.heading("Precisa de você", 15)
-	sbox.add_child(_pend_title)
-	_pend_list = UIKit.vbox(6)
-	sbox.add_child(_pend_list)
-	sbox.add_child(HSeparator.new())
-	var log_row := UIKit.hbox(6)
-	log_row.add_child(UIKit.heading("Log de eventos", 15))
-	log_row.add_child(UIKit.spacer())
+	_toast = UIKit.wrap("", 15, UIKit.TEXT)
+	_toast.visible = false
+	_toast.custom_minimum_size.x = 600
+	_toast.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_toast)
+
+
+func _nova_camada() -> Control:
+	var c := Control.new()
+	c.set_anchors_preset(PRESET_FULL_RECT)
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(c)
+	return c
+
+
+func _nova_janela(nome: String, icone: String, redimensiona: bool = false) -> VBoxContainer:
+	var j := Janela.new(nome, icone, redimensiona)
+	j.visible = false
+	j.fechada.connect(_ao_fechar.bind(nome))
+	(_abas if redimensiona else _cards).add_child(j)
+	_janelas[nome] = j
+	return j.corpo
+
+
+func _novo_card(nome: String, icone: String) -> VBoxContainer:
+	var corpo := _nova_janela(nome, icone)
+	corpo.custom_minimum_size.x = CARD_WIDTH - 26.0
+	# O card muda de altura com o conteúdo e continua encostado no canto dele.
+	corpo.minimum_size_changed.connect(func(): _arrumar_pendente = true)
+	return corpo
+
+
+func _build_log(caixa: VBoxContainer) -> void:
 	var filter_items := []
 	for i in LOG_FILTERS.size():
 		filter_items.append([LOG_FILTERS[i][0], i])
 	var filter := UIKit.option(filter_items, 0, func(i): _log_filter = i; _rebuild_log())
 	filter.focus_mode = Control.FOCUS_NONE
 	filter.tooltip_text = "O que aparece no log"
-	log_row.add_child(filter)
-	sbox.add_child(log_row)
+	caixa.add_child(filter)
 	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size.y = LOG_HEIGHT
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_notif_list = UIKit.vbox(8)
 	_notif_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_notif_list)
-	sbox.add_child(scroll)
-
-	_toast = UIKit.wrap("", 15, UIKit.TEXT)
-	_toast.visible = false
-	_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_toast.position.y -= 60
-	_toast.custom_minimum_size.x = 600
-	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	add_child(_toast)
-	if UIKit.scanlines() > 0.0:
-		add_child(_build_scanlines())
-
-
-## Linhas de tela por cima de tudo, uma imagem de 1 x 4 px repetida.
-func _build_scanlines() -> Control:
-	var img := Image.create_empty(1, 4, false, Image.FORMAT_RGBA8)
-	for y in 2:
-		img.set_pixel(0, y, Color(0, 0, 0, UIKit.scanlines()))
-	var r := TextureRect.new()
-	r.texture = ImageTexture.create_from_image(img)
-	r.stretch_mode = TextureRect.STRETCH_TILE
-	r.set_anchors_preset(Control.PRESET_FULL_RECT)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.z_index = 1
-	return r
+	caixa.add_child(scroll)
 
 
 ## Par "RÓTULO valor" da barra superior. Devolve o Label do valor.
 func _top_stat(row: Container, caption: String, term_id: String = "") -> Label:
 	var pair := UIKit.hbox(6)
-	pair.add_child(UIKit.muted(UIKit.heading_text(caption), 13))
+	pair.add_child(UIKit.muted(UIKit.heading_text(caption), 12))
 	var value := UIKit.label("", 16)
 	pair.add_child(value)
 	if term_id != "":
@@ -222,40 +315,177 @@ func _top_stat(row: Container, caption: String, term_id: String = "") -> Label:
 	return value
 
 
-func _build_top_bar() -> Control:
+func _build_top_bar() -> PanelContainer:
 	var bar := PanelContainer.new()
-	var row := UIKit.hbox(10)
+	bar.add_theme_stylebox_override("panel", Janela.moldura())
+	var row := UIKit.hbox(14)
 	bar.add_child(row)
-	_brand = UIKit.heading("SingulArity", 20)
-	row.add_child(_brand)
 	_date_label = _top_stat(row, "Data")
 	_cash_label = _top_stat(row, "Caixa", "caixa")
 	_runway_label = _top_stat(row, "Runway", "runway")
 	_share_label = _top_stat(row, "Share", "market_share")
-	row.add_child(UIKit.spacer())
-
+	var tempo := UIKit.hbox(5)
 	_pause_button = UIKit.button("Pausar", GameClock.toggle_pause, "Espaço")
 	_pause_button.custom_minimum_size.x = 100
-	row.add_child(_pause_button)
+	tempo.add_child(_pause_button)
 	for i in 3:
 		var b := UIKit.button("%dx" % (i + 1), GameClock.set_speed.bind(i), "Tecla %d" % (i + 1))
 		b.toggle_mode = true
 		_speed_buttons.append(b)
-		row.add_child(b)
+		tempo.add_child(b)
 	_auto_pause_button = UIKit.button("Auto-pausa", func(): GameState.sim.set_auto_pause(_auto_pause_button.button_pressed),
 		"Para o relógio quando algo pede decisão: fim de treino e de avaliação, marcos históricos, labs novos, metas do board")
 	_auto_pause_button.toggle_mode = true
-	row.add_child(_auto_pause_button)
-	row.add_child(VSeparator.new())
-	row.add_child(UIKit.button("Salvar", func(): GameState.save_game(SLOT)))
-	_side_button = UIKit.button("", _toggle_side, "Tecla L: abre e fecha as pendências e o log")
-	row.add_child(_side_button)
-	row.add_child(UIKit.button("Menu", _show_menu, "Esc: carregar, nova partida, tamanho da interface e atalhos"))
+	tempo.add_child(_auto_pause_button)
+	tempo.add_child(UIKit.button("Menu", _show_menu, "Esc: salvar, carregar, nova partida, tamanho da interface e atalhos"))
+	row.add_child(tempo)
 	# Sem foco nos botões, o Espaço sempre pausa em vez de repetir o último clique.
-	for c in row.get_children():
-		if c is Button:
-			c.focus_mode = Control.FOCUS_NONE
+	for c in tempo.get_children():
+		c.focus_mode = Control.FOCUS_NONE
 	return bar
+
+
+func _build_dock() -> PanelContainer:
+	var dock := PanelContainer.new()
+	dock.add_theme_stylebox_override("panel", Janela.moldura())
+	var row := UIKit.hbox(2)
+	dock.add_child(row)
+	for i in PANELS.size():
+		row.add_child(_dock_button(PANELS[i][0], PANELS[i][0], PANELS[i][2], "F%d" % (i + 1)))
+	row.add_child(VSeparator.new())
+	for c in CARDS:
+		row.add_child(_dock_button(c[0], c[1], c[2], "Mostrar ou esconder: %s%s" % [c[0], " (L)" if c[1] == "Log" else ""]))
+	return dock
+
+
+func _dock_button(nome: String, texto: String, icone: String, dica: String) -> Button:
+	var b := UIKit.button(texto, alternar.bind(nome), dica)
+	b.toggle_mode = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.icon = Icones.textura(icone)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.expand_icon = true
+	b.add_theme_font_size_override("font_size", UIKit.font_size(12))
+	b.add_theme_color_override("icon_normal_color", UIKit.ACCENT)
+	b.add_theme_color_override("icon_hover_color", UIKit.ACCENT)
+	b.add_theme_color_override("icon_pressed_color", UIKit.INPUT)
+	b.add_theme_color_override("icon_hover_pressed_color", UIKit.INPUT)
+	b.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, UIKit.CARD, 5))
+	b.add_theme_stylebox_override("hover", UIKit.control_box(UIKit.CARD_HOVER, UIKit.BORDER, 5))
+	b.add_theme_stylebox_override("pressed", UIKit.control_box(UIKit.ACCENT, UIKit.ACCENT, 5))
+	b.custom_minimum_size = Vector2(66, 52)
+	var marca := UIKit.label("", 13)
+	marca.mouse_filter = MOUSE_FILTER_IGNORE
+	marca.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+	marca.grow_horizontal = GROW_DIRECTION_BEGIN
+	marca.offset_left = -6
+	marca.offset_right = -6
+	b.add_child(marca)
+	_dock_buttons[nome] = b
+	_dock_marks[nome] = marca
+	return b
+
+
+# --- Janelas ----------------------------------------------------------------------
+
+## Faixa entre a barra e o dock, em que as janelas podem ficar.
+func _area() -> Rect2:
+	var tela := get_viewport_rect().size
+	var topo := MARGEM * 2 + _barra.size.y
+	return Rect2(MARGEM, topo, tela.x - MARGEM * 2, tela.y - topo - _dock.size.y - MARGEM * 2)
+
+
+## Onde o campus é enquadrado. Os cards ficam nos cantos, que a vista em losango
+## deixa vazios; a sobra maior à esquerda é das plaquinhas.
+func _area_do_mundo() -> Rect2:
+	return _area().grow_individual(-CARD_WIDTH * 0.75, -80, -CARD_WIDTH * 0.35, -10)
+
+
+## Barras centralizadas e cada card no canto dele. Refeito quando a tela, a
+## escala ou o tamanho de um card muda.
+func _arrumar() -> void:
+	var tela := get_viewport_rect().size
+	for faixa in [_barra, _dock]:
+		faixa.reset_size()
+		faixa.position.x = roundf((tela.x - faixa.size.x) / 2.0)
+	_barra.position.y = MARGEM
+	_dock.position.y = tela.y - _dock.size.y - MARGEM
+	var area := _area()
+	for nome in _janelas:
+		var j: Janela = _janelas[nome]
+		if j.area != area:
+			j.area = area
+			j.movida = false
+		if _eh_painel(nome):
+			if not j.movida:
+				j.size = TAM_PAINEL.min(area.size)
+				j.position = area.position + (area.size - j.size) / 2.0
+			continue
+		j.reset_size()
+		if not j.movida:
+			var canto := Vector2.ZERO
+			for c in CARDS:
+				if c[0] == nome:
+					canto = c[3]
+			j.position = (area.position + (area.size - j.size) * canto).round()
+		j.encaixar()
+	if not campus.camera.mexida:
+		campus.enquadrar(_area_do_mundo())
+
+
+func _eh_painel(nome: String) -> bool:
+	return PANELS.any(func(p): return p[0] == nome)
+
+
+func _painel_aberto() -> String:
+	for p in PANELS:
+		if _janelas[p[0]].visible:
+			return p[0]
+	return ""
+
+
+func alternar(nome: String) -> void:
+	if _janelas[nome].visible:
+		_janelas[nome].fechar()
+	else:
+		abrir(nome)
+
+
+## Abre uma aba ou um card. Aba é uma por vez, e abrir um card volta ao campus.
+func abrir(nome: String) -> void:
+	for p in PANELS:
+		_janelas[p[0]].visible = false
+	var j: Janela = _janelas[nome]
+	j.visible = true
+	j.move_to_front()
+	_dirty[nome] = true
+	_marcar_dock()
+
+
+func _ao_fechar(nome: String) -> void:
+	if nome == PESSOA:
+		_pessoa_id = ""
+		campus.selecionada = ""
+	_marcar_dock()
+
+
+func _marcar_dock() -> void:
+	_cards.visible = _painel_aberto() == ""
+	for nome in _dock_buttons:
+		_dock_buttons[nome].set_pressed_no_signal(_janelas[nome].visible)
+
+
+func _refazer(nome: String) -> void:
+	for panel in _panels:
+		if panel.name == nome:
+			panel.rebuild()
+	match nome:
+		"Placar":
+			Cartoes.placar(_placar, GameState.sim)
+		PESSOA:
+			if not Cartoes.pessoa(_pessoa, GameState.sim, _pessoa_id, abrir):
+				_janelas[PESSOA].fechar()
 
 
 # --- Eventos ----------------------------------------------------------------------
@@ -279,8 +509,11 @@ func _guard_progress(title: String, action: String, callback: Callable) -> void:
 
 func _on_escape() -> void:
 	if _overlay == null:
-		if not _side_docked() and _side_open:
-			_toggle_side()
+		# Fecha a aba, depois a pessoa. Os cards do canto só saem pelo dock.
+		if _painel_aberto() != "":
+			_janelas[_painel_aberto()].fechar()
+		elif _janelas[PESSOA].visible:
+			_janelas[PESSOA].fechar()
 		else:
 			_show_menu()
 	elif _overlay_closable:
@@ -289,6 +522,14 @@ func _on_escape() -> void:
 
 func _on_game_started(_loaded: bool) -> void:
 	_close_overlay()
+	for p in PANELS:
+		_janelas[p[0]].visible = false
+	_janelas[PESSOA].fechar()
+	_marcar_dock()
+	campus.reiniciar()
+	campus.camera.mexida = false
+	_arrumar_pendente = true
+	_pend_seen = ""
 	_rebuild_log()
 	_mark_all_dirty()
 	_refresh_top()
@@ -298,26 +539,37 @@ func _on_game_started(_loaded: bool) -> void:
 		_show_funding()
 
 
-## Troca para a aba Glossário já no termo pedido (botões "?" de qualquer aba).
+## Abre o Glossário já no termo pedido (botões "?" de qualquer aba).
 func open_glossary(term_id: String) -> void:
-	for i in _panels.size():
-		if _panels[i].has_method("focus_term"):
-			_tabs.current_tab = i
-			_panels[i].focus_term(term_id)
-			return
+	abrir("Glossário")
+	for panel in _panels:
+		if panel.has_method("focus_term"):
+			panel.focus_term(term_id)
 
 
 func _on_day() -> void:
 	_refresh_top()
 	_refresh_pending()
-	_panels[_tabs.current_tab].refresh_live()
+	_atualizar_etiquetas()
+	for panel in _panels:
+		if _janelas[str(panel.name)].visible and not _dirty.has(str(panel.name)):
+			panel.refresh_live()
 
 
 func _mark_all_dirty() -> void:
-	for i in _panels.size():
-		_dirty[i] = true
+	for nome in _janelas:
+		_dirty[nome] = true
 	_refresh_top()
 	_refresh_pending()
+	if GameState.has_game():
+		campus.atualizar()
+		_atualizar_etiquetas()
+		if not campus.camera.mexida:
+			_arrumar_pendente = true
+
+
+func _atualizar_etiquetas() -> void:
+	_etiquetas.atualizar(GameState.sim, campus.planta.get("zonas", []), _niveis)
 
 
 func _on_sim_notification(entry: Dictionary) -> void:
@@ -367,32 +619,9 @@ func _add_notification(entry: Dictionary) -> void:
 		oldest.queue_free()
 
 
-# --- Coluna da direita --------------------------------------------------------------
+# --- Pendências ---------------------------------------------------------------------
 
-func _side_docked() -> bool:
-	return get_viewport_rect().size.x >= TAB_WIDTH + SIDE_WIDTH
-
-
-## Com espaço, a coluna fica fixa ao lado das abas; sem espaço (interface maior
-## ou janela estreita), abre por cima delas pelo botão ou pela tecla L.
-func _arrange_side() -> void:
-	var docked := _side_docked()
-	_tabs_margin.add_theme_constant_override("margin_right", SIDE_WIDTH if docked else 0)
-	_side.visible = docked or _side_open
-	_side.offset_top = _tabs_margin.position.y if _tabs_margin.position.y > 0 else 58.0
-	# Na barra estreita, o nome do jogo cede lugar ao botão de pendências.
-	_side_button.visible = not docked
-	_brand.visible = docked
-	_refresh_top()
-
-
-func _toggle_side() -> void:
-	if not _side_docked():
-		_side_open = not _side_open
-		_arrange_side()
-
-
-## Lista de pendências, marcas nas abas e contador do botão.
+## Card "Precisa de você", marcas no dock e nas plaquinhas.
 func _refresh_pending() -> void:
 	if not GameState.has_game():
 		return
@@ -401,30 +630,30 @@ func _refresh_pending() -> void:
 	if seen == _pend_seen:
 		return
 	_pend_seen = seen
-	_pend_title.text = "Precisa de você (%d)" % list.size() if not list.is_empty() else "Precisa de você"
-	_side_button.text = "Pendências (%d)" % list.size()
+	_janelas[CARDS[0][0]].titulo.text = UIKit.heading_text("Precisa de você" + (" (%d)" % list.size() if not list.is_empty() else ""))
 	UIKit.clear(_pend_list)
 	if list.is_empty():
 		_pend_list.add_child(UIKit.wrap("Nada parado. Pode correr o tempo.", 13))
 	for p in list.slice(0, PEND_MAX):
 		_pend_list.add_child(_pending_row(p))
 	if list.size() > PEND_MAX:
-		_pend_list.add_child(UIKit.muted("e mais %d, marcadas nas abas" % (list.size() - PEND_MAX), 12))
-	var worst := {}
+		_pend_list.add_child(UIKit.muted("e mais %d, marcadas no dock" % (list.size() - PEND_MAX), 12))
+	_niveis = {}
 	for p in list:
-		if not worst.has(p.painel):  # a lista já vem da mais grave para a menos
-			worst[p.painel] = p.nivel
-	for i in PANELS.size():
-		var level: String = worst.get(PANELS[i][0], "")
+		if not _niveis.has(p.painel):  # a lista já vem da mais grave para a menos
+			_niveis[p.painel] = p.nivel
+	for p in PANELS:
 		# Sugestão não marca aba: marca em tudo deixa de ser sinal.
-		_tabs.set_tab_icon(i, _pend_icon(level) if level in [Pendencias.URGENTE, Pendencias.ATENCAO] else null)
+		var level: String = _niveis.get(p[0], "")
+		_dock_marks[p[0]].text = UIKit.LEVEL_SYMBOLS[level] if level in [Pendencias.URGENTE, Pendencias.ATENCAO] else ""
+		_dock_marks[p[0]].add_theme_color_override("font_color", UIKit.LEVEL_COLORS.get(level, UIKit.TEXT))
 
 
 func _pending_row(p: Dictionary) -> Control:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.tooltip_text = "Abrir a aba %s" % p.painel
-	b.pressed.connect(open_tab.bind(p.painel))
+	b.tooltip_text = "Abrir %s" % p.painel
+	b.pressed.connect(abrir.bind(p.painel))
 	var box := UIKit.hbox(8)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(UIKit.level_mark(p.nivel))
@@ -449,34 +678,13 @@ func _pending_row(p: Dictionary) -> Control:
 	return b
 
 
-## Losango para urgente, bola para atenção: a forma também diz o nível.
-func _pend_icon(level: String) -> Texture2D:
-	if not _pend_icons.has(level):
-		var img := Image.create_empty(10, 10, false, Image.FORMAT_RGBA8)
-		for y in 10:
-			for x in 10:
-				var d := Vector2(absf(x - 4.5), absf(y - 4.5))
-				if (d.x + d.y if level == Pendencias.URGENTE else d.length()) <= (5.0 if level == Pendencias.URGENTE else 4.0):
-					img.set_pixel(x, y, UIKit.LEVEL_COLORS[level])
-		_pend_icons[level] = ImageTexture.create_from_image(img)
-	return _pend_icons[level]
-
-
-func open_tab(panel_name: String) -> void:
-	for i in PANELS.size():
-		if PANELS[i][0] == panel_name:
-			_tabs.current_tab = i
-	_side_open = false
-	_arrange_side()
-
-
 func _refresh_top() -> void:
 	if not GameState.has_game():
 		return
 	var sim := GameState.sim
 	var clock := sim.clock
 	_date_label.text = UIKit.date_br(clock.date.to_iso())
-	_cash_label.text = UIKit.money(sim.state.cash) if _side_docked() else UIKit.money_short(sim.state.cash)
+	_cash_label.text = UIKit.money(sim.state.cash)
 	_cash_label.add_theme_color_override("font_color", UIKit.BAD if sim.state.cash < 0 else UIKit.TEXT)
 	var runway := FinanceSystem.runway_months(sim)
 	_runway_label.text = "sem queima" if runway < 0 else "%s m" % UIKit.num(runway)
@@ -486,6 +694,8 @@ func _refresh_top() -> void:
 	for i in _speed_buttons.size():
 		_speed_buttons[i].button_pressed = (i == clock.speed_index and not clock.paused)
 	_auto_pause_button.set_pressed_no_signal(sim.state.auto_pause)
+	if _barra.get_combined_minimum_size().x > _barra.size.x:
+		_arrumar_pendente = true
 
 
 func _show_toast(message: String, level: String, seconds: float = 4.0) -> void:
@@ -493,11 +703,13 @@ func _show_toast(message: String, level: String, seconds: float = 4.0) -> void:
 	var color: Color = UIKit.LEVEL_COLORS.get(level, UIKit.TEXT)
 	_toast.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, color, 12))
 	_toast.visible = true
+	_toast.reset_size()
+	_toast.position = Vector2((size.x - _toast.size.x) / 2.0, _dock.position.y - _toast.size.y - MARGEM).round()
 	_toast_timer = seconds
 	_toast.move_to_front()
 
 
-# --- Janelas ----------------------------------------------------------------------
+# --- Janelas que param o jogo -------------------------------------------------------
 
 ## `closable`: Esc fecha. Quem fecha sem decidir volta ao ritmo de antes.
 func _open_overlay(width: float = 760, closable: bool = false) -> VBoxContainer:
@@ -577,9 +789,9 @@ func _show_menu() -> void:
 		b.set_pressed_no_signal(is_equal_approx(v, get_window().content_scale_factor))
 		size_row.add_child(b)
 	box.add_child(size_row)
-	box.add_child(UIKit.wrap("Acima de 100%, as pendências e o log saem do lado e abrem pela tecla L.", 13))
 	box.add_child(HSeparator.new())
-	box.add_child(UIKit.wrap("Espaço pausa · 1, 2 e 3 mudam a velocidade · F1 a F11 trocam de aba · Esc abre e fecha este menu", 13))
+	box.add_child(UIKit.wrap("Espaço pausa · 1, 2 e 3 mudam a velocidade · F1 a F11 abrem as abas · L abre o log · Esc fecha a janela aberta ou abre este menu", 13))
+	box.add_child(UIKit.wrap("Câmera: arraste ou use WASD para andar, a roda aproxima, Q e E giram, C mostra o campus inteiro", 13))
 	box.add_child(UIKit.button("Abrir a pasta dos CSVs", func(): OS.shell_open(Telemetry.folder_absolute_path()), "Telemetria da partida, uma linha por mês"))
 
 
@@ -590,8 +802,7 @@ func _has_save() -> bool:
 func _set_ui_scale(value: float) -> void:
 	Preferencias.gravar("escala", value)
 	get_window().content_scale_factor = value
-	_side_open = false
-	_arrange_side()
+	_arrumar_pendente = true
 	_show_menu()
 
 
@@ -615,7 +826,7 @@ func _show_funding() -> void:
 				_close_overlay()))
 		row.add_child(c.get_parent())
 	box.add_child(row)
-	box.add_child(UIKit.wrap("Depois, siga a lista \"Precisa de você\", à direita: cada item abre a aba certa. Passe o mouse num termo, ou clique no ?, para ver o que ele significa.", 13))
+	box.add_child(UIKit.wrap("Depois, siga a lista \"Precisa de você\", à direita: cada item abre a aba certa. Os candidatos esperam na recepção: clique num deles para contratar. Passe o mouse num termo, ou clique no ?, para ver o que ele significa.", 13))
 	if _has_save():
 		box.add_child(UIKit.button("Carregar a partida salva", GameState.load_game.bind(SLOT)))
 

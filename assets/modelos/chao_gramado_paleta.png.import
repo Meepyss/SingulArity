@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://xpijutxmxtom"
-path="res://.godot/imported/campus.jpg-76d186d77d69d16149afe9d491357509.ctex"
+uid="uid://q54wu6ff7e2d"
+path="res://.godot/imported/chao_gramado_paleta.png-67a0426626fe2bcf6ab8c77f28335fa6.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "6eed998cdbc0e17e4d44a1bc2b7d500d"
 }
 
 [deps]
 
-source_file="res://prototipos/janelas/campus.jpg"
-dest_files=["res://.godot/imported/campus.jpg-76d186d77d69d16149afe9d491357509.ctex"]
+source_file="res://assets/modelos/chao_gramado_paleta.png"
+dest_files=["res://.godot/imported/chao_gramado_paleta.png-67a0426626fe2bcf6ab8c77f28335fa6.ctex"]
 
 [params]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

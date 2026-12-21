@@ -22,7 +22,7 @@
 		"text_disabled": "#6b6351",
 		"input": "#0b0a07",
 		"progress": "#ffb000",
-		"overlay": "#000000c0"
+		"overlay": "#00000080"
 	},
 	"labs": {
 		"player": "#ffb000",

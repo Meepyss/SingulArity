@@ -1,8 +1,8 @@
+class_name Icones
 extends RefCounted
-## Ícones do protótipo: traços em grade de 24 x 24, desenhados para este jogo.
+## Ícones da interface: traços em grade de 24 x 24, desenhados para este jogo.
 
 const TRACOS := {
-	"obra": "M4 20l9-9M11 5l8 8 2-3-7-7z",
 	"painel": "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z",
 	"mundo": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18",
 	"pessoas": "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-4 2.5-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M17 14c2.5.5 4 2.5 4 6",
@@ -13,16 +13,10 @@ const TRACOS := {
 	"financas": "M3 7h18v11H3zM12 10a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M6 10v5M18 10v5",
 	"estrategia": "M5 21V4M5 4h13l-3 4 3 4H5",
 	"invest": "M3 9h18v11H3zM9 9V5h6v4M3 14h18",
+	"avisos": "M12 3l6 9-6 9-6-9zM12 9v4",
+	"placar": "M3 20h18M5 20v-7h4v7M10 20V5h4v15M15 20v-10h4v10",
+	"log": "M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11",
 	"gloss": "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6",
-	"mesa": "M3 9h18M5 9v10M19 9v10M9 9V4h7v5",
-	"rack": "M6 3h12v18H6zM9 7h6M9 11h6M9 15h6",
-	"sala": "M3 20V6h18v14M3 20h6M15 20h6M9 20v-7h6v7",
-	"planta": "M8 15h8l-1 6H9zM12 15V8M12 9C8 9 6 7 6 3c4 0 6 2 6 6M12 11c3 0 5-1.5 5-5-3 0-5 2-5 5",
-	"energia": "M13 3L5 14h6l-1 7 8-11h-6z",
-	"frio": "M12 3v18M4 7.5l16 9M20 7.5l-16 9",
-	"los": "M12 3l6 9-6 9-6-9z",
-	"bola": "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14",
-	"ok": "M5 12l5 5 9-11",
 }
 
 static var _cache := {}

@@ -14,7 +14,8 @@ const LIMITES := {
 	"cabelo_curto": 200, "cabelo_coque": 200, "cabelo_longo": 200,
 	"planta": 350, "arvore": 450, "quadro": 100,
 	"parede": 50, "parede_baixa": 50, "parede_janela": 50, "coluna": 50, "coluna_baixa": 50,
-	"piso_escritorio": 4, "piso_datacenter": 4,
+	"piso_escritorio": 4, "piso_datacenter": 4, "chao_gramado": 2, "chao_caminho": 2, "chao_obra": 2,
+	"antena": 550, "guindaste": 550, "placa_terreno": 100,
 	"aviso_grave": 50, "aviso_atencao": 350,
 }
 const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo"]
