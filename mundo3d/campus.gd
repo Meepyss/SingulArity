@@ -21,7 +21,7 @@ const RAIO_CLIQUE := 0.6
 const SURGIR := 0.35              # segundos do salto de um móvel recém-colocado
 const LETREIRO_LARGURA := 2.9     # metros que o nome pode ocupar
 const PROPS := ["caneca", "refeicao"]  # o que a pessoa segura ou come
-const FORA := Vector3(0, -50, 0)   # esconde uma cópia sem refazer o MultiMesh
+const FORA := Vector3(0, -50, 0)   # esconde um aviso ou móvel sem refazer o MultiMesh
 
 var camera: CameraCampus
 var planta := {}
@@ -34,6 +34,7 @@ var _pecas: Node3D
 var _gente_no: Node3D
 var _gente := {}                   # id -> estado de movimento
 var _malhas := {}                  # peça -> MultiMesh das pessoas
+var _donos := {}                   # peça -> quem ocupa cada cópia à vista, em ordem
 var _avisos: Array = []            # [{id, peca, indice}]
 var _malhas_pecas := {}            # peça -> MultiMesh do que é fixo
 var _surgindo := {}                # id do móvel -> segundos que faltam
@@ -321,6 +322,7 @@ func _celula(p: Vector3) -> Vector2i:
 func _montar_gente() -> void:
 	_limpar(_gente_no)
 	_malhas.clear()
+	_donos.clear()
 	_avisos.clear()
 	var dados := {}
 	for id in _gente:
@@ -334,15 +336,18 @@ func _montar_gente() -> void:
 			g.camadas = Pecas.do_fundador(look)
 			cor = Pecas.cor_fundador(look)
 		g.cor = cor
-		g.indices = {}
+		g.copias = {}
 		for peca in ["avatar_em_pe", "avatar_sentado"] + g.camadas + PROPS.filter(Pecas.existe):
-			g.indices[peca] = _reservar(dados, peca, cor)
+			_reservar(dados, peca, cor)
 		if g.info.aviso != "":
 			_avisos.append({"id": id, "peca": g.info.aviso, "indice": _reservar(dados, g.info.aviso, cor)})
 	for peca in dados:
 		var no := Pecas.varias(peca, dados[peca].map(func(_c): return Transform3D(Basis(), FORA)), dados[peca])
 		_gente_no.add_child(no)
 		_malhas[peca] = no.multimesh
+		_donos[peca] = []
+		if not peca.begins_with("aviso") and peca != "insignia_lider":
+			no.multimesh.visible_instance_count = 0
 
 
 func _reservar(dados: Dictionary, peca: String, cor: Color) -> int:
@@ -354,7 +359,6 @@ func _reservar(dados: Dictionary, peca: String, cor: Color) -> int:
 
 ## Põe o corpo, as camadas e o que a pessoa segura no lugar, com o gesto certo.
 func _posicionar(g: Dictionary) -> void:
-	var fora := Transform3D(Basis(), FORA)
 	var andando: bool = not g.rota.is_empty()
 	var sentado: bool = not andando and not g.longe and g.alvo.get("sentado", false)
 	var gesto := Pecas.Gesto.PARADO
@@ -367,21 +371,49 @@ func _posicionar(g: Dictionary) -> void:
 	else:
 		gesto = g.alvo.gesto
 	var pulo := absf(sin(fase * TAU)) * -0.02 if andando else 0.0
-	var t := fora if g.longe else Transform3D(Basis(Vector3.UP, deg_to_rad(g.giro)), g.pos + Vector3(0, pulo, 0))
-	var corpo := "avatar_sentado" if sentado else "avatar_em_pe"
-	for peca in ["avatar_em_pe", "avatar_sentado"]:
-		_malhas[peca].set_instance_transform(g.indices[peca], t if peca == corpo else fora)
+	var t := Transform3D(Basis(Vector3.UP, deg_to_rad(g.giro)), g.pos + Vector3(0, pulo, 0))
 	var dados := Pecas.com_gesto(g.cor, gesto, fase)
-	_malhas[corpo].set_instance_custom_data(g.indices[corpo], dados)
+	var aqui: bool = not g.longe
+	_mostrar(g, "avatar_em_pe", aqui and not sentado, t, dados)
+	_mostrar(g, "avatar_sentado", aqui and sentado, t, dados)
 	for peca in g.camadas:
-		_malhas[peca].set_instance_transform(g.indices[peca], t.translated_local(Vector3(0, 0.03 if sentado else 0.0, 0)))
-	if g.indices.has("caneca"):
-		_malhas.caneca.set_instance_transform(g.indices.caneca, t if gesto == Pecas.Gesto.CANECA else fora)
-		_malhas.caneca.set_instance_custom_data(g.indices.caneca, dados)
-	if g.indices.has("refeicao"):
-		var come: bool = g.fazer == Rotina.REFEICAO and sentado and g.alvo.has("prato")
-		_malhas.refeicao.set_instance_transform(g.indices.refeicao, Transform3D(t.basis, g.alvo.prato) if come else fora)
+		_mostrar(g, peca, aqui, t.translated_local(Vector3(0, 0.03 if sentado else 0.0, 0)), g.cor)
+	if _malhas.has("caneca"):
+		_mostrar(g, "caneca", aqui and gesto == Pecas.Gesto.CANECA, t, dados)
+	if _malhas.has("refeicao"):
+		var come: bool = sentado and g.fazer == Rotina.REFEICAO and g.alvo.has("prato")
+		_mostrar(g, "refeicao", come, Transform3D(t.basis, g.alvo.prato) if come else t, g.cor)
 	_acender_tela(g, sentado and g.fazer == Rotina.TRABALHO)
+
+
+## Põe à vista, move ou tira a cópia de uma peça que é desta pessoa. As cópias à
+## vista ficam no começo do MultiMesh e só elas são desenhadas: a pose que a
+## pessoa não está usando não custa nada.
+func _mostrar(g: Dictionary, peca: String, visivel: bool, t: Transform3D, dados: Color) -> void:
+	var malha: MultiMesh = _malhas[peca]
+	var donos: Array = _donos[peca]
+	if visivel:
+		if not g.copias.has(peca):
+			g.copias[peca] = {"indice": donos.size()}
+			donos.append(g)
+			malha.visible_instance_count = donos.size()
+		g.copias[peca].merge({"t": t, "dados": dados}, true)
+		_gravar(malha, g.copias[peca])
+	elif g.copias.has(peca):
+		# A última cópia ocupa o buraco.
+		var indice: int = g.copias[peca].indice
+		g.copias.erase(peca)
+		var ultimo: Dictionary = donos.pop_back()
+		if ultimo.id != g.id:
+			donos[indice] = ultimo
+			ultimo.copias[peca].indice = indice
+			_gravar(malha, ultimo.copias[peca])
+		malha.visible_instance_count = donos.size()
+
+
+func _gravar(malha: MultiMesh, copia: Dictionary) -> void:
+	malha.set_instance_transform(copia.indice, copia.t)
+	malha.set_instance_custom_data(copia.indice, copia.dados)
 
 
 ## A tela da mesa fica acesa só com a pessoa sentada nela.
