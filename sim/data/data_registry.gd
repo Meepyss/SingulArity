@@ -72,6 +72,40 @@ const SCHEMAS := {
 		"depth": TYPE_FLOAT,
 		"price": TYPE_FLOAT,
 	},
+	"product_type": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"short_name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"unlock_year": TYPE_FLOAT,
+		"min_capability": TYPE_FLOAT,
+		"work": TYPE_FLOAT,
+		"launch_cost": TYPE_FLOAT,
+		"monthly_fixed": TYPE_FLOAT,
+		"reference_price": TYPE_FLOAT,
+		"base_users": TYPE_FLOAT,
+		"growth_per_year": TYPE_FLOAT,
+		"tokens_m_per_user": TYPE_FLOAT,
+		"focus": TYPE_STRING,
+	},
+	"product_feature": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"unlock_year": TYPE_FLOAT,
+		"work": TYPE_FLOAT,
+		"gains": TYPE_STRING,
+		"pays": TYPE_STRING,
+		"effects": TYPE_DICTIONARY,
+	},
+	"internal_project": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"work": TYPE_FLOAT,
+		"max_level": TYPE_FLOAT,
+		"effects": TYPE_DICTIONARY,
+		"spotlight": TYPE_FLOAT,
+	},
 	"team_focus": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -676,6 +710,9 @@ func validate_references() -> void:
 		if get_item("founder_skill", perk.skill).is_empty():
 			errors.append("founder_perk \"%s\": habilidade \"%s\" não existe" % [perk.id, perk.skill])
 	var focuses: Dictionary = _items.get("model_focus", {})
+	for t in _items.get("product_type", {}).values():
+		if str(t.focus) != "" and not focuses.is_empty() and not focuses.has(str(t.focus)):
+			errors.append("produto \"%s\": foco \"%s\" não existe" % [t.id, t.focus])
 	for cl in _items.get("enterprise_client", {}).values():
 		if str(cl.get("focus", "")) != "" and not focuses.is_empty() and not focuses.has(str(cl.focus)):
 			errors.append("cliente \"%s\": foco \"%s\" não existe" % [cl.id, cl.focus])

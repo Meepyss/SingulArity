@@ -193,7 +193,7 @@ func test_renomear_equipe() -> void:
 func test_save_antigo_ganha_equipes() -> void:
 	_pessoa()
 	var save: Dictionary = JSON.parse_string(SaveSystem.to_text(sim))
-	save.save_version = SaveSystem.CURRENT_SAVE_VERSION - 1
+	save.save_version = 14
 	for key in ["teams", "bonds", "summary"]:
 		save.sim.state.erase(key)
 	for key in ["leadership", "wish", "wish_done", "story", "xp", "teamwork"]:

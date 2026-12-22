@@ -44,6 +44,43 @@
 			"bot_move_cash_share": 0.15
 		},
 
+		"projects": {
+			"max_active": 4,
+			"crowd_exponent": 0.85,
+			"fit_engineering": 0.5,
+			"fit_data": 0.3,
+			"fit_research": 0.2,
+			"paces": {
+				"rapido": {"name": "Rápido", "work": 0.75, "quality": -12},
+				"normal": {"name": "Normal", "work": 1.0, "quality": 0},
+				"caprichado": {"name": "Caprichado", "work": 1.35, "quality": 10}
+			},
+			"quality_base": 25,
+			"quality_fit": 0.6,
+			"update_work_share": 0.35,
+			"update_new_share": 0.6,
+			"update_bonus": 4,
+			"internal_level_work": 0.6,
+			"max_features": 3,
+			"name_max_length": 24,
+			"base_utility": -1.4,
+			"quality_weight": 0.03,
+			"quality_reference": 60,
+			"capability_weight": 0.03,
+			"focus_bonus": 0.4,
+			"reputation_weight": 0.02,
+			"spotlight_weight": 0.015,
+			"price_elasticity": 1.6,
+			"max_share": 0.5,
+			"inertia": 0.75,
+			"unserved_churn": 0.5,
+			"stale_from_months": 12,
+			"stale_per_month": 0.05,
+			"stale_max": 1.5,
+			"retire_public": 1,
+			"bot_launch_cash_mult": 8,
+			"bot_max_capacity_share": 0.6
+		},
 		"teams": {
 			"leader_boost_max": 0.25,
 			"leader_own_output": -0.25,

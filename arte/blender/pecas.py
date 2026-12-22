@@ -879,6 +879,17 @@ def trofeu_receita():
             tubo([((x, y, z), 0.105), ((x, y, z + 0.048), 0.105), ((x, y, z + 0.048), 0)], ["ouro", "ouro"], 10)
 
 
+def trofeu_produto():
+    """Caixa de software de prateleira, com a janela do programa na frente."""
+    _pedestal()
+    caixa((0.42, 0.14, 0.52), (0, 0, 0.98), "marca", 0.02)
+    placa(0.32, 0.26, (0, -0.073, 1.04), "parede_topo")
+    placa(0.32, 0.05, (0, -0.076, 1.145), "equipamento")
+    for i, larg in enumerate((0.24, 0.18, 0.21)):
+        placa(larg, 0.025, ((larg - 0.24) / 2, -0.077, 1.08 - i * 0.055), "grafico")
+    placa(0.2, 0.05, (0, -0.073, 0.81), "ouro")
+
+
 def trofeu_gpu():
     _pedestal()
     caixa((0.52, 0.09, 0.3), (0, 0, 0.98), "equipamento", 0.015, rot=Matrix.Rotation(0.12, 3, "Y"))
@@ -970,7 +981,7 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado, cabelo_curto, cabelo
          chao_gramado, chao_caminho, chao_obra, antena, guindaste, placa_terreno,
          aviso_grave, aviso_atencao, insignia_lider,
          mesa_dupla, estacao_pesquisa, luminaria, sofa, copa, pebolim, aquario, quadro_pe, estante, mesa_reuniao,
-         tapete, piso_carpete, celula_ok, celula_ruim, trofeu_equipe, trofeu_modelo, trofeu_receita, trofeu_gpu,
+         tapete, piso_carpete, celula_ok, celula_ruim, trofeu_equipe, trofeu_modelo, trofeu_receita, trofeu_gpu, trofeu_produto,
          trofeu_lider, sino, emblema_nucleo, emblema_camadas, emblema_prisma, emblema_orbita, emblema_chip, emblema_broto,
          letreiro, base_escultura]
 

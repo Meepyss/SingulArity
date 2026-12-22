@@ -16,12 +16,13 @@ const PANELS := [
 	["Compute", "res://ui/panels/compute_panel.gd", "compute"],
 	["Pesquisa", "res://ui/panels/research_panel.gd", "pesquisa"],
 	["Modelos", "res://ui/panels/models_panel.gd", "modelos"],
+	["Produtos", "res://ui/panels/products_panel.gd", "produtos"],
 	["Mercado", "res://ui/panels/market_panel.gd", "mercado"],
 	["Finanças", "res://ui/panels/finance_panel.gd", "financas"],
 	["Estratégia", "res://ui/panels/strategy_panel.gd", "estrategia"],
 	["Investidores", "res://ui/panels/investors_panel.gd", "invest"],
-	["Glossário", "res://ui/panels/glossary_panel.gd", "gloss"],
 	["Fundador", "res://ui/panels/founder_panel.gd", "fundador"],
+	["Glossário", "res://ui/panels/glossary_panel.gd", "gloss"],
 ]
 ## Cards do canto: [nome, nome no dock, ícone, canto (0 a 1), aberto no começo].
 const CARDS := [
@@ -208,7 +209,7 @@ func _tecla(tecla: Key) -> bool:
 		_construir.desfazer()
 		return true
 	var aba: int = tecla - KEY_F1
-	if aba >= 0 and aba < PANELS.size():
+	if aba >= 0 and aba < mini(PANELS.size(), 12):
 		alternar(PANELS[aba][0])
 		return true
 	match tecla:
@@ -394,7 +395,7 @@ func _build_dock() -> PanelContainer:
 	row.add_child(_dock_button(CONSTRUIR, CONSTRUIR, "construir", "B: comprar móveis, mudar de prédio e cuidar da marca"))
 	row.add_child(VSeparator.new())
 	for i in PANELS.size():
-		row.add_child(_dock_button(PANELS[i][0], PANELS[i][0], PANELS[i][2], "F%d" % (i + 1)))
+		row.add_child(_dock_button(PANELS[i][0], PANELS[i][0], PANELS[i][2], "F%d" % (i + 1) if i < 12 else ""))
 	row.add_child(VSeparator.new())
 	for c in CARDS:
 		row.add_child(_dock_button(c[0], c[1], c[2], "Mostrar ou esconder: %s%s" % [c[0], " (L)" if c[1] == "Log" else ""]))
@@ -417,7 +418,7 @@ func _dock_button(nome: String, texto: String, icone: String, dica: String) -> B
 	b.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, UIKit.CARD, 5))
 	b.add_theme_stylebox_override("hover", UIKit.control_box(UIKit.CARD_HOVER, UIKit.BORDER, 5))
 	b.add_theme_stylebox_override("pressed", UIKit.control_box(UIKit.PRESSED, UIKit.PRESSED, 5))
-	b.custom_minimum_size = Vector2(66, 52)
+	b.custom_minimum_size = Vector2(62, 52)
 	var marca := UIKit.label("", 13)
 	marca.mouse_filter = MOUSE_FILTER_IGNORE
 	marca.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)

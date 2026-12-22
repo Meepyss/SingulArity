@@ -1,0 +1,10 @@
+{
+	"type": "internal_project",
+	"_comentario": "Projetos que melhoram o próprio lab. max_level 0 = pode repetir sem limite. effects por nível: research_speed, training_speed (frações) e safety (pontos). spotlight: ganho na entrega.",
+	"items": [
+		{"id": "demo", "name": "Demonstração pública", "work": 90, "max_level": 0, "effects": {}, "spotlight": 8, "description": "Uma demo que todo mundo comenta. Dá holofote na entrega."},
+		{"id": "ferramentas", "name": "Ferramentas de pesquisa", "work": 140, "max_level": 3, "effects": {"research_speed": 0.04}, "spotlight": 0, "description": "Cadernos, painéis e automações. Pesquisa 4% mais rápida por nível."},
+		{"id": "esteira", "name": "Esteira de treino", "work": 160, "max_level": 3, "effects": {"training_speed": 0.04}, "spotlight": 0, "description": "Menos trabalho manual em cada treino. Treino 4% mais rápido por nível."},
+		{"id": "bateria", "name": "Bateria de testes", "work": 160, "max_level": 3, "effects": {"safety": 2}, "spotlight": 0, "description": "Avaliações que rodam sozinhas. Modelos com 2 pontos a mais de segurança por nível."}
+	]
+}

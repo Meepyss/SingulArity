@@ -91,6 +91,7 @@ func _on_day_passed(date: SimDate) -> void:
 	FinanceSystem.accrue_day(self, date)
 	ResearchSystem.tick_day(self)
 	ModelSystem.tick_day(self)
+	ProjectSystem.tick_day(self)
 	TalentSystem.tick_day(self)
 	CampusSystem.refresh(self)  # alguém pode ter saído hoje
 	TeamSystem.refresh(self)
@@ -347,6 +348,26 @@ func release_to_rival(offer_id: String) -> String:
 
 func hunt_talent(rival_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else TalentSystem.hunt(self, rival_id))
+
+# Projetos e produtos.
+
+func start_project(spec: Dictionary) -> String:
+	return _done(_blocked() if _blocked() != "" else ProjectSystem.start(self, spec))
+
+func assign_project(person_id: String, project_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else ProjectSystem.assign(self, person_id, project_id))
+
+func cancel_project(project_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else ProjectSystem.cancel(self, project_id))
+
+func launch_product(product_id: String, price: float) -> String:
+	return _done(_blocked() if _blocked() != "" else ProjectSystem.launch(self, product_id, price))
+
+func set_product_price(product_id: String, price: float) -> String:
+	return _done(_blocked() if _blocked() != "" else ProjectSystem.set_price(self, product_id, price))
+
+func retire_product(product_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else ProjectSystem.retire(self, product_id))
 
 func launch_chat(price: float) -> String:
 	return _done(_blocked() if _blocked() != "" else ProductSystem.launch_chat(self, price))

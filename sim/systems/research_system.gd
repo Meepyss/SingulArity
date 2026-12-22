@@ -63,7 +63,7 @@ static func next_level_xp(sim: Simulation, area: String) -> float:
 ## estrela dessa área na equipe de pesquisa.
 static func effective_area_level(sim: Simulation, area: String) -> int:
 	var level := area_level(sim, area)
-	for e in PeopleSystem.team(sim, "research"):
+	for e in PeopleSystem.available(sim, "research"):
 		if e.get("star", false) and e.get("research_area", "") == area:
 			return mini(level + int(rcfg(sim).star_opens_area), 5)
 	return level
@@ -170,7 +170,7 @@ static func _points_split(sim: Simulation, area: String) -> Dictionary:
 	var bonus := float(rcfg(sim).area_match_bonus)
 	var total := 0.0
 	var matched := 0.0
-	for e in PeopleSystem.team(sim, "research"):
+	for e in PeopleSystem.available(sim, "research"):
 		var t := PeopleSystem.get_trait(sim, e)
 		var skill: float = (0.7 * e.skills.research + 0.3 * e.skills.data) / 100.0
 		var p: float = per_person * skill * PeopleSystem.productivity(sim, e) * (1.0 + float(t.get("research_bonus", 0.0)))
@@ -242,7 +242,7 @@ static func tick_day(sim: Simulation) -> void:
 		if not _attempt(sim, target, cost):
 			return
 		target = current_target(sim)
-		if target == "" and PeopleSystem.team(sim, "research").size() > 0:
+		if target == "" and PeopleSystem.available(sim, "research").size() > 0:
 			sim.notify("A fila de pesquisa está vazia: a equipe de pesquisa está parada.", "warning")
 
 

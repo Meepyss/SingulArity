@@ -9,7 +9,7 @@ extends RefCounted
 ## (x, z) do grid vai de x a x+1 e de z a z+1.
 
 const EQUIPES := ["research", "training", "product"]
-const ZONAS := {"research": ["pesquisa", "Pesquisa"], "training": ["treino", "Modelos"], "product": ["produto", "Mercado"]}
+const ZONAS := {"research": ["pesquisa", "Pesquisa"], "training": ["treino", "Modelos"], "product": ["produto", "Produtos"]}
 const MESA_Z := -0.45     # do centro do espaço da mesa até o tampo
 const ASSENTO_Z := 0.27   # do centro do espaço da mesa até a cadeira
 const RUA := 2.4

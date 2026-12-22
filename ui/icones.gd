@@ -10,6 +10,7 @@ const TRACOS := {
 	"compute": "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
 	"pesquisa": "M10 3h4M11 3v6l-6 10c-.5 1 0 2 1 2h12c1 0 1.5-1 1-2L13 9V3M8 15h8",
 	"modelos": "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
+	"produtos": "M4 8l8-4 8 4v8l-8 4-8-4zM8 6l8 4v4M4 8l8 4 8-4M12 12v8",
 	"mercado": "M4 20h16M6 20v-6M11 20V9M16 20V4",
 	"financas": "M3 7h18v11H3zM12 10a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M6 10v5M18 10v5",
 	"estrategia": "M5 21V4M5 4h13l-3 4 3 4H5",

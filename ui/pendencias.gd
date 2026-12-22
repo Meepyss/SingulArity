@@ -30,6 +30,7 @@ static func listar(sim: Simulation) -> Array:
 	_fundador(sim, out)
 	_campus(sim, out)
 	_equipes(sim, out)
+	_projetos(sim, out)
 	var ordenada := []
 	for nivel in ORDEM:
 		ordenada.append_array(out.filter(func(p): return p.nivel == nivel))
@@ -38,6 +39,21 @@ static func listar(sim: Simulation) -> Array:
 
 static func _add(out: Array, nivel: String, painel: String, texto: String, detalhe: String = "") -> void:
 	out.append({"nivel": nivel, "painel": painel, "texto": texto, "detalhe": detalhe})
+
+
+## Projeto sem gente não anda; produto pronto não rende nada até sair.
+static func _projetos(sim: Simulation, out: Array) -> void:
+	for p in sim.state.projects:
+		if ProjectSystem.squad(sim, p.id).is_empty():
+			_add(out, ATENCAO, "Produtos", "%s sem ninguém" % p.name, "Coloque alguém no projeto ou cancele.")
+	for p in sim.state.products:
+		if p.launched == "":
+			if ProjectSystem.launch_block_reason(sim, p) == "":
+				_add(out, ATENCAO, "Produtos", "%s pronto para lançar" % p.name, "Escolha o preço e lance.")
+		elif ProjectSystem.model_gap(sim, p) != "":
+			_add(out, ATENCAO, "Produtos", "%s perdendo usuários" % p.name, "O produto %s." % ProjectSystem.model_gap(sim, p))
+		elif ProjectSystem.staleness(sim, p) > 0.0 and not sim.state.projects.any(func(x): return x.kind == "versao" and x.target == p.id):
+			_add(out, SUGESTAO, "Produtos", "%s está envelhecendo" % p.name, "Um projeto de versão nova traz os usuários de volta.")
 
 
 ## Conflito rende menos todo mês; equipe grande sem líder também.
@@ -83,7 +99,7 @@ static func _respostas(sim: Simulation, out: Array) -> void:
 	for o in s.enterprise_offers:
 		# Contrato que o modelo de hoje não atende não é decisão, é meta futura.
 		if ProductSystem.requirement_gap(sim, o) == "":
-			_add(out, ATENCAO, "Mercado", "Contrato: %s" % o.name, "%s por mês. Responda até %s." % [UIKit.money_short(o.monthly_value), UIKit.date_br(o.expires)])
+			_add(out, ATENCAO, "Produtos", "Contrato: %s" % o.name, "%s por mês. Responda até %s." % [UIKit.money_short(o.monthly_value), UIKit.date_br(o.expires)])
 
 
 static func _fundador(sim: Simulation, out: Array) -> void:
@@ -114,8 +130,8 @@ static func _modelos(sim: Simulation, out: Array) -> void:
 	if ComputeSystem.total_pflops(sim) <= 0.0:
 		_add(out, SUGESTAO, "Compute", "Nenhuma GPU alugada", "Sem compute não há treino nem API.")
 	elif not s.training.is_empty():
-		if PeopleSystem.team(sim, "training").is_empty() or ComputeSystem.training_pflops(sim) <= 0.0:
-			_add(out, ATENCAO, "Pessoas" if PeopleSystem.team(sim, "training").is_empty() else "Compute", "Treino parado", "Falta gente na equipe de treino ou compute para treino.")
+		if PeopleSystem.available(sim, "training").is_empty() or ComputeSystem.training_pflops(sim) <= 0.0:
+			_add(out, ATENCAO, "Pessoas" if PeopleSystem.available(sim, "training").is_empty() else "Compute", "Treino parado", "Falta gente na equipe de treino ou compute para treino.")
 		elif ModelSystem.compute_pronto(s.training):
 			_add(out, SUGESTAO, "Compute", "Compute de treino ocioso", "%s já usou todo o compute que precisa. Falta só o prazo mínimo." % s.training.name)
 	elif not em_etapa and _pode_treinar(sim):
@@ -129,10 +145,10 @@ static func _pode_treinar(sim: Simulation) -> bool:
 static func _equipe_e_pesquisa(sim: Simulation, out: Array) -> void:
 	if sim.state.employees.is_empty():
 		_add(out, SUGESTAO, "Pessoas", "Contrate a primeira pessoa", "Comece por alguém para a equipe de Pesquisa.")
-	elif PeopleSystem.team(sim, "research").is_empty():
+	elif PeopleSystem.available(sim, "research").is_empty():
 		_add(out, SUGESTAO, "Pessoas", "Ninguém na pesquisa", "Mova ou contrate alguém para a equipe de Pesquisa.")
-	elif PeopleSystem.team(sim, "training").is_empty() and sim.state.training.is_empty() and _pode_treinar(sim):
+	elif PeopleSystem.available(sim, "training").is_empty() and sim.state.training.is_empty() and _pode_treinar(sim):
 		_add(out, SUGESTAO, "Pessoas", "Ninguém no treino", "Sem equipe de treino, nenhum modelo começa.")
 	if ResearchSystem.current_target(sim) == "":
-		var parada := not PeopleSystem.team(sim, "research").is_empty()
+		var parada := not PeopleSystem.available(sim, "research").is_empty()
 		_add(out, ATENCAO if parada else SUGESTAO, "Pesquisa", "Escolha uma pesquisa", "A equipe de pesquisa está parada." if parada else "")

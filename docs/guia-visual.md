@@ -51,13 +51,13 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 
 ![O jogo: campus com plaquinhas, cards e dock](img/jogo-campus.png)
 
-- **O mundo ocupa a tela inteira.** Em cima, a barra de estado (data, caixa, runway, share, velocidade). Embaixo, o dock com as doze abas e os três cards.
+- **O mundo ocupa a tela inteira.** Em cima, a barra de estado (data, caixa, runway, share, velocidade). Embaixo, o dock com as treze abas e os três cards.
 - **Informação mora onde acontece.** Cada lugar tem uma plaquinha com o número que importa (`Etiquetas.conteudo`): pesquisa atual, treino, modelo no ar, equipe, nuvem, datacenter. Clicar nela ou no lugar abre a aba. Informação nova que tem lugar no mundo entra na plaquinha, não num card.
 - **Pessoa se resolve no mundo.** Clicar em alguém abre um card com contratar, trocar de equipe e dar aumento (`Cartoes.pessoa`). Demitir fica só na aba Pessoas, de propósito.
 - **Card** (316 px) fica num canto: "Precisa de você", Placar, Log e Pessoa. O dock mostra e esconde os três primeiros.
 - **Aba** abre no centro (até 1264 x 760), uma por vez. Enquanto há aba aberta, cards e plaquinhas saem da frente.
 - **Janela** tem fundo opaco, borda de 1 px, sombra e título em âmbar com ícone. Arrasta pelo título e nunca sai da área entre as barras. Só aba muda de tamanho.
-- **Teclado:** F1 a F12 abrem as abas, L abre o log, Esc fecha a janela aberta e, sem nenhuma, chama o menu.
+- **Teclado:** F1 a F12 abrem as doze primeiras abas (o Glossário, última, só pelo dock ou pelos "?"), L abre o log, Esc fecha a janela aberta e, sem nenhuma, chama o menu.
 - **Ícones** são traços de 1,8 px em grade de 24, sempre com o nome embaixo no dock.
 
 ### Como o campus é montado

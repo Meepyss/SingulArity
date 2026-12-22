@@ -69,7 +69,16 @@ static func _treino(sim: Simulation) -> Dictionary:
 	return _placa("Treino", "Nenhum modelo em treino")
 
 
+## O projeto que entrega antes; sem projeto, o modelo no ar.
 static func _produto(sim: Simulation) -> Dictionary:
+	var proximo := {}
+	for p in sim.state.projects:
+		var dias := ProjectSystem.eta_days(sim, p)
+		if proximo.is_empty() or (dias >= 0 and (proximo.dias < 0 or dias < proximo.dias)):
+			proximo = {"projeto": p, "dias": dias}
+	if not proximo.is_empty():
+		var p: Dictionary = proximo.projeto
+		return _placa("Projetos" if sim.state.projects.size() == 1 else "Projetos · %d" % sim.state.projects.size(), str(p.name), _dias(proximo.dias), clampf(float(p.done) / float(p.work), 0.0, 1.0))
 	var m := sim.state.active_model()
 	if m.is_empty():
 		return _placa("Produto", "Nada no ar")

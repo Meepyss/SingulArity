@@ -111,6 +111,8 @@ static func set_leader(sim: Simulation, id: String, person_id: String) -> String
 		var e := sim.state.find_by_id(sim.state.employees, person_id)
 		if e.is_empty() or e.team != id:
 			return "O líder precisa ser da equipe."
+		if e.get("project", "") != "":
+			return "%s está num projeto. Traga de volta antes." % e.name
 	sim.state.teams[id].leader = person_id
 	return ""
 
