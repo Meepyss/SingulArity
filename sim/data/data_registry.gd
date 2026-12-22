@@ -435,7 +435,7 @@ const HEADLINE_KINDS := ["launch", "record", "paper", "open_weights", "milestone
 	"event_fail", "threshold_gain", "threshold_loss", "rival_bankrupt", "philosophy", "rival_launch",
 	"rival_record", "rival_paper", "partnership", "incident", "rival_incident"]
 const CAMPUS_CATEGORIES := ["mesa", "convivio", "trabalho", "marca", "conquista"]
-const INCIDENT_SOURCES := ["api", "open_weights", "internal"]
+const INCIDENT_SOURCES := ["api", "open_weights", "internal", "control"]
 
 var errors: Array[String] = []
 var warnings: Array[String] = []
@@ -628,7 +628,8 @@ func _check_world_event(item: Dictionary, source: String) -> void:
 
 
 ## Respostas a incidentes seguem o formato das escolhas do calendário, mais
-## `offline_months`, `safety_patch`, `max_autonomy` e `gap_cut`; o custo é opcional.
+## `offline_months`, `safety_patch`, `max_autonomy`, `gap_cut` e, nas crises de
+## controle, `stop_loop`, `fail_next` e `fail_end`; o custo é opcional.
 func _check_incident(item: Dictionary, source: String) -> void:
 	_check_value(item.source, INCIDENT_SOURCES, source, "source")
 	_check_keys(item.effects, WORLD_EFFECTS, source, "efeito")
@@ -745,6 +746,10 @@ func validate_references() -> void:
 			errors.append("fase \"%s\": técnica \"%s\" não existe" % [p.id, p.tech])
 		if float(p.share) <= 0.0 or float(p.share) > 1.0:
 			errors.append("fase \"%s\": \"share\" deve ficar entre 0 e 1" % p.id)
+	for inc in get_all("incident"):
+		for r in inc.responses:
+			if r.has("fail_next") and not _items["incident"].has(str(r.fail_next)):
+				errors.append("incidente \"%s\": fail_next \"%s\" não existe" % [inc.id, r.fail_next])
 	_validate_strategy_references()
 	_validate_glossary_references()
 	for perk in get_all("founder_perk"):

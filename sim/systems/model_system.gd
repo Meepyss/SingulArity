@@ -73,7 +73,9 @@ static func estimate(sim: Simulation, spec: Dictionary) -> Dictionary:
 		errors.append("Coloque pelo menos uma pessoa na equipe de treino, ou deixe-a autônoma com estações de agentes e compute interno.")
 	if tpf <= 0.0:
 		errors.append("Sem compute de treino: alugue GPUs e ajuste a divisão treino/inferência.")
-	if not sim.state.training.is_empty():
+	if LoopSystem.is_on(sim):
+		errors.append("O laço de autoaperfeiçoamento ocupa a vaga de treino.")
+	elif not sim.state.training.is_empty():
 		errors.append("Já existe um treino em andamento.")
 	scores["eta_days"] = eta
 	scores["compute_days"] = compute_days
@@ -207,6 +209,8 @@ static func cancel_training(sim: Simulation) -> String:
 	if sim.state.training.is_empty():
 		return "Nenhum treino em andamento."
 	sim.notify("Treino de %s cancelado." % sim.state.training.name, "warning")
+	if LoopSystem.is_on(sim):
+		LoopSystem.stop(sim)
 	sim.state.training = {}
 	return ""
 
@@ -241,13 +245,14 @@ static func tick_day(sim: Simulation) -> void:
 		"red_team_rounds": 0,
 		"announced": "",
 		"announce_days": 0,
+		"generation": int(job.get("generation", 0)),
 	}
 	sim.state.models.append(model)
 	sim.state.training = {}
 	# A cultura só anda com treino concluído: começar e cancelar não conta.
 	TalentSystem.on_training_done(sim, float(job.get("alignment_share", 0.0)))
 	sim.notify("Pré-treino concluído: %s. Avaliação em andamento por %d dias; a capacidade real pode sair até %d%% acima ou abaixo da prevista (%s)." % [
-		model.name, int(c.eval_days), int(100 * float(c.eval_noise)), Simulation.fmt(model.capability)], "success", true)
+		model.name, int(c.eval_days), int(100 * float(c.eval_noise if LoopSystem.generation_of(model) == 0 else LoopSystem.cfg(sim).eval_noise)), Simulation.fmt(model.capability)], "success", true)
 
 
 ## Avança as etapas dos modelos ainda não lançados e cobra anúncios vencidos.
@@ -269,7 +274,7 @@ static func _tick_stages(sim: Simulation) -> void:
 			continue
 		match stage(m):
 			"avaliacao":
-				var noise := float(c.eval_noise)
+				var noise := float(c.eval_noise if LoopSystem.generation_of(m) == 0 else LoopSystem.cfg(sim).eval_noise)
 				var factor := 1.0 + sim.rng.stream("training").randf_range(-noise, noise)
 				m.capability = snappedf(float(m.capability) * factor, 0.1)
 				m.stage = "pronto"
@@ -277,6 +282,7 @@ static func _tick_stages(sim: Simulation) -> void:
 				sim.notify("Avaliação de %s concluída: capacidade %s, %s da prevista (%s). Pronto para red teaming, anúncio ou lançamento." % [
 					m.name, Simulation.fmt(m.capability), verdict, Simulation.fmt(float(m.get("expected_capability", m.capability)))], "success", true)
 				AuditSystem.on_evaluated(sim, m)
+				LoopSystem.on_evaluated(sim, m)
 			"red_teaming":
 				var gain := float(c.red_team_safety) * pow(float(c.red_team_decay), int(m.red_team_rounds) - 1) * AuditSystem.red_team_mult(sim)
 				m.safety = snappedf(minf(100.0, float(m.safety) + gain), 0.1)

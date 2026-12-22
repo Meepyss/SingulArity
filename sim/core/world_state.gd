@@ -256,9 +256,9 @@ func _normalize_after_load() -> void:
 	talent_lost = int(talent_lost)
 	for o in poach_offers:
 		_ints(o, ["salary"])
-	_ints(training, ["min_days", "days"])
+	_ints(training, ["min_days", "days", "generation"])
 	for m in models:
-		_ints(m, ["stage_days_left", "red_team_rounds", "announce_days"])
+		_ints(m, ["stage_days_left", "red_team_rounds", "announce_days", "generation"])
 	for k in enterprise_offers + enterprise_contracts:
 		_ints(k, ["months", "monthly_value", "penalty", "min_capability", "min_safety"])
 		if k.has("months_left"):
@@ -268,6 +268,7 @@ func _normalize_after_load() -> void:
 	for k in internal:
 		internal[k] = int(internal[k])
 	_ints(automation, ["seen"])
+	_ints(automation.get("loop", {}), ["blind"])
 	for t in automation.get("teams", {}).values():
 		_ints(t, ["level"])
 	for k in ["severance", "funding", "data", "legal", "grants", "events", "awards", "products", "chat_revenue", "enterprise_revenue", "software_revenue", "talent"]:

@@ -41,7 +41,8 @@
 		{"id": "Modelos", "points": [
 			{"title": "Spec do próximo modelo", "text": "Cada escolha troca uma coisa por outra: tamanho dá capacidade mas encarece treino e inferência; orçamento maior treina melhor com retorno decrescente; alinhamento desvia compute do pré-treino para segurança."},
 			{"title": "Treino em andamento", "text": "Mais compute de treino ou uma equipe maior encurtam o prazo, até o mínimo do pré-treino (preparar dados, rodadas de teste e ajustes). Depois vem a avaliação, que revela a capacidade real."},
-			{"title": "Estimativa", "text": "Antes de lançar, dá para fazer red teaming ou anunciar o modelo. A qualidade dos dados muda capacidade e segurança; compre dados em Estratégia, na divisão Dados."}
+			{"title": "Estimativa", "text": "Antes de lançar, dá para fazer red teaming ou anunciar o modelo. A qualidade dos dados muda capacidade e segurança; compre dados em Estratégia, na divisão Dados."},
+			{"title": "Laço de autoaperfeiçoamento", "text": "A partir de 2030, o modelo da casa treina o próprio sucessor. A cada geração você audita, solta ou descarta. Soltar sem auditar é mais rápido, mas a lacuna passa adiante e o modelo pode sair do controle, o que encerra a partida."}
 		]},
 		{"id": "Produtos", "points": [
 			{"title": "Projetos em andamento", "text": "Quem entra num projeto deixa de produzir na equipe até a entrega. Gente a mais ajuda cada vez menos."},

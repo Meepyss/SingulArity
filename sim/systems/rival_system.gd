@@ -142,7 +142,9 @@ static func tick_month(sim: Simulation, date: SimDate) -> void:
 		_react_price(sim, r, st, date)
 		_automate(sim, r, st, date)
 		var due := SimDate.from_iso(st.next_release)
-		if due == null or date.months_since(due) < 0:
+		# Quem cumpre o pacto de ritmo lança mais devagar.
+		var wait := int(LoopSystem.cfg(sim).pact_release_delay_months) if LoopSystem.pact_holds(sim, r.id) else 0
+		if due == null or date.months_since(due) < wait:
 			continue
 		release(sim, r, st, date)
 
@@ -198,8 +200,12 @@ static func _automate(sim: Simulation, rival: Dictionary, st: Dictionary, date: 
 	var own := latest_entry(sim, rival.id)
 	if own.is_empty():
 		return
+	var limite := int(LoopSystem.cfg(sim).pact_max_level) if LoopSystem.pact_holds(sim, rival.id) else AutomationSystem.phases(sim).size()
+	st.autonomy = mini(int(st.autonomy), limite)
 	for p in AutomationSystem.phases(sim):
 		var since := SimDate.new(int(sim.data.get_item("tech", p.tech).unlock_year), 1, 1)
+		if int(p.level) > limite:
+			continue
 		if int(p.level) == int(st.autonomy) + 1 and date.months_since(since) >= int(arch.automation_lag_months) and float(own.capability) >= float(p.min_capability):
 			st.autonomy = int(p.level)
 			IntelSystem.log_event(sim, rival.id, "Equipes na fase %s" % p.name)

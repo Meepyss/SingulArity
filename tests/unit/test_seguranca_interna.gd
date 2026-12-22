@@ -133,7 +133,7 @@ func test_incidente_interno_e_recuo() -> void:
 		_pessoa("safety")
 	assert_true(AuditSystem.internal_chance(sim) < chance)
 	sim.state.automation.gap = 10.0
-	IncidentSystem._start(sim, data.get_item("incident", "agente_fora_do_escopo"), AutomationSystem.model(sim))
+	IncidentSystem.start(sim, data.get_item("incident", "agente_fora_do_escopo"), AutomationSystem.model(sim))
 	assert_eq(sim.state.last_incident, "", "não segura os incidentes da API")
 	assert_eq(sim.respond_incident(sim.state.pending_incidents[0].key, "recuar"), "")
 	assert_eq(AutomationSystem.level_of(sim, "research"), 2)

@@ -45,7 +45,7 @@ static func cfg(sim: Simulation) -> Dictionary:
 
 static func ensure_state(sim: Simulation) -> void:
 	var a := sim.state.automation
-	a.merge({"model_id": "", "compute_share": 0.0, "seen": 0, "teams": {}, "gap": 0.0, "audit": {}, "last_incident": ""})
+	a.merge({"model_id": "", "compute_share": 0.0, "seen": 0, "teams": {}, "gap": 0.0, "audit": {}, "last_incident": "", "loop": {"on": false, "waiting": "", "blind": 0}, "pact": {}})
 	for id in TEAMS:
 		if not a.teams.has(id):
 			a.teams[id] = {"level": 0, "work": 0.0}
@@ -98,6 +98,8 @@ static func level_block_reason(sim: Simulation, team: String, level: int, m: Dic
 	var p := phase(sim, level)
 	if p.is_empty():
 		return "Fase de autonomia inválida."
+	if LoopSystem.pact_active(sim) and level > int(LoopSystem.cfg(sim).pact_max_level):
+		return "O pacto de ritmo não deixa passar de %s." % phase(sim, int(LoopSystem.cfg(sim).pact_max_level)).name
 	if not str(p.tech) in sim.state.researched:
 		return "Falta pesquisar %s." % sim.data.get_item("tech", p.tech).name
 	if m.is_empty():

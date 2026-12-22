@@ -15,6 +15,8 @@ func rebuild() -> void:
 	if sim == null:
 		return
 	var s := sim.state
+	if LoopSystem.is_visible(sim):
+		content.add_child(Laco.cartao(sim))
 
 	if not s.training.is_empty():
 		var tr := UIKit.card("Treino em andamento: %s" % s.training.name)
@@ -33,10 +35,10 @@ func rebuild() -> void:
 			UIKit.num(s.training.capability), Equipes.texto_seguranca(sim, s.training), UIKit.num(s.training.inference_cost, 2), int(s.training.get("min_days", 0)), int(sim.cfg.training.eval_days)]))
 		tr.add_child(hints)
 		tr.add_child(UIKit.button("Cancelar treino (perde o compute gasto)", func(): UIKit.confirm("Cancelar o treino de %s?" % s.training.name,
-			"Os %s PF-dias já gastos se perdem, e um novo treino começa do zero." % UIKit.big(s.training.compute_done),
+			("Os %s PF-dias já gastos se perdem, e " % UIKit.big(s.training.compute_done)) + ("o laço desliga." if LoopSystem.is_on(sim) else "um novo treino começa do zero."),
 			"Cancelar treino", func(): UIKit.act(sim.cancel_training()))))
 		content.add_child(tr.get_parent())
-	else:
+	elif not LoopSystem.is_on(sim):
 		content.add_child(_build_spec())
 
 	var list := UIKit.card("Modelos do lab")
@@ -69,28 +71,20 @@ func rebuild() -> void:
 					ready.add_child(UIKit.button("Red teaming (+%s seg.)" % UIKit.num(rt), func(): UIKit.act(sim.red_team_model(m.id)),
 						"%d dias de testes adversariais. Mais seguro, mas o holofote cai e os rivais andam enquanto isso." % int(sim.cfg.training.red_team_days)))
 				if AuditSystem.is_uncertain(m):
-					ready.add_child(_botao_auditar(sim, m))
+					ready.add_child(Laco.botao_auditar(sim, m))
 				if str(m.get("announced", "")) == "":
 					ready.add_child(UIKit.button("Anunciar", func(): UIKit.act(sim.announce_model(m.id)),
 						"Holofote agora. Lance em até %d dias para ganhar mais; atrasar custa reputação pública." % int(sim.cfg.training.announce_window_days)))
 			elif m.id != s.active_model_id:
 				action = UIKit.button("Pôr na API", func(): UIKit.act(sim.set_active_model(m.id)))
 			elif AuditSystem.is_uncertain(m):
-				action = _botao_auditar(sim, m)
+				action = Laco.botao_auditar(sim, m)
 			rows.append([m.name, m.size_name, UIKit.num(m.capability), Equipes.texto_seguranca(sim, m), UIKit.num(m.inference_cost, 2),
 				UIKit.date_br(m.trained), UIKit.label(status, 0, UIKit.GOOD if m.id == s.active_model_id else UIKit.TEXT), action])
 		list.add_child(UIKit.table(["Nome", Glossary.label("Tamanho", "parametros", 13), Glossary.label("Capacidade", "capacidade", 13),
 			Glossary.label("Segurança", "seguranca", 13), Glossary.label("Custo infer.", "custo_inferencia", 13), "Treinado em", "Status", ""], rows))
 	content.add_child(list.get_parent())
 	refresh_live()
-
-
-func _botao_auditar(sim: Simulation, m: Dictionary) -> Control:
-	var porque := AuditSystem.audit_block_reason(sim, m.id)
-	var b := UIKit.button("Auditar", func(): UIKit.act(sim.start_audit(m.id)), porque if porque != "" else
-		"Cerca de %s da equipe de Segurança. Ganha: a segurança real e a correção de parte dela. Paga: menos revisão enquanto isso, e a nota pública pode cair." % UIKit.days(AuditSystem.audit_days(sim)))
-	b.disabled = porque != ""
-	return Glossary.attach(b, "auditoria")
 
 
 func _build_spec() -> Control:

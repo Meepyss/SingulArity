@@ -22,7 +22,7 @@ func _model(safety: float) -> Dictionary:
 
 
 func _force(incident_id: String, model: Dictionary) -> Dictionary:
-	IncidentSystem._start(sim, data.get_item("incident", incident_id), model)
+	IncidentSystem.start(sim, data.get_item("incident", incident_id), model)
 	return sim.state.pending_incidents.back()
 
 

@@ -164,7 +164,7 @@ static func start_audit(sim: Simulation, model_id: String) -> String:
 	var why := audit_block_reason(sim, model_id)
 	if why != "":
 		return why
-	sim.state.automation.audit = {"model_id": model_id, "done": 0.0, "needed": float(cfg(sim).audit_work)}
+	sim.state.automation.audit = {"model_id": model_id, "done": 0.0, "needed": audit_work(sim, sim.state.get_model(model_id))}
 	return ""
 
 
@@ -175,16 +175,31 @@ static func cancel_audit(sim: Simulation) -> String:
 	return ""
 
 
+## Trabalho de uma auditoria nova. Cada geração do laço é mais difícil de entender.
+static func audit_work(sim: Simulation, m: Dictionary) -> float:
+	return float(cfg(sim).audit_work) * (1.0 + float(LoopSystem.cfg(sim).audit_growth) * LoopSystem.generation_of(m))
+
+
+## Interpretabilidade, protocolos de controle e verificação formal encurtam a
+## auditoria.
+static func _tech_speed(sim: Simulation) -> float:
+	var total := 1.0
+	for id in cfg(sim).audit_techs:
+		if id in sim.state.researched:
+			total += float(cfg(sim).audit_techs[id])
+	return total
+
+
 ## Trabalho de auditoria por dia.
 static func audit_speed(sim: Simulation) -> float:
-	return power(sim) * float(cfg(sim).audit_share) * (1.0 + TeamSystem.focus_effect(sim, "safety", "audit")) / 30.0
+	return power(sim) * float(cfg(sim).audit_share) * (1.0 + TeamSystem.focus_effect(sim, "safety", "audit")) * _tech_speed(sim) / 30.0
 
 
 ## Dias que faltam, ou os de uma auditoria nova (-1 = ninguém trabalhando nela).
-static func audit_days(sim: Simulation) -> int:
+static func audit_days(sim: Simulation, m: Dictionary = {}) -> int:
 	var speed := audit_speed(sim)
 	var a := current_audit(sim)
-	var left := float(a.needed) - float(a.done) if not a.is_empty() else float(cfg(sim).audit_work)
+	var left := float(a.needed) - float(a.done) if not a.is_empty() else audit_work(sim, m)
 	return ceili(left / speed) if speed > 0.0 else -1
 
 
