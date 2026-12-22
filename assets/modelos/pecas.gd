@@ -17,6 +17,12 @@ const LIMITES := {
 	"piso_escritorio": 4, "piso_datacenter": 4, "chao_gramado": 2, "chao_caminho": 2, "chao_obra": 2,
 	"antena": 550, "guindaste": 550, "placa_terreno": 100,
 	"aviso_grave": 50, "aviso_atencao": 350,
+	"mesa_dupla": 350, "estacao_pesquisa": 350,
+	"luminaria": 150, "sofa": 400, "copa": 500, "pebolim": 400, "aquario": 150,
+	"quadro_pe": 150, "estante": 400, "mesa_reuniao": 900, "tapete": 6, "piso_carpete": 4,
+	"trofeu_equipe": 400, "trofeu_modelo": 300, "trofeu_receita": 500, "trofeu_gpu": 250, "trofeu_lider": 350, "sino": 300,
+	"emblema_nucleo": 500, "emblema_camadas": 500, "emblema_prisma": 500, "emblema_orbita": 500, "emblema_chip": 500, "emblema_broto": 500,
+	"letreiro": 150, "base_escultura": 100, "celula_ok": 2, "celula_ruim": 2,
 }
 const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo"]
 const EQUIPES := {"research": 0, "training": 1, "product": 2, "": 3}
@@ -34,6 +40,13 @@ static func malha(nome: String) -> Mesh:
 		_malhas[nome] = m
 		cena.free()
 	return _malhas[nome]
+
+
+## Cores da marca do lab, valem para todas as peças.
+static func pintar(marca: Color, parede: Color) -> void:
+	var m: ShaderMaterial = load(PASTA + "peca.tres")
+	m.set_shader_parameter("marca", marca)
+	m.set_shader_parameter("parede", parede)
 
 
 ## Dados por instância lidos pelo shader.

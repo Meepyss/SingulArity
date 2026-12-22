@@ -62,6 +62,11 @@ func _process(_delta: float) -> bool:
 	if _frames == 24:
 		_check_campus(gs.sim)
 		_screenshot("00_campus")
+		_check_construir(gs.sim)
+	if _frames == 27:
+		_screenshot("00_construir")
+		_main._on_escape()
+		_main._on_escape()
 	if _frames >= 30 and _frames % 6 == 0:
 		var total: int = _main.PANELS.size()
 		if _tab < total:
@@ -111,6 +116,36 @@ func _check_campus(sim: Simulation) -> void:
 		_main._on_escape()
 	if _main._painel_aberto() != "" or _main._overlay != null:
 		_fail("Esc não voltou para o campus")
+
+
+## Compra um móvel com cliques de verdade, desfaz e visita todo o card Construir.
+func _check_construir(sim: Simulation) -> void:
+	var campus: Node3D = _main.campus
+	var card: Control = _main._construir  # sem o tipo: ele puxaria os autoloads cedo demais
+	var antes: int = sim.state.campus.items.size()
+	_main.abrir(_main.CONSTRUIR)
+	for a in card.ABAS:
+		card._trocar_aba(a[0])
+		_main._arrumar()
+		var j: Control = _main._janelas[_main.CONSTRUIR]
+		if not _main._area().grow(1.0).encloses(Rect2(j.position, j.size)):
+			_fail("Card Construir não cabe na tela na aba %s: %s" % [a[1], j.size])
+	card.pegar("planta")
+	var onde := CampusSystem.find_spot(sim, "planta")
+	_click(campus.camera.na_tela(Vector3(onde.x + 0.5, 0, onde.z + 0.5)))
+	if sim.state.campus.items.size() != antes + 1:
+		_fail("Clicar com um móvel na mão não comprou: %s" % campus.previa())
+	card.desfazer()
+	if sim.state.campus.items.size() != antes:
+		_fail("Desfazer não devolveu a compra")
+	_main._on_escape()
+	if campus.construindo():
+		_fail("Esc não soltou o móvel")
+	_main._on_campus_clicou_movel(sim.state.campus.items[0].id)
+	card.refazer()
+	card._movel = ""
+	card._aba = "convivio"
+	card.pegar("aquario")
 
 
 func _click(pos: Vector2) -> void:

@@ -32,16 +32,38 @@ func test_todo_mundo_aparece_em_um_lugar_so_seu() -> void:
 			assert_true(p.escritorio.has_point(Vector2(l.x, l.z)), "%s fora do escritório" % l)
 
 
-func test_quem_fica_nao_muda_de_mesa_quando_outro_sai() -> void:
-	_encher(16)
-	var lugares := {}
-	PlantaCampus.montar(sim, 45.0, lugares)
-	var pesquisa := PeopleSystem.team(sim, "research")
-	var antes: Dictionary = lugares[pesquisa[-1].id].duplicate()
-	assert_eq(sim.fire(pesquisa[0].id), "")
-	PlantaCampus.montar(sim, 45.0, lugares)
-	assert_eq(lugares[pesquisa[-1].id], antes)
-	assert_false(lugares.has(pesquisa[0].id))
+func test_pessoa_senta_na_mesa_dela() -> void:
+	assert_eq(sim.hire(sim.state.candidates[0].id, "research"), "")
+	var mesa := CampusSystem.desk_of(sim, sim.state.employees[0].id)
+	var pessoa: Dictionary = PlantaCampus.montar(sim).pessoas[sim.state.employees[0].id]
+	assert_true(pessoa.sentado)
+	assert_eq(pessoa.lugar, Vector3(1, 0.01, 1 + PlantaCampus.ASSENTO_Z))
+	assert_eq(sim.move_item(mesa.id, 4, 3, 1), "")
+	pessoa = PlantaCampus.montar(sim).pessoas[sim.state.employees[0].id]
+	assert_true(pessoa.lugar.is_equal_approx(Vector3(5 + PlantaCampus.ASSENTO_Z, 0.01, 4)), str(pessoa.lugar))
+
+
+func test_todo_movel_cabe_no_espaco_que_ocupa() -> void:
+	for def in sim.data.get_all("campus_item"):
+		for rot in 4:
+			var area := Rect2(CampusSystem.footprint(def, 3, 2, rot)).grow(0.03)
+			for peca in PlantaCampus.pecas_do_movel(sim, def, 3, 2, rot):
+				var caixa: AABB = peca[1] * Pecas.malha(peca[0]).get_aabb()
+				assert_true(area.encloses(Rect2(caixa.position.x, caixa.position.z, caixa.size.x, caixa.size.z)), "%s, giro %d: %s" % [def.id, rot, caixa])
+
+
+func test_toda_peca_da_marca_existe() -> void:
+	for key in ["emblem", "floor"]:
+		for o in CampusSystem.style_options(sim, key):
+			assert_true(Pecas.LIMITES.has(o.piece), o.piece)
+
+
+func test_moveis_viram_obstaculo_menos_o_tapete() -> void:
+	sim.buy_item("copa", 0, 5)
+	sim.buy_item("tapete", 5, 3)
+	var grade: AStarGrid2D = PlantaCampus.montar(sim).grade
+	assert_true(grade.is_point_solid(Vector2i(1, 5)))
+	assert_false(grade.is_point_solid(Vector2i(5, 3)))
 
 
 func test_montar_nao_muda_a_partida() -> void:
@@ -53,6 +75,7 @@ func test_montar_nao_muda_a_partida() -> void:
 
 func test_mesa_acesa_so_com_gente() -> void:
 	_encher(8)
+	sim.furnish()
 	var acesas: Array = PlantaCampus.montar(sim).pecas.mesa.dados.filter(func(d): return int(d.a) == Pecas.Luz.LIGADA)
 	assert_eq(acesas.size(), 6)  # duas das oito pessoas estão sem equipe
 

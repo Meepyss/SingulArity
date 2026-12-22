@@ -40,6 +40,9 @@ var work_pace: String = "normal"
 var clusters: Array = []
 var training_share: float = 0.7      # fração do compute que vai para treino; o resto serve a API
 
+# Campus construído pelo jogador (ver CampusSystem)
+var campus: Dictionary = {}           # {office, items, awards, office_paid, color, emblem, floor, wall}
+
 # Pesquisa
 var researched: Array = []            # ids, na ordem em que foram concluídos
 var research_progress: Dictionary = {} # tech id -> pontos acumulados
@@ -209,6 +212,9 @@ func _normalize_after_load() -> void:
 		_ints(c, ["qty", "monthly_cost"])
 	for l in owned_gpus:
 		_ints(l, ["qty", "unit_price"])
+	_ints(campus, ["office_paid"])
+	for it in campus.get("items", []):
+		_ints(it, ["x", "z", "rot", "paid"])
 	for r in rivals.values():
 		_ints(r, ["releases", "cash", "months_negative"])
 	for row in statements:
@@ -340,4 +346,5 @@ const _FIELDS := [
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
 	"datacenters", "owned_gpus", "energy", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
+	"campus",
 ]

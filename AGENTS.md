@@ -29,6 +29,7 @@ Ordem de autoridade quando houver conflito: **código e testes > `README.md` > `
 - **Números de JSON chegam como `float`** no Godot. Use `int()` ao ler campos inteiros.
 - **Aleatoriedade só por stream nomeado:** `sim.rng.stream("nome").randf()`. Nunca `randi()`/`randf()` globais na simulação, senão a mesma seed deixa de reproduzir a partida.
 - **Save versionado.** Mudou o formato do estado? Suba `SaveSystem.CURRENT_SAVE_VERSION` e adicione o passo em `_migrate_step()`.
+- **Móvel ou prédio novo é dado** (`data/campus/`), mais a peça no Blender. O tamanho no grid do JSON precisa conter a peça: `test_campus.gd` confere nas quatro rotações.
 - **Objetos 3D sempre modelados no Blender** e exportados em glTF (`.glb`), nunca montados com primitivas do Godot nem tirados de kits prontos. A fonte é `arte/blender/pecas.py`; o resultado vai para `assets/modelos/`. Primitivas só valem em protótipo descartável. Detalhes em [`docs/guia-visual.md`](docs/guia-visual.md).
 - **Telemetria.** Métrica nova entra em `WorldState.metrics()`.
 

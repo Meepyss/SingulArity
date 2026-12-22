@@ -13,6 +13,7 @@ const TRACOS := {
 	"financas": "M3 7h18v11H3zM12 10a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M6 10v5M18 10v5",
 	"estrategia": "M5 21V4M5 4h13l-3 4 3 4H5",
 	"invest": "M3 9h18v11H3zM9 9V5h6v4M3 14h18",
+	"construir": "M4 20l8-8M10 6l4-3 7 7-3 4-3-3-3 3-3-3 3-3z",
 	"avisos": "M12 3l6 9-6 9-6-9zM12 9v4",
 	"placar": "M3 20h18M5 20v-7h4v7M10 20V5h4v15M15 20v-10h4v10",
 	"log": "M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11",

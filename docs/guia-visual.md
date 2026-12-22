@@ -62,12 +62,15 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 
 ### Como o campus é montado
 
-`PlantaCampus.montar(sim)` calcula a planta a partir do estado; `Campus` desenha. Nada entra no save e nada muda a regra do jogo.
+`PlantaCampus.montar(sim)` calcula a planta a partir do estado; `Campus` desenha. O escritório vem de `state.campus`: o jogador compra, posiciona e gira cada móvel (card Construir, à esquerda, que esconde plaquinhas e placar enquanto está aberto). Os datacenters ainda se montam sozinhos.
+
+**Marca do lab.** A cor escolhida pinta letreiro, emblema, sofá, copa, tapete, carpete e divisórias; a parede tem cor própria. São dois parâmetros do shader (`Pecas.pintar`), então valem para todas as peças sem chamada de desenho a mais. Peça nova que deva seguir a marca usa `marca` ou `marca_clara` da paleta. A roupa das equipes e o âmbar das telas não mudam: eles são informação.
 
 | No campus | O que mostra |
 | --- | --- |
-| Fileiras de mesas | Uma faixa por equipe; monitor aceso é mesa ocupada. Cresce com o número de pessoas |
-| Gente em pé na recepção | Candidatos do mês (na frente) e quem está sem equipe (com aviso amarelo) |
+| Mesas | Monitor aceso é mesa ocupada; a roupa diz a equipe |
+| Células verdes ou vermelhas | Onde o móvel que está na mão cabe ou não |
+| Gente em pé na recepção | Candidatos do mês (na frente) e quem está sem equipe ou sem mesa (com aviso amarelo) |
 | Losango vermelho | Moral abaixo do ponto em que a pessoa pode pedir demissão |
 | Antena | GPUs alugadas na nuvem |
 | Placa, guindaste, prédio com racks | Terreno livre, obra e datacenter pronto. Racks seguem a energia em uso, não a contagem de GPUs |

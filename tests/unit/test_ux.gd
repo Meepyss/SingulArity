@@ -39,7 +39,7 @@ func test_urgente_vem_primeiro_e_todo_painel_existe() -> void:
 	var lista := Pendencias.listar(sim)
 	assert_eq(lista[0].nivel, Pendencias.URGENTE)
 	assert_eq(lista[1].nivel, Pendencias.ATENCAO)
-	var abas: Array = load("res://ui/main.gd").PANELS.map(func(p): return p[0])
+	var abas: Array = load("res://ui/main.gd").PANELS.map(func(p): return p[0]) + [Pendencias.CONSTRUIR]
 	for p in lista:
 		assert_true(p.painel in abas, p.painel)
 
@@ -48,7 +48,7 @@ func test_lista_funciona_ao_longo_de_uma_partida() -> void:
 	var bot := AutoPlayer.new("equilibrado")
 	bot.act(sim)
 	sim.month_closed.connect(bot.on_month_closed.bind(sim))
-	var abas: Array = load("res://ui/main.gd").PANELS.map(func(p): return p[0])
+	var abas: Array = load("res://ui/main.gd").PANELS.map(func(p): return p[0]) + [Pendencias.CONSTRUIR]
 	var vistas := 0
 	for i in 36:
 		sim.advance_months(1)

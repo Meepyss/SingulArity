@@ -52,6 +52,26 @@ const SCHEMAS := {
 		"power_kw": TYPE_FLOAT,
 		"monthly_fixed": TYPE_FLOAT,
 	},
+	"office": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"order": TYPE_FLOAT,
+		"width": TYPE_FLOAT,
+		"depth": TYPE_FLOAT,
+		"move_cost": TYPE_FLOAT,
+		"monthly_cost": TYPE_FLOAT,
+	},
+	"campus_item": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"category": TYPE_STRING,
+		"piece": TYPE_STRING,
+		"width": TYPE_FLOAT,
+		"depth": TYPE_FLOAT,
+		"price": TYPE_FLOAT,
+	},
 	"star_perk": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -258,6 +278,8 @@ const SCHEMAS := {
 ## Campos opcionais: só checa o tipo quando o campo existe.
 const OPTIONAL := {
 	"gpu": {"power_kw": TYPE_FLOAT},
+	"campus_item": {"unlock_year": TYPE_FLOAT, "seat": TYPE_BOOL, "walkable": TYPE_BOOL, "productivity": TYPE_FLOAT,
+		"comfort": TYPE_FLOAT, "serves": TYPE_FLOAT, "award": TYPE_DICTIONARY},
 	"energy_contract": {"reputation": TYPE_DICTIONARY},
 	"enterprise_client": {"focus": TYPE_STRING, "reputation_done": TYPE_DICTIONARY},
 	"tech": {"kind": TYPE_STRING, "description": TYPE_STRING, "effects": TYPE_DICTIONARY, "tier": TYPE_FLOAT, "risk": TYPE_FLOAT},
@@ -308,6 +330,7 @@ const HEADLINE_TONES := ["good", "neutral", "bad", "any"]
 const HEADLINE_KINDS := ["launch", "record", "paper", "open_weights", "milestone", "lawsuit", "event_success",
 	"event_fail", "threshold_gain", "threshold_loss", "rival_bankrupt", "philosophy", "rival_launch",
 	"rival_record", "rival_paper", "partnership", "incident", "rival_incident"]
+const CAMPUS_CATEGORIES := ["mesa", "convivio", "trabalho", "marca", "conquista"]
 const INCIDENT_SOURCES := ["api", "open_weights"]
 
 var errors: Array[String] = []
@@ -453,6 +476,12 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 				errors.append("%s: limiar event_chance precisa de \"event\"" % source)
 			if item.effect == "data_discount":
 				_check_value(item.get("data_kind", ""), DATA_SOURCE_KINDS, source, "data_kind")
+		"campus_item":
+			_check_value(item.category, CAMPUS_CATEGORIES, source, "category")
+			if (item.has("comfort") or item.has("productivity")) and not item.get("seat", false) and not item.has("serves"):
+				errors.append("%s: item \"%s\" com efeito precisa de \"serves\"" % [source, item.id])
+			if (item.category == "conquista") != (item.has("award") and item.award.has_all(["metric", "min", "text"])):
+				errors.append("%s: conquista \"%s\" precisa de \"award\" com metric, min e text" % [source, item.id])
 		"incident":
 			_check_incident(item, source)
 		"headline":

@@ -1,0 +1,10 @@
+{
+	"type": "office",
+	"items": [
+		{"id": "garagem", "name": "Garagem", "description": "Onde todo lab começa. Cabem umas seis mesas e nenhuma vaidade.", "order": 1, "width": 8, "depth": 9, "move_cost": 0, "monthly_cost": 12000},
+		{"id": "andar", "name": "Andar comercial", "description": "Um andar inteiro com luz natural. Dá para separar as equipes e ter uma copa.", "order": 2, "width": 14, "depth": 12, "move_cost": 150000, "monthly_cost": 30000},
+		{"id": "predio", "name": "Prédio próprio", "description": "Fachada só do lab. Espaço para dezenas de pessoas e para receber visitas.", "order": 3, "width": 20, "depth": 16, "move_cost": 1500000, "monthly_cost": 90000},
+		{"id": "sede", "name": "Sede do lab", "description": "O endereço que os rivais conhecem de cor.", "order": 4, "width": 28, "depth": 22, "move_cost": 9000000, "monthly_cost": 260000},
+		{"id": "campus", "name": "Campus de pesquisa", "description": "Uma pequena cidade em volta de um laboratório. Cara todo mês, cheia ou vazia.", "order": 5, "width": 40, "depth": 30, "move_cost": 45000000, "monthly_cost": 850000}
+	]
+}

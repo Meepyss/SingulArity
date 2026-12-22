@@ -148,11 +148,12 @@ static func set_work_pace(sim: Simulation, pace: String) -> String:
 
 # --- Produtividade -----------------------------------------------------------
 
-## Multiplicador de produção de uma pessoa: moral (0,6 a 1,2) × ritmo × personalidade.
+## Multiplicador de produção de uma pessoa: moral (0,6 a 1,2) × ritmo ×
+## personalidade × local de trabalho (mesa e móveis, ver CampusSystem).
 static func productivity(sim: Simulation, person: Dictionary) -> float:
 	var pace: Dictionary = cfg(sim).work_paces[sim.state.work_pace]
 	var by_morale: float = 0.6 + 0.6 * person.morale / 100.0
-	return by_morale * float(pace.productivity) * float(get_trait(sim, person).get("productivity", 1.0))
+	return by_morale * float(pace.productivity) * float(get_trait(sim, person).get("productivity", 1.0)) * float(person.get("workplace", 1.0))
 
 
 static func team(sim: Simulation, team_id: String) -> Array:
@@ -184,7 +185,7 @@ static func tick_month(sim: Simulation) -> void:
 		if pace_term < 0:
 			pace_term *= float(t.get("pace_tolerance", 1.0))
 		var idle_term := -float(c.unassigned_morale_penalty) if e.team == "" else 0.0
-		var target := clampf(float(c.morale_base) + salary_term + pace_term + idle_term + float(t.get("morale_base", 0)) + TalentSystem.morale_term(sim, e), 0.0, 100.0)
+		var target := clampf(float(c.morale_base) + salary_term + pace_term + idle_term + float(t.get("morale_base", 0)) + TalentSystem.morale_term(sim, e) + CampusSystem.morale_term(sim, e), 0.0, 100.0)
 		e.morale = clampf(e.morale + (target - e.morale) * float(c.morale_adjust_rate), 0.0, 100.0)
 		var threshold := float(c.morale_quit_threshold)
 		if e.morale < threshold and rng.randf() < (threshold - e.morale) / 100.0 + 0.05:

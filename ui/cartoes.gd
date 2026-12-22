@@ -66,6 +66,8 @@ static func _cuidar(caixa: VBoxContainer, sim: Simulation, e: Dictionary) -> voi
 		caixa.add_child(UIKit.wrap("◆ Pode pedir demissão.", 13, UIKit.BAD))
 	elif e.team == "":
 		caixa.add_child(UIKit.wrap("● Sem equipe: não produz.", 13, UIKit.WARN))
+	elif CampusSystem.desk_of(sim, e.id).is_empty():
+		caixa.add_child(UIKit.wrap("● Sem mesa: rende menos.", 13, UIKit.WARN))
 	var acoes := UIKit.hbox(6)
 	var equipes := PeopleSystem.TEAMS.map(func(t): return [PeopleSystem.TEAM_NAMES[t], t])
 	var id: String = e.id

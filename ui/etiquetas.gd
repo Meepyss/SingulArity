@@ -195,6 +195,20 @@ func posicionar(campus: Campus, livre: Rect2, ocupados: Array) -> void:
 		no.position = r.position.round()
 
 
+## Texto que sobe e some a partir de um ponto da tela: o preço de uma compra.
+func flutuar(texto: String, cor: Color, onde: Vector2) -> void:
+	var l := UIKit.label(texto, 18, cor)
+	l.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, cor, 5))
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	get_parent().add_child(l)
+	l.reset_size()
+	l.position = (onde - Vector2(l.size.x / 2.0, l.size.y + 20.0)).round()
+	var t := l.create_tween().set_parallel()
+	t.tween_property(l, "position:y", l.position.y - 46.0, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	t.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.6)
+	t.chain().tween_callback(l.queue_free)
+
+
 func nomear(texto: String, onde: Vector2) -> void:
 	_nome.visible = texto != "" and onde != Vector2.INF
 	if _nome.visible:
