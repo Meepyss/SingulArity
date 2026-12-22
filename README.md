@@ -80,7 +80,7 @@ ui/                  Interface por cima do campus, montada em código
 data/                Conteúdo do jogo em JSON
   config/            balance.json (todos os números de balanceamento) e nomes
   techs/             Árvore de tecnologia (20 técnicas, 2017 a 2024)
-  automation/        Fases de autonomia das equipes (copiloto, estagiário)
+  automation/        Fases de autonomia das equipes (copiloto, estagiário, equipe mista)
   founder/           Origens, habilidades, especializações e aparência do fundador
   campus/            Prédios, móveis, conquistas e opções de marca do lab
   compute/           Ofertas de GPU na nuvem, por geração
@@ -936,6 +936,43 @@ Receita e caixa são medianas das partidas que chegaram ao fim.
 - Sem a desaceleração, a receita chegava a $27 bi por mês. Com ela, quem joga bem ainda termina muito rico, e dinheiro deixa de ser a restrição no fim. O freio das próximas fases precisa ser compute, segurança e controle.
 - Nas 36 partidas novas não houve falência. As 15 derrotas são do board, que afasta o fundador sem maioria quando a receita para de crescer. O bot ignora esse risco; o jogador recebe avisos nas pressões 50 e 75.
 - As tabelas de balanceamento das etapas anteriores foram medidas com o bot antigo e não se comparam com esta.
+
+### Equipe mista e equipe de Segurança
+
+Regras em `AuditSystem` (`sim/systems/audit_system.gd`), números no bloco `audit` de `balance.json`, incidentes em `data/strategy/incidentes.json` (`source` "internal"). É a terceira entrega da substituição gradual das equipes.
+
+- **Equipe mista:** nova fase de autonomia, com `computer_use` e capacidade 160 / 165 / 170 (treino / produto / pesquisa). O modelo faz 75% do trabalho a 10x, e a produção chega a 3,1x.
+- **Equipe de Segurança:** quarta equipe, sem autonomia. Confere o trabalho dos modelos conforme habilidade de segurança, moral e cultura. Revisão completa corta os erros pela metade e reforça o red teaming em até 50%.
+- **Lacuna de segurança:** trabalho de equipe mista que ninguém confere afasta a segurança real da medida. Modelo novo nasce com a lacuna do lab mais parte da lacuna do modelo da casa, em proporção ao que o treino delegou.
+- **O que o jogador vê:** uma faixa, como "65 a 80". O mercado usa a nota medida; os incidentes usam a real. Avaliação com lacuna grande avisa que os testes "saíram bons demais".
+- **Auditoria:** a equipe descobre a segurança real de um modelo e corrige metade da lacuna.
+- **Incidentes internos:** agentes que mudam os próprios testes ou abrem acessos. Respostas trocam caixa, autonomia ou risco.
+- **Rivais:** cada arquétipo automatiza com o próprio atraso e a própria revisão (`automation_lag_months`, `automation_review`). Ganham 1% de capacidade por fase e acumulam lacuna.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Equipe mista | 3,1x a produção | Quatro vezes os tokens do estagiário, 60% menos aprendizado, 5 pontos de moral e risco de lacuna |
+| Gente na Segurança | Menos erros e incidentes, lacuna parada | Salários de quem não produz |
+| Auditar | Segurança conhecida e metade da lacuna corrigida | Metade da revisão enquanto dura, e a nota pública pode cair |
+| Demitir quem foi substituído | Folha menor | 5 pontos a mais de moral dos colegas, público −2 e governo −1 |
+| Passar a pessoa para a Segurança | Revisão, sem perda de reputação | Salário continua, e quem sabe pouco de segurança rende pouco |
+
+Medido com o bot até dezembro de 2030, 12 seeds por estilo (cauteloso / equilibrado / agressivo). O cauteloso fica no copiloto, o equilibrado confere tudo e o agressivo não confere nada:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Partidas que chegam a dezembro de 2030 | 58% / 67% / 75% | 42% / 83% / 92% |
+| Caixa final, mediana ($ bi) | 0,6 / 15,8 / 42,6 | 0,6 / 21,6 / 53,5 |
+| Receita do último mês, mediana ($ mi) | 21 / 480 / 1.134 | 9 / 965 / 1.291 |
+| Incidentes por partida, média | 0,3 / 1,9 / 1,5 | 0,3 / 3,2 / 6,1 |
+| Lacuna do lab em janeiro de 2029, mediana | - | 0 / 0 / 29 |
+
+**Pontos de atenção:**
+- Não conferir ainda compensa em dinheiro: o agressivo tem quatro vezes mais incidentes e mesmo assim termina mais rico. A crise que pode encerrar a partida vem com o laço de autoaperfeiçoamento.
+- O cauteloso, que não passa do copiloto, piorou: os rivais automatizam e ele não. Com 12 seeds, a diferença de 7 para 5 partidas pode ser acaso.
+- As diferenças de sobrevivência entre os estilos vêm de poucas partidas; servem para achar problema, não para afinar número.
+
+**Save versão 20:** saves antigos abrem com a equipe de Segurança vazia e sem lacuna.
 
 ### Pessoas avançado: disputa de talentos, estrelas e cultura
 

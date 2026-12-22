@@ -12,6 +12,8 @@
 			"launch_reaction_months": 2,
 			"launch_budget_boost": 1.5,
 			"paper_chance": 0.1,
+			"automation_lag_months": 9,
+			"automation_review": 0.6,
 			"open_weights": false,
 			"branch_preferences": [
 				"fronteira_densa",
@@ -31,6 +33,8 @@
 			"launch_reaction_months": 3,
 			"launch_budget_boost": 1.0,
 			"paper_chance": 0.0,
+			"automation_lag_months": 0,
+			"automation_review": 0.2,
 			"open_weights": false,
 			"branch_preferences": [
 				"escala_agressiva",
@@ -50,6 +54,8 @@
 			"launch_reaction_months": 0,
 			"launch_budget_boost": 1.0,
 			"paper_chance": 0.7,
+			"automation_lag_months": 12,
+			"automation_review": 0.5,
 			"open_weights": true,
 			"branch_preferences": [
 				"interpretabilidade",
@@ -69,6 +75,8 @@
 			"launch_reaction_months": 0,
 			"launch_budget_boost": 1.0,
 			"paper_chance": 0.4,
+			"automation_lag_months": 18,
+			"automation_review": 0.95,
 			"open_weights": false,
 			"branch_preferences": [
 				"interpretabilidade",

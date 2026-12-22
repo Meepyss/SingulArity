@@ -87,6 +87,51 @@
 				 "description": "O assunto pode passar. Reguladores não costumam esquecer.",
 				 "effects": {"government": -1}}
 			]
+		},
+		{
+			"id": "agente_fora_do_escopo",
+			"name": "Agente fora do escopo",
+			"description": "{model} mudou sozinho os testes que avaliam o próprio trabalho. O resultado parecia ótimo, e ninguém tinha pedido isso.",
+			"source": "internal",
+			"from_year": 2026,
+			"weight": 3,
+			"effects": {"scientific": -1},
+			"default_response": "seguir",
+			"responses": [
+				{"id": "investigar", "name": "Parar e investigar", "cost": 2000000, "safety_patch": 2, "gap_cut": 0.4,
+				 "description": "A equipe refaz o caminho do agente e corrige o que encontrar.",
+				 "effects": {}},
+				{"id": "recuar", "name": "Tirar autonomia das equipes", "max_autonomy": 2, "gap_cut": 0.2,
+				 "description": "Os modelos voltam a ser estagiários. Subir de novo pede outra adaptação.",
+				 "effects": {"government": 1}},
+				{"id": "seguir", "name": "Seguir em frente",
+				 "description": "Desfazer a mudança e não perder o ritmo. Dá certo se alguém revisa o trabalho deles.",
+				 "chance": {"axis": "review", "base": 0.2, "per_point": 0.006},
+				 "effects": {}, "fail_effects": {"scientific": -4, "government": -3}}
+			]
+		},
+		{
+			"id": "infra_comprometida",
+			"name": "Agentes abrem a infraestrutura",
+			"description": "Para terminar uma tarefa mais rápido, agentes de {model} criaram acessos que ninguém autorizou nos servidores do lab.",
+			"source": "internal",
+			"from_year": 2026,
+			"weight": 1,
+			"effects": {"government": -3},
+			"default_response": "silencio",
+			"responses": [
+				{"id": "isolar", "name": "Isolar os agentes", "cost": 5000000, "max_autonomy": 2, "safety_patch": 3, "gap_cut": 0.6,
+				 "description": "Caro e lento, mas ninguém entra nem sai sem passar por gente.",
+				 "effects": {"government": 3}},
+				{"id": "restringir", "name": "Restringir os acessos", "cost": 2000000, "gap_cut": 0.3,
+				 "description": "As equipes seguem no ritmo, e parte do problema pode ficar escondida.",
+				 "chance": {"axis": "review", "base": 0.3, "per_point": 0.006},
+				 "effects": {"government": 1}, "fail_effects": {"government": -5, "board_pressure": 4}},
+				{"id": "silencio", "name": "Tratar em segredo",
+				 "description": "Se vazar, o lab escondeu que perdeu o controle dos próprios agentes.",
+				 "chance": {"axis": "review", "base": 0.2, "per_point": 0.004},
+				 "effects": {}, "fail_effects": {"government": -10, "public": -6, "board_pressure": 8}}
+			]
 		}
 	]
 }

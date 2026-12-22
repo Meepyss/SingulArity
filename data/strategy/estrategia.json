@@ -149,6 +149,7 @@
 			"raise_months_of_burn": 24,
 			"raise_interval_months": 6,
 			"bankrupt_months": 3,
+			"automation_capability": 0.01,
 			"undercut": 1.0,
 			"price_floor_mult": 0.5,
 			"price_recovery": 0.2,

@@ -23,9 +23,9 @@ extends RefCounted
 ## Por quê: a equipe era a soma de pessoas intercambiáveis. Agora importa quem
 ## trabalha com quem, e perder alguém custa mais do que a habilidade dele.
 
-const IDS := ["research", "training", "product"]
+const IDS := ["research", "training", "product", "safety"]
 ## Habilidades que cada equipe treina no dia a dia.
-const TEAM_SKILLS := {"research": ["research", "data"], "training": ["engineering", "data", "safety"], "product": ["engineering", "data"]}
+const TEAM_SKILLS := {"research": ["research", "data"], "training": ["engineering", "data", "safety"], "product": ["engineering", "data"], "safety": ["safety", "data"]}
 const DEFAULT_FOCUS := "padrao"
 
 

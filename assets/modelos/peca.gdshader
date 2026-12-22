@@ -4,7 +4,8 @@ render_mode specular_disabled;
 // por arte/blender/pecas.py): cada face da malha aponta para um quadradinho.
 //
 // INSTANCE_CUSTOM troca o que muda de uma instância para outra:
-//   x = roupa (0 pesquisa, 1 treino, 2 produto, 3 sem equipe, 4 a 7 fundador)
+//   x = roupa (0 pesquisa, 1 treino, 2 produto, 3 sem equipe, 4 a 7 fundador,
+//       8 segurança)
 //   y = tom de pele (0 a 3)   z = cabelo (0 a 3; 4 a 7 só do fundador)
 //   w = nas máquinas, estado das luzes (0 apagado, 1 ligado, 2 com falha);
 //       nas pessoas, gesto na parte inteira e fase do gesto na fração
@@ -94,7 +95,7 @@ void fragment() {
 		int estado = int(escolha.w + 0.5);
 		if (q.x == 0) {
 			int roupa = int(escolha.x + 0.5);
-			q = ivec2(roupa, roupa < 4 ? 3 : 6);
+			q = roupa == 8 ? ivec2(7, 5) : ivec2(roupa, roupa < 4 ? 3 : 6);
 		} else if (q.x == 1) {
 			q = ivec2(4 + int(escolha.y + 0.5), 3);
 		} else if (q.x == 2) {

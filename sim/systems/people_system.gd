@@ -8,8 +8,8 @@ extends RefCounted
 
 const SKILLS := ["research", "engineering", "data", "safety"]
 const SKILL_NAMES := {"research": "Pesquisa", "engineering": "Engenharia", "data": "Dados", "safety": "Segurança"}
-const TEAMS := ["", "research", "training", "product"]
-const TEAM_NAMES := {"": "Sem equipe", "research": "Pesquisa", "training": "Treino", "product": "Produto"}
+const TEAMS := ["", "research", "training", "product", "safety"]
+const TEAM_NAMES := {"": "Sem equipe", "research": "Pesquisa", "training": "Treino", "product": "Produto", "safety": "Segurança"}
 
 
 static func cfg(sim: Simulation) -> Dictionary:
@@ -138,10 +138,11 @@ static func fire(sim: Simulation, employee_id: String) -> String:
 	if e.is_empty():
 		return "Funcionário não encontrado."
 	s.employees.erase(e)
+	var hit := float(cfg(sim).morale_hit_on_fire) + AuditSystem.on_fire(sim, e.team, e.name)
 	s.month_acc.severance += int(e.salary * float(cfg(sim).severance_months))
 	# Demitir abala quem fica.
 	for other in s.employees:
-		other.morale = maxf(0.0, other.morale - float(cfg(sim).morale_hit_on_fire))
+		other.morale = maxf(0.0, other.morale - hit)
 	TeamSystem.on_leave(sim, e)
 	return ""
 

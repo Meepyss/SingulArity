@@ -189,13 +189,14 @@ func _person_row(p: Dictionary, employed: bool) -> Array:
 		row.append(UIKit.option(teams, PeopleSystem.TEAMS.find(p.team), func(id): UIKit.act(sim.assign_team(p.id, id))))
 		row.append(UIKit.button("+10%", func(): UIKit.act(sim.set_salary(p.id, int(roundf(p.salary * 1.1 / 100.0) * 100))), "Aumento de 10%"))
 		row.append(UIKit.button("Demitir", func(): UIKit.confirm("Demitir %s?" % p.name,
-			"A rescisão custa %s, a moral da equipe cai e a pessoa não volta." % UIKit.money(p.salary),
+			"A rescisão custa %s, a moral da equipe cai e a pessoa não volta.%s" % [UIKit.money(p.salary),
+				" Como os modelos assumiram o trabalho dela, a moral cai mais, e o público e o governo reagem mal. Passar a pessoa para a Segurança evita isso." if AuditSystem.replaced(sim, p.team) else ""],
 			"Demitir", func(): UIKit.act(sim.fire(p.id))), "Rescisão de %s e queda de moral da equipe" % UIKit.money(p.salary)))
 	else:
 		row.append(UIKit.muted(UIKit.money(market), 15))
 		row.append(UIKit.label(UIKit.money(p.salary)))
 		var teams := []
-		for id in ["research", "training", "product", ""]:
+		for id in TeamSystem.IDS + [""]:
 			teams.append([PeopleSystem.TEAM_NAMES[id], id])
 		var pick := UIKit.option(teams, 0, func(_id): pass)
 		row.append(pick)

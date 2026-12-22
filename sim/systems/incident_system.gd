@@ -17,6 +17,9 @@ extends RefCounted
 ## (`safety_patch` soma segurança). Depois de um incidente há um intervalo
 ## (`cooldown_months`) sem outro, para não empilhar crises.
 ##
+## Do lado de dentro, agentes com autonomia de equipe mista em diante podem sair
+## do escopo (`source` "internal"); a chance está em AuditSystem.
+##
 ## Rivais também sofrem incidentes, com a mesma fórmula: vira manchete e entra
 ## no histórico do rival.
 ##
@@ -98,31 +101,48 @@ static func tick_month(sim: Simulation) -> void:
 	var rng := sim.rng.stream("incidents")
 	_player_incidents(sim, rng)
 	_rival_incidents(sim, rng)
+	_internal_incidents(sim)
 
 
 static func _player_incidents(sim: Simulation, rng: RandomNumberGenerator) -> void:
 	if _in_cooldown(sim, str(sim.state.last_incident)) or not sim.state.pending_incidents.is_empty():
 		return
 	var m := sim.state.active_model()
-	if not m.is_empty() and not is_offline(sim) and rng.randf() < api_chance(sim, float(m.safety)):
+	if not m.is_empty() and not is_offline(sim) and rng.randf() < api_chance(sim, AuditSystem.real_safety(m)):
 		_start(sim, _pick(sim, "api", rng), m)
 		return
 	for w in sim.state.models:
-		if bool(w.get("open_weights", false)) and rng.randf() < weights_chance(sim, float(w.safety)):
+		if bool(w.get("open_weights", false)) and rng.randf() < weights_chance(sim, AuditSystem.real_safety(w)):
 			_start(sim, _pick(sim, "open_weights", rng), w)
 			return
+
+
+## Agentes que saem do escopo dentro do lab. Stream e intervalo próprios: não
+## mudam os sorteios da API. O caso não vai para a imprensa.
+static func _internal_incidents(sim: Simulation) -> void:
+	var chance := AuditSystem.internal_chance(sim)
+	if chance <= 0.0 or _in_cooldown(sim, str(sim.state.automation.last_incident)) or not sim.state.pending_incidents.is_empty():
+		return
+	var rng := sim.rng.stream("internal_incidents")
+	if rng.randf() < chance:
+		_start(sim, _pick(sim, "internal", rng), AutomationSystem.model(sim))
 
 
 static func _start(sim: Simulation, inc: Dictionary, model: Dictionary) -> void:
 	if inc.is_empty():
 		return
+	var internal := str(inc.source) == "internal"
 	var key := "%s_%s" % [inc.id, sim.clock.date.to_iso()]
 	sim.state.pending_incidents.append({"key": key, "incident_id": inc.id, "model_id": model.id, "created": sim.clock.date.to_iso()})
-	sim.state.last_incident = sim.clock.date.to_iso()
+	if internal:
+		sim.state.automation.last_incident = sim.clock.date.to_iso()
+	else:
+		sim.state.last_incident = sim.clock.date.to_iso()
 	sim.state.incidents_total += 1
 	var desc := str(inc.description).replace("{model}", str(model.name))
 	var text := WorldSystem.apply_effects(sim, inc.get("effects", {}), "Incidente: %s" % inc.name)
-	PressSystem.report(sim, "incident", {"lab": sim.state.company_name, "model": model.name, "name": inc.name.to_lower()})
+	if not internal:
+		PressSystem.report(sim, "incident", {"lab": sim.state.company_name, "model": model.name, "name": inc.name.to_lower()})
 	sim.notify("Incidente: %s. %s%s Decida a resposta na aba Mundo até o fim do mês." % [inc.name, desc, (" (" + text + ")") if text != "" else ""], "error", true)
 
 
@@ -135,7 +155,7 @@ static func _rival_incidents(sim: Simulation, rng: RandomNumberGenerator) -> voi
 		var st: Dictionary = sim.state.rivals[r.id]
 		if _in_cooldown(sim, str(st.get("last_incident", ""))):
 			continue
-		if rng.randf() >= api_chance(sim, float(entry.safety)) * mult:
+		if rng.randf() >= api_chance(sim, AuditSystem.real_safety(entry)) * mult:
 			continue
 		var inc := _pick(sim, "api", rng)
 		if inc.is_empty():
@@ -185,6 +205,7 @@ static func respond(sim: Simulation, key: String, response_id: String, by_defaul
 	if float(r.get("safety_patch", 0.0)) > 0.0 and not model.is_empty():
 		model.safety = minf(100.0, float(model.safety) + float(r.safety_patch))
 		parts.append("+%s de segurança em %s" % [Simulation.fmt(float(r.safety_patch)), model.name])
+	parts.append_array(AuditSystem.apply_response(sim, r))
 	if int(r.get("offline_months", 0)) > 0:
 		var until := sim.clock.date.copy()
 		for i in int(r.offline_months):

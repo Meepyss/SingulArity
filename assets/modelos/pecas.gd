@@ -32,7 +32,7 @@ const LIMITES := {
 const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo", "cabelo_raspado", "cabelo_cacheado", "cabelo_rabo", "cabelo_topete", "cabelo_franja"]
 const ROSTOS := ["rosto_redondo", "rosto_oval", "rosto_quadrado", "rosto_fino"]
 const UM_DE_OCULOS_A_CADA := 5
-const EQUIPES := {"research": 0, "training": 1, "product": 2, "": 3}
+const EQUIPES := {"research": 0, "training": 1, "product": 2, "": 3, "safety": 8}
 enum Luz { APAGADA, LIGADA, FALHA }
 ## O que o corpo está fazendo; o shader mexe braços e pernas (ver peca.gdshader).
 enum Gesto { PARADO, ANDAR, CANECA, DIGITAR, COMER, JOGAR }
