@@ -178,7 +178,7 @@ static func _points_split(sim: Simulation, area: String) -> Dictionary:
 			p *= 1.0 + bonus
 			matched += p
 		total += p
-	var mult := IdentitySystem.modifier(sim, "research_speed") * TalentSystem.modifier(sim, "research_speed") * FounderSystem.mult(sim, "research_speed") * IntelSystem.research_mult(sim)
+	var mult := IdentitySystem.modifier(sim, "research_speed") * TalentSystem.modifier(sim, "research_speed") * FounderSystem.mult(sim, "research_speed") * IntelSystem.research_mult(sim) * AutomationSystem.output_mult(sim, "research")
 	return {"total": total * mult, "matched": matched * mult}
 
 
@@ -212,7 +212,8 @@ static func success_chance(sim: Simulation, tech_id: String) -> float:
 		+ float(c.success_fit_bonus) * area_fit(sim, area) \
 		+ float(c.retry_bonus) * int(sim.state.research_attempts.get(tech_id, 0)) \
 		+ TeamSystem.focus_effect(sim, "research", "success") \
-		+ FounderSystem.bonus(sim, "research_success")
+		+ FounderSystem.bonus(sim, "research_success") \
+		- AutomationSystem.error_points(sim, "research") / 100.0
 	return clampf(chance, float(c.success_min), float(c.success_max))
 
 

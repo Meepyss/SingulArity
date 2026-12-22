@@ -1,5 +1,6 @@
 extends GamePanel
-## Compute: ofertas de nuvem, contratos ativos e divisão treino/inferência.
+## Compute: ofertas de nuvem, contratos ativos e divisão entre treino,
+## inferência e trabalho interno.
 
 var _split_label: Label
 var _slider: HSlider
@@ -28,6 +29,8 @@ func rebuild() -> void:
 	_split_label = UIKit.label("")
 	row.add_child(_split_label)
 	split.add_child(row)
+	if AutomationSystem.is_visible(sim):
+		split.add_child(_internal_row())
 	content.add_child(split.get_parent())
 	_update_split_label()
 
@@ -67,8 +70,30 @@ func rebuild() -> void:
 	content.add_child(_infra_card())
 
 
+## Fatia do modelo da casa: sai antes da divisão entre treino e inferência.
+func _internal_row() -> Control:
+	var row := UIKit.hbox(12)
+	row.add_child(Glossary.label("Interno", "compute_interno"))
+	var slider := HSlider.new()
+	slider.min_value = 0
+	slider.max_value = float(sim.cfg.automation.max_compute_share) * 100.0
+	slider.step = 1
+	slider.value = roundf(ComputeSystem.internal_share(sim) * 100)
+	slider.custom_minimum_size.x = 240
+	var text := UIKit.label("")
+	var update := func(_v = 0.0): text.text = "%s (%s PF) · as equipes pedem %s PF" % [UIKit.pct(slider.value / 100.0, 0),
+		UIKit.num(ComputeSystem.total_pflops(sim) * slider.value / 100.0), UIKit.num(AutomationSystem.compute_need(sim))]
+	slider.value_changed.connect(update)
+	slider.drag_ended.connect(func(_changed): UIKit.act(sim.set_internal_share(slider.value / 100.0)))
+	update.call()
+	row.add_child(slider)
+	row.add_child(text)
+	row.add_child(Equipes.botao_reserva(sim))
+	return row
+
+
 func _update_split_label() -> void:
-	var total := ComputeSystem.total_pflops(sim)
+	var total := ComputeSystem.total_pflops(sim) * (1.0 - ComputeSystem.internal_share(sim))
 	var t := _slider.value / 100.0
 	_split_label.text = "%s treino (%s PF) · %s inferência (%s PF)" % [UIKit.pct(t, 0), UIKit.num(total * t), UIKit.pct(1.0 - t, 0), UIKit.num(total * (1.0 - t))]
 

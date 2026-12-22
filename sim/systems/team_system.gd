@@ -335,6 +335,7 @@ static func morale_parts(sim: Simulation, p: Dictionary) -> Array:
 		if not leader.is_empty() and leader.id != p.id:
 			out.append({"text": "Líder", "value": float(c.leader_morale_max) * float(leader.get("leadership", 0)) / 100.0})
 		out.append({"text": "Foco da equipe", "value": focus_effect(sim, p.team, "morale")})
+		out.append({"text": "Trabalho com o modelo da casa", "value": AutomationSystem.side_effect(sim, p.team, "morale")})
 		out.append({"text": "Relação com os colegas", "value": float(c.bond_morale) * bond_average(sim, p) / 100.0})
 	if str(p.get("wish_done", "")) != "":
 		out.append({"text": "Desejo realizado", "value": float(c.wish_morale)})
@@ -377,7 +378,7 @@ static func growth_per_month(sim: Simulation, p: Dictionary) -> float:
 	var c := cfg(sim)
 	var leader := leader_of(sim, p.team)
 	var mentor := float(leader.get("leadership", 0)) / 100.0 if leader.get("id", "") != p.id else 0.0
-	return float(c.growth_per_month) * (1.0 + focus_effect(sim, p.team, "growth") + float(c.growth_mentor) * mentor)
+	return float(c.growth_per_month) * (1.0 + focus_effect(sim, p.team, "growth") + float(c.growth_mentor) * mentor + AutomationSystem.side_effect(sim, p.team, "learning"))
 
 
 ## A habilidade que a pessoa exercita: a melhor entre as da equipe dela.
