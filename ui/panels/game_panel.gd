@@ -8,6 +8,9 @@ extends ScrollContainer
 ## Por quê: refazer listas inteiras 10 vezes por segundo (velocidade 3) faria a
 ## interface piscar e perder o foco de campos de texto.
 
+## Abre outra aba pelo nome. A tela principal preenche; nos testes fica vazio.
+static var abridor: Callable
+
 var content: VBoxContainer
 ## Sub-aba à vista, "" numa aba sem divisão.
 var sub := ""

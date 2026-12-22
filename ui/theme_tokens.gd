@@ -18,7 +18,7 @@ const DEFAULT_ID := "claro"
 
 ## Tokens obrigatórios por seção. O teste confere todos os arquivos.
 const REQUIRED := {
-	"colors": ["bg", "card", "card_hover", "border", "text", "muted", "accent", "good", "bad", "warn",
+	"colors": ["bg", "card", "card_hover", "border", "line", "title", "text", "muted", "accent", "good", "bad", "warn",
 		"button", "button_hover", "button_hover_border", "button_pressed", "on_pressed", "button_disabled",
 		"text_disabled", "input", "progress", "overlay"],
 	"labs": ["player", "helix", "vanta", "meridian", "kairo", "aegis", "sable"],
@@ -27,7 +27,7 @@ const REQUIRED := {
 		"link", "link_done"],
 	"fonts": ["body", "heading", "number"],
 	"shape": ["radius_card", "radius_control", "chamfer", "block_bars", "scanlines", "uppercase_headings",
-		"heading_spacing", "font_scale"],
+		"heading_spacing", "font_scale", "title_rule"],
 }
 const COLOR_SECTIONS := ["colors", "labs", "levels", "tech"]
 

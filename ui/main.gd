@@ -93,6 +93,7 @@ func _ready() -> void:
 	theme = UIKit.build_theme()
 	_build_ui()
 	Glossary.opener = open_glossary
+	GamePanel.abridor = abrir
 	UIKit.confirmer = _show_confirm
 	CriacaoFundador.abridor = _show_founder
 	EditorLogo.abridor = _show_logo_editor
@@ -126,6 +127,7 @@ func _ready() -> void:
 ## Solta as referências estáticas a esta tela.
 func _exit_tree() -> void:
 	Glossary.opener = Callable()
+	GamePanel.abridor = Callable()
 	UIKit.confirmer = Callable()
 	CriacaoFundador.abridor = Callable()
 	EditorLogo.abridor = Callable()
@@ -315,7 +317,7 @@ func _build_ui() -> void:
 	_tutorial = Tutorial.new(self)
 	add_child(_tutorial)
 
-	_toast = UIKit.wrap("", 15, UIKit.TEXT)
+	_toast = UIKit.wrap("", 14, UIKit.TEXT)
 	_toast.visible = false
 	_toast.custom_minimum_size.x = 600
 	_toast.mouse_filter = MOUSE_FILTER_IGNORE
@@ -366,11 +368,13 @@ func _build_log(caixa: VBoxContainer) -> void:
 	caixa.add_child(scroll)
 
 
-## Par "RÓTULO valor" da barra superior. Devolve o Label do valor.
+## Rótulo pequeno com o valor embaixo, na barra superior. Devolve o Label do valor.
 func _top_stat(row: Container, caption: String, term_id: String = "") -> Label:
-	var pair := UIKit.hbox(6)
+	var pair := UIKit.vbox(-2)
+	pair.alignment = BoxContainer.ALIGNMENT_CENTER
 	pair.add_child(UIKit.muted(UIKit.heading_text(caption), 12))
 	var value := UIKit.label("", 16)
+	value.add_theme_font_override("font", UIKit.number_font)
 	pair.add_child(value)
 	if term_id != "":
 		Glossary.attach(value, term_id)
@@ -381,14 +385,17 @@ func _top_stat(row: Container, caption: String, term_id: String = "") -> Label:
 func _build_top_bar() -> PanelContainer:
 	var bar := PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", Janela.moldura())
-	var row := UIKit.hbox(14)
+	var row := UIKit.hbox(16)
 	bar.add_child(row)
 	_date_label = _top_stat(row, "Data")
 	_hora_label = _top_stat(row, "Dia", "dia_visivel")
+	row.add_child(VSeparator.new())
 	_cash_label = _top_stat(row, "Caixa", "caixa")
-	_assets_label = _top_stat(row, "Bens", "patrimonio")
 	_runway_label = _top_stat(row, "Runway", "runway")
+	_assets_label = _top_stat(row, "Bens", "patrimonio")
+	row.add_child(VSeparator.new())
 	_share_label = _top_stat(row, "Share", "market_share")
+	row.add_child(VSeparator.new())
 	var tempo := UIKit.hbox(5)
 	_pause_button = UIKit.button("Pausar", GameClock.toggle_pause, "Espaço")
 	_pause_button.custom_minimum_size.x = 100
@@ -421,7 +428,16 @@ func _build_dock() -> PanelContainer:
 		row.add_child(_dock_button(PANELS[i][0], PANELS[i][0], PANELS[i][2], "F%d" % (i + 1) if i < 12 else ""))
 	row.add_child(VSeparator.new())
 	for c in CARDS:
-		row.add_child(_dock_button(c[0], c[1], c[2], "Mostrar ou esconder: %s%s" % [c[0], " (L)" if c[1] == "Log" else ""]))
+		var b := _dock_button(c[0], c[1], c[2], "Mostrar ou esconder: %s%s" % [c[0], " (L)" if c[1] == "Log" else ""])
+		# Cartão à vista é só um traço âmbar: o botão cheio fica para a aba aberta.
+		var aceso := UIKit.control_box(UIKit.CARD, UIKit.CARD, 5)
+		aceso.set_corner_radius_all(0)
+		aceso.set_border_width_all(0)
+		aceso.border_width_bottom = 3
+		aceso.border_color = UIKit.PRESSED
+		b.add_theme_stylebox_override("pressed", aceso)
+		b.add_theme_stylebox_override("hover_pressed", aceso)
+		row.add_child(b)
 	return dock
 
 
@@ -434,7 +450,7 @@ func _dock_button(nome: String, texto: String, icone: String, dica: String) -> B
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	b.expand_icon = true
 	b.add_theme_font_size_override("font_size", UIKit.font_size(12))
-	b.add_theme_color_override("icon_normal_color", UIKit.ACCENT)
+	b.add_theme_color_override("icon_normal_color", UIKit.MUTED)
 	b.add_theme_color_override("icon_hover_color", UIKit.ACCENT)
 	b.add_theme_color_override("icon_pressed_color", UIKit.ON_PRESSED)
 	b.add_theme_color_override("icon_hover_pressed_color", UIKit.ON_PRESSED)
@@ -775,6 +791,9 @@ func _refresh_pending() -> void:
 		_pend_list.add_child(UIKit.wrap("Nada parado. Pode correr o tempo.", 13))
 	for p in list.slice(0, PEND_MAX):
 		_pend_list.add_child(_pending_row(p))
+	if not list.is_empty() and list.size() <= PEND_MAX:
+		# Depois do último não há nada para separar.
+		_pend_list.get_child(-1).add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	if list.size() > PEND_MAX:
 		_pend_list.add_child(UIKit.muted("e mais %d, marcadas no dock" % (list.size() - PEND_MAX), 12))
 	_niveis = {}
@@ -793,6 +812,11 @@ func _pending_row(p: Dictionary) -> Control:
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = "Abrir %s" % p.painel
 	b.pressed.connect(abrir.bind(p.painel))
+	var fundo := UIKit.control_box(Color.TRANSPARENT, UIKit.LINE, 0)
+	fundo.set_corner_radius_all(0)
+	fundo.set_border_width_all(0)
+	fundo.border_width_bottom = 1
+	b.add_theme_stylebox_override("normal", fundo)
 	var box := UIKit.hbox(8)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(UIKit.level_mark(p.nivel))
@@ -810,7 +834,7 @@ func _pending_row(p: Dictionary) -> Control:
 	for side in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 8)
 	for side in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 5)
+		margin.add_theme_constant_override("margin_" + side, 7)
 	margin.add_child(box)
 	b.add_child(margin)
 	margin.minimum_size_changed.connect(func(): b.custom_minimum_size.y = margin.get_combined_minimum_size().y)
@@ -906,7 +930,7 @@ func _dismiss_overlay() -> void:
 func _show_confirm(title: String, text: String, action: String, callback: Callable) -> void:
 	var box := _open_overlay(560, true)
 	box.add_child(UIKit.heading(title, 20))
-	box.add_child(UIKit.wrap(text, 15, UIKit.TEXT))
+	box.add_child(UIKit.wrap(text, 14, UIKit.TEXT))
 	var row := UIKit.hbox(12)
 	row.add_child(UIKit.spacer())
 	row.add_child(UIKit.button("Voltar", _dismiss_overlay, "Esc"))
@@ -928,7 +952,7 @@ func _show_guide(nome: String) -> void:
 			guia = GameState.data.get_item("tab_guide", "%s/%s" % [nome, panel.sub])
 			titulo = "%s · %s" % [nome, panel.subabas().filter(func(a): return a[0] == panel.sub)[0][1]]
 	var box := _open_overlay(760, true)
-	box.add_child(UIKit.heading(titulo, 24))
+	box.add_child(UIKit.heading(titulo, 20))
 	var rolagem := ScrollContainer.new()
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var lista := UIKit.vbox(12)
@@ -937,7 +961,7 @@ func _show_guide(nome: String) -> void:
 	box.add_child(rolagem)
 	for p in guia.get("points", []):
 		var item := UIKit.vbox(2)
-		item.add_child(UIKit.label(p.title, 15, UIKit.ACCENT))
+		item.add_child(UIKit.heading(p.title, 14))
 		item.add_child(UIKit.wrap(Glossary.resolve(p.text, GameState.sim.cfg), 14, UIKit.TEXT))
 		lista.add_child(item)
 	box.add_child(UIKit.button("Fechar", _dismiss_overlay, "Esc"))
@@ -949,7 +973,7 @@ func _show_guide(nome: String) -> void:
 
 func _show_menu() -> void:
 	var box := _open_overlay(560, true)
-	box.add_child(UIKit.heading("Menu", 24))
+	box.add_child(UIKit.heading("Menu", 20))
 	box.add_child(UIKit.button("Continuar", _dismiss_overlay, "Esc"))
 	box.add_child(UIKit.button("Salvar", func(): GameState.save_game(_slot), "No espaço %d" % (SaveSystem.SLOTS.find(_slot) + 1)))
 	var load_button := UIKit.button("Carregar", _guard_progress.bind("Carregar o último save?", "Carregar", GameState.load_game.bind(_slot)))
@@ -1036,13 +1060,13 @@ func _show_funding() -> void:
 	box.add_child(UIKit.heading("Rodada seed", 26))
 	_por_faixa(box, "rodada")
 	box.add_child(UIKit.wrap("Janeiro de 2017. %s tem %s no banco e uma ideia: modelos de linguagem vão mudar tudo. Escolha quem financia o começo do %s. Não há resposta certa: menos diluição significa menos dinheiro para errar." % [
-		sim.state.founder.get("name", "Você"), UIKit.money(sim.state.cash), sim.state.company_name], 15, UIKit.TEXT))
+		sim.state.founder.get("name", "Você"), UIKit.money(sim.state.cash), sim.state.company_name], 14, UIKit.TEXT))
 	var row := UIKit.hbox(12)
 	for offer in sim.data.get_all("funding_offer"):
 		var c := UIKit.card(offer.name)
 		c.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		c.add_child(UIKit.label(UIKit.money(offer.amount), 24))
-		c.add_child(Glossary.attach(UIKit.label("por %s da empresa" % UIKit.pct(float(offer.equity), 0), 15), "diluicao"))
+		c.add_child(UIKit.label(UIKit.money(offer.amount), 20))
+		c.add_child(Glossary.attach(UIKit.label("por %s da empresa" % UIKit.pct(float(offer.equity), 0), 14), "diluicao"))
 		if float(offer.compute_credit) > 0:
 			c.add_child(Glossary.attach(UIKit.label("+ %s em créditos de nuvem" % UIKit.money(offer.compute_credit), 14, UIKit.GOOD), "creditos_nuvem"))
 		c.add_child(UIKit.wrap(offer.get("description", ""), 13))
@@ -1060,7 +1084,7 @@ func _show_jobs() -> void:
 	box.add_child(UIKit.heading("Primeiro trabalho: contratar", 26))
 	_por_faixa(box, "vagas")
 	box.add_child(UIKit.wrap("Por enquanto o %s é só %s e uma garagem. Quem você procura primeiro?" % [
-		sim.state.company_name, sim.state.founder.get("name", "você")], 15, UIKit.TEXT))
+		sim.state.company_name, sim.state.founder.get("name", "você")], 14, UIKit.TEXT))
 	box.add_child(Vagas.escolher(sim, _dismiss_overlay))
 
 
@@ -1068,8 +1092,8 @@ func _show_game_over() -> void:
 	var sim := GameState.sim
 	var s := sim.state
 	var box := _open_overlay(640)
-	box.add_child(UIKit.heading(s.game_over.get("title", "Fim de jogo"), 28, UIKit.GOOD if s.game_over.get("won", false) else UIKit.BAD))
-	box.add_child(UIKit.wrap(s.game_over.get("message", ""), 15, UIKit.TEXT))
+	box.add_child(UIKit.heading(s.game_over.get("title", "Fim de jogo"), 26, UIKit.GOOD if s.game_over.get("won", false) else UIKit.BAD))
+	box.add_child(UIKit.wrap(s.game_over.get("message", ""), 14, UIKit.TEXT))
 	var best := {}
 	for m in s.models:
 		if best.is_empty() or m.capability > best.capability:
@@ -1088,7 +1112,7 @@ func _show_game_over() -> void:
 		"Técnicas pesquisadas: %d" % s.researched.size(),
 	]
 	for l in lines:
-		box.add_child(UIKit.label(l, 15))
+		box.add_child(UIKit.label(l, 14))
 	var row := UIKit.hbox(12)
 	row.add_child(UIKit.button("Nova partida", _abrir_menu_inicial.bind("mundo")))
 	row.add_child(UIKit.button("Ver a partida", _close_overlay, "Fecha esta janela; a partida fica parada"))

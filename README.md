@@ -79,7 +79,7 @@ ui/                  Interface por cima do campus, montada em código
   panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
   widgets/           LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio, TelaVertices (desenho da logo por vértices), LogoLab (logo dos labs) e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
-  fontes/            IBM Plex Mono (licença OFL)
+  fontes/            Barlow e IBM Plex Mono (licença OFL)
   theme_tokens.gd    Lê e valida os tokens
   ui_kit.gd          Aplica os tokens: cards, tabelas e formatação pt-BR
   glossary.gd        Tooltips e botões "?" ligados ao glossário

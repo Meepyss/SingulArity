@@ -13,7 +13,7 @@ func rebuild() -> void:
 		return
 	if not FounderSystem.exists(sim):
 		var vazio := UIKit.card("Fundador")
-		vazio.add_child(UIKit.wrap("Esta partida começou antes de o fundador existir. Crie o seu: ele entra com as habilidades da origem, sem mexer no caixa nem na reputação.", 15, UIKit.TEXT))
+		vazio.add_child(UIKit.wrap("Esta partida começou antes de o fundador existir. Crie o seu: ele entra com as habilidades da origem, sem mexer no caixa nem na reputação.", 14, UIKit.TEXT))
 		vazio.add_child(UIKit.button("Criar fundador", func(): CriacaoFundador.abridor.call()))
 		content.add_child(vazio.get_parent())
 		return

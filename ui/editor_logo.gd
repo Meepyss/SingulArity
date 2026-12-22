@@ -118,7 +118,7 @@ func _refazer() -> void:
 ## A grade de vértices no lugar das peças. As amostras ao lado mudam junto.
 func _vertices() -> void:
 	var chave := _desenhando
-	_escolhas.add_child(UIKit.label("Vértices: %s" % str(TITULOS[chave]).to_lower(), 14, UIKit.ACCENT))
+	_escolhas.add_child(UIKit.heading("Vértices: %s" % str(TITULOS[chave]).to_lower(), 14))
 	var tela := TelaVertices.new(_data, logo, chave, LADO_DA_GRADE)
 	tela.mudou.connect(func(novo):
 		logo = novo

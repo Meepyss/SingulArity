@@ -38,7 +38,7 @@ func _pending_card() -> Control:
 		return card.get_parent()
 	for p in pending:
 		var ev := sim.data.get_item("world_event", p.event_id)
-		card.add_child(UIKit.label(ev.name, 16, UIKit.ACCENT))
+		card.add_child(UIKit.nome(ev.name, 16))
 		card.add_child(UIKit.wrap(ev.description, 13))
 		var choices := UIKit.hbox(10)
 		for c in ev.choices:
@@ -123,11 +123,11 @@ func _climate_card() -> Control:
 	var card := Glossary.title(UIKit.card("Clima do mercado"), "ciclo_hype")
 	var c := WorldSystem.cycle_at(sim, sim.clock.date)
 	if c.is_empty():
-		card.add_child(UIKit.label("Normal", 16))
+		card.add_child(UIKit.nome("Normal", 16))
 		card.add_child(UIKit.muted("Sem hype nem inverno agora.", 13))
 	else:
 		var hype: bool = c.kind == "hype"
-		card.add_child(UIKit.label("%s: %s" % ["Hype" if hype else "Inverno", c.name], 16, UIKit.GOOD if hype else UIKit.WARN))
+		card.add_child(UIKit.nome("%s: %s" % ["Hype" if hype else "Inverno", c.name], 16, UIKit.GOOD if hype else UIKit.WARN))
 		card.add_child(UIKit.wrap(c.get("description", "")))
 		var start := SimDate.from_iso(str(c.start) + "-01")
 		var left := int(c.months) - sim.clock.date.months_since(start)
@@ -184,7 +184,7 @@ func _incidents_card() -> Control:
 	for p in sim.state.pending_incidents:
 		var inc := sim.data.get_item("incident", p.incident_id)
 		var model := sim.state.get_model(str(p.model_id))
-		card.add_child(UIKit.label(inc.name, 16, UIKit.BAD))
+		card.add_child(UIKit.nome(inc.name, 16, UIKit.BAD))
 		card.add_child(UIKit.wrap(str(inc.description).replace("{model}", str(model.get("name", "o modelo"))), 13))
 		var row := UIKit.hbox(10)
 		for r in inc.responses:

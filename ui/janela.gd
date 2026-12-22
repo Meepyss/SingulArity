@@ -20,19 +20,18 @@ var _barra: HBoxContainer
 
 func _init(nome: String, icone: String, redimensiona: bool = false) -> void:
 	add_theme_stylebox_override("panel", moldura(UIKit.BG if redimensiona else UIKit.CARD))
-	var caixa := UIKit.vbox(8)
+	var caixa := UIKit.vbox(12)
 	add_child(caixa)
+	UIKit.linha_sob_titulo(caixa, 12)
 	_barra = UIKit.hbox(8)
 	_barra.mouse_filter = Control.MOUSE_FILTER_STOP
 	_barra.mouse_default_cursor_shape = Control.CURSOR_MOVE
 	_barra.gui_input.connect(_ao_arrastar)
-	_barra.add_child(Icones.novo(icone, UIKit.ACCENT, 18))
-	titulo = UIKit.heading(nome, 14)
+	_barra.add_child(Icones.novo(icone, UIKit.MUTED, 18))
+	titulo = UIKit.heading(nome, 16)
 	_barra.add_child(titulo)
 	_barra.add_child(UIKit.spacer())
-	var x := UIKit.button("x", fechar, "Fechar")
-	x.focus_mode = Control.FOCUS_NONE
-	_barra.add_child(x)
+	_barra.add_child(_botao("fechar", fechar, "Fechar"))
 	caixa.add_child(_barra)
 	corpo = UIKit.vbox(8)
 	corpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -40,7 +39,7 @@ func _init(nome: String, icone: String, redimensiona: bool = false) -> void:
 	if UIKit.scanlines() > 0.0:
 		add_child(_linhas_de_tela())
 	if redimensiona:
-		var alca := UIKit.muted("//", 12)
+		var alca := Icones.novo("canto", UIKit.MUTED, 14)
 		alca.size_flags_horizontal = Control.SIZE_SHRINK_END
 		alca.mouse_filter = Control.MOUSE_FILTER_STOP
 		alca.mouse_default_cursor_shape = Control.CURSOR_FDIAGSIZE
@@ -50,10 +49,23 @@ func _init(nome: String, icone: String, redimensiona: bool = false) -> void:
 
 ## Botão "?" na barra de título.
 func com_ajuda(acao: Callable) -> void:
-	var b := UIKit.button("?", acao, "Como esta janela funciona")
-	b.focus_mode = Control.FOCUS_NONE
+	var b := _botao("ajuda", acao, "Como esta janela funciona")
 	_barra.add_child(b)
 	_barra.move_child(b, -2)
+
+
+## Botão só de ícone: sem moldura, para a barra ter um título e não três caixas.
+static func _botao(icone: String, acao: Callable, dica: String) -> Button:
+	var b := UIKit.button("", acao, dica)
+	b.focus_mode = Control.FOCUS_NONE
+	b.icon = Icones.textura(icone)
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(28, 28)
+	b.add_theme_color_override("icon_normal_color", UIKit.MUTED)
+	b.add_theme_color_override("icon_hover_color", UIKit.TEXT)
+	b.add_theme_stylebox_override("normal", UIKit.control_box(Color.TRANSPARENT, Color.TRANSPARENT, 5))
+	return b
 
 
 ## Linhas de monitor antigo, uma imagem de 1 x 4 px repetida. Só nas janelas: o

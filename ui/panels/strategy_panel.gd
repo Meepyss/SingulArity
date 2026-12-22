@@ -249,7 +249,7 @@ func _openness_card() -> Control:
 	cols.add_theme_constant_override("h_separation", 16)
 	var papers := UIKit.vbox(6)
 	papers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	papers.add_child(Glossary.label("Papers", "paper", 15, UIKit.ACCENT))
+	papers.add_child(Glossary.heading("Papers", "paper"))
 	var rows := []
 	var ids := s.researched.duplicate()
 	ids.sort_custom(func(a, b): return OpennessSystem.paper_reputation(sim, a) > OpennessSystem.paper_reputation(sim, b))
@@ -274,7 +274,7 @@ func _openness_card() -> Control:
 	cols.add_child(papers)
 	var weights := UIKit.vbox(6)
 	weights.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	weights.add_child(Glossary.label("Pesos dos modelos", "pesos_abertos", 15, UIKit.ACCENT))
+	weights.add_child(Glossary.heading("Pesos dos modelos", "pesos_abertos"))
 	rows = []
 	for m in s.models:
 		if not m.launched:

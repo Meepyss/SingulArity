@@ -263,7 +263,7 @@ func _intel_card() -> VBoxContainer:
 	for r in RivalSystem.active_rivals(sim):
 		var v := IntelSystem.view(sim, r.id)
 		var h := UIKit.hbox(10)
-		var name := UIKit.lab_tag(r.name, r.id, 15)
+		var name := UIKit.lab_tag(r.name, r.id, 14)
 		name.custom_minimum_size.x = 170
 		h.add_child(name)
 		var bar := UIKit.progress(float(v.intel), 100.0)

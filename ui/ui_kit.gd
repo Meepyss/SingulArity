@@ -17,6 +17,10 @@ static var BG: Color
 static var CARD: Color
 static var CARD_HOVER: Color
 static var BORDER: Color
+## Divisória dentro de um card ou janela: mais leve que o contorno.
+static var LINE: Color
+## Título de card, janela e gráfico.
+static var TITLE: Color
 static var TEXT: Color
 static var MUTED: Color
 static var ACCENT: Color
@@ -76,6 +80,8 @@ static func apply_tokens(id: String) -> bool:
 	CARD = _colors.card
 	CARD_HOVER = _colors.card_hover
 	BORDER = _colors.border
+	LINE = _colors.line
+	TITLE = _colors.title
 	TEXT = _colors.text
 	MUTED = _colors.muted
 	ACCENT = _colors.accent
@@ -108,6 +114,8 @@ static func _font(path: String, spacing: int = 0) -> Font:
 	f.base_font = load(path)
 	f.fallbacks = [ThemeDB.fallback_font]
 	f.spacing_glyph = spacing
+	# Algarismos de mesma largura: sem isto, a Barlow desalinha coluna de número.
+	f.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("tnum"): 1}
 	return f
 
 
@@ -213,7 +221,7 @@ static func build_theme() -> Theme:
 		t.set_stylebox("grabber_pressed", type, _box(ACCENT, ACCENT, bar, 4))
 	for type in ["HSeparator", "VSeparator"]:
 		var line := StyleBoxLine.new()
-		line.color = BORDER
+		line.color = LINE
 		line.vertical = type == "VSeparator"
 		t.set_stylebox("separator", type, line)
 	return t
@@ -229,13 +237,31 @@ static func card_box() -> StyleBoxFlat:
 ## Moldura com a borda de cima 9 px abaixo do topo: o título fica sobre a linha.
 static func titled_card_box() -> StyleBoxFlat:
 	var s := card_box()
-	s.expand_margin_top = -TITLE_DROP
-	s.content_margin_top = 0
+	if not titulo_com_linha():
+		s.expand_margin_top = -TITLE_DROP
+		s.content_margin_top = 0
 	return s
 
 
+## Título dentro do card com uma linha embaixo, em vez de sobre a borda.
+static func titulo_com_linha() -> bool:
+	return _shape.title_rule
+
+
+## Desenha a linha sob o primeiro filho de `caixa` (título), de borda a borda.
+static func linha_sob_titulo(caixa: VBoxContainer, margem: float) -> void:
+	caixa.sort_children.connect(caixa.queue_redraw)
+	caixa.draw.connect(func():
+		var t := caixa.get_child(0) as Control if caixa.get_child_count() > 0 else null
+		if t != null and t.visible:
+			var y := roundf(t.position.y + t.size.y + caixa.get_theme_constant("separation") / 2.0)
+			caixa.draw_rect(Rect2(-margem, y, caixa.size.x + margem * 2.0, 1), LINE))
+
+
 ## Tarja fina na altura da linha, para a borda não riscar o texto do título.
-static func title_strip() -> StyleBoxFlat:
+static func title_strip() -> StyleBox:
+	if titulo_com_linha():
+		return StyleBoxEmpty.new()
 	var s := StyleBoxFlat.new()
 	s.bg_color = CARD
 	s.content_margin_left = 6
@@ -283,10 +309,18 @@ static func label(text: String, size: int = 0, color: Color = TEXT) -> Label:
 
 
 ## Título de card, janela ou marca, na fonte de título do tema.
-static func heading(text: String, size: int = 17, color: Color = ACCENT) -> Label:
+static func heading(text: String, size: int = 16, color: Color = TITLE) -> Label:
 	var l := label(text, size, color)
 	l.uppercase = _shape.uppercase_headings
 	l.add_theme_font_override("font", heading_font)
+	return l
+
+
+## Nome próprio em destaque (técnica, modelo, produto): peso de título, mas
+## escrito como é, sem maiúsculas.
+static func nome(text: String, size: int = 16, color: Color = TITLE) -> Label:
+	var l := label(text, size, color)
+	l.add_theme_font_override("font", number_font)
 	return l
 
 
@@ -330,6 +364,9 @@ static func card(title: String = "") -> VBoxContainer:
 		h.add_theme_stylebox_override("normal", title_strip())
 		h.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		box.add_child(h)
+		if titulo_com_linha():
+			box.add_theme_constant_override("separation", 12)
+			linha_sob_titulo(box, 14)
 	return box
 
 
@@ -353,10 +390,10 @@ static func spacer() -> Control:
 
 static func kpi(title: String, value: String, sub: String = "", value_color: Color = TEXT) -> Control:
 	var box := card()
-	var caption := muted(title)
+	var caption := muted(title, 12)
 	caption.uppercase = _shape.uppercase_headings
 	box.add_child(caption)
-	var v := label(value, 24, value_color)
+	var v := label(value, 26, value_color)
 	v.add_theme_font_override("font", number_font)
 	box.add_child(v)
 	if sub != "":
@@ -370,11 +407,11 @@ static func kpi(title: String, value: String, sub: String = "", value_color: Col
 ## Tabela simples com GridContainer. `rows` é uma lista de listas de Control ou String.
 ## Coluna só de números vai para a direita, com o cabeçalho junto: assim as casas
 ## se alinham e dá para comparar os tamanhos sem ler cada valor.
-static func table(headers: Array, rows: Array, expand_col: int = 0) -> GridContainer:
+static func table(headers: Array, rows: Array, expand_col: int = 0) -> Tabela:
 	var g := Tabela.new()
 	g.columns = headers.size()
 	g.add_theme_constant_override("h_separation", 16)
-	g.add_theme_constant_override("v_separation", 6)
+	g.add_theme_constant_override("v_separation", 9)
 	for i in headers.size():
 		# Cabeçalho pode ser um Control (ex.: Glossary.label com "?").
 		var h: Control = headers[i] if headers[i] is Control else muted(str(headers[i]))

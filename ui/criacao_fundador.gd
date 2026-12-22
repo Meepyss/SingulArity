@@ -82,7 +82,7 @@ func _sobra() -> int:
 
 func _refazer() -> void:
 	UIKit.clear(_lado)
-	_lado.add_child(UIKit.label("De onde você vem", 15, UIKit.ACCENT))
+	_lado.add_child(UIKit.heading("De onde você vem", 14))
 	var linha := UIKit.hbox(6)
 	var origem := {}
 	for o in _sim.data.get_all("founder_origin"):
@@ -97,11 +97,11 @@ func _refazer() -> void:
 	_lado.add_child(UIKit.wrap(origem.description, 14, UIKit.TEXT))
 	_lado.add_child(_efeitos_da_origem(origem))
 	_lado.add_child(HSeparator.new())
-	_lado.add_child(UIKit.label("No que você é bom · %d pontos para distribuir" % _sobra(), 15, UIKit.ACCENT))
+	_lado.add_child(UIKit.heading("No que você é bom · %d pontos para distribuir" % _sobra(), 14))
 	for s in _sim.data.get_all("founder_skill"):
 		_lado.add_child(_habilidade(s, int(origem.skills[s.id])))
 	_lado.add_child(HSeparator.new())
-	_lado.add_child(Glossary.attach(UIKit.label("Onde você passa o dia no começo", 15, UIKit.ACCENT), "foco_fundador"))
+	_lado.add_child(Glossary.attach(UIKit.heading("Onde você passa o dia no começo", 14), "foco_fundador"))
 	var itens: Array = _sim.data.get_all("founder_skill").map(func(s): return ["%s (%s)" % [s.agenda, s.name], s.id])
 	_lado.add_child(UIKit.option(itens, itens.find_custom(func(i): return i[1] == _foco), func(id): _foco = id))
 	_conferir()
@@ -127,13 +127,13 @@ func _habilidade(s: Dictionary, base: int) -> Control:
 	var extra := int(_pontos.get(s.id, 0))
 	var nivel := base + extra
 	var linha := UIKit.hbox(8)
-	var nome := UIKit.label(s.name, 15)
+	var nome := UIKit.label(s.name, 14)
 	nome.custom_minimum_size.x = 120
 	linha.add_child(nome)
 	var menos := UIKit.button("−", _mexer.bind(s.id, -1), "Tirar um ponto")
 	menos.disabled = extra <= 0
 	linha.add_child(menos)
-	var valor := UIKit.label(str(nivel), 18, UIKit.ACCENT if extra > 0 else UIKit.TEXT)
+	var valor := UIKit.label(str(nivel), 16, UIKit.ACCENT if extra > 0 else UIKit.TEXT)
 	valor.custom_minimum_size.x = 22
 	valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	linha.add_child(valor)

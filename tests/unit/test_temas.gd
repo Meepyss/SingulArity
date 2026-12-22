@@ -40,7 +40,7 @@ func test_contraste_minimo() -> void:
 	for id in ThemeTokens.ids():
 		UIKit.apply_tokens(id)
 		var c := UIKit._colors
-		for key in ["text", "muted", "accent", "good", "bad", "warn"]:
+		for key in ["text", "title", "muted", "accent", "good", "bad", "warn"]:
 			_check(id, key, c[key], c.card, 4.5)
 		_check(id, "aba", c.muted, c.bg, 4.5)
 		_check(id, "botão", c.text, c.button, 4.5)
@@ -66,3 +66,24 @@ func _check(id: String, what: String, fg: Color, bg: Color, minimum: float) -> v
 func _luminance(c: Color) -> float:
 	var l := c.srgb_to_linear()
 	return 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
+
+
+## Degraus de texto do guia visual. Tamanho fora da lista vira mais um "quase
+## igual", que é o que deixava a interface sem hierarquia.
+func test_texto_usa_a_escala() -> void:
+	const ESCALA := ["12", "13", "14", "16", "20", "26", "44"]
+	var re := RegEx.create_from_string("(?:UIKit|Glossary)\\.(?:label|muted|wrap|heading|nome|lab_tag|font_size)\\((?:.*?, )?(\\d\\d)(?=[,)])")
+	for pasta in ["res://ui", "res://ui/panels", "res://ui/widgets"]:
+		for f in DirAccess.get_files_at(pasta):
+			if not f.ends_with(".gd"):
+				continue
+			for m in re.search_all(FileAccess.get_file_as_string(pasta.path_join(f))):
+				assert_true(m.get_string(1) in ESCALA, "%s: %s" % [f, m.get_string(0)])
+
+
+## Coluna de número só se compara de relance se os algarismos se alinham.
+func test_algarismos_tem_a_mesma_largura() -> void:
+	for id in ThemeTokens.ids():
+		UIKit.apply_tokens(id)
+		for fonte in [UIKit._body_font, UIKit.number_font]:
+			assert_eq(fonte.get_string_size("1111").x, fonte.get_string_size("8888").x, id)

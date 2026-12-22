@@ -128,7 +128,7 @@ func _montar(passo: Dictionary) -> void:
 		_recolhido = not _recolhido
 		_montar(passo), "Mostrar o texto" if _recolhido else "Recolher"))
 	_corpo.add_child(topo)
-	_corpo.add_child(UIKit.wrap(passo.name, 17, UIKit.ACCENT))
+	_corpo.add_child(UIKit.wrap(passo.name, 16, UIKit.ACCENT))
 	if not _recolhido:
 		_corpo.add_child(UIKit.wrap(Roteiro.texto(sim, passo), 14, UIKit.TEXT))
 		var ultimo: bool = Roteiro.passos(sim.data)[-1].id == passo.id
