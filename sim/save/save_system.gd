@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 17
+const CURRENT_SAVE_VERSION := 18
 const SAVE_DIR := "user://saves"
 
 
@@ -234,6 +234,11 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			var st16: Dictionary = d.get("sim", {}).get("state", {})
 			if not st16.has("automation"):
 				st16["automation"] = {}
+		17:
+			# O fundador ganhou escolha de rosto: quem já existia fica com o primeiro.
+			var look: Dictionary = d.get("sim", {}).get("state", {}).get("founder", {}).get("look", {})
+			if not look.is_empty() and not look.has("rosto"):
+				look["rosto"] = "rosto_redondo"
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

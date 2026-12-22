@@ -118,7 +118,7 @@ São as cores do material, antes da luz: na tela o piso e o gramado aparecem mai
 
 - **Grid de 1 m**, como no protótipo. Mesa ocupa 2 x 1, rack 1 x 1.
 - **Peças de cantos arredondados**, cor chapada, sem textura. Cada tipo de móvel é uma malha só, para caber num `MultiMesh`.
-- **Avatar** sem esqueleto: tronco em cone truncado, cabeça e cabelo, com cerca de 1,5 m e cabeça grande. Rosto sem traços. Tom de pele e cabelo variam por colaborador; a roupa mostra a equipe.
+- **Pessoas** com cerca de 1,5 m e cabeça grande, sem esqueleto. Rosto com olhos, sobrancelha, nariz, boca e orelhas, em quatro formatos. Rosto, pele, cabelo e óculos variam por colaborador e saem do id, então a mesma pessoa tem sempre a mesma cara. A roupa mostra a equipe, e o cordão do crachá tem a cor do lab.
 - **Aviso** sobre a cabeça, só em estado fora do normal: losango vermelho para moral baixa, bola amarela para sem mesa ou ocioso. Sempre com contorno escuro e **tamanho constante na tela**, qualquer que seja o zoom. Clicar dá o motivo.
 - **Paredes recortadas:** as duas do fundo com 1,4 m, as duas da frente com 0,35 m.
 - **Entorno:** gramado, caminhos e árvores redondas. São cenário e saem primeiro se faltar desempenho.
@@ -138,11 +138,13 @@ godot --headless --import
 
 | Peça | Triângulos |
 | --- | ---: |
-| Avatar em pé / sentado | 516 / 586 |
-| Cabelo curto / coque / longo | 132 / 196 / 182 |
-| Cabelo raspado / cacheado / rabo | 132 / 600 / 180 |
-| Blazer / moletom / colete | 72 / 188 / 280 |
-| Barba / óculos / fone / cachecol | 80 / 180 / 308 / 128 |
+| Corpo em pé / sentado | 1.302 / 1.270 |
+| Rosto (cada um dos quatro) | 788 |
+| Cabelo curto / coque / longo / raspado | 312 / 458 / 430 / 330 |
+| Cabelo cacheado / rabo / topete / Chanel | 738 / 416 / 444 / 430 |
+| Blazer / moletom / colete | 260 / 306 / 280 |
+| Barba / óculos / fone / cachecol | 184 / 144 / 308 / 164 |
+| Refeição / caneca | 122 / 96 |
 | Mesa com computador / cadeira | 280 / 248 |
 | Rack | 260 |
 | Árvore / planta | 420 / 346 |
@@ -154,10 +156,16 @@ godot --headless --import
 - **Um material para tudo.** Cada face aponta para um quadradinho de `paleta.png`, e `peca.gdshader` troca equipe, pele, cabelo e luzes por instância. Assim todas as cópias de uma peça saem numa chamada de desenho.
 - **Membros que se mexem.** O segundo UV da malha marca braços e pernas (U = 0,125 e 0,25 pernas, 0,375 e 0,5 braços, x negativo primeiro; V = quanto a junta do meio dobra) e o shader gira cada um conforme `Pecas.Gesto`. Malha sem a marca fica parada.
 - **No código**, use `Pecas.varias("rack", posicoes, dados)`, com `Pecas.variacao(equipe, pele, cabelo, luz)` para cada cópia. O cabelo é uma peça à parte, na mesma posição do avatar. Roupa, barba e acessório do fundador seguem a mesma regra (`Pecas.do_fundador`).
+- **Pessoa é um conjunto de camadas** na mesma posição: corpo, rosto, cabelo e o que mais ela usar (`Pecas.da_equipe` e `Pecas.do_fundador`). Sentada, tudo menos o corpo sobe 3 cm. O crânio é igual nos quatro rostos, então todo cabelo serve em todos.
+- **Rosto esculpido e reduzido:** o script esculpe uma malha densa, reduz para 460 triângulos e copia as normais da densa. O rosto parece liso por uma fração do custo. Rosto não projeta sombra: a do nariz caía na boca e parecia bigode.
+- **Membros marcados em UV2**, para o shader animar sem esqueleto. U é o membro (0 tronco e cabeça; 0,125 e 0,25 pernas; 0,375 e 0,5 braços; o menor de cada par é o lado direito da pessoa) e V é a dobra do cotovelo ou joelho, de 0 a 1. Alturas em pé: ombro 0,93 m, cotovelo 0,745, quadril 0,50 e joelho 0,27. `test_pecas.gd` confere.
+- **Tom da mesma cor:** escreva `"roupa:sombra"`, `"pele:corado"`, `"pele:rubor"` ou `"pele:boca"` no lugar do nome da cor. Acompanha a cor de cada instância e não gasta quadradinho da paleta.
 - **Uma peça só:** `--so=barba,acess_fone` no fim do comando exporta só as citadas.
 - **Limites** por peça ficam em `Pecas.LIMITES`, e `test_pecas.gd` cobra. São estimativa: falta medir numa GPU real.
 - **Cor nova** entra na `PALETA` do script. A ordem das linhas 2 a 5 é lida pelo shader.
 - **LOD automático desligado** na importação: ele deformava avisos e cabelos de longe, e as peças já são leves.
+
+![Pessoas: antes em cima, depois embaixo](img/pessoas.png)
 
 ### Luz
 
@@ -167,7 +175,7 @@ Ao meio-dia, uma luz direcional quente (`#fff1d6`, energia 0,5) com sombra e amb
 
 ![Andar com 200 pessoas em 20 ilhas](img/estudo-3d-lotado.png)
 
-Vista do andar inteiro em 1600 x 900 (`campus.gd -- --lotado`), com 265 mil triângulos em 28 chamadas de desenho:
+Vista do andar inteiro em 1600 x 900 (`campus.gd -- --lotado`), com 619 mil triângulos em 44 chamadas de desenho:
 
 - **A equipe se lê** pela cor da roupa, porque cada bloco de ilhas é de uma equipe. Com equipes misturadas não foi testado.
 - **O aviso não se lia** no tamanho original: tinha poucos pixels e o amarelo se confundia com os monitores âmbar. Daí o contorno, a forma própria e o tamanho constante.
@@ -193,6 +201,7 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 | Todo objeto modelado no Blender | Identidade própria e controle de forma, cor e peso | Mais trabalho por peça que usar kit pronto |
 | Interface clara sobre mundo claro | Jogo e painéis parecem uma coisa só | Menos separação que o escuro, compensada com sombra; cansa mais em sala escura; cores de estado e de lab precisam ser mais fechadas |
 | Campus com jardim e cantos arredondados | Identidade própria do lugar, bom para crescer em vários prédios | Mais modelos e mais triângulos que uma maquete de caixas |
+| Rosto com traços nas pessoas | Dá para reconhecer cada um de perto e o retrato do fundador tem expressão | A pessoa em uso passa de cerca de 700 para 2.500 triângulos, e a expressão é fixa: não muda com a moral |
 | Equipe pela cor da roupa | Lê de longe com muita gente | Só cabem poucas equipes, e quem não distingue as cores precisa do clique ou de um ícone |
 
 ## Distância do Software Inc
@@ -200,7 +209,7 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 O [backlog](backlog.md) lista o jogo como referência de leitura e mecânica, não de arte. O Campus diurno é a mais próxima dele das três direções, por ter gramado e luz do dia, então a distância precisa ser cuidada nos modelos:
 
 - datacenter como prédio próprio e dominante, em escala industrial, não uma sala de servidores;
-- móveis arredondados e avatares sem rosto, desenhados do zero;
+- móveis arredondados e pessoas de cabeça grande com rosto próprio, desenhados do zero;
 - âmbar como luz de máquina e a fonte de terminal na interface;
 - campus isolado com jardim, sem ruas, carros ou quarteirões de cidade.
 

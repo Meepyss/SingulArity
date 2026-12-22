@@ -941,7 +941,7 @@ Toda partida nova começa criando quem fundou o lab. Regras em `FounderSystem` (
 
 ![Tela de criação do fundador](docs/img/fundador-criacao.png)
 
-- **Aparência:** pele, cabelo, cor do cabelo, roupa, cor da roupa, barba e acessório. Não muda a partida e pode ser trocada quando quiser. O fundador tem mesa própria na recepção do campus; clicar nele abre a aba.
+- **Aparência:** rosto, pele, cabelo, cor do cabelo, roupa, cor da roupa, barba e acessório. Não muda a partida e pode ser trocada quando quiser. O fundador tem mesa própria na recepção do campus; clicar nele abre a aba.
 - **Origem:** define as habilidades iniciais, o caixa e uma reputação. São cinco: academia, big tech, startups, política pública e garagem.
 - **Habilidades (0 a 10):** pesquisa, engenharia, negócios, liderança e comunicação. Na criação há 5 pontos para distribuir (9 na garagem), até o nível 6.
 - **Foco:** a habilidade em foco vale inteira e as outras valem 40%. Só o foco rende experiência todo mês. Trocar exige 3 meses de intervalo.
@@ -981,7 +981,7 @@ Origens comparadas com o bot equilibrado, 24 seeds, antes de juntar com o campus
 
 `tools/simulate.gd` aceita `--fundador=startups` (ou outra origem) para comparar e `--fundador=nenhum` para desligar. Sem fundador, os efeitos são neutros: as 24 partidas do bot saem idênticas às da versão anterior. Colunas novas na telemetria: `founder_level` (soma dos níveis), `founder_focus` e `founder_perks`.
 
-**Save versão 14:** saves antigos seguem sem fundador, e o jogador cria um na aba Fundador quando quiser.
+**Save versão 14:** saves antigos seguem sem fundador, e o jogador cria um na aba Fundador quando quiser. **Versão 18:** quem já tinha fundador fica com o rosto redondo e pode trocar.
 
 ### Interface
 

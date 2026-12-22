@@ -18,7 +18,7 @@ extends RefCounted
 ## Partida sem fundador (saves antigos, testes) tem todos os efeitos neutros.
 
 const LOG_SIZE := 20
-const LOOK_KEYS := ["pele", "cabelo", "cor_cabelo", "roupa", "cor_roupa", "barba", "acessorio"]
+const LOOK_KEYS := ["rosto", "pele", "cabelo", "cor_cabelo", "roupa", "cor_roupa", "barba", "acessorio"]
 
 
 static func cfg(sim: Simulation) -> Dictionary:
