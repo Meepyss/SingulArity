@@ -44,8 +44,8 @@ As sete cores de lab foram escolhidas para continuar distintas entre si em visã
 - **Aviso rápido leva o símbolo do nível,** não só a borda colorida.
 - **O que o jogador digitou não some** quando a aba se refaz no fechamento do mês (hoje: preço da API).
 - **O essencial primeiro.** Na aba: números no topo, depois a ação, depois as tabelas, e por fim a explicação, em "Como funciona" (`GamePanel._explicar`). Ela vem aberta nos 12 primeiros meses e recolhida depois; o clique do jogador vale mais que a regra. O "?" ao lado do termo continua abrindo o Glossário.
-- **Aba comprida se divide em sub-abas** (`GamePanel.subabas()`), a mais usada primeiro. Hoje: Mercado. As outras entram uma por vez.
-- **Lista longa mostra os 15 primeiros** e um botão "Ver todos". O modelo que está na API do jogador aparece sempre.
+- **Aba comprida se divide em sub-abas** (`GamePanel.subabas()`), a mais usada primeiro. Hoje: Mercado e Estratégia. As outras entram uma por vez.
+- **Lista longa mostra só os primeiros** (15 no ranking, 8 em papers) e um botão "Ver todos". O modelo que está na API do jogador aparece sempre.
 - **Três níveis:** urgente (losango vermelho), atenção (bola amarela) e sugestão (ponto, sem marca).
 - **Cor nunca sozinha.** Todo nível tem símbolo em `UIKit.LEVEL_SYMBOLS`. No log, quem carrega a cor é o símbolo; o texto fica neutro.
 - **Confirmar só o que é grave ou sem volta,** com `UIKit.confirm(título, efeito, ação, callback)`. O texto diz o que se perde e o botão nomeia a ação; nunca "Tem certeza?" com "Sim". Hoje: demitir, cancelar treino, pesos abertos, IPO, ramo que fecha outro, carregar e sair para o menu inicial.

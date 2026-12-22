@@ -1,6 +1,6 @@
 extends GamePanel
-## Estratégia (Fase 2): identidade do lab, reputação, ramos exclusivos,
-## aberto ou fechado e dados de treino.
+## Estratégia, em quatro sub-abas: Reputação (eixos, causas e limiares),
+## Identidade (filosofia e ramos exclusivos), Papers e pesos, e Dados de treino.
 
 const MOD_NAMES := {
 	"research_speed": "velocidade de pesquisa",
@@ -14,18 +14,35 @@ const MOD_NAMES := {
 }
 const BUY_AMOUNTS := [10, 50, 200]
 
+## Papers à vista sem abrir a lista: os que mais rendem.
+const PAPERS_CURTO := 8
+
+var _papers_inteiro := false
+
+
+func subabas() -> Array:
+	return [["reputacao", "Reputação"], ["identidade", "Identidade"], ["abertura", "Papers e pesos"], ["dados", "Dados"]]
+
 
 func rebuild() -> void:
 	UIKit.clear(content)
 	if sim == null:
 		return
-	content.add_child(_identity_card())
-	var row := UIKit.hbox(12)
-	row.add_child(_reputation_card())
-	row.add_child(_branches_card())
-	content.add_child(row)
-	content.add_child(_openness_card())
-	content.add_child(_data_card())
+	_add_subabas()
+	match sub:
+		"reputacao":
+			content.add_child(_reputation_kpis())
+			content.add_child(_causes_card())
+			content.add_child(_thresholds_card())
+		"identidade":
+			content.add_child(_identity_card())
+			content.add_child(_branches_card())
+		"abertura":
+			content.add_child(_openness_kpis())
+			content.add_child(_openness_card())
+		"dados":
+			content.add_child(_data_kpis())
+			content.add_child(_data_card())
 
 
 ## Botão que respeita vetos: se alguém veta, o botão vira "contra o veto".
@@ -94,50 +111,52 @@ func _philosophy_effects(p: Dictionary) -> String:
 	return "• " + "\n• ".join(parts)
 
 
-func _reputation_card() -> Control:
-	var box := Glossary.title(UIKit.card("Reputação"), "reputacao")
-	box.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+func _reputation_kpis() -> Control:
+	var utilidade := ReputationSystem.market_utility(sim)
 	var effects := {
-		"public": "Mercado: %s%s de utilidade" % ["+" if ReputationSystem.market_utility(sim) >= 0 else "", UIKit.num(ReputationSystem.market_utility(sim), 2)],
-		"scientific": "Talento estrela: x%s" % UIKit.num(ReputationSystem.talent_mult(sim), 2),
-		"government": "Risco jurídico: x%s · IPO exige %d" % [UIKit.num(ReputationSystem.legal_risk_mult(sim), 2), int(sim.cfg.strategy.investors.ipo.min_government)],
+		"public": "mercado: %s%s de utilidade" % ["+" if utilidade >= 0 else "", UIKit.num(utilidade, 2)],
+		"scientific": "talento estrela: x%s" % UIKit.num(ReputationSystem.talent_mult(sim), 2),
+		"government": "risco jurídico: x%s · IPO exige %d" % [UIKit.num(ReputationSystem.legal_risk_mult(sim), 2), int(sim.cfg.strategy.investors.ipo.min_government)],
 	}
+	var row := UIKit.hbox(12)
 	for axis in ReputationSystem.AXES:
 		var v := ReputationSystem.value(sim, axis)
-		var h := UIKit.hbox(10)
-		var name := UIKit.label(ReputationSystem.NAMES[axis], 14)
-		name.custom_minimum_size.x = 190
-		h.add_child(name)
-		var bar := UIKit.progress(v, 100.0)
-		bar.custom_minimum_size.x = 160
-		h.add_child(bar)
-		h.add_child(UIKit.label(UIKit.num(v, 0), 14, UIKit.GOOD if v >= 60 else (UIKit.BAD if v < 35 else UIKit.TEXT)))
-		box.add_child(h)
-		box.add_child(UIKit.muted(effects[axis], 12))
+		row.add_child(Glossary.kpi(UIKit.kpi(ReputationSystem.NAMES[axis], "%s / 100" % UIKit.num(v, 0), effects[axis],
+			UIKit.GOOD if v >= 60 else (UIKit.BAD if v < 35 else UIKit.TEXT)), "reputacao"))
+	return row
+
+
+## O que mexeu em cada eixo há pouco, e o teto quando há cicatriz.
+func _causes_card() -> Control:
+	var box := Glossary.title(UIKit.card("O que mexeu na reputação"), "memoria_reputacao")
+	for axis in ReputationSystem.AXES:
+		box.add_child(UIKit.label(ReputationSystem.NAMES[axis], 14))
+		var parts := []
+		for c in ReputationSystem.recent_causes(sim, axis, 3):
+			parts.append("%s%s %s" % ["+" if float(c.delta) > 0 else "", UIKit.num(float(c.delta), 1), c.source])
+		box.add_child(UIKit.wrap(" · ".join(parts) if not parts.is_empty() else "Nada recente.", 13))
 		var top := ReputationSystem.ceiling(sim, axis)
 		if top < 100.0:
-			box.add_child(UIKit.muted("Teto atual: %s (cicatrizes de perdas grandes, curam devagar)" % UIKit.num(top, 0), 12))
-		var causes := ReputationSystem.recent_causes(sim, axis, 3)
-		if not causes.is_empty():
-			var parts := []
-			for c in causes:
-				parts.append("%s%s %s" % ["+" if float(c.delta) > 0 else "", UIKit.num(float(c.delta), 1), c.source])
-			box.add_child(UIKit.wrap("Recentes: " + " · ".join(parts), 12))
-	box.add_child(UIKit.wrap("Todo mês cada eixo anda um pouco em direção a 50. Ganhar fica mais difícil perto do topo, e perdas grandes deixam cicatriz.", 12))
-	var head := UIKit.hbox(4)
-	head.add_child(UIKit.label("Limiares", 14, UIKit.ACCENT))
-	head.add_child(Glossary.help_button("limiar_reputacao"))
-	box.add_child(head)
+			box.add_child(UIKit.label("Teto atual: %s, por cicatrizes de perdas grandes" % UIKit.num(top, 0), 13, UIKit.WARN))
+	_explicar(box, "reputacao", "Todo mês cada eixo anda um pouco em direção a 50. Ganhar fica mais difícil perto do topo, e perdas grandes deixam cicatriz, que baixa o teto e cura devagar.")
+	return box.get_parent()
+
+
+func _thresholds_card() -> Control:
+	var box := Glossary.title(UIKit.card("Limiares"), "limiar_reputacao")
+	var rows := []
 	for t in sim.data.get_all("reputation_threshold"):
 		var on := ThresholdSystem.is_active(sim, t.id)
-		box.add_child(UIKit.wrap("%s %s · %s ≥ %d · %s" % ["✓" if on else "○", t.name, ReputationSystem.NAMES[t.axis].to_lower(), int(t.min), t.description], 12))
+		var efeito := UIKit.wrap(t.description, 13)
+		efeito.custom_minimum_size.x = 520
+		rows.append([UIKit.label("✓ ativo" if on else "○ falta", 14, UIKit.GOOD if on else UIKit.MUTED), t.name,
+			"%s ≥ %d" % [ReputationSystem.NAMES[t.axis], int(t.min)], efeito])
+	box.add_child(UIKit.table(["Situação", "Limiar", "Exige", "Efeito"], rows, 3))
 	return box.get_parent()
 
 
 func _branches_card() -> Control:
 	var box := Glossary.title(UIKit.card("Ramos exclusivos da pesquisa"), "ramo_exclusivo")
-	box.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_child(UIKit.wrap("O primeiro ponto de pesquisa numa técnica de um ramo escolhe o ramo. O rival fica mais caro ou fechado de vez.", 12))
 	var labels := {"open": ["em aberto", UIKit.MUTED], "chosen": ["escolhido", UIKit.GOOD], "delayed": ["atrasado", UIKit.WARN], "locked": ["fechado", UIKit.BAD]}
 	var rows := []
 	for b in sim.data.get_all("research_branch"):
@@ -149,32 +168,54 @@ func _branches_card() -> Control:
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		rows.append([l, UIKit.label(labels[st][0], 14, labels[st][1]), UIKit.muted(rival, 13)])
 	box.add_child(UIKit.table(["Ramo", "Estado", "Rival"], rows))
+	_explicar(box, "ramos", "O primeiro ponto de pesquisa numa técnica de um ramo escolhe o ramo. O rival fica mais caro ou fechado de vez.")
 	return box.get_parent()
+
+
+func _openness_kpis() -> Control:
+	var s := sim.state
+	var row := UIKit.hbox(12)
+	row.add_child(Glossary.kpi(UIKit.kpi("Ecossistema aberto", "%s / 100" % UIKit.num(s.ecosystem, 0),
+		"mercado +%s · talento +%s" % [UIKit.num(OpennessSystem.market_utility(sim), 2), UIKit.pct(OpennessSystem.talent_bonus(sim), 0)]), "ecossistema"))
+	var publicados := s.researched.filter(func(id): return OpennessSystem.is_published(sim, id)).size()
+	row.add_child(Glossary.kpi(UIKit.kpi("Papers publicados", str(publicados), "de %d técnicas pesquisadas" % s.researched.size()), "paper"))
+	var no_ar := s.models.filter(func(m): return m.launched)
+	row.add_child(Glossary.kpi(UIKit.kpi("Pesos abertos", str(no_ar.filter(func(m): return OpennessSystem.is_open(m)).size()),
+		"de %d modelos lançados" % no_ar.size()), "pesos_abertos"))
+	return row
 
 
 func _openness_card() -> Control:
 	var s := sim.state
 	var c: Dictionary = sim.cfg.strategy.openness
 	var box := Glossary.title(UIKit.card("Aberto ou fechado"), "pesos_abertos")
-	box.add_child(UIKit.wrap("Publicar dá reputação científica e atrai talento, mas os rivais passam a usar a técnica em %d meses. Liberar pesos cria ecossistema e reputação, mas a receita da API daquele modelo cai para %d%%. As duas coisas não têm volta." % [int(c.paper_rival_lag_months), int(100 * float(c.weights_revenue_mult))], 13))
-	box.add_child(Glossary.label("Ecossistema aberto: %s de 100 · bônus de mercado +%s · talento +%s" % [UIKit.num(s.ecosystem, 0), UIKit.num(OpennessSystem.market_utility(sim), 2), UIKit.pct(OpennessSystem.talent_bonus(sim), 0)], "ecossistema", 14, UIKit.TEXT))
+	box.add_child(UIKit.label("Publicar um paper e liberar pesos não têm volta.", 14))
 	var cols := HFlowContainer.new()  # as colunas empilham quando não cabem
 	cols.add_theme_constant_override("h_separation", 16)
 	var papers := UIKit.vbox(6)
 	papers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	papers.add_child(Glossary.label("Papers", "paper", 15, UIKit.ACCENT))
 	var rows := []
-	for id in s.researched:
-		var t := sim.data.get_item("tech", id)
-		if OpennessSystem.is_published(sim, id):
-			rows.append([t.name, UIKit.muted("publicado"), Control.new()])
-		else:
-			rows.append([t.name, UIKit.muted("+%s científica" % UIKit.num(OpennessSystem.paper_reputation(sim, id), 1)),
-				vetoable_button("Publicar", "publish_paper", func(o): return sim.publish_paper(id, o))])
+	var ids := s.researched.duplicate()
+	ids.sort_custom(func(a, b): return OpennessSystem.paper_reputation(sim, a) > OpennessSystem.paper_reputation(sim, b))
+	var publicados := ids.filter(func(id): return OpennessSystem.is_published(sim, id))
+	var por_publicar := ids.filter(func(id): return not id in publicados)
+	for id in por_publicar if _papers_inteiro else por_publicar.slice(0, PAPERS_CURTO):
+		rows.append([sim.data.get_item("tech", id).name, UIKit.muted("+%s científica" % UIKit.num(OpennessSystem.paper_reputation(sim, id), 1)),
+			vetoable_button("Publicar", "publish_paper", func(o): return sim.publish_paper(id, o))])
+	if _papers_inteiro:
+		for id in publicados:
+			rows.append([sim.data.get_item("tech", id).name, UIKit.muted("publicado"), Control.new()])
 	if rows.is_empty():
-		papers.add_child(UIKit.muted("Nada pesquisado ainda."))
+		papers.add_child(UIKit.muted("Nada pesquisado ainda." if ids.is_empty() else "Tudo o que o lab pesquisou já foi publicado."))
 	else:
 		papers.add_child(UIKit.table(["Técnica", "Ganho", ""], rows))
+	if not publicados.is_empty() or por_publicar.size() > PAPERS_CURTO:
+		var b := UIKit.button("Mostrar menos" if _papers_inteiro else "Ver todas as %d técnicas" % ids.size(), func():
+			_papers_inteiro = not _papers_inteiro
+			rebuild())
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		papers.add_child(b)
 	cols.add_child(papers)
 	var weights := UIKit.vbox(6)
 	weights.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -194,22 +235,32 @@ func _openness_card() -> Control:
 		weights.add_child(UIKit.table(["Modelo", "", ""], rows))
 	cols.add_child(weights)
 	box.add_child(cols)
+	_explicar(box, "abertura", "Publicar dá reputação científica e atrai talento, mas os rivais passam a usar a técnica em %d meses. Liberar pesos cria ecossistema e reputação, mas a receita da API daquele modelo cai para %d%%." % [int(c.paper_rival_lag_months), int(100 * float(c.weights_revenue_mult))])
 	return box.get_parent()
 
 
-func _data_card() -> Control:
-	var box := Glossary.title(UIKit.card("Dados de treino"), "dados_treino")
+## O maior modelo que dá para treinar hoje: é ele que diz se o estoque basta.
+func _data_kpis() -> Control:
 	var biggest := {}
 	for z in sim.data.get_all("model_size"):
 		if int(z.unlock_year) <= sim.clock.date.year and (biggest.is_empty() or z.params_b > biggest.params_b):
 			biggest = z
+	var c: Dictionary = sim.cfg.strategy.data
 	var total := DataSystem.total_btokens(sim)
 	var need := DataSystem.needed_btokens(sim, float(biggest.params_b))
-	box.add_child(UIKit.wrap("Estoque: %s bi de tokens · qualidade média %s · segurança %s%s" % [UIKit.num(total, 0), UIKit.pct(DataSystem.avg_quality(sim), 0),
-		"+" if DataSystem.safety_delta(sim) >= 0 else "", UIKit.num(DataSystem.safety_delta(sim))], 15, UIKit.TEXT))
-	box.add_child(UIKit.muted("O maior modelo viável hoje (%s) pede %s bi de tokens. Fator de capacidade com o estoque atual: x%s (vai de x%s a x%s)." % [biggest.name, UIKit.num(need, 0),
-		UIKit.num(DataSystem.capability_factor(sim, float(biggest.params_b)), 2), UIKit.num(float(sim.cfg.strategy.data.factor_min), 2),
-		UIKit.num(float(sim.cfg.strategy.data.factor_min) + float(sim.cfg.strategy.data.factor_range), 2)]))
+	var row := UIKit.hbox(12)
+	row.add_child(Glossary.kpi(UIKit.kpi("Estoque de dados", "%s bi" % UIKit.num(total, 0),
+		"o maior modelo de hoje (%s) pede %s bi" % [biggest.name, UIKit.num(need, 0)], UIKit.WARN if total < need else UIKit.TEXT), "dados_treino"))
+	row.add_child(UIKit.kpi("Qualidade média", UIKit.pct(DataSystem.avg_quality(sim), 0), "do que está no estoque"))
+	var seg := DataSystem.safety_delta(sim)
+	row.add_child(UIKit.kpi("Efeito na segurança", "%s%s" % ["+" if seg >= 0 else "", UIKit.num(seg)], "em cada modelo treinado"))
+	row.add_child(UIKit.kpi("Efeito na capacidade", "x%s" % UIKit.num(DataSystem.capability_factor(sim, float(biggest.params_b)), 2),
+		"no %s; vai de x%s a x%s" % [biggest.name, UIKit.num(float(c.factor_min), 2), UIKit.num(float(c.factor_min) + float(c.factor_range), 2)]))
+	return row
+
+
+func _data_card() -> Control:
+	var box := Glossary.title(UIKit.card("Comprar dados"), "dados_treino")
 	var rows := []
 	for src in sim.data.get_all("data_source"):
 		var held := float(sim.state.data_stock.get(src.id, {}).get("btokens", 0.0))
