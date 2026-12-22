@@ -71,8 +71,17 @@ func _process(_delta: float) -> bool:
 	if _frames == 16:
 		_screenshot("00_vagas")
 		_check_vagas(gs.sim)
+	if _frames == 17:
+		for id in _main.campus._gente:
+			if _main.campus._gente[id].longe:
+				_fail("Vagas abertas com o relógio parado e o candidato não saiu de casa")
+		for i in 400:  # 20 segundos de caminhada, ainda na pausa
+			_main.campus._process(0.05)
 	if _frames == 19:
 		_screenshot("00_primeiros_candidatos")
+		for c in gs.sim.state.candidates:
+			if _main.campus._gente[c.id].pos.distance_to(_main.campus.planta.pessoas[c.id].lugar) > 0.1:
+				_fail("Um candidato não chegou à recepção com o relógio parado")
 	if _frames == 20:
 		var bot := AutoPlayer.new("equilibrado")
 		bot.act(gs.sim)

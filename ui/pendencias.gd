@@ -25,7 +25,8 @@ static func listar(sim: Simulation) -> Array:
 		return out
 	if _sem_ninguem_ainda(sim):
 		_primeira_contratacao(sim, out)
-		_fundador(sim, out)
+		if not FounderSystem.exists(sim):
+			_fundador(sim, out)
 		return out
 	_dinheiro(sim, out)
 	_respostas(sim, out)

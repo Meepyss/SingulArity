@@ -116,7 +116,7 @@ O jogo acontece no campus 3D, que o jogador constrói (ver "Construir o campus")
 | Configuração do mundo | Ganha | Paga |
 |---|---|---|
 | Dificuldade Leve | $1,5 mi no começo, mercado 50% maior, 4 meses de tolerância no vermelho | Errar custa pouco, as escolhas pesam menos |
-| Dificuldade Dura | Cada contratação e cada modelo contam | $250 mil no começo, mercado 35% menor, salários maiores, 1 mês de tolerância |
+| Dificuldade Dura | Cada contratação e cada modelo contam | $250 mil no começo, mercado 55% menor, salários maiores, 1 mês de tolerância |
 | Menos labs rivais (2 a 6) | Mais mercado para você | Menos papers que barateiam a pesquisa e menos gente para o headhunter buscar |
 | Mais dias por mês (1 a 10, padrão 3) | Mais tempo para decidir | Partida mais longa; custos e prazos não mudam |
 
@@ -127,21 +127,21 @@ Também dá para escolher o nome do lab, a seed e em qual dos três espaços a p
 | Qualquer área | Lista variada | Nenhuma área em destaque |
 | Uma área só | Cerca de metade dos candidatos é dela (contra um quarto) | Menos opções nas outras |
 
-Na abertura das vagas os candidatos chegam na hora. Depois, trocar de área só vale para a lista do mês seguinte: se valesse na hora, daria para sortear até vir uma estrela.
+Na abertura das vagas os candidatos chegam na hora, mesmo com o relógio parado. Depois, trocar de área só vale para a lista do mês seguinte: se valesse na hora, daria para sortear até vir uma estrela.
 
 Medido com o bot, 24 seeds e 60 meses (sobreviventes e caixa mediano, cauteloso / equilibrado / agressivo):
 
 | | Sobreviventes | Caixa mediano |
 |---|---|---|
-| Antes, com candidatos na abertura | 24 / 24 / 24 | $12 mi / $51 mi / $132 mi |
-| Normal, com o bot abrindo as vagas | 24 / 24 / 24 | $17 mi / $46 mi / $123 mi |
-| Leve | 24 / 24 / 24 | $36 mi / $39 mi / $255 mi |
-| Dura | 24 / 19 / 24 | $11 mi / $41 mi / $40 mi |
+| Antes, com candidatos na abertura | 24 / 24 / 24 | $88 mi / $118 mi / $297 mi |
+| Normal, com o bot abrindo as vagas | 24 / 24 / 24 | $80 mi / $125 mi / $291 mi |
+| Leve | 24 / 24 / 24 | $113 mi / $126 mi / $480 mi |
+| Dura | 24 / 24 / 24 | $37 mi / $84 mi / $130 mi |
 
 Pontos de atenção:
 
 - O bot abre as vagas no primeiro dia, então os números não medem o jogador que demora a contratar.
-- Entre seeds o caixa varia muito: no equilibrado, o Leve ficou abaixo do Normal. O que separa bem as dificuldades é a Dura (5 falências no equilibrado).
+- Desde o ajuste de fim de jogo o bot não quebra nem na Dura. Ela aperta o caixa (fica com 45% a 67% do Normal, conforme o estilo), mas falta uma partida de verdade para dizer se está difícil.
 - Ano inicial diferente de 2017 não entrou: rivais, técnicas e inflação partem da data de início e precisariam de um histórico pronto.
 
 **Save versão 19:** saves antigos abrem com as vagas já abertas para qualquer área.

@@ -167,7 +167,7 @@ func _seguir_agendas(direto: bool = false) -> void:
 		var g: Dictionary = _gente[id]
 		if g.agenda.is_empty() or g.dia != dia:
 			g.dia = dia
-			g.agenda = Rotina.agenda(id, dia, Rotina.jornada(GameState.sim), g.info.candidato)
+			g.agenda = Rotina.agenda(id, dia, Rotina.jornada(GameState.sim), g.info.candidato, _vagas_abriram_hoje())
 			g.ate = -1.0
 		if hora < g.ate and not direto:
 			continue
@@ -187,6 +187,14 @@ func _seguir_agendas(direto: bool = false) -> void:
 			g.rota = rota
 			g.longe = false
 	_agora = tempo
+
+
+func _vagas_abriram_hoje() -> bool:
+	var c := GameState.sim.clock
+	var quando := SimDate.from_iso(str(GameState.sim.state.jobs.get("since", "")))
+	if quando == null or c.date.months_since(quando) != 0:
+		return false
+	return (quando.day - 1) * c.visible_days / SimDate.days_in_month(quando.year, quando.month) + 1 == c.visible_day()
 
 
 func _alvo_vale(g: Dictionary) -> bool:
