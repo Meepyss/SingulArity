@@ -22,6 +22,9 @@ class ErrorCounter extends Logger:
 
 ## Largura de conteúdo que cabe na janela de uma aba, sem margens e rolagem.
 const MAX_CONTENT_WIDTH := 1200
+## Igual a PlantaCampus.FUNDADOR. Citar as classes da interface aqui as compilaria
+## antes de os autoloads existirem.
+const FUNDADOR := "fundador"
 
 var _failed := false
 var _errors := ErrorCounter.new()
@@ -50,7 +53,11 @@ func _process(_delta: float) -> bool:
 	var gs = root.get_node("GameState")
 	if _frames == 5:
 		gs.new_game(7)
+	if _frames == 9:
+		_screenshot("00_fundador")
 	if _frames == 10:
+		_criar_fundador(gs.sim)
+	if _frames == 11:
 		_screenshot("00_rodada_seed")
 	if _frames == 12:
 		var bot := AutoPlayer.new("equilibrado")
@@ -96,11 +103,33 @@ func _fail(text: String) -> void:
 	_failed = true
 
 
+## Preenche a tela de criação pelos mesmos controles do jogador.
+func _criar_fundador(sim: Simulation) -> void:
+	var telas: Array = _main._overlay.find_children("*", "CriacaoFundador", true, false)
+	if telas.is_empty():
+		_fail("A partida nova não abriu a criação do fundador")
+		return
+	var tela: Control = telas[0]
+	if not tela._criar.disabled:
+		_fail("Dá para começar sem nome e com pontos sobrando")
+	tela._nome.text = "Teste"
+	tela._visual.definir({"pele": 1, "cabelo": "cabelo_rabo", "cor_cabelo": 4, "barba": "", "roupa": "roupa_colete", "cor_roupa": 3, "acessorio": "acess_oculos"})
+	for i in 2:
+		tela._mexer("pesquisa", 1)
+	for i in 3:
+		tela._mexer("engenharia", 1)
+	if tela._criar.disabled:
+		_fail("Rascunho completo e o botão segue travado: %s" % tela._aviso.text)
+	tela._criar.pressed.emit()
+	if not FounderSystem.exists(sim):
+		_fail("O fundador não foi criado")
+
+
 ## O mundo mostra todo mundo, e clicar numa pessoa ou num lugar abre o card ou a
 ## aba certa.
 func _check_campus(sim: Simulation) -> void:
 	var campus: Node3D = _main.campus
-	var gente := sim.state.employees.size() + sim.state.candidates.size()
+	var gente := sim.state.employees.size() + sim.state.candidates.size() + 1  # e o fundador
 	if campus.planta.pessoas.size() != gente:
 		_fail("Campus com %d pessoas, a partida tem %d" % [campus.planta.pessoas.size(), gente])
 	# Clique de verdade, pela tela: pega também um painel invisível que roube o mouse.
@@ -108,6 +137,10 @@ func _check_campus(sim: Simulation) -> void:
 	_click(campus.camera.na_tela(campus.planta.pessoas[candidato].lugar + Vector3(0, 0.8, 0)))
 	if _main._pessoa_id != candidato or not _main._janelas[_main.PESSOA].visible:
 		_fail("Clicar numa pessoa não abriu o card dela (abriu %s)" % [_main._pessoa_id if _main._pessoa_id != "" else _main._painel_aberto()])
+	_main._on_escape()
+	_click(campus.camera.na_tela(campus._gente[FUNDADOR].pos + Vector3(0, 0.8, 0)))
+	if _main._pessoa_id != FUNDADOR or not _main._janelas[_main.PESSOA].visible:
+		_fail("Clicar no fundador não abriu o card dele (abriu %s)" % _main._pessoa_id)
 	_main._on_escape()
 	for zona in campus.planta.zonas:
 		campus.clicou.emit("", zona)

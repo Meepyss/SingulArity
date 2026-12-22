@@ -196,10 +196,15 @@ func _montar_gente() -> void:
 	for id in _gente:
 		var g: Dictionary = _gente[id]
 		var h := hash(id)
-		g.cabelo = Pecas.CABELOS[h % 3]
+		# Camadas sobre o avatar: só o cabelo, ou o visual que o jogador montou.
+		g.camadas = [Pecas.CABELOS[h % 3]]
 		var cor := Pecas.variacao(Pecas.EQUIPES[g.info.equipe], h / 3 % 4, h / 12 % 4)
+		if id == PlantaCampus.FUNDADOR:
+			var look: Dictionary = GameState.sim.state.founder.look
+			g.camadas = Pecas.do_fundador(look)
+			cor = Pecas.cor_fundador(look)
 		g.indices = {}
-		for peca in ["avatar_em_pe", "avatar_sentado", g.cabelo]:
+		for peca in ["avatar_em_pe", "avatar_sentado"] + g.camadas:
 			g.indices[peca] = _reservar(dados, peca, cor)
 		if g.info.aviso != "":
 			_avisos.append({"id": id, "peca": g.info.aviso, "indice": _reservar(dados, g.info.aviso, cor)})
@@ -225,7 +230,8 @@ func _posicionar(g: Dictionary) -> void:
 	var longe := Transform3D(Basis(), FORA)
 	_malhas["avatar_em_pe"].set_instance_transform(g.indices["avatar_em_pe"], longe if sentado else t)
 	_malhas["avatar_sentado"].set_instance_transform(g.indices["avatar_sentado"], t if sentado else longe)
-	_malhas[g.cabelo].set_instance_transform(g.indices[g.cabelo], t.translated(Vector3(0, 0.03 if sentado else 0.0, 0)))
+	for peca in g.camadas:
+		_malhas[peca].set_instance_transform(g.indices[peca], t.translated(Vector3(0, 0.03 if sentado else 0.0, 0)))
 
 
 func _process(delta: float) -> void:

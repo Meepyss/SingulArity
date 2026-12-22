@@ -1,0 +1,13 @@
+{
+	"type": "config",
+	"id": "founder_look",
+	"values": {
+		"pele": [{"id": 0, "name": "Clara", "color": "f0cfae"}, {"id": 1, "name": "Morena", "color": "c68e63"}, {"id": 2, "name": "Escura", "color": "8a5a3c"}, {"id": 3, "name": "Retinta", "color": "5c3b28"}],
+		"cabelo": [{"id": "", "name": "Careca"}, {"id": "cabelo_raspado", "name": "Raspado"}, {"id": "cabelo_curto", "name": "Curto"}, {"id": "cabelo_cacheado", "name": "Cacheado"}, {"id": "cabelo_coque", "name": "Coque"}, {"id": "cabelo_rabo", "name": "Rabo de cavalo"}, {"id": "cabelo_longo", "name": "Longo"}],
+		"cor_cabelo": [{"id": 0, "name": "Preto", "color": "2a2019"}, {"id": 1, "name": "Castanho", "color": "6b4526"}, {"id": 2, "name": "Loiro", "color": "c9a15a"}, {"id": 3, "name": "Grisalho", "color": "8c8578"}, {"id": 4, "name": "Ruivo", "color": "a8482a"}, {"id": 5, "name": "Azul", "color": "3f74b5"}, {"id": 6, "name": "Rosa", "color": "d983a6"}, {"id": 7, "name": "Branco", "color": "ece7dc"}],
+		"roupa": [{"id": "", "name": "Camiseta"}, {"id": "roupa_blazer", "name": "Blazer"}, {"id": "roupa_moletom", "name": "Moletom"}, {"id": "roupa_colete", "name": "Colete"}],
+		"cor_roupa": [{"id": 0, "name": "Grafite", "color": "39424a"}, {"id": 1, "name": "Marinho", "color": "2f4a7a"}, {"id": 2, "name": "Vinho", "color": "7d3045"}, {"id": 3, "name": "Linho", "color": "d8ccb0"}],
+		"barba": [{"id": "", "name": "Sem barba"}, {"id": "barba", "name": "Barba"}],
+		"acessorio": [{"id": "", "name": "Nenhum"}, {"id": "acess_oculos", "name": "Óculos"}, {"id": "acess_fone", "name": "Fone"}, {"id": "acess_cachecol", "name": "Cachecol"}]
+	}
+}

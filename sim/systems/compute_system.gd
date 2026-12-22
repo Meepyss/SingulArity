@@ -84,4 +84,4 @@ static func monthly_cost(sim: Simulation) -> int:
 	var total := 0
 	for c in sim.state.clusters:
 		total += int(c.monthly_cost)
-	return total
+	return int(roundf(total * FounderSystem.mult(sim, "compute_cost")))

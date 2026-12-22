@@ -125,7 +125,7 @@ static func open_round(sim: Simulation) -> String:
 		return "Nenhum investidor se interessou agora. Melhore a reputação ou a receita e tente de novo."
 	var base := valuation(sim)
 	for inv in pool:
-		var pre := base * float(inv.valuation_premium) * rng.randf_range(0.9, 1.1)
+		var pre := base * float(inv.valuation_premium) * FounderSystem.mult(sim, "raise_amount") * rng.randf_range(0.9, 1.1)
 		var dilution := float(st.round.dilution) * rng.randf_range(0.85, 1.15)
 		var amount := int(roundf(pre * dilution / (1.0 - dilution)))
 		sim.state.round_offers.append({
@@ -163,6 +163,7 @@ static func accept_offer(sim: Simulation, index: int) -> String:
 		s.board.append(inv.id)
 	for goal_id in inv.goals:
 		add_goal(sim, goal_id, inv.id)
+	FounderSystem.gain_xp(sim, "comunicacao", "round")
 	var vetoes := ""
 	if not inv.vetoes.is_empty():
 		vetoes = " Atenção: %s veta %s." % [inv.name, ", ".join(Array(inv.vetoes).map(func(v): return ACTION_NAMES.get(v, v)))]
@@ -229,7 +230,7 @@ static func add_goal(sim: Simulation, goal_id: String, investor_id: String) -> v
 
 static func pressure_mult(sim: Simulation, investor_id: String) -> float:
 	var inv := sim.data.get_item("investor", investor_id)
-	return float(inv.get("patience", 1.0)) * IdentitySystem.modifier(sim, "board_pressure")
+	return float(inv.get("patience", 1.0)) * IdentitySystem.modifier(sim, "board_pressure") * FounderSystem.mult(sim, "board_pressure")
 
 
 ## Toda mudança de pressão passa por aqui, para os limiares (aviso, crise,
@@ -265,7 +266,7 @@ static func veto_check(sim: Simulation, action: String, override: bool) -> Strin
 	var names := vetoed_by(sim, action)
 	if names.is_empty():
 		return ""
-	var cost := float(cfg(sim).disobey_pressure) * IdentitySystem.modifier(sim, "board_pressure")
+	var cost := float(cfg(sim).disobey_pressure) * IdentitySystem.modifier(sim, "board_pressure") * FounderSystem.mult(sim, "board_pressure")
 	if not override:
 		return "%s veta %s. Fazer mesmo assim aumenta a pressão do board em %d." % [" e ".join(names), ACTION_NAMES.get(action, action), int(roundf(cost))]
 	add_pressure(sim, cost)
@@ -391,7 +392,7 @@ static func _check_quarter(sim: Simulation, date: SimDate) -> void:
 		sim.notify("Resultado trimestral: receita %s%s. O mercado gostou." % ["+" if growth >= 0 else "", _pct(growth)], "success")
 	else:
 		s.valuation = minf(s.valuation, fair) * (1.0 - float(c.miss_valuation_drop))
-		add_pressure(sim, float(c.miss_pressure) * IdentitySystem.modifier(sim, "board_pressure"))
+		add_pressure(sim, float(c.miss_pressure) * IdentitySystem.modifier(sim, "board_pressure") * FounderSystem.mult(sim, "board_pressure"))
 		sim.notify("Resultado trimestral abaixo do esperado (receita %s%s; o mercado esperava +%s). Ações caem e o board cobra." % ["+" if growth >= 0 else "", _pct(growth), _pct(float(c.quarterly_growth_expected))], "warning")
 
 

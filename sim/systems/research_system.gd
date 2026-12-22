@@ -178,7 +178,7 @@ static func _points_split(sim: Simulation, area: String) -> Dictionary:
 			p *= 1.0 + bonus
 			matched += p
 		total += p
-	var mult := IdentitySystem.modifier(sim, "research_speed") * TalentSystem.modifier(sim, "research_speed") * IntelSystem.research_mult(sim)
+	var mult := IdentitySystem.modifier(sim, "research_speed") * TalentSystem.modifier(sim, "research_speed") * FounderSystem.mult(sim, "research_speed") * IntelSystem.research_mult(sim)
 	return {"total": total * mult, "matched": matched * mult}
 
 
@@ -210,7 +210,8 @@ static func success_chance(sim: Simulation, tech_id: String) -> float:
 	var above := maxi(effective_area_level(sim, area) - required_level(t), 0)
 	var chance := 1.0 - risk_of(sim, tech_id) + float(c.success_per_level_above) * above \
 		+ float(c.success_fit_bonus) * area_fit(sim, area) \
-		+ float(c.retry_bonus) * int(sim.state.research_attempts.get(tech_id, 0))
+		+ float(c.retry_bonus) * int(sim.state.research_attempts.get(tech_id, 0)) \
+		+ FounderSystem.bonus(sim, "research_success")
 	return clampf(chance, float(c.success_min), float(c.success_max))
 
 
@@ -267,6 +268,7 @@ static func _attempt(sim: Simulation, tech_id: String, cost: float) -> bool:
 	s.research_attempts.erase(tech_id)
 	s.research_queue.erase(tech_id)
 	s.researched.append(tech_id)
+	FounderSystem.gain_xp(sim, "pesquisa", "tech")
 	if breakthrough:
 		SpotlightSystem.gain(sim, SpotlightSystem.PLAYER, float(c.breakthrough_spotlight), "descoberta")
 		sim.notify("Descoberta em %s: a equipe foi além do esperado. Mais experiência na área e holofote." % t.name, "success")

@@ -4,8 +4,8 @@ render_mode specular_disabled;
 // por arte/blender/pecas.py): cada face da malha aponta para um quadradinho.
 //
 // INSTANCE_CUSTOM troca o que muda de uma instância para outra:
-//   x = equipe (0 pesquisa, 1 treino, 2 produto, 3 nenhuma)
-//   y = tom de pele (0 a 3)   z = cabelo (0 a 3)
+//   x = roupa (0 pesquisa, 1 treino, 2 produto, 3 sem equipe, 4 a 7 fundador)
+//   y = tom de pele (0 a 3)   z = cabelo (0 a 3; 4 a 7 só do fundador)
 //   w = estado das luzes (0 apagado, 1 ligado, 2 com falha)
 
 uniform sampler2D paleta : source_color, filter_nearest;
@@ -29,11 +29,13 @@ void fragment() {
 	if (q.y == 2) {
 		int estado = int(escolha.w + 0.5);
 		if (q.x == 0) {
-			q = ivec2(int(escolha.x + 0.5), 3);
+			int roupa = int(escolha.x + 0.5);
+			q = ivec2(roupa, roupa < 4 ? 3 : 6);
 		} else if (q.x == 1) {
 			q = ivec2(4 + int(escolha.y + 0.5), 3);
 		} else if (q.x == 2) {
-			q = ivec2(int(escolha.z + 0.5), 4);
+			int cabelo = int(escolha.z + 0.5);
+			q = ivec2(cabelo, cabelo < 4 ? 4 : 5);
 		} else if (q.x == 3 || q.x == 4) {
 			luz = true;
 			q = ivec2(estado == 0 ? 7 : (estado == 2 ? 6 : q.x + 1), 4);

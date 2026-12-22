@@ -2,6 +2,10 @@ extends GamePanel
 ## Mercado: preço da API com previsão de demanda, produtos (chat, contratos
 ## enterprise, apps), leaderboard com benchmarks e participação de cada lab.
 
+## Largura do botão ou do motivo que impede aceitar um contrato: o texto quebra
+## em linhas em vez de alargar a aba.
+const LARGURA_MOTIVO := 120.0
+
 var _price_edit: SpinBox
 var _preview: VBoxContainer
 
@@ -260,7 +264,8 @@ func _enterprise_card() -> VBoxContainer:
 			var risk := after < float(ProductSystem.cfg(sim).enterprise_min_served)
 			var act: Control = UIKit.button("Aceitar", func(): UIKit.act(sim.accept_enterprise(o.id)),
 				"Com este contrato, chat e contratos teriam %s do compute que pedem. Abaixo de %s, contratos caem com multa." % [
-				UIKit.pct(after, 0), UIKit.pct(float(ProductSystem.cfg(sim).enterprise_min_served), 0)]) if gap == "" else UIKit.muted(gap, 13)
+				UIKit.pct(after, 0), UIKit.pct(float(ProductSystem.cfg(sim).enterprise_min_served), 0)]) if gap == "" else UIKit.wrap(gap, 13)
+			act.custom_minimum_size.x = LARGURA_MOTIVO
 			rows.append([o.name, "%d / %d" % [int(o.min_capability), int(o.min_safety)], str(sim.data.get_item("model_focus", str(o.get("focus", ""))).get("name", "—")),
 				UIKit.money_short(o.monthly_value), "%d meses" % int(o.months), UIKit.money_short(o.penalty),
 				UIKit.label("%s · %s" % [UIKit.tokens(float(o.tokens_m)), UIKit.pct(after, 0)], 0, UIKit.BAD if risk else UIKit.TEXT), UIKit.date_br(o.expires), act,

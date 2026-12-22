@@ -1,0 +1,25 @@
+{
+	"type": "founder_perk",
+	"items": [
+		{"id": "faro", "name": "Faro para problemas", "skill": "pesquisa", "level": 4, "description": "Sabe quando insistir e quando mudar de caminho.", "effects": {"research_success": 0.06}},
+		{"id": "bancada", "name": "Mão na massa", "skill": "pesquisa", "level": 4, "description": "Continua escrevendo código de experimento.", "effects": {"research_speed": 0.06}},
+		{"id": "referencia", "name": "Autoria de referência", "skill": "pesquisa", "level": 8, "description": "O nome no paper abre portas.", "effects": {"paper_reputation": 0.4, "talent": 0.1}},
+		{"id": "segredo", "name": "Laboratório de segredos", "skill": "pesquisa", "level": 8, "description": "O que o lab descobre fica no lab.", "effects": {"research_speed": 0.12, "paper_reputation": -0.5}},
+		{"id": "gargalos", "name": "Caça a gargalos", "skill": "engenharia", "level": 4, "description": "Acha o ponto lento antes do time.", "effects": {"training_speed": 0.08}},
+		{"id": "cuidado", "name": "Engenharia cuidadosa", "skill": "engenharia", "level": 4, "description": "Nenhum treino começa sem revisão.", "effects": {"safety": 3}},
+		{"id": "infra_enxuta", "name": "Infra enxuta", "skill": "engenharia", "level": 8, "description": "Negocia cada GPU alugada e desliga o que sobra.", "effects": {"compute_cost": -0.06}},
+		{"id": "sem_rede", "name": "Treino sem rede", "skill": "engenharia", "level": 8, "description": "Corre o treino no limite e corta etapas de checagem.", "effects": {"training_speed": 0.2, "safety": -4}},
+		{"id": "consultivo", "name": "Venda consultiva", "skill": "negocios", "level": 4, "description": "Entende o problema do cliente antes do preço.", "effects": {"revenue": 0.03}},
+		{"id": "negociacao", "name": "Negociação dura", "skill": "negocios", "level": 4, "description": "Consegue valuation maior em toda rodada.", "effects": {"raise_amount": 0.1}},
+		{"id": "maquina_vendas", "name": "Máquina de vendas", "skill": "negocios", "level": 8, "description": "Meta comercial para todo mundo, inclusive para quem pesquisa.", "effects": {"revenue": 0.08, "morale": -3}},
+		{"id": "board_na_mao", "name": "Board na mão", "skill": "negocios", "level": 8, "description": "Liga para cada conselheiro antes da reunião.", "effects": {"board_pressure": -0.1}},
+		{"id": "porta_aberta", "name": "Porta aberta", "skill": "lideranca", "level": 4, "description": "Qualquer pessoa do lab chega e fala.", "effects": {"morale": 4}},
+		{"id": "olho_para_gente", "name": "Olho para gente", "skill": "lideranca", "level": 4, "description": "Reconhece talento raro numa conversa.", "effects": {"talent": 0.2}},
+		{"id": "time_fechado", "name": "Time fechado", "skill": "lideranca", "level": 8, "description": "Quem está aqui quase não ouve proposta de fora.", "effects": {"poach_resist": 0.5}},
+		{"id": "cobranca", "name": "Cobrança alta", "skill": "lideranca", "level": 8, "description": "O time entrega mais e reclama mais.", "effects": {"research_speed": 0.06, "training_speed": 0.06, "morale": -5}},
+		{"id": "palco", "name": "Presença de palco", "skill": "comunicacao", "level": 4, "description": "Toda conferência quer uma palestra.", "effects": {"spotlight_month": 0.8}},
+		{"id": "governo", "name": "Trânsito no governo", "skill": "comunicacao", "level": 4, "description": "Resolve disputa de dados antes de virar processo.", "effects": {"lawsuit_risk": -0.3}},
+		{"id": "causa", "name": "Porta-voz da causa", "skill": "comunicacao", "level": 8, "description": "Gente boa quer fazer parte da história.", "effects": {"talent": 0.3}},
+		{"id": "rodada_show", "name": "Rodada-espetáculo", "skill": "comunicacao", "level": 8, "description": "Investidor disputa lugar na rodada, e o board espera o que foi prometido.", "effects": {"raise_amount": 0.2, "board_pressure": 0.15}}
+	]
+}
