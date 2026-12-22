@@ -229,6 +229,8 @@ static func resolve(sim: Simulation, key: String, choice_id: String, by_default:
 	var success := chance >= 1.0 or sim.rng.stream("world").randf() < chance
 	var effects: Dictionary = choice.get("effects", {}) if success else choice.get("fail_effects", {})
 	var text := apply_effects(sim, effects, "%s: %s" % [ev.name, choice.name])
+	if choice.has("pact_months"):
+		LoopSystem.sign_pact(sim, int(choice.pact_months))
 	if choice.id != ev.default_choice:
 		sim.state.events_joined += 1
 		PressSystem.report(sim, "event_success" if success else "event_fail", {"lab": sim.state.company_name, "event": ev.name, "choice": choice.name.to_lower()})

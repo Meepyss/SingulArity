@@ -59,6 +59,9 @@ func _initialize() -> void:
 			bot.act(sim)
 			sim.month_closed.connect(bot.on_month_closed.bind(sim))
 		sim.advance_months(opts.months)
+		# O bot pode encerrar a partida logo depois do fechamento: a última linha guarda o desfecho.
+		if sim.state.is_game_over() and not sim.state.history.back().game_over:
+			writer.write_row(sim.build_metrics_row(sim.clock.date))
 		writer.close()
 		if bot != null:
 			sim.month_closed.disconnect(bot.on_month_closed)

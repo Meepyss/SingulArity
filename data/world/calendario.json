@@ -53,6 +53,18 @@
 				 "effects": {"government": 5, "public": 3, "scientific": 2, "board_pressure": 5}},
 				{"id": "nao_assinar", "name": "Não assinar", "cost": 0, "description": "Mantém liberdade, e o governo passa a olhar o lab com desconfiança.", "effects": {"government": -3, "board_pressure": -2}}
 			]
+		},
+		{
+			"id": "pacto_ritmo", "name": "Pacto de ritmo", "month": 4, "from_year": 2029, "every_years": 2,
+			"description": "Depois da cúpula, os governos pedem que os labs limitem a autonomia dos próprios modelos por dois anos.",
+			"default_choice": "nao_assinar",
+			"choices": [
+				{"id": "assinar_pacto", "name": "Assinar o pacto", "cost": 0, "pact_months": 24,
+				 "description": "Nenhuma equipe passa de equipe mista, e o laço fica proibido. Os rivais também desaceleram, se cumprirem a palavra.",
+				 "effects": {"government": 8, "public": 5, "scientific": 3, "board_pressure": 8}},
+				{"id": "nao_assinar", "name": "Não assinar", "cost": 0, "description": "O lab segue no próprio ritmo, e todos ficam sabendo.",
+				 "effects": {"government": -4, "public": -2, "board_pressure": -2}}
+			]
 		}
 	]
 }

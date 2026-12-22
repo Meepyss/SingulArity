@@ -6,7 +6,7 @@ extends GamePanel
 ## em linhas em vez de alargar a aba.
 const LARGURA_MOTIVO := 120.0
 ## Nome comprido de cliente termina em reticências; inteiro, só na dica.
-const LARGURA_CLIENTE := 210.0
+const LARGURA_CLIENTE := 194.0
 
 ## Projeto que o jogador está montando. Fica aqui porque a aba se refaz a cada
 ## ação e no fechamento do mês.

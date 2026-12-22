@@ -1049,7 +1049,7 @@ func _show_game_over() -> void:
 	var sim := GameState.sim
 	var s := sim.state
 	var box := _open_overlay(640)
-	box.add_child(UIKit.heading(s.game_over.get("title", "Fim de jogo"), 28, UIKit.BAD))
+	box.add_child(UIKit.heading(s.game_over.get("title", "Fim de jogo"), 28, UIKit.GOOD if s.game_over.get("won", false) else UIKit.BAD))
 	box.add_child(UIKit.wrap(s.game_over.get("message", ""), 15, UIKit.TEXT))
 	var best := {}
 	for m in s.models:

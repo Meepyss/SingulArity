@@ -10,9 +10,9 @@ extends RefCounted
 ##   agressivo: contrata e aluga mais, aposta em modelos grandes
 
 const STYLES := {
-	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1, "max_autonomy": 1, "stations": 0, "review": 1.0},
-	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 4, "stations": 2, "review": 1.0},
-	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3, "max_autonomy": 4, "stations": 4, "review": 0.0},
+	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1, "max_autonomy": 1, "stations": 0, "pact": true, "crisis": "", "review": 1.0},
+	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 4, "stations": 2, "pact": false, "crisis": "", "review": 1.0},
+	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3, "max_autonomy": 4, "stations": 4, "pact": false, "crisis": "insistir", "review": 0.0},
 }
 
 ## Fundador de cada estilo: origem, pontos, ordem de foco (o próximo entra quando
@@ -61,6 +61,7 @@ func act(sim: Simulation) -> void:
 	_manage_automation(sim)
 	_manage_compute(sim)
 	_manage_research(sim)
+	_manage_loop(sim)
 	_manage_models(sim)
 	_manage_products(sim)
 	_manage_projects(sim)
@@ -93,6 +94,8 @@ func _manage_incidents(sim: Simulation) -> void:
 		for r in inc.responses:
 			if WorldSystem.choice_blocked(sim, r) != "" or int(r.get("cost", 0)) > sim.state.cash * float(style.max_burn_share):
 				continue
+			if inc.source == LoopSystem.CRISIS and str(style.crisis) != "" and inc.responses.any(func(x): return x.id == style.crisis) and r.id != style.crisis:
+				continue
 			sim.respond_incident(p.key, r.id)
 			break
 
@@ -104,6 +107,8 @@ func _manage_world(sim: Simulation) -> void:
 		var ev := sim.data.get_item("world_event", p.event_id)
 		for c in ev.choices:
 			if WorldSystem.choice_blocked(sim, c) != "" or int(c.cost) > sim.state.cash * float(style.max_burn_share):
+				continue
+			if c.has("pact_months") and not bool(style.pact):
 				continue
 			sim.resolve_world_event(p.key, c.id)
 			break
@@ -182,6 +187,20 @@ func _manage_automation(sim: Simulation) -> void:
 			sim.set_autonomy(team, level)
 	_buy_stations(sim, room)
 	sim.set_internal_share(AutomationSystem.share_needed(sim))
+
+
+## Laço: liga assim que pode. Quem confere audita cada geração antes de soltar;
+## o agressivo solta direto. Anuncia a AGI no mês em que alcança.
+func _manage_loop(sim: Simulation) -> void:
+	if int(style.max_autonomy) < int(LoopSystem.cfg(sim).training_level):
+		return
+	sim.start_loop()
+	var m := LoopSystem.waiting(sim)
+	if not m.is_empty() and LoopSystem.decision_block_reason(sim) == "":
+		if float(style.review) <= 0.0 or AuditSystem.audit_block_reason(sim, m.id) != "" or sim.start_audit(m.id) != "":
+			sim.release_generation()
+	if LoopSystem.agi_block_reason(sim) == "" and (LoopSystem.agi_is_safe(sim) or float(style.review) <= 0.0):
+		sim.declare_agi()
 
 
 ## Uma estação de agentes por mês, até o número do estilo em cada equipe

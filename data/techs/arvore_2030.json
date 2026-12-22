@@ -66,6 +66,6 @@
 		{"id": "energy_aware", "name": "Treino ciente de energia", "category": "eficiencia", "tier": 5, "research_cost": 5500, "unlock_year": 2029, "requires": ["chip_codesign"],
 		 "kind": "global", "description": "Agendar e dimensionar o treino pela energia disponível e mais barata.", "effects": {"train_cost": -0.15, "inference": -0.1}},
 		{"id": "assisted_self_improvement", "name": "Autoaperfeiçoamento assistido", "category": "treino", "tier": 5, "research_cost": 8000, "unlock_year": 2030, "requires": ["test_time_compute", "continual_learning"],
-		 "kind": "model", "description": "O modelo propõe e testa melhorias no próprio treino, com pessoas aprovando cada passo.", "effects": {"capability": 15, "safety": -8, "train_cost": 0.3}}
+		 "kind": "model", "description": "O modelo propõe e testa melhorias no próprio treino, com pessoas aprovando cada passo. Abre o laço em que cada geração treina a próxima.", "effects": {"capability": 15, "safety": -8, "train_cost": 0.3}}
 	]
 }

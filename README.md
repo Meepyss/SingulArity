@@ -919,7 +919,7 @@ Medido com o bot, 36 seeds e até 120 meses, contra a main com projetos (mediana
 
 **Pontos de atenção:**
 - O efeito na economia ainda é pequeno. O bot cauteloso nunca usa, o equilibrado quase nunca, e só o agressivo mostra diferença. O pedido de compute dele fica perto de 1% a 2% do total.
-- A maioria das partidas do bot acaba entre 2025 e 2026, antes de as fases avançadas fazerem sentido. A próxima entrega precisa tratar do fim de jogo.
+- A maioria das partidas do bot acaba entre 2025 e 2026, antes de as fases avançadas fazerem sentido.
 - O bot limita o compute interno a 8% do total, então os números não medem quem aposta tudo na automação.
 
 **Save versão 17:** saves antigos abrem com todas as equipes só com gente e sem compute interno.
@@ -986,7 +986,7 @@ Medido com o bot até dezembro de 2030, 12 seeds por estilo (cauteloso / equilib
 | Lacuna do lab em janeiro de 2029, mediana | - | 0 / 0 / 29 |
 
 **Pontos de atenção:**
-- Não conferir ainda compensa em dinheiro: o agressivo tem quatro vezes mais incidentes e mesmo assim termina mais rico. A crise que pode encerrar a partida vem com o laço de autoaperfeiçoamento.
+- Não conferir ainda compensa em dinheiro: o agressivo tem quatro vezes mais incidentes e mesmo assim termina mais rico. Quem cobra essa conta é o laço de autoaperfeiçoamento, abaixo.
 - O cauteloso, que não passa do copiloto, piorou: os rivais automatizam e ele não. Com 12 seeds, a diferença de 7 para 5 partidas pode ser acaso.
 - As diferenças de sobrevivência entre os estilos vêm de poucas partidas; servem para achar problema, não para afinar número.
 
@@ -1036,10 +1036,54 @@ Experimento à parte, fora do repositório: o bot agressivo com até 30% do comp
 
 **Pontos de atenção:**
 - Quem limita a equipe autônoma é o compute, não o preço da estação. O bot reserva 8% e por isso só o treino costuma chegar à fase 4 antes de 2030.
-- Esvaziar o lab ainda não é o melhor caminho nem um desastre. A crise que pode encerrar a partida vem com o laço de autoaperfeiçoamento.
+- Esvaziar o lab ainda não é o melhor caminho nem um desastre. Quem cobra essa conta é o laço de autoaperfeiçoamento, abaixo.
 - Pôr gente de volta numa equipe vazia deixa os agentes mais lentos: eles passam a esperar a revisão. É a regra, mas surpreende; a ficha da equipe mostra quantos postos estão sozinhos.
 
 **Save versão 21:** cada móvel guarda a equipe a que está ligado; saves antigos abrem sem estações.
+
+### Laço de autoaperfeiçoamento e finais
+
+Regras em `LoopSystem` (`sim/systems/loop_system.gd`), números no bloco `loop` de `balance.json`, crise em `data/strategy/incidentes.json` e pacto em `data/world/calendario.json`. É a quinta e última entrega da substituição gradual das equipes. Na interface, o laço fica no topo da aba Modelos (`ui/laco.gd`).
+
+- **Quando abre:** técnica "Autoaperfeiçoamento assistido" (2030), modelo da casa com capacidade 240 e Treino na fase 4.
+- **Geração:** o modelo da casa refina o próprio sucessor em 60 dias mais 30 de avaliação, na vaga de treino. A primeira rende +16 de capacidade; cada uma rende 8% menos e pede 1,6x o compute da anterior (a primeira, 3 milhões de PF-dias).
+- **Decisão:** cada geração pronta espera você auditar, soltar ou descartar. A lacuna de segurança passa para a próxima e cresce até 85. A tela mostra uma faixa, nunca o valor exato.
+- **Auditoria:** leva 25% mais trabalho por geração. Interpretabilidade, protocolos de controle e verificação formal aceleram.
+- **Crise:** a chance mensal é `0,5 × (1 − segurança real)²`. Primeiro o modelo resiste a ser desligado; insistir pode levar à perda de controle; tentar retomá-lo à força e falhar encerra a partida. Desligar o laço sempre resolve, e as equipes voltam à fase 2. É também o que acontece se você não responder.
+- **AGI:** com uma geração de capacidade 400, dá para anunciar. Auditada e com segurança 70 ou mais, é "AGI segura". Sem isso, a chance de dar certo é a segurança real: "AGI na corrida" ou "Intervenção do governo".
+- **Pacto de ritmo:** proposto em abril, ano sim, ano não, a partir de 2029. Por 24 meses ninguém passa da equipe mista. Rivais honestos lançam mais devagar; cada um tem 60% de chance de trapacear em segredo.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Ligar o laço | Capacidade que o pré-treino não alcança | A vaga de treino, compute que cresce 1,6x por geração e lacuna |
+| Auditar cada geração | Segurança conhecida e o caminho da AGI segura | Meses por geração e menos revisão nesse tempo |
+| Soltar sem auditar | Tempo | Lacuna que se acumula e crise que pode encerrar a partida |
+| Descartar | Não herda a lacuna | O tempo e o compute da geração |
+| Assinar o pacto | Governo +8, público +5, rivais mais lentos | Laço proibido, autonomia limitada, board +8 e rivais que trapaceiam |
+| Sair do pacto antes | Autonomia de volta | Governo −12, público −8, ciência −4; nada, se um rival já foi pego |
+
+Medido com o bot até dezembro de 2033, 12 seeds por estilo (cauteloso / equilibrado / agressivo). O equilibrado audita tudo; o agressivo solta tudo e insiste na crise:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Afastado pelo board | 8 / 2 / 1 | 8 / 2 / 1 |
+| AGI segura | - | 0 / 8 / 0 |
+| AGI na corrida | - | 0 / 0 / 1 |
+| Intervenção do governo | - | 0 / 0 / 9 |
+| Ainda jogando em dezembro de 2033 | 4 / 10 / 11 | 4 / 2 / 1 |
+| Capacidade no fim, mediana de quem passou de 2029 | 246 / 353 / 335 | 249 / 394 / 394 |
+| Caixa final, mediana ($ bi) | 0,6 / 117 / 133 | 0,8 / 114 / 115 |
+| Incidentes por partida, média | 0,3 / 4,5 / 9,8 | 0,3 / 4,2 / 11,7 |
+
+**Pontos de atenção:**
+- Auditar tudo quase sempre termina bem: 8 de 10 partidas equilibradas que passaram de 2029. Se parecer fácil demais, os números a mexer são `agi_safety` e `audit_growth`.
+- Anunciar a AGI encerra a partida. Quem quiser seguir jogando é só não anunciar.
+- O bot equilibrado e o agressivo recusam o pacto e o cauteloso não chega ao laço, então o equilíbrio do pacto só foi conferido por teste, não por partida.
+- O caixa de mais de $100 bilhões em 2033 já existia antes desta entrega. Sobra dinheiro no fim de jogo, e o limite do laço acaba sendo o tempo, não o custo.
+
+Colunas novas na telemetria: `loop_generation`, `loop_blind` (gerações soltas sem auditoria) e `end_reason`. Quando a partida acaba no meio do mês, `simulate.gd` grava uma última linha com o desfecho.
+
+**Save versão 23:** saves antigos abrem com o laço desligado e sem pacto.
 
 ### Pessoas avançado: disputa de talentos, estrelas e cultura
 

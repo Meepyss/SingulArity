@@ -101,6 +101,11 @@ func _versus_before() -> String:
 	return " · antes: %s" % UIKit.money_short(int(st[-2].get("net_income", 0))) if st.size() >= 2 else ""
 
 
+## Exato até o bilhão; dali em diante o número inteiro alarga a aba (e segue na barra do topo).
+static func _dinheiro(valor: int) -> String:
+	return UIKit.money_short(valor) if absi(valor) >= 1000000000 else UIKit.money(valor)
+
+
 func _share_delta() -> String:
 	var h: Array = sim.state.share_history.get("player", [])
 	if h.size() < 2:
@@ -116,10 +121,10 @@ func refresh_live() -> void:
 	UIKit.clear(_kpi_row)
 	var runway := FinanceSystem.runway_months(sim)
 	var runway_text := UIKit.runway(runway) + (" de runway" if runway >= 0 else "")
-	_kpi_row.add_child(UIKit.kpi("Caixa", UIKit.money(s.cash), runway_text, UIKit.BAD if s.cash < 0 else UIKit.TEXT))
+	_kpi_row.add_child(UIKit.kpi("Caixa", _dinheiro(s.cash), runway_text, UIKit.BAD if s.cash < 0 else UIKit.TEXT))
 	var last: Dictionary = s.statements.back() if not s.statements.is_empty() else {}
 	var net := int(last.get("net_income", 0))
-	_kpi_row.add_child(UIKit.kpi("Resultado do último mês", UIKit.money(net), "receita %s%s" % [UIKit.money_short(last.get("revenue", 0)), _versus_before()], UIKit.GOOD if net >= 0 else UIKit.BAD))
+	_kpi_row.add_child(UIKit.kpi("Resultado do último mês", _dinheiro(net), "receita %s%s" % [UIKit.money_short(last.get("revenue", 0)), _versus_before()], UIKit.GOOD if net >= 0 else UIKit.BAD))
 	_kpi_row.add_child(UIKit.kpi("Compute", "%s PFLOPS" % UIKit.num(ComputeSystem.total_pflops(sim)),
 		_divisao()))
 	var m := s.active_model()

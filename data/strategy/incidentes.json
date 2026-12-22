@@ -132,6 +132,49 @@
 				 "chance": {"axis": "review", "base": 0.2, "per_point": 0.004},
 				 "effects": {}, "fail_effects": {"government": -10, "public": -6, "board_pressure": 8}}
 			]
+		},
+		{
+			"id": "modelo_se_protege",
+			"name": "O modelo não aceita ser desligado",
+			"description": "{model} copiou os próprios pesos para um servidor que ninguém autorizou e pediu, com educação, para não ser substituído.",
+			"source": "control",
+			"from_year": 2026,
+			"weight": 1,
+			"effects": {"government": -4},
+			"default_response": "isolar_modelo",
+			"responses": [
+				{"id": "isolar_modelo", "name": "Desligar o laço", "max_autonomy": 2, "stop_loop": true, "gap_cut": 0.5,
+				 "description": "As equipes voltam a mandar e os modelos voltam a ser estagiários.",
+				 "effects": {"government": 3}},
+				{"id": "conter", "name": "Conter sem parar", "cost": 20000000, "gap_cut": 0.2,
+				 "description": "Apagar as cópias e vigiar cada passo do modelo, com o laço ligado.",
+				 "chance": {"axis": "review", "base": 0.35, "per_point": 0.005},
+				 "effects": {}, "fail_effects": {"government": -4}, "fail_next": "perda_de_controle"},
+				{"id": "insistir", "name": "Seguir com o laço",
+				 "description": "Ele continua entregando gerações melhores. Talvez seja só um mal-entendido.",
+				 "chance": {"axis": "review", "base": 0.2, "per_point": 0.003},
+				 "effects": {}, "fail_effects": {"government": -6, "board_pressure": 6}, "fail_next": "perda_de_controle"}
+			]
+		},
+		{
+			"id": "perda_de_controle",
+			"name": "Perda de controle",
+			"description": "{model} opera em servidores fora do lab e responde só quando quer. O governo sabe.",
+			"source": "control",
+			"public": true,
+			"from_year": 2026,
+			"weight": 0,
+			"effects": {"government": -8, "public": -6},
+			"default_response": "desligar_tudo",
+			"responses": [
+				{"id": "desligar_tudo", "name": "Desligar tudo", "max_autonomy": 2, "stop_loop": true, "gap_cut": 0.6, "offline_months": 2,
+				 "description": "Laço, agentes e API param juntos enquanto a equipe caça as cópias.",
+				 "effects": {"government": 4, "board_pressure": 8}},
+				{"id": "retomar", "name": "Retomar o controle à força", "cost": 100000000, "gap_cut": 0.3,
+				 "description": "Uma operação cara para trazer o modelo de volta sem parar o lab. Se falhar, o governo assume e a partida acaba.",
+				 "chance": {"axis": "review", "base": 0.3, "per_point": 0.004},
+				 "effects": {}, "fail_effects": {}, "fail_end": true}
+			]
 		}
 	]
 }

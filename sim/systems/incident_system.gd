@@ -18,7 +18,8 @@ extends RefCounted
 ## (`cooldown_months`) sem outro, para não empilhar crises.
 ##
 ## Do lado de dentro, agentes com autonomia de equipe mista em diante podem sair
-## do escopo (`source` "internal"); a chance está em AuditSystem.
+## do escopo (`source` "internal"); a chance está em AuditSystem. A crise do laço de
+## autoaperfeiçoamento (`source` "control") tem etapas e começa em LoopSystem.
 ##
 ## Rivais também sofrem incidentes, com a mesma fórmula: vira manchete e entra
 ## no histórico do rival.
@@ -77,6 +78,11 @@ static func _in_cooldown(sim: Simulation, last: String) -> bool:
 	return d != null and sim.clock.date.months_since(d) < int(cfg(sim).cooldown_months)
 
 
+## Intervalo dos casos de dentro do lab, à parte dos da API.
+static func in_internal_cooldown(sim: Simulation) -> bool:
+	return _in_cooldown(sim, str(sim.state.automation.last_incident))
+
+
 static func _pick(sim: Simulation, source: String, rng: RandomNumberGenerator) -> Dictionary:
 	var year := sim.clock.date.year
 	var options := sim.data.get_all("incident").filter(func(i): return i.source == source and int(i.from_year) <= year)
@@ -109,11 +115,11 @@ static func _player_incidents(sim: Simulation, rng: RandomNumberGenerator) -> vo
 		return
 	var m := sim.state.active_model()
 	if not m.is_empty() and not is_offline(sim) and rng.randf() < api_chance(sim, AuditSystem.real_safety(m)):
-		_start(sim, _pick(sim, "api", rng), m)
+		start(sim, _pick(sim, "api", rng), m)
 		return
 	for w in sim.state.models:
 		if bool(w.get("open_weights", false)) and rng.randf() < weights_chance(sim, AuditSystem.real_safety(w)):
-			_start(sim, _pick(sim, "open_weights", rng), w)
+			start(sim, _pick(sim, "open_weights", rng), w)
 			return
 
 
@@ -121,17 +127,17 @@ static func _player_incidents(sim: Simulation, rng: RandomNumberGenerator) -> vo
 ## mudam os sorteios da API. O caso não vai para a imprensa.
 static func _internal_incidents(sim: Simulation) -> void:
 	var chance := AuditSystem.internal_chance(sim)
-	if chance <= 0.0 or _in_cooldown(sim, str(sim.state.automation.last_incident)) or not sim.state.pending_incidents.is_empty():
+	if chance <= 0.0 or in_internal_cooldown(sim) or not sim.state.pending_incidents.is_empty():
 		return
 	var rng := sim.rng.stream("internal_incidents")
 	if rng.randf() < chance:
-		_start(sim, _pick(sim, "internal", rng), AutomationSystem.model(sim))
+		start(sim, _pick(sim, "internal", rng), AutomationSystem.model(sim))
 
 
-static func _start(sim: Simulation, inc: Dictionary, model: Dictionary) -> void:
+static func start(sim: Simulation, inc: Dictionary, model: Dictionary) -> void:
 	if inc.is_empty():
 		return
-	var internal := str(inc.source) == "internal"
+	var internal := str(inc.source) in ["internal", LoopSystem.CRISIS]
 	var key := "%s_%s" % [inc.id, sim.clock.date.to_iso()]
 	sim.state.pending_incidents.append({"key": key, "incident_id": inc.id, "model_id": model.id, "created": sim.clock.date.to_iso()})
 	if internal:
@@ -141,7 +147,7 @@ static func _start(sim: Simulation, inc: Dictionary, model: Dictionary) -> void:
 	sim.state.incidents_total += 1
 	var desc := str(inc.description).replace("{model}", str(model.name))
 	var text := WorldSystem.apply_effects(sim, inc.get("effects", {}), "Incidente: %s" % inc.name)
-	if not internal:
+	if not internal or bool(inc.get("public", false)):
 		PressSystem.report(sim, "incident", {"lab": sim.state.company_name, "model": model.name, "name": inc.name.to_lower()})
 	sim.notify("Incidente: %s. %s%s Decida a resposta na aba Mundo até o fim do mês." % [inc.name, desc, (" (" + text + ")") if text != "" else ""], "error", true)
 
@@ -222,5 +228,12 @@ static func respond(sim: Simulation, key: String, response_id: String, by_defaul
 		head += " (sem decisão até o prazo)"
 	if r.has("chance"):
 		head += " (deu certo)" if success else " (não deu certo)"
+	if bool(r.get("stop_loop", false)) and LoopSystem.is_on(sim):
+		LoopSystem.stop(sim)
+		parts.append("laço desligado")
 	sim.notify("%s.%s" % [head, (" " + ", ".join(parts) + ".") if not parts.is_empty() else ""], "info" if success else "warning")
+	if not success and bool(r.get("fail_end", false)):
+		LoopSystem.intervene(sim, model.get("name", "O modelo"))
+	elif not success and r.has("fail_next"):
+		start(sim, sim.data.get_item("incident", r.fail_next), model)
 	return ""

@@ -93,6 +93,7 @@ func _on_day_passed(date: SimDate) -> void:
 	AutomationSystem.tick_day(self)
 	AuditSystem.tick_day(self)
 	ResearchSystem.tick_day(self)
+	LoopSystem.tick_day(self)
 	ModelSystem.tick_day(self)
 	ProjectSystem.tick_day(self)
 	TalentSystem.tick_day(self)
@@ -124,6 +125,7 @@ func _on_month_passed(date: SimDate) -> void:
 	WorldSystem.tick_month(self, date)
 	AuditSystem.tick_month(self)
 	IncidentSystem.tick_month(self)
+	LoopSystem.tick_month(self)
 	InfraSystem.tick_month(self, date)
 	AutomationSystem.tick_month(self)
 	CampusSystem.refresh(self)
@@ -169,6 +171,9 @@ func _update_summary() -> void:
 		"autonomy_product": AutomationSystem.work_of(self, "product"),
 		"safety_gap": float(state.automation.gap),
 		"review_coverage": AuditSystem.coverage(self),
+		"loop_generation": LoopSystem.generation_of(AutomationSystem.model(self)),
+		"loop_blind": LoopSystem.blind(self),
+		"end_reason": str(state.game_over.get("reason", "")),
 		"internal_pflops": ComputeSystem.internal_pflops(self),
 		"wishes_done": state.employees.filter(func(e): return str(e.get("wish_done", "")) != "").size(),
 	}
@@ -385,6 +390,26 @@ func start_audit(model_id: String) -> String:
 
 func cancel_audit() -> String:
 	return _done(AuditSystem.cancel_audit(self))
+
+# Laço de autoaperfeiçoamento.
+
+func start_loop() -> String:
+	return _done(_blocked() if _blocked() != "" else LoopSystem.start(self))
+
+func stop_loop() -> String:
+	return _done(LoopSystem.stop(self))
+
+func release_generation() -> String:
+	return _done(_blocked() if _blocked() != "" else LoopSystem.release(self))
+
+func discard_generation() -> String:
+	return _done(_blocked() if _blocked() != "" else LoopSystem.discard(self))
+
+func declare_agi() -> String:
+	return _done(_blocked() if _blocked() != "" else LoopSystem.declare_agi(self))
+
+func leave_pact() -> String:
+	return _done(_blocked() if _blocked() != "" else LoopSystem.leave_pact(self))
 
 # Projetos e produtos.
 

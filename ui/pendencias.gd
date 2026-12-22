@@ -37,6 +37,7 @@ static func listar(sim: Simulation) -> Array:
 	_equipes(sim, out)
 	_projetos(sim, out)
 	_automacao(sim, out)
+	_laco(sim, out)
 	var ordenada := []
 	for nivel in ORDEM:
 		ordenada.append_array(out.filter(func(p): return p.nivel == nivel))
@@ -53,6 +54,15 @@ static func _automacao(sim: Simulation, out: Array) -> void:
 		_add(out, ATENCAO, "Compute", "Modelo da casa sem compute", "Ele só faz %s do que as equipes pediram. Reserve mais compute interno ou baixe a autonomia." % UIKit.pct(AutomationSystem.coverage(sim), 0))
 	if AuditSystem.at_risk(sim) and AuditSystem.coverage(sim) < 1.0:
 		_add(out, ATENCAO, "Pessoas", "Modelos trabalhando sem revisão", "A Segurança confere %s do que eles fazem. Reforce a equipe ou baixe a autonomia." % UIKit.pct(AuditSystem.coverage(sim), 0))
+
+
+## Geração pronta: o laço espera a decisão.
+static func _laco(sim: Simulation, out: Array) -> void:
+	var nova := LoopSystem.waiting(sim)
+	if not nova.is_empty() and LoopSystem.decision_block_reason(sim) == "":
+		_add(out, ATENCAO, "Modelos", "%s espera decisão" % nova.name, "Audite, solte ou descarte. O laço fica parado até lá.")
+	if LoopSystem.agi_block_reason(sim) == "":
+		_add(out, SUGESTAO, "Modelos", "Você pode anunciar a AGI", "O anúncio encerra a partida.")
 
 
 ## Projeto sem gente não anda; produto pronto não rende nada até sair.
@@ -135,7 +145,7 @@ static func _modelos(sim: Simulation, out: Array) -> void:
 			continue
 		if ModelSystem.stage(m) != "pronto":
 			em_etapa = true
-		elif float(m.capability) > float(no_ar.get("capability", 0.0)):
+		elif float(m.capability) > float(no_ar.get("capability", 0.0)) and m.id != LoopSystem.waiting(sim).get("id", ""):
 			# Modelo pronto que não supera o que está no ar pode ficar guardado.
 			_add(out, ATENCAO, "Modelos", "%s pronto para lançar" % m.name, "Lance agora ou faça red teaming antes.")
 	var mercado := s.last_market
@@ -148,7 +158,7 @@ static func _modelos(sim: Simulation, out: Array) -> void:
 			_add(out, ATENCAO, "Pessoas" if not AutomationSystem.staffed(sim, "training") else "Compute", "Treino parado", "Falta gente na equipe de treino ou compute para treino.")
 		elif ModelSystem.compute_pronto(s.training):
 			_add(out, SUGESTAO, "Compute", "Compute de treino ocioso", "%s já usou todo o compute que precisa. Falta só o prazo mínimo." % s.training.name)
-	elif not em_etapa and _pode_treinar(sim):
+	elif not em_etapa and not LoopSystem.is_on(sim) and _pode_treinar(sim):
 		_add(out, SUGESTAO, "Modelos", "Nenhum modelo em treino", "O compute de treino está parado.")
 
 
