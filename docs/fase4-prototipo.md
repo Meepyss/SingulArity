@@ -89,13 +89,25 @@ Mesma cena com 200 avatares e 2.000 racks em `MultiMesh`, com sombra, trocando a
 | Primitivas | 467 | 305 mil | 19 |
 | Blender | 467 | 3,1 milhões | 4,9 |
 
+Com as pessoas novas (rosto, mãos e cabelos) a mesma cena vai a 3,9 milhões de triângulos e 468 chamadas.
+
+O jogo monta diferente do benchmark: cada pessoa tem duas poses, rosto, cabelo e às vezes óculos. Conta para 200 pessoas e 2.000 racks, somando os triângulos de cada peça na imagem e nas três passadas de sombra:
+
+| Cena, com sombra | Pessoas antigas | Pessoas novas | Novas, sem desenhar a pose fora de uso |
+| --- | ---: | ---: | ---: |
+| 200 pessoas | 0,99 milhão | 2,59 milhões | 1,57 milhão |
+| 200 pessoas e 2.000 racks | 3,07 milhões | 4,67 milhões | 3,65 milhões |
+| Chamadas das pessoas | 12 | 48 | 48 |
+
+Rosto não faz sombra: um miolo de 64 triângulos dentro do corpo faz a sombra da cabeça. O contador de triângulos do Godot mostrou menos que a conta (2,37 em vez de 2,59 milhões), sem causa identificada; a tabela usa a conta, que é o pior caso.
+
 As chamadas de desenho não mudam; os triângulos crescem dez vezes. O FPS por software não representa uma máquina real. Falta rodar no notebook com a Iris Xe:
 
 ```bash
 godot -s prototipos/mundo3d/bench.gd --rendering-method gl_compatibility -- --mode=multimesh --pecas=1
 ```
 
-Se ficar pesado, o primeiro corte é a sombra dos racks, que respondem pela maior parte dos triângulos.
+Se ficar pesado, o primeiro corte é a sombra dos racks. O segundo é não desenhar a pose que não está em uso.
 
 ### O que os números dizem
 

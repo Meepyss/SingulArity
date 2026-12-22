@@ -62,6 +62,18 @@ def uv_de(cor):
     return (u + (du - 0.5) / COLUNAS, v - (dv - 0.5) / LINHAS)
 
 
+# Tons da mesma cor, sem gastar quadradinho: o shader lê em que terço do
+# quadradinho a face aponta. "roupa:sombra" acompanha a cor da equipe,
+# "pele:corado", "pele:rubor" e "pele:boca" o tom de pele.
+TONS = {"": (0.5, 0.5), "sombra": (0.17, 0.5), "corado": (0.83, 0.5), "rubor": (0.83, 0.17), "boca": (0.83, 0.83)}
+
+
+def uv_de(cor):
+    nome, _, tom = cor.partition(":")
+    (u, v), (du, dv) = UV[nome], TONS[tom]
+    return (u + (du - 0.5) / COLUNAS, v - (dv - 0.5) / LINHAS)
+
+
 partes = []
 prontas = []
 material = None
@@ -311,6 +323,17 @@ def rack():
 #   V = dobra no sentido do Godot: 0 antes do cotovelo ou joelho, 1 depois dele
 # Convenção no Blender: "esquerda" é x negativo. Medidas em metros, em pé.
 
+
+# --- Pessoas -----------------------------------------------------------------
+# Corpo, rosto e cabelo são peças separadas, todas na mesma posição: o rosto e o
+# cabelo servem nas duas poses, e o jogo só sobe tudo um pouco quando a pessoa senta.
+#
+# Os membros levam uma marca no segundo mapa UV (UV2 no Godot), para o shader
+# girar braços e pernas sem esqueleto, que MultiMesh não aceita:
+#   U = membro (0 é tronco e cabeça; os outros estão em MEMBRO)
+#   V = dobra no sentido do Godot: 0 antes do cotovelo ou joelho, 1 depois dele
+# Convenção no Blender: "esquerda" é x negativo. Medidas em metros, em pé.
+
 CABECA = 1.27        # centro da cabeça
 CRANIO = 0.23        # raio do crânio, igual em todos os rostos: todo cabelo serve em todos
 Q = CABECA - 0.86    # base do tronco
@@ -400,8 +423,10 @@ def _tronco(sobe=0.0):
     antes = len(partes)
     aneis([((0, y, Q + z), rx, ry) for z, rx, ry, y in TRONCO], ["roupa:sombra"] + ["roupa"] * (len(TRONCO) - 2), 12)
     aneis([((0, 0, Q + 0.01), 0.1, 0.09), ((0, 0, Q + 0.03), 0.152, 0.112), ((0, 0, Q + 0.075), 0.158, 0.118)], "calca", 12, (True, False))
+    # Miolo escondido dentro do rosto: é ele que faz a sombra da cabeça (ver Pecas.varias).
+    esfera(CRANIO - 0.03, (0, 0.01, CABECA), "pele", 8, 5)
     aneis([((0, 0.012, Q + 0.55), 0.066, 0.064), ((0, 0.012, Q + 0.7), 0.062, 0.062)], "pele", 9)
-    aneis([((0, 0.008, Q + 0.565), 0.098, 0.088), ((0, 0.008, Q + 0.61), 0.086, 0.08), ((0, 0.012, Q + 0.6), 0.066, 0.064)], "roupa:sombra", 12)
+    aneis([((0, 0.008, Q + 0.565), 0.098, 0.088), ((0, 0.008, Q + 0.61), 0.086, 0.08), ((0, 0.012, Q + 0.6), 0.054, 0.054)], "roupa:sombra", 12)
     for lado in (-1, 1):
         trilho = [(0.012, 0.34), (0.026, 0.4), (0.04, 0.46), (0.056, 0.525), (0.064, 0.57)]
         verts = [_peito(lado * (x + dx), z, 0.009) for x, z in trilho for dx in (0, 0.015)]
@@ -469,9 +494,9 @@ def _sapato(x, y, lado, marca):
     tom = ["parede_topo", "parede_topo"] + ["equipamento"] * 3 + ["parede_topo"] * 2
     for i in range(len(cortes) - 1):
         for k in range(n - 1):
-            faces.append((i * n + k, i * n + k + 1, (i + 1) * n + k + 1, (i + 1) * n + k))
+            faces.append((i * n + k, (i + 1) * n + k, (i + 1) * n + k + 1, i * n + k + 1))
             cores.append(tom[k])
-    for base, ordem in ((0, -1), (len(verts) - n, 1)):
+    for base, ordem in ((0, 1), (len(verts) - n, -1)):
         faces += [tuple(base + k for k in q)[::ordem] for q in ((0, 1, 6, 7), (2, 3, 4, 5))]
         cores += ["parede_topo", "equipamento"]
     membro(malha(verts, faces, cores), "perna", lado, marca)
@@ -535,8 +560,8 @@ def _cabeca_ponto(d, f):
         fundo += f["nariz"] * 0.45 * _sino(ax, z, 0, -0.02, 0.016, 0.035)      # ponte do nariz
         fundo += f["nariz"] * _sino(ax, z, 0, -0.055, f["nariz_larg"], 0.018)  # ponta
         fundo += f["nariz"] * 0.35 * _sino(ax, z, 0.019, -0.06, 0.012, 0.012)  # asas
-        fundo += 0.007 * _sino(ax, z, 0, -0.112, 0.045, 0.02)                  # boca
-        fundo -= 0.006 * _sino(ax, z, 0, -0.142, 0.04, 0.01)
+        fundo += 0.007 * _sino(ax, z, 0, -0.12, 0.045, 0.02)                  # boca
+        fundo -= 0.006 * _sino(ax, z, 0, -0.148, 0.04, 0.01)
         fundo += 0.012 * _sino(ax, z, 0, -0.175, 0.045, 0.03)                  # queixo
         p.y -= fundo * frente
     return p + Vector((0, 0, CABECA))
@@ -658,29 +683,29 @@ def _rosto(**f):
         malha([_no_rosto(f, lado * 0.118 + math.cos(math.tau * k / 8) * 0.024, -0.07 + math.sin(math.tau * k / 8) * 0.014, 0.004) for k in range(8)],
               [tuple(range(8))], "pele:rubor")
     # Boca: linha de sorriso com o lábio de baixo.
-    m, s, zb = f["boca"], f["sorriso"], -0.112
+    m, s, zb = f["boca"], f["sorriso"], -0.12
     pts = [-1, -0.6, 0, 0.6, 1]
     _tira(f, [(m * u, zb + s * u * u - 0.004, 0.0075 * (1.05 - u * u)) for u in pts], "pele:corado", 0.0025)
-    _tira(f, [(m * 1.05 * u, zb + s * u * u + 0.003, 0.0032 * (1.2 - 0.6 * u * u)) for u in pts], "equipamento", 0.0035)
+    _tira(f, [(m * 1.05 * u, zb + s * u * u + 0.003, 0.0025 * (1.2 - 0.6 * u * u)) for u in pts], "pele:boca", 0.0035)
 
 
 def rosto_redondo():
-    _rosto(afina=0.1, quadro=1.6, queixo=-0.02, bochecha=0.014, nariz=0.038, nariz_larg=0.023, olho=(0.034, 0.038),
+    _rosto(afina=0.1, quadro=1.6, queixo=-0.02, bochecha=0.014, nariz=0.03, nariz_larg=0.023, olho=(0.034, 0.038),
            sobrancelha=0.009, sobrancelha_z=0.052, arco=0.012, boca=0.04, sorriso=0.012)
 
 
 def rosto_oval():
-    _rosto(afina=0.24, quadro=1.5, queixo=0.05, bochecha=0.009, nariz=0.042, nariz_larg=0.019, olho=(0.036, 0.034),
+    _rosto(afina=0.24, quadro=1.5, queixo=0.05, bochecha=0.009, nariz=0.032, nariz_larg=0.019, olho=(0.036, 0.034),
            sobrancelha=0.0075, sobrancelha_z=0.05, arco=0.016, boca=0.036, sorriso=0.009)
 
 
 def rosto_quadrado():
-    _rosto(afina=0.16, quadro=4.0, queixo=0.05, bochecha=0.004, nariz=0.048, nariz_larg=0.026, olho=(0.033, 0.029),
+    _rosto(afina=0.16, quadro=4.0, queixo=0.05, bochecha=0.004, nariz=0.037, nariz_larg=0.026, olho=(0.033, 0.029),
            sobrancelha=0.0125, sobrancelha_z=0.043, arco=0.006, boca=0.046, sorriso=0.005)
 
 
 def rosto_fino():
-    _rosto(afina=0.34, quadro=1.25, queixo=0.1, bochecha=0.005, nariz=0.052, nariz_larg=0.017, olho=(0.035, 0.03),
+    _rosto(afina=0.34, quadro=1.25, queixo=0.1, bochecha=0.005, nariz=0.039, nariz_larg=0.017, olho=(0.035, 0.03),
            sobrancelha=0.0085, sobrancelha_z=0.047, arco=0.012, boca=0.034, sorriso=0.007)
 
 
@@ -724,7 +749,7 @@ def _contorno_cabelo(testa, lado, nuca):
 
 
 def cabelo_raspado():
-    _calota(_contorno_cabelo(36, -6, -26), lambda lon, lat: 0.007)
+    _calota(_contorno_cabelo(36, -6, -26), lambda lon, lat: 0.011, lados=22, aneis=7)
 
 
 def cabelo_curto():
@@ -843,7 +868,7 @@ def roupa_blazer():
 
 def roupa_moletom():
     """Capuz nas costas, bolso canguru, barra e cordões."""
-    _casca([(0.04, 0.004), (0.045, 0.014), (0.085, 0.014), (0.092, 0.004)], "roupa:sombra", 0, 14)
+    _casca([(0.04, -0.008), (0.045, 0.014), (0.085, 0.014), (0.092, -0.008)], "roupa:sombra", 0, 14)
     tubo([((0, 0.03, Q + 0.52), 0.12), ((0, 0.03, Q + 0.57), 0.142), ((0, 0.026, Q + 0.63), 0.13), ((0, 0.02, Q + 0.625), 0.1), ((0, 0.015, Q + 0.58), 0.08)],
          ["roupa", "roupa", "roupa:sombra", "roupa:sombra"], 12, (1, 0.9))
     esfera(0.125, (0, 0.125, Q + 0.5), "roupa", 9, 6, (1.0, 0.6, 0.95))

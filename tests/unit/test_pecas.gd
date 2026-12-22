@@ -67,3 +67,13 @@ func test_equipe_tem_rosto_e_cabelo_variados() -> void:
 			assert_true(Pecas.LIMITES.has(peca), peca)
 			vistos[peca] = true
 	assert_eq(vistos.size(), Pecas.ROSTOS.size() + Pecas.CABELOS.size() + 1)
+
+
+func test_quem_chega_junto_nao_sai_igual() -> void:
+	# Ids vizinhos, como os dos candidatos de um mesmo mês.
+	var peles := {}
+	var rostos := {}
+	for i in 12:
+		peles[Pecas.cor_da_equipe("c%d" % i, "").g] = true
+		rostos[Pecas.da_equipe("c%d" % i)[0]] = true
+	assert_true(peles.size() >= 3 and rostos.size() >= 3, "%d peles, %d rostos" % [peles.size(), rostos.size()])

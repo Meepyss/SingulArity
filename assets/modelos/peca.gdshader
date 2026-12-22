@@ -56,7 +56,8 @@ void fragment() {
 	if (terco.x < 0.33) {
 		c *= 0.72;  // sombra: gola, punho, barra
 	} else if (terco.x > 0.67) {
-		c *= terco.y < 0.33 ? vec3(1.0, 0.85, 0.82) : vec3(0.80, 0.50, 0.47);  // rubor e boca
+		// de cima para baixo: rubor, lábio e linha da boca
+		c *= terco.y < 0.33 ? vec3(1.0, 0.85, 0.82) : (terco.y < 0.67 ? vec3(0.80, 0.50, 0.47) : vec3(0.55, 0.33, 0.31));
 	}
 	// Luz de máquina e aviso saem na cor exata da paleta. Somar emissão à cor
 	// iluminada estourava o âmbar para amarelo.

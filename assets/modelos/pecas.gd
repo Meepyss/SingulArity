@@ -10,9 +10,9 @@ const PASTA := "res://assets/modelos/"
 ## vídeo integrado; confira com prototipos/mundo3d/bench.gd --pecas=1.
 const LIMITES := {
 	"mesa": 350, "cadeira": 300, "rack": 300,
-	"avatar_em_pe": 1250, "avatar_sentado": 1250,
+	"avatar_em_pe": 1325, "avatar_sentado": 1325,
 	"rosto_redondo": 800, "rosto_oval": 800, "rosto_quadrado": 800, "rosto_fino": 800,
-	"cabelo_curto": 450, "cabelo_coque": 475, "cabelo_longo": 450, "cabelo_raspado": 300,
+	"cabelo_curto": 450, "cabelo_coque": 475, "cabelo_longo": 450, "cabelo_raspado": 350,
 	"cabelo_cacheado": 750, "cabelo_rabo": 450, "cabelo_topete": 450, "cabelo_franja": 450,
 	"roupa_blazer": 300, "roupa_moletom": 320, "roupa_colete": 320, "barba": 200,
 	"acess_oculos": 220, "acess_fone": 320, "acess_cachecol": 180,
@@ -46,15 +46,21 @@ static func do_fundador(look: Dictionary) -> Array:
 ## Rosto, cabelo e óculos de alguém da equipe. Saem do id: a mesma pessoa tem
 ## sempre a mesma cara, sem gastar sorteio da partida nem espaço no save.
 static func da_equipe(id: String) -> Array:
-	var h := hash(id)
+	var h := _embaralhar(id)
 	var r := [ROSTOS[h / 128 % ROSTOS.size()], CABELOS[h % CABELOS.size()]]
 	if h / 512 % UM_DE_OCULOS_A_CADA == 0:
 		r.append("acess_oculos")
 	return r
 
 
+## Os ids são sequenciais e o hash de texto de vizinhos quase não muda: sem a
+## segunda passada, quem chega junto sai com a mesma pele e o mesmo cabelo.
+static func _embaralhar(id: String) -> int:
+	return hash(hash(id))
+
+
 static func cor_da_equipe(id: String, equipe: String) -> Color:
-	var h := hash(id)
+	var h := _embaralhar(id)
 	return variacao(EQUIPES[equipe], h / 8 % 4, h / 32 % 4)
 
 
@@ -100,4 +106,8 @@ static func varias(nome: String, onde: Array, dados: Array = []) -> MultiMeshIns
 	var no := MultiMeshInstance3D.new()
 	no.name = nome
 	no.multimesh = mm
+	# A sombra do nariz caía na boca e parecia bigode. A da cabeça sai de um miolo
+	# simples dentro do corpo, que também custa bem menos triângulos.
+	if nome in ROSTOS:
+		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return no
