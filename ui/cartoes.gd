@@ -10,6 +10,8 @@ const PLACAR_MAX := 5
 ## mundo. Devolve false se ela não está mais no campus.
 static func pessoa(caixa: VBoxContainer, sim: Simulation, id: String, abrir: Callable) -> bool:
 	UIKit.clear(caixa)
+	if id == PlantaCampus.FUNDADOR:
+		return _fundador(caixa, sim, abrir)
 	var e := sim.state.find_by_id(sim.state.employees, id)
 	var candidato := e.is_empty()
 	if candidato:
@@ -40,6 +42,25 @@ static func pessoa(caixa: VBoxContainer, sim: Simulation, id: String, abrir: Cal
 	else:
 		_cuidar(caixa, sim, e)
 	caixa.add_child(UIKit.button("Ver todos em Pessoas", abrir.bind("Pessoas")))
+	return true
+
+
+static func _fundador(caixa: VBoxContainer, sim: Simulation, abrir: Callable) -> bool:
+	if not FounderSystem.exists(sim):
+		return false
+	var f := sim.state.founder
+	caixa.add_child(UIKit.wrap(str(f.name), 16, UIKit.TEXT))
+	caixa.add_child(UIKit.muted("Você · %s" % sim.data.get_item("founder_origin", f.origin).get("name", ""), 13))
+	var foco := sim.data.get_item("founder_skill", f.focus)
+	caixa.add_child(UIKit.wrap("%s: %s" % [foco.agenda, foco.description], 13))
+	var notas := GridContainer.new()
+	notas.columns = 4
+	notas.add_theme_constant_override("h_separation", 12)
+	for s in sim.data.get_all("founder_skill"):
+		notas.add_child(UIKit.muted(s.name, 12))
+		notas.add_child(UIKit.label(str(int(f.skills[s.id])), 14, UIKit.ACCENT if s.id == f.focus else UIKit.TEXT))
+	caixa.add_child(notas)
+	caixa.add_child(UIKit.button("Abrir Fundador", abrir.bind("Fundador")))
 	return true
 
 

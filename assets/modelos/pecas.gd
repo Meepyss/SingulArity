@@ -12,6 +12,9 @@ const LIMITES := {
 	"mesa": 350, "cadeira": 300, "rack": 300,
 	"avatar_em_pe": 650, "avatar_sentado": 650,
 	"cabelo_curto": 200, "cabelo_coque": 200, "cabelo_longo": 200,
+	"cabelo_raspado": 200, "cabelo_cacheado": 700, "cabelo_rabo": 220,
+	"roupa_blazer": 150, "roupa_moletom": 250, "roupa_colete": 320, "barba": 100,
+	"acess_oculos": 220, "acess_fone": 320, "acess_cachecol": 150,
 	"planta": 350, "arvore": 450, "quadro": 100,
 	"parede": 50, "parede_baixa": 50, "parede_janela": 50, "coluna": 50, "coluna_baixa": 50,
 	"piso_escritorio": 4, "piso_datacenter": 4, "chao_gramado": 2, "chao_caminho": 2, "chao_obra": 2,
@@ -29,6 +32,16 @@ const EQUIPES := {"research": 0, "training": 1, "product": 2, "": 3}
 enum Luz { APAGADA, LIGADA, FALHA }
 
 static var _malhas := {}
+
+
+## Camadas do fundador sobre o avatar comum, na mesma posição dele.
+static func do_fundador(look: Dictionary) -> Array:
+	return [look.cabelo, look.barba, look.roupa, look.acessorio].filter(func(n): return n != "")
+
+
+## Roupa e cabelo do fundador têm cores próprias, fora das cores de equipe.
+static func cor_fundador(look: Dictionary) -> Color:
+	return variacao(4 + int(look.cor_roupa), int(look.pele), int(look.cor_cabelo))
 
 
 static func malha(nome: String) -> Mesh:

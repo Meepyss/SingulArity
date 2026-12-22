@@ -21,6 +21,7 @@ const PANELS := [
 	["Estratégia", "res://ui/panels/strategy_panel.gd", "estrategia"],
 	["Investidores", "res://ui/panels/investors_panel.gd", "invest"],
 	["Glossário", "res://ui/panels/glossary_panel.gd", "gloss"],
+	["Fundador", "res://ui/panels/founder_panel.gd", "fundador"],
 ]
 ## Cards do canto: [nome, nome no dock, ícone, canto (0 a 1), aberto no começo].
 const CARDS := [
@@ -88,6 +89,7 @@ func _ready() -> void:
 	_build_ui()
 	Glossary.opener = open_glossary
 	UIKit.confirmer = _show_confirm
+	CriacaoFundador.abridor = _show_founder
 	get_window().content_scale_factor = Preferencias.escala()
 	get_viewport().size_changed.connect(func(): _arrumar_pendente = true)
 	EventBus.day_passed.connect(func(_d): _on_day())
@@ -110,6 +112,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Glossary.opener = Callable()
 	UIKit.confirmer = Callable()
+	CriacaoFundador.abridor = Callable()
 	Icones.limpar()
 
 
@@ -147,6 +150,8 @@ func _atualizar_mundo() -> void:
 func _achar_pessoa(id: String) -> Dictionary:
 	if id == "":
 		return {}
+	if id == PlantaCampus.FUNDADOR:
+		return GameState.sim.state.founder
 	var e := GameState.sim.state.find_by_id(GameState.sim.state.employees, id)
 	return e if not e.is_empty() else GameState.sim.state.find_by_id(GameState.sim.state.candidates, id)
 
@@ -593,7 +598,10 @@ func _on_game_started(_loaded: bool) -> void:
 	if GameState.sim.state.is_game_over():
 		_show_game_over()
 	elif not GameState.sim.state.is_funded():
-		_show_funding()
+		if FounderSystem.exists(GameState.sim):
+			_show_funding()
+		else:
+			_show_founder()
 
 
 ## Abre o Glossário já no termo pedido (botões "?" de qualquer aba).
@@ -850,7 +858,7 @@ func _show_menu() -> void:
 		size_row.add_child(b)
 	box.add_child(size_row)
 	box.add_child(HSeparator.new())
-	box.add_child(UIKit.wrap("B constrói · Espaço pausa · 1, 2 e 3 mudam a velocidade · F1 a F11 abrem as abas · L abre o log · Esc fecha a janela aberta ou abre este menu", 13))
+	box.add_child(UIKit.wrap("B constrói · Espaço pausa · 1, 2 e 3 mudam a velocidade · F1 a F12 abrem as abas · L abre o log · Esc fecha a janela aberta ou abre este menu", 13))
 	box.add_child(UIKit.wrap("Câmera: arraste ou use WASD para andar, a roda aproxima, Q e E giram, C mostra o campus inteiro", 13))
 	box.add_child(UIKit.button("Abrir a pasta dos CSVs", func(): OS.shell_open(Telemetry.folder_absolute_path()), "Telemetria da partida, uma linha por mês"))
 
@@ -866,12 +874,27 @@ func _set_ui_scale(value: float) -> void:
 	_show_menu()
 
 
+## Criação do fundador: abre a partida e, em saves antigos, vem da aba Fundador.
+func _show_founder() -> void:
+	var started := GameState.sim.state.is_funded()
+	var box := _open_overlay(1180, started)
+	var tela := CriacaoFundador.new(GameState.sim)
+	tela.pronto.connect(func():
+		if started:
+			_dismiss_overlay()
+		else:
+			_show_funding())
+	box.add_child(tela)
+	if not started and _has_save():
+		box.add_child(UIKit.button("Carregar a partida salva", GameState.load_game.bind(SLOT)))
+
+
 func _show_funding() -> void:
 	var sim := GameState.sim
 	var box := _open_overlay(900)
 	box.add_child(UIKit.heading("Rodada seed", 26))
-	box.add_child(UIKit.wrap("Janeiro de 2017. Você tem %s no banco e uma ideia: modelos de linguagem vão mudar tudo. Escolha quem financia o começo do %s. Não há resposta certa: menos diluição significa menos dinheiro para errar." % [
-		UIKit.money(sim.state.cash), sim.state.company_name], 15, UIKit.TEXT))
+	box.add_child(UIKit.wrap("Janeiro de 2017. %s tem %s no banco e uma ideia: modelos de linguagem vão mudar tudo. Escolha quem financia o começo do %s. Não há resposta certa: menos diluição significa menos dinheiro para errar." % [
+		sim.state.founder.get("name", "Você"), UIKit.money(sim.state.cash), sim.state.company_name], 15, UIKit.TEXT))
 	var row := UIKit.hbox(12)
 	for offer in sim.data.get_all("funding_offer"):
 		var c := UIKit.card(offer.name)

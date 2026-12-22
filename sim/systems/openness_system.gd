@@ -35,7 +35,7 @@ static func paper_reputation(sim: Simulation, tech_id: String) -> float:
 	var c := cfg(sim)
 	var cost := float(sim.data.get_item("tech", tech_id).get("research_cost", 0))
 	var rep := minf(float(c.paper_reputation_base) + cost * float(c.paper_reputation_per_cost), float(c.paper_reputation_max))
-	return rep * IdentitySystem.modifier(sim, "paper_reputation")
+	return rep * IdentitySystem.modifier(sim, "paper_reputation") * FounderSystem.mult(sim, "paper_reputation")
 
 
 static func publish_paper(sim: Simulation, tech_id: String, override: bool = false) -> String:
@@ -59,6 +59,7 @@ static func publish_paper(sim: Simulation, tech_id: String, override: bool = fal
 	sim.state.talent_boosts.append({"until": until.to_iso(), "value": float(c.paper_talent_bonus), "source": tech_id})
 	sim.notify("Paper publicado: %s (%s). Os rivais vão usar a técnica em %d meses." % [t.name, ReputationSystem.describe(applied), int(c.paper_rival_lag_months)], "success")
 	IntelSystem.on_player_paper(sim)
+	FounderSystem.gain_xp(sim, "pesquisa", "paper")
 	return ""
 
 

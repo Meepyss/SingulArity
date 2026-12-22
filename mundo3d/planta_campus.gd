@@ -13,8 +13,9 @@ const ZONAS := {"research": ["pesquisa", "Pesquisa"], "training": ["treino", "Mo
 const MESA_Z := -0.45     # do centro do espaço da mesa até o tampo
 const ASSENTO_Z := 0.27   # do centro do espaço da mesa até a cadeira
 const RUA := 2.4
+const FUNDADOR := "fundador"  # chave da pessoa que o jogador criou
+const CANTO_FUNDADOR := Vector2(2.4, 2.5)  # mesa do fundador, à esquerda da recepção
 const VAGA := 1.1         # distância entre pessoas em pé
-const CANTO_FUNDADOR := Vector2(2.4, 2.5)
 const ESCALA_ESCULTURA := 1.5
 ## Vagas de rack por tipo de datacenter, em [colunas, fileiras]. O número é
 ## visual: a lotação (kW usados / kW do prédio) diz quantas vagas aparecem cheias.
@@ -56,6 +57,7 @@ static func _escritorio(sim: Simulation, p: Dictionary, giro: float) -> void:
 	p.descanso = []
 	for it in sim.state.campus.items:
 		_movel(sim, p, it)
+	_fundador(sim, p)
 	_recepcao(sim, p, giro)
 	_letreiro(sim, p, Vector3(largura / 2.0 - 1.4, 0, fundo + 0.75))
 	# As equipes dividem o prédio: a plaquinha de cada uma fica na parede do lado.
@@ -136,6 +138,21 @@ static func _letreiro(sim: Simulation, p: Dictionary, onde: Vector3) -> void:
 	_por(p, "letreiro", onde)
 	_por_em(p, CampusSystem.style_of(sim, "emblem").piece, Transform3D(Basis.from_scale(Vector3.ONE * 0.9), onde + Vector3(0, 1.0, 0)))
 	p.letreiro = {"texto": sim.state.company_name, "onde": onde + Vector3(0, 0.54, 0.135)}
+
+
+## O fundador tem mesa própria na recepção, fora da área de construção: é quem
+## recebe quem chega.
+static func _fundador(sim: Simulation, p: Dictionary) -> void:
+	if not FounderSystem.exists(sim):
+		return
+	var canto: Rect2 = p.canto_fundador
+	var mesa := Vector3(canto.get_center().x, 0.01, canto.position.y + 1.3)
+	var assento := mesa + Vector3(0, 0, MESA_Z - ASSENTO_Z)
+	_por(p, "mesa", mesa, 180.0, Pecas.variacao(3, 0, 0, Pecas.Luz.LIGADA))
+	_por(p, "cadeira", assento)
+	p.grade.fill_solid_region(Rect2i(floori(canto.position.x), floori(mesa.z), ceili(canto.size.x), 1))
+	p.pessoas[FUNDADOR] = {"lugar": assento, "giro": 0.0, "sentado": true, "equipe": "",
+		"candidato": false, "aviso": "", "posto": FUNDADOR}
 
 
 static func _em_pe(sim: Simulation, p: Dictionary, e: Dictionary, lugar: Vector3, candidato: bool) -> void:

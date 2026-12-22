@@ -166,7 +166,7 @@ static func _tick_chat(sim: Simulation, closed: SimDate, served: float) -> void:
 	var users := float(chat.users)
 	var revenue := 0.0
 	if online:
-		revenue = users * float(chat.price) * served
+		revenue = users * float(chat.price) * served * FounderSystem.mult(sim, "revenue")
 		var target := chat_target(sim, closed, float(chat.price))
 		var inertia := float(c.chat_inertia)
 		users = inertia * users + (1.0 - inertia) * target
@@ -210,6 +210,7 @@ static func accept_offer(sim: Simulation, offer_id: String) -> String:
 	k.started = sim.clock.date.to_iso()
 	sim.state.enterprise_contracts.append(k)
 	sim.state.enterprise_offers.erase(o)
+	FounderSystem.gain_xp(sim, "negocios", "contract")
 	sim.notify("Contrato fechado com %s: %s por mês durante %d meses." % [o.name, FinanceSystem.format_money(int(o.monthly_value)), int(o.months)], "success")
 	return ""
 

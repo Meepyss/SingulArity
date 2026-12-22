@@ -14,6 +14,8 @@ extends SceneTree
 ##   --set=chave:valor    sobrescreve um valor do balance (pode repetir).
 ##                        Chaves aninhadas com ponto: --set=market.growth_per_year:3
 ##   --leaderboard        imprime o leaderboard no fim de cada partida
+##   --fundador=ORIGEM    troca a origem do fundador do bot (mesmos pontos em cada
+##                        habilidade que couberem); "nenhum" joga sem fundador
 ##   --bot=ESTILO         quem joga: cauteloso, equilibrado (padrão), agressivo
 ##                        ou nenhum (ninguém toma decisões; útil para testar custos)
 
@@ -50,6 +52,10 @@ func _initialize() -> void:
 		var bot: AutoPlayer = null
 		if opts.bot != "nenhum":
 			bot = AutoPlayer.new(opts.bot)
+			if opts.fundador == "nenhum":
+				bot.founder = {}
+			elif opts.fundador != "":
+				bot.founder = _founder_from(sim, opts.fundador)
 			bot.act(sim)
 			sim.month_closed.connect(bot.on_month_closed.bind(sim))
 		sim.advance_months(opts.months)
@@ -67,8 +73,22 @@ func _initialize() -> void:
 	quit(0)
 
 
+## Fundador que aposta no ponto forte da origem: sobe as habilidades maiores até
+## o teto inicial e foca nelas em ordem.
+static func _founder_from(sim: Simulation, origin_id: String) -> Dictionary:
+	var origin := sim.data.get_item("founder_origin", origin_id)
+	var order: Array = sim.data.get_all("founder_skill").map(func(s): return s.id)
+	order.sort_custom(func(a, b): return float(origin.skills[a]) > float(origin.skills[b]))
+	var left := FounderSystem.points_for(sim, origin_id)
+	var points := {}
+	for id in order:
+		points[id] = mini(left, int(sim.cfg.founder.start_max) - int(origin.skills[id]))
+		left -= points[id]
+	return {"origin": origin_id, "points": points, "focus": order, "perks": []}
+
+
 static func _parse_args(args: PackedStringArray) -> Dictionary:
-	var opts := {"seeds": [], "months": 60, "out": "telemetry_out", "overrides": {}, "bot": "equilibrado", "leaderboard": false}
+	var opts := {"seeds": [], "months": 60, "out": "telemetry_out", "overrides": {}, "bot": "equilibrado", "fundador": "", "leaderboard": false}
 	for arg in args:
 		if arg == "--leaderboard":
 			arg = "--leaderboard=true"
@@ -89,6 +109,8 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 				opts.out = kv[1]
 			"bot":
 				opts.bot = kv[1]
+			"fundador":
+				opts.fundador = kv[1]
 			"leaderboard":
 				opts.leaderboard = kv[1] != "false"
 			"set":

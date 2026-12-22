@@ -84,6 +84,24 @@
 			"bot_hunt_cash_mult": 100
 		},
 
+		"founder": {
+			"start_points": 5,
+			"start_max": 6,
+			"level_max": 10,
+			"xp_per_level": 15,
+			"xp_focus_month": 10,
+			"off_focus_share": 0.4,
+			"focus_cooldown_months": 3,
+			"perk_levels": [4, 8],
+			"name_max": 28,
+			"xp_paper": 8,
+			"xp_tech": 4,
+			"xp_launch": 12,
+			"xp_round": 15,
+			"xp_contract": 6,
+			"xp_hire": 2
+		},
+
 		"world": {
 			"chance_min": 0.1,
 			"chance_max": 0.95

@@ -1,0 +1,10 @@
+{
+	"type": "founder_skill",
+	"items": [
+		{"id": "pesquisa", "name": "Pesquisa", "agenda": "No laboratório", "description": "A equipe de pesquisa anda mais rápido.", "effects": {"research_speed": 0.015}},
+		{"id": "engenharia", "name": "Engenharia", "agenda": "No time de treino", "description": "Os treinos de modelo andam mais rápido.", "effects": {"training_speed": 0.02}},
+		{"id": "negocios", "name": "Negócios", "agenda": "Visitando clientes", "description": "A API e o chat faturam mais.", "effects": {"revenue": 0.007}},
+		{"id": "lideranca", "name": "Liderança", "agenda": "Cuidando da equipe", "description": "A moral de todo mundo tende a ficar mais alta.", "effects": {"morale": 0.8}},
+		{"id": "comunicacao", "name": "Comunicação", "agenda": "Em entrevistas", "description": "O lab ganha holofote todo mês.", "effects": {"spotlight_month": 0.12}}
+	]
+}

@@ -30,6 +30,10 @@ var funding_offer_id: String = ""   # vazio = ainda não captou a rodada seed
 var founder_equity: float = 1.0      # fração da empresa que ainda é do fundador
 var compute_credit: int = 0          # créditos de nuvem que pagam compute antes do caixa
 
+# Fundador (ver FounderSystem). Vazio = partida sem fundador criado.
+# {name, origin, look, skills: {id: nível}, xp: {id: pontos}, focus, focus_since, perks: [ids], log}
+var founder: Dictionary = {}
+
 # Pessoas
 var next_id: int = 1
 var employees: Array = []
@@ -208,6 +212,11 @@ func _normalize_after_load() -> void:
 		_ints(e, ["salary"])
 		for k in e.skills:
 			e.skills[k] = int(e.skills[k])
+	for k in ["skills", "xp", "look"]:
+		var d: Dictionary = founder.get(k, {})
+		for id in d:
+			if d[id] is float:
+				d[id] = int(d[id])
 	for c in clusters:
 		_ints(c, ["qty", "monthly_cost"])
 	for l in owned_gpus:
@@ -319,6 +328,9 @@ func metrics() -> Dictionary:
 		"product_revenue": int(last.get("chat_revenue", 0)) + int(last.get("enterprise_revenue", 0)),
 		"relation_avg": _rival_avg("relation"),
 		"reputation_scars": reputation_scars.reduce(func(a, sc): return a + float(sc.amount), 0.0),
+		"founder_level": founder.get("skills", {}).values().reduce(func(a, v): return a + int(v), 0),
+		"founder_focus": founder.get("focus", ""),
+		"founder_perks": founder.get("perks", []).size(),
 	}
 
 
@@ -346,5 +358,5 @@ const _FIELDS := [
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
 	"datacenters", "owned_gpus", "energy", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
-	"campus",
+	"campus", "founder",
 ]

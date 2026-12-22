@@ -291,6 +291,27 @@
       "related": ["moral"], "tab": "Pessoas"
     },
     {
+      "id": "fundador", "term": "Fundador", "category": "pessoas", "aliases": ["habilidades do fundador"],
+      "short": "Você dentro do jogo: cinco habilidades de 0 a {cfg:founder.level_max} que melhoram o lab inteiro.",
+      "long": "O fundador não recebe salário, não ocupa vaga de equipe e não pode ser levado por rivais. A origem dá as habilidades do começo, um ajuste de caixa e, às vezes, de reputação. Cada nível soma um efeito fixo. Para subir de nível, ele precisa de experiência: {cfg:founder.xp_focus_month} pontos por mês na habilidade em foco, mais o que vem de publicar papers, concluir pesquisas, lançar modelos, contratar e fechar rodadas ou contratos.",
+      "formula": "Experiência para o próximo nível = {cfg:founder.xp_per_level} × (nível atual + 1)",
+      "related": ["foco_fundador", "especializacao_fundador"], "tab": "Fundador"
+    },
+    {
+      "id": "foco_fundador", "term": "Foco do fundador", "category": "pessoas", "aliases": ["agenda do fundador"],
+      "short": "Onde o fundador passa o dia. A habilidade em foco vale inteira; as outras valem {pct:founder.off_focus_share}.",
+      "long": "Só a habilidade em foco ganha experiência todo mês. Depois de mudar o foco, a agenda fica presa por {cfg:founder.focus_cooldown_months} meses.",
+      "gains": "Efeito inteiro e experiência na habilidade em foco", "pays": "As outras quatro rendem só {pct:founder.off_focus_share} do efeito",
+      "related": ["fundador", "especializacao_fundador"], "tab": "Fundador"
+    },
+    {
+      "id": "especializacao_fundador", "term": "Especialização do fundador", "category": "pessoas",
+      "short": "Efeito permanente que se escolhe em certos níveis de habilidade. Cada escolha fecha a alternativa.",
+      "long": "Cada habilidade abre dois caminhos por vez, e só um pode ser seguido. A especialização vale com qualquer foco. Algumas também cobram um preço, como moral ou segurança menores.",
+      "gains": "Efeito permanente, qualquer que seja o foco", "pays": "O outro caminho do mesmo nível fecha para sempre",
+      "related": ["fundador", "foco_fundador"], "tab": "Fundador"
+    },
+    {
       "id": "talento_estrela", "term": "Talento estrela", "category": "pessoas",
       "short": "Candidato raro e muito acima da média. A chance sobe com reputação científica, papers recentes, ecossistema e filosofia.",
       "related": ["reputacao", "paper", "ecossistema"], "tab": "Pessoas"

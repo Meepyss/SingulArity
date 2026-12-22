@@ -27,6 +27,7 @@ static func listar(sim: Simulation) -> Array:
 	_respostas(sim, out)
 	_equipe_e_pesquisa(sim, out)
 	_modelos(sim, out)
+	_fundador(sim, out)
 	_campus(sim, out)
 	var ordenada := []
 	for nivel in ORDEM:
@@ -73,6 +74,16 @@ static func _respostas(sim: Simulation, out: Array) -> void:
 		# Contrato que o modelo de hoje não atende não é decisão, é meta futura.
 		if ProductSystem.requirement_gap(sim, o) == "":
 			_add(out, ATENCAO, "Mercado", "Contrato: %s" % o.name, "%s por mês. Responda até %s." % [UIKit.money_short(o.monthly_value), UIKit.date_br(o.expires)])
+
+
+static func _fundador(sim: Simulation, out: Array) -> void:
+	if not FounderSystem.exists(sim):
+		_add(out, SUGESTAO, "Fundador", "Crie seu fundador", "Esta partida ainda não tem um.")
+	elif not FounderSystem.open_perks(sim).is_empty():
+		_add(out, ATENCAO, "Fundador", "%s pode se especializar" % sim.state.founder.name, "Escolher um caminho fecha o outro.")
+	elif FounderSystem.at_max(sim, sim.state.founder.focus) and FounderSystem.focus_wait(sim) == 0 \
+			and sim.state.founder.skills.keys().any(func(id): return not FounderSystem.at_max(sim, id)):
+		_add(out, SUGESTAO, "Fundador", "Foco no nível máximo", "Outro foco volta a render experiência.")
 
 
 static func _modelos(sim: Simulation, out: Array) -> void:
