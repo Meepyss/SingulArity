@@ -14,6 +14,7 @@ Textos do jogo, comentários, nomes de arquivos de dados, commits e PRs são em 
 | --- | --- |
 | Como rodar, estrutura de pastas, arquitetura, fórmulas, save e telemetria | [`README.md`](README.md) |
 | O que já foi feito e o que falta, por fase e épico | [`docs/backlog.md`](docs/backlog.md) |
+| O que o Rodrigo decidiu, com o que se ganha e se paga, e o que está em aberto | [`docs/decisoes.md`](docs/decisoes.md) |
 | Proposta de ritmo da Fase 2 (eras, calendário, pesquisa com áreas, ordem dos próximos PRs) | [`docs/plano-ritmo-fase2.md`](docs/plano-ritmo-fase2.md) |
 | Referência de design (Software Inc) e a tradução de cada sistema para o tema de IA | [`docs/referencia-software-inc.md`](docs/referencia-software-inc.md) |
 | Estilo visual: cores, fontes, componentes, janelas e mundo 3D | [`docs/guia-visual.md`](docs/guia-visual.md) |
@@ -52,5 +53,6 @@ São os mesmos passos da CI (`.github/workflows/tests.yml`). Mudança de balance
 - Um PR por épico ou item do plano, na ordem de [`docs/plano-ritmo-fase2.md`](docs/plano-ritmo-fase2.md) (seção "Trade-offs e ordem de entrega").
 - Toda decisão nova para o jogador deve ter um "ganha" e um "paga" explícitos, como na tabela "Como se joga (Fase 2)" do `README.md`.
 - Ao concluir um item do backlog, marque o `- [x]` correspondente em `docs/backlog.md` no mesmo PR.
+- Decisão nova do Rodrigo entra em `docs/decisoes.md` no mesmo PR que a aplica.
 - Não use nomes de empresas, pessoas ou produtos reais para labs e modelos; use arquétipos fictícios.
 - Explique no PR os trade-offs e pontos de atenção da mudança.
