@@ -810,7 +810,7 @@ func _refresh_top() -> void:
 	_assets_label.text = UIKit.money_short(CampusSystem.assets_value(sim))
 	_cash_label.add_theme_color_override("font_color", UIKit.BAD if sim.state.cash < 0 else UIKit.TEXT)
 	var runway := FinanceSystem.runway_months(sim)
-	_runway_label.text = "sem queima" if runway < 0 else "%s m" % UIKit.num(runway)
+	_runway_label.text = UIKit.runway(runway)
 	_share_label.text = UIKit.pct(sim.state.market_share)
 	_pause_button.text = "▶ Seguir" if clock.paused else "Pausar"
 	_pause_button.add_theme_color_override("font_color", UIKit.ACCENT if clock.paused else UIKit.TEXT)
@@ -833,7 +833,9 @@ func _atualizar_hora() -> void:
 
 
 func _show_toast(message: String, level: String, seconds: float = 4.0) -> void:
-	_toast.text = message
+	# O símbolo diz o nível para quem não distingue a cor da borda.
+	var symbol: String = UIKit.LEVEL_SYMBOLS.get(level, "")
+	_toast.text = message if level == "info" or symbol == "" else "%s %s" % [symbol, message]
 	var color: Color = UIKit.LEVEL_COLORS.get(level, UIKit.TEXT)
 	_toast.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, color, 12))
 	_toast.visible = true
@@ -964,9 +966,9 @@ func _show_funding() -> void:
 		if float(offer.compute_credit) > 0:
 			c.add_child(Glossary.attach(UIKit.label("+ %s em créditos de nuvem" % UIKit.money(offer.compute_credit), 14, UIKit.GOOD), "creditos_nuvem"))
 		c.add_child(UIKit.wrap(offer.get("description", ""), 13))
-		c.add_child(UIKit.button("Aceitar", func():
+		c.add_child(UIKit.no_pe(UIKit.button("Aceitar", func():
 			if UIKit.act(GameState.sim.accept_funding(offer.id)):
-				_show_jobs()))
+				_show_jobs())))
 		row.add_child(c.get_parent())
 	box.add_child(row)
 	box.add_child(UIKit.wrap("Passe o mouse num termo, ou clique no ?, para ver o que ele significa.", 13))

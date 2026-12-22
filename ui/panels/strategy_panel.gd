@@ -65,9 +65,9 @@ func _identity_card() -> Control:
 		if p.id == sim.state.philosophy:
 			c.add_child(UIKit.label("Filosofia atual", 14, UIKit.GOOD))
 		elif cur.is_empty():
-			c.add_child(UIKit.button("Adotar", func(): UIKit.act(sim.choose_philosophy(p.id))))
+			c.add_child(UIKit.no_pe(UIKit.button("Adotar", func(): UIKit.act(sim.choose_philosophy(p.id)))))
 		elif IdentitySystem.cooldown_left(sim) == 0:
-			c.add_child(vetoable_button("Trocar para esta", "change_philosophy", func(o): return sim.choose_philosophy(p.id, o)))
+			c.add_child(UIKit.no_pe(vetoable_button("Trocar para esta", "change_philosophy", func(o): return sim.choose_philosophy(p.id, o))))
 		grid.add_child(c.get_parent())
 	box.add_child(grid)
 	return box.get_parent()

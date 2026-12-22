@@ -37,6 +37,28 @@ static func textura(nome: String, lado: int = 22) -> Texture2D:
 	return _cache[chave]
 
 
+## Caixinha de seleção de 18 px, vazia ou marcada.
+static func caixa(marcada: bool, fundo: Color, traco: Color) -> Texture2D:
+	var svg := "<rect x='1.5' y='1.5' width='15' height='15' rx='3' fill='#%s' stroke='#%s' stroke-width='1.5'/>" % [fundo.to_html(false), traco.to_html(false)]
+	if marcada:
+		svg += "<path d='M5 9.2l2.8 2.8L13 6.4' fill='none' stroke='#%s' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>" % traco.to_html(false)
+	return _do_svg(svg, 18)
+
+
+## Puxador redondo das barras deslizantes.
+static func puxador(fundo: Color, traco: Color) -> Texture2D:
+	return _do_svg("<circle cx='9' cy='9' r='7' fill='#%s' stroke='#%s' stroke-width='2'/>" % [fundo.to_html(false), traco.to_html(false)], 18)
+
+
+## O dobro de pontos no mesmo tamanho: continua nítido com a interface em 125%.
+static func _do_svg(corpo: String, lado: int) -> Texture2D:
+	var img := Image.new()
+	img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d'>%s</svg>" % [lado, lado, corpo], 2.0)
+	var t := ImageTexture.create_from_image(img)
+	t.set_size_override(Vector2i(lado, lado))
+	return t
+
+
 static func limpar() -> void:
 	_cache.clear()
 

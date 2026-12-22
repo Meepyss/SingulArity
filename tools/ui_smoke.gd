@@ -32,6 +32,7 @@ var _frames := 0
 var _main: Control
 var _shots := ""
 var _tab := 0
+var _sub := 0
 
 
 func _initialize() -> void:
@@ -105,16 +106,27 @@ func _process(_delta: float) -> bool:
 		if _tab < total:
 			var nome: String = _main.PANELS[_tab][0]
 			if _main._painel_aberto() == nome:
-				_screenshot("%02d_%s" % [_tab + 1, nome.to_lower()])
-				_tab += 1
+				var aberta: Control = _main._panels[_tab]
+				var abas: Array = aberta.subabas()
+				_screenshot("%02d_%s%s" % [_tab + 1, nome.to_lower(), "_" + aberta.sub if aberta.sub != "" else ""])
+				_sub += 1
+				if _sub < abas.size():
+					aberta.trocar_sub(abas[_sub][0])
+				else:
+					_sub = 0
+					_tab += 1
 			else:
 				_main.abrir(nome)
 		else:
 			for panel in _main._panels:
-				panel.rebuild()
-				var width: float = panel.content.get_combined_minimum_size().x
-				if width > MAX_CONTENT_WIDTH:
-					_fail("Aba %s: conteúdo com %d px, máximo %d" % [panel.name, width, MAX_CONTENT_WIDTH])
+				for a in panel.subabas() if not panel.subabas().is_empty() else [[""]]:
+					panel.sub = a[0]
+					panel.rebuild()
+					var width: float = panel.content.get_combined_minimum_size().x
+					if width > MAX_CONTENT_WIDTH:
+						_fail("Aba %s %s: conteúdo com %d px, máximo %d" % [panel.name, a[0], width, MAX_CONTENT_WIDTH])
+			_check_preco_digitado(gs.sim)
+			_check_explicacao(gs.sim)
 			_check_windows()
 			if _failed:
 				quit(1)
@@ -263,6 +275,38 @@ func _click(pos: Vector2) -> void:
 		e.position = pos
 		e.global_position = pos
 		root.push_input(e, true)
+
+
+## Explicação recolhida depois do primeiro ano, e o clique do jogador vale mais
+## que a regra mesmo quando a aba se refaz.
+func _check_explicacao(sim: Simulation) -> void:
+	var mercado: Control = _main._panels.filter(func(p): return p.name == "Mercado")[0]
+	mercado.trocar_sub("api")
+	var botao := func() -> Button:
+		return mercado.content.find_children("*", "Button", true, false).filter(func(b): return b.text.ends_with("Como funciona"))[0]
+	var aberta: bool = sim.clock.months_elapsed() < mercado.MESES_COM_EXPLICACAO
+	if botao.call().button_pressed != aberta:
+		_fail("Explicação em Mercado deveria estar %s" % ("aberta" if aberta else "recolhida"))
+	botao.call().button_pressed = not aberta
+	mercado.rebuild()
+	if botao.call().button_pressed == aberta:
+		_fail("A escolha de abrir ou recolher a explicação se perdeu ao refazer a aba")
+	botao.call().button_pressed = aberta
+
+
+## O preço digitado sobrevive ao fechamento do mês e some depois de aplicado.
+func _check_preco_digitado(sim: Simulation) -> void:
+	var mercado: Control = _main._panels.filter(func(p): return p.name == "Mercado")[0]
+	mercado.trocar_sub("api")
+	mercado._price_edit.value = 7.77
+	mercado.trocar_sub("rivais")
+	mercado.trocar_sub("api")
+	if not is_equal_approx(mercado._price_edit.value, 7.77):
+		_fail("Mercado: refazer a aba perdeu o preço digitado")
+	mercado._apply_price()
+	mercado.rebuild()
+	if not is_equal_approx(sim.state.api_price, 7.77) or not is_nan(mercado._price_draft):
+		_fail("Mercado: aplicar o preço não valeu ou deixou rascunho")
 
 
 ## Menu, confirmação e o maior tamanho de interface.

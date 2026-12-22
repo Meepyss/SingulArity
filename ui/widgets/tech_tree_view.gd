@@ -5,7 +5,7 @@ extends Control
 
 signal tech_clicked(tech_id: String)
 
-const NODE_SIZE := Vector2(270, 64)
+const NODE_SIZE := Vector2(270, 72)  # três linhas de texto
 const COL_GAP := 60.0
 const ROW_GAP := 14.0
 const TOP := 34.0
@@ -87,12 +87,13 @@ func _add_node(sim: Simulation, t: Dictionary, pos: Vector2) -> void:
 			line2 = "Pede %s nível %d" % [ResearchSystem.area_name(sim, t.category), ResearchSystem.required_level(t)]
 		_:
 			var prog: float = sim.state.research_progress.get(t.id, 0.0)
-			line2 = "%s / %d pts" % [UIKit.num(prog, 0), int(ResearchSystem.cost_of(sim, t.id))]
+			var custo := UIKit.num(ResearchSystem.cost_of(sim, t.id), 0)
+			line2 = "%s pontos" % (custo if prog <= 0.0 else "%s de %s" % [UIKit.num(prog, 0), custo])
 			if queued >= 0:
 				line2 += "  ·  fila #%d" % (queued + 1)
 	var kind := "modelo" if t.get("kind", "global") == "model" else "global"
 	var area := ResearchSystem.area_name(sim, t.category)
-	b.text = "%s\n%s %d · %s · %s" % [t.name, area, ResearchSystem.tier_of(t), kind, line2]
+	b.text = "%s\n%s %d · %s\n%s" % [t.name, area, ResearchSystem.tier_of(t), kind, line2]
 	b.tooltip_text = "%s\n\n%s\n\nEfeitos: %s%s%s" % [t.name, Glossary.wrap_text(t.get("description", "")), Glossary.wrap_text(effects_text(t)),
 		Glossary.wrap_text(project_text(sim, t, st)), Glossary.wrap_text(branch_text(sim, t.id))]
 	var term_id := Glossary.for_tech(t.id)

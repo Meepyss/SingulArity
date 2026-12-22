@@ -115,7 +115,7 @@ func refresh_live() -> void:
 	var s := sim.state
 	UIKit.clear(_kpi_row)
 	var runway := FinanceSystem.runway_months(sim)
-	var runway_text := "sem queima" if runway < 0 else "%s meses de runway" % UIKit.num(runway)
+	var runway_text := UIKit.runway(runway) + (" de runway" if runway >= 0 else "")
 	_kpi_row.add_child(UIKit.kpi("Caixa", UIKit.money(s.cash), runway_text, UIKit.BAD if s.cash < 0 else UIKit.TEXT))
 	var last: Dictionary = s.statements.back() if not s.statements.is_empty() else {}
 	var net := int(last.get("net_income", 0))

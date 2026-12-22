@@ -18,7 +18,7 @@ var y_max_fixed: float = NAN
 
 var _hover: int = -1  # mês sob o mouse, para a leitura dos valores
 
-const PAD_LEFT := 70.0
+const PAD_LEFT := 88.0  # cabe "-$652,9 mi" inteiro
 const PAD_RIGHT := 12.0
 const PAD_TOP := 48.0
 const LEGEND_Y := 32.0
@@ -127,7 +127,7 @@ func _draw() -> void:
 		var v := lo + (hi - lo) * k / 4.0
 		var y: float = y_of.call(v)
 		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), UIKit.BORDER, 1.0)
-		draw_string(font, Vector2(4, y + 4), str(value_format.call(v)), HORIZONTAL_ALIGNMENT_RIGHT, PAD_LEFT - 10, fs, UIKit.MUTED)
+		draw_string(font, Vector2(4, y + 4), str(value_format.call(v)), HORIZONTAL_ALIGNMENT_RIGHT, PAD_LEFT - 12, fs, UIKit.MUTED)
 	if lo < 0.0 and hi > 0.0:
 		var y0: float = y_of.call(0.0)
 		draw_line(Vector2(plot.position.x, y0), Vector2(plot.end.x, y0), UIKit.MUTED, 1.0)

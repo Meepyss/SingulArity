@@ -51,7 +51,7 @@ func _pending_card() -> Control:
 			var cid: String = c.id
 			var b := UIKit.button("Escolher", func(): UIKit.act(sim.resolve_world_event(key, cid)), blocked)
 			b.disabled = blocked != ""
-			box.add_child(b)
+			box.add_child(UIKit.no_pe(b))
 			choices.add_child(box.get_parent())
 		card.add_child(choices)
 	return card.get_parent()
@@ -199,7 +199,7 @@ func _incidents_card() -> Control:
 			var rid: String = r.id
 			var b := UIKit.button("Responder", func(): UIKit.act(sim.respond_incident(key, rid)), blocked)
 			b.disabled = blocked != ""
-			box.add_child(b)
+			box.add_child(UIKit.no_pe(b))
 			row.add_child(box.get_parent())
 		card.add_child(row)
 	return card.get_parent()

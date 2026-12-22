@@ -146,6 +146,6 @@ func refresh_live() -> void:
 	_progress.value = done
 	var eta := ResearchSystem.eta_days(sim)
 	var tries := int(sim.state.research_attempts.get(target, 0))
-	_progress_label.text = "%s: %s/%d · %s pontos/dia · %s · chance de dar certo %d%%%s" % [t.name, UIKit.num(done, 0), int(cost), UIKit.num(ppd),
+	_progress_label.text = "%s: %s/%s · %s pontos/dia · %s · chance de dar certo %d%%%s" % [t.name, UIKit.num(done, 0), UIKit.num(cost, 0), UIKit.num(ppd),
 		"sem equipe de pesquisa" if eta < 0 else "faltam " + UIKit.days(eta), int(roundf(100 * ResearchSystem.success_chance(sim, target))),
 		" (tentativa %d)" % (tries + 1) if tries > 0 else ""]
