@@ -157,7 +157,7 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 Decisão de 22/12/2026: a automação vai até o fim, com risco de perder o controle. Cinco fases, cada uma opcional.
 
 - [x] Copiloto e Estagiário: autonomia por equipe, modelo da casa, compute interno e erros que passam pela revisão
-- [ ] Fim de jogo que se sustenta depois de 2026 (hoje a maioria das partidas do bot acaba antes)
+- [x] Fim de jogo que se sustenta até 2030: GPUs novas, mercado que desacelera, metas do board proporcionais e bot que não paga compute parado
 - [ ] Equipe mista, com a equipe de Segurança que audita os modelos
 - [ ] Equipe autônoma, visível no campus
 - [ ] Laço de autoaperfeiçoamento e finais: lançar sem auditar pode encerrar a partida

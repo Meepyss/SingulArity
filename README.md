@@ -836,7 +836,7 @@ Medido com o bot, 36 seeds e até 120 meses, contra a main com projetos (mediana
 |---|---|---|
 | Caixa ($ mi) | 99 / 166 / 296 | 99 / 166 / 297 |
 | Capacidade | 105 / 116 / 129 | 105 / 116 / 129 |
-| Pontos de pesquisa guardados | 129 / 271 / 1134 | 129 / 271 / 1337 |
+| Pontos de pesquisa no mês | 129 / 271 / 1134 | 129 / 271 / 1337 |
 | Moral | 63 / 67 / 71 | 63 / 67 / 72 |
 | Duração da partida (meses) | 109 / 102 / 105 | 109 / 102 / 107 |
 | Partidas que chegam aos 120 meses | 6 / 0 / 3 | 6 / 0 / 2 |
@@ -848,6 +848,37 @@ Medido com o bot, 36 seeds e até 120 meses, contra a main com projetos (mediana
 - O bot limita o compute interno a 8% do total, então os números não medem quem aposta tudo na automação.
 
 **Save versão 17:** saves antigos abrem com todas as equipes só com gente e sem compute interno.
+
+### Fim de jogo que se sustenta
+
+Antes desta etapa, a maioria das partidas do bot acabava entre 2025 e 2026. A causa principal era o próprio bot, e o resto era falta de conteúdo depois de 2024:
+
+- **Compute parado:** o treino tem prazo mínimo, e o bot mantinha todo o parque alugado depois de o compute do treino acabar. Agora ele aluga o que a API e o treino pedem, devolve a sobra e troca GPUs velhas pela geração nova.
+- **Modelo caro de servir:** o bot treinava o maior modelo possível, mesmo que servir custasse mais que o preço da API. Agora servir precisa custar no máximo 60% do preço. O bot também não cancela mais um treino já pago e aumenta a pesquisa com a receita.
+- **GPUs até 2030:** três gerações novas (2026, 2028 e 2030). Cada uma custa cerca de 37% menos por PFLOPS que a anterior.
+- **Mercado que amadurece:** a demanda cresce 2,3x ao ano até 2024. Depois, cada ano rende 70% do crescimento do anterior (`MarketSystem.growth_years`).
+- **Metas do board:** metas de receita e o crescimento trimestral esperado encolhem no mesmo ritmo (`MarketSystem.growth_pace`). O nome da meta mostra o valor real.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Alugar só o que usa | Margem alta e caixa para a próxima geração | Fila na API se a demanda subir de repente |
+| Modelo maior que o mercado paga | Capacidade e holofote | Prejuízo em cada token servido |
+| Esperar a próxima GPU | Compute mais barato | Meses atrás dos rivais |
+
+Medido com o bot até dezembro de 2030 (168 meses), 12 seeds por estilo. "Antes" são 36 seeds de até 120 meses (cauteloso / equilibrado / agressivo):
+
+| Medida | Antes | Só o bot novo | Bot e jogo novos |
+|---|---|---|---|
+| Partidas que chegam ao fim | 17% / 3% / 6% (aos 120 meses) | 50% / 100% / 100% | 50% / 67% / 58% |
+| Receita no último mês ($ mi) | - | 699 / 18.515 / 27.551 | 48 / 687 / 868 |
+| Caixa no fim ($ bi) | - | 6,7 / 158 / 259 | 1,4 / 18 / 42 |
+
+Receita e caixa são medianas das partidas que chegaram ao fim.
+
+**Pontos de atenção:**
+- Sem a desaceleração, a receita chegava a $27 bi por mês. Com ela, quem joga bem ainda termina muito rico, e dinheiro deixa de ser a restrição no fim. O freio das próximas fases precisa ser compute, segurança e controle.
+- Nas 36 partidas novas não houve falência. As 15 derrotas são do board, que afasta o fundador sem maioria quando a receita para de crescer. O bot ignora esse risco; o jogador recebe avisos nas pressões 50 e 75.
+- As tabelas de balanceamento das etapas anteriores foram medidas com o bot antigo e não se comparam com esta.
 
 ### Pessoas avançado: disputa de talentos, estrelas e cultura
 

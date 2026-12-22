@@ -114,7 +114,7 @@ func _ipo_card() -> Control:
 	var box := Glossary.title(UIKit.card("IPO"), "ipo")
 	if InvestorSystem.is_public(sim):
 		box.add_child(UIKit.label("Capital aberto desde %s. Levantou %s." % [UIKit.date_br(sim.state.ipo.date), UIKit.money_short(sim.state.ipo.amount)], 15))
-		box.add_child(UIKit.muted("Todo trimestre o mercado espera receita +%s sobre o trimestre anterior." % UIKit.pct(float(sim.cfg.strategy.investors.ipo.quarterly_growth_expected), 0)))
+		box.add_child(UIKit.muted("Todo trimestre o mercado espera receita +%s sobre o trimestre anterior." % UIKit.pct(float(sim.cfg.strategy.investors.ipo.quarterly_growth_expected) * MarketSystem.growth_pace(sim, sim.clock.date), 1)))
 		return box.get_parent()
 	box.add_child(UIKit.wrap("Opcional. Vende %s da empresa na bolsa e levanta caixa grande, mas o mercado passa a cobrar crescimento todo trimestre." % UIKit.pct(float(sim.cfg.strategy.investors.ipo.float), 0), 13))
 	var errors := InvestorSystem.ipo_errors(sim)

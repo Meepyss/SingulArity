@@ -210,6 +210,8 @@ func _manage_people(sim: Simulation) -> void:
 		var want: int = style.team[team]
 		if team == "product" and sim.clock.date.year > sim.clock.start_date.year:
 			want += int(style.project_people)
+		if team == "research":
+			want = _research_size(sim, want)
 		while PeopleSystem.team(sim, team).size() < want and not s.candidates.is_empty():
 			var best: Dictionary = _best_candidate(sim, team)
 			if not _budget_ok(sim, int(best.salary)):
@@ -230,6 +232,15 @@ func _manage_people(sim: Simulation) -> void:
 		sim.fire(priciest.id)
 
 
+## A pesquisa cresce com a receita: um lab maior que não investe em técnicas
+## fica para trás dos rivais.
+func _research_size(sim: Simulation, base: int) -> int:
+	if sim.state.statements.is_empty():
+		return base
+	var scale := float(sim.state.statements.back().revenue) / float(sim.cfg.people.bot_revenue_per_scale)
+	return base + int(base * minf(scale, float(sim.cfg.people.bot_research_max_scale)))
+
+
 func _best_candidate(sim: Simulation, team: String) -> Dictionary:
 	var key: String = {"research": "research", "training": "engineering", "product": "engineering"}[team]
 	var best: Dictionary = sim.state.candidates[0]
@@ -240,20 +251,22 @@ func _best_candidate(sim: Simulation, team: String) -> Dictionary:
 
 
 func _manage_compute(sim: Simulation) -> void:
-	var offers := ComputeSystem.available_offers(sim)
-	var best: Dictionary = offers.back()
+	var best: Dictionary = ComputeSystem.available_offers(sim).back()
 	# Mês de compra de hardware não aluga mais: a compra substitui aluguel.
 	var bought := _manage_infra(sim, best)
-	_split_compute(sim)
-	var guard := 0
-	while bought == 0 and _budget_ok(sim, int(best.monthly_cost)) and guard < 20:
+	_retire_old_gpus(sim, best)
+	# A previsão de treino exige algum compute de treino.
+	if ComputeSystem.total_pflops(sim) <= 0.0:
 		sim.rent_compute(best.id, 1)
-		guard += 1
+	_split_compute(sim)
+	if bought == 0:
+		_fit_compute(sim, best)
+	_split_compute(sim)
 	# Aperto de caixa: primeiro para de treinar e põe todo o compute na API
 	# (que gera receita); só devolve GPUs se ainda assim estiver queimando caixa.
 	var runway := FinanceSystem.runway_months(sim)
 	if runway >= 0 and runway < 4:
-		if not sim.state.training.is_empty():
+		if _training_left(sim) > 0.0:
 			sim.cancel_training()
 		sim.set_training_share(0.0)
 		if runway < 2:
@@ -264,6 +277,79 @@ func _manage_compute(sim: Simulation) -> void:
 			if not sim.state.owned_gpus.is_empty():
 				var lot: Dictionary = sim.state.owned_gpus[0]
 				sim.sell_gpus(lot.id, int(lot.qty / 4) + 1)
+
+
+## Aluga o que falta para a API e o treino, e devolve o que sobra. Compute
+## parado durante o prazo mínimo do treino é o jeito mais rápido de quebrar.
+func _fit_compute(sim: Simulation, best: Dictionary) -> void:
+	var need := _inference_need(sim) + _training_need(sim, best) + AutomationSystem.compute_need(sim)
+	var gap := need - ComputeSystem.total_pflops(sim)
+	if gap > 0.0:
+		sim.rent_compute(best.id, int(ceilf(gap / float(best.pflops))))
+		return
+	var spare := -gap - need * float(sim.cfg.market.bot_spare_compute)
+	for c in sim.state.clusters.duplicate():
+		var qty := mini(int(spare / float(c.pflops_each)), int(c.qty))
+		if qty > 0:
+			spare -= qty * float(c.pflops_each)
+			sim.release_compute(c.id, qty)
+
+
+## Compute que o treino em andamento ainda precisa (PFLOPS-dia).
+func _training_left(sim: Simulation) -> float:
+	var job := sim.state.training
+	return float(job.compute_needed) - float(job.compute_done) if not job.is_empty() else 0.0
+
+
+## PFLOPS para o treino: o que falta no prazo mínimo, ou o próximo modelo, se
+## o treino inteiro couber em `bot_train_cash_share` do caixa.
+func _training_need(sim: Simulation, best: Dictionary) -> float:
+	var speed := maxf(ModelSystem.training_speed(sim), 0.01)
+	var job := sim.state.training
+	if not job.is_empty():
+		return _training_left(sim) / speed / maxf(float(job.min_days) - float(job.days), 30.0)
+	var day_cost := float(best.monthly_cost) / float(best.pflops) / 30.0
+	for spec in _specs(sim):
+		var est := ModelSystem.estimate(sim, spec)
+		if est.errors.is_empty() and _worth_training(sim, est) \
+				and float(est.compute_pflop_days) / speed * day_cost <= sim.state.cash * float(sim.cfg.market.bot_train_cash_share):
+			return float(est.compute_pflop_days) / speed / float(style.max_eta)
+	return 0.0
+
+
+## PFLOPS que a demanda do último mês pede, com 20% de folga.
+func _inference_need(sim: Simulation) -> float:
+	var model := sim.state.active_model()
+	if model.is_empty():
+		return 0.0
+	var market := sim.state.last_market
+	var demand := maxf(float(market.get("player_demand", 0.0)), float(market.get("player_demand_target", 0.0)))
+	return (demand * 1.2 + ProductSystem.reserved_tokens(sim)) / maxf(MarketSystem.capacity_per_pflops(sim, model), 0.0001)
+
+
+## Troca aluguel velho pelo mesmo tanto de compute na geração nova, quando o
+## PFLOPS dela custa bem menos.
+func _retire_old_gpus(sim: Simulation, best: Dictionary) -> void:
+	var new_cost := float(best.monthly_cost) / float(best.pflops)
+	for c in sim.state.clusters.duplicate():
+		var old := sim.data.get_item("gpu", c.gpu_id)
+		var old_cost := float(old.monthly_cost) / float(old.pflops)
+		if old_cost < new_cost * float(sim.cfg.market.bot_retire_ratio):
+			continue
+		var units := int(ceilf(float(c.qty) * float(old.pflops) / float(best.pflops)))
+		if units * int(best.monthly_cost) >= int(c.qty) * int(old.monthly_cost):
+			continue
+		if sim.rent_compute(best.id, units) == "":
+			sim.release_compute(c.id, int(c.qty))
+
+
+## Servir um milhão de tokens deste modelo na geração mais nova custa no máximo
+## `bot_max_serving_share` do preço que o bot cobra.
+func _pays_off(sim: Simulation, inference_cost: float) -> bool:
+	var best: Dictionary = ComputeSystem.available_offers(sim).back()
+	var per_token := float(best.monthly_cost) / float(best.pflops) / float(sim.cfg.market.tokens_m_per_pflops_month) * inference_cost
+	var price := MarketSystem.reference_price(sim, sim.clock.date) * float(style.price_mult)
+	return per_token <= price * float(sim.cfg.market.bot_max_serving_share)
 
 
 ## Datacenter próprio: o bot só troca aluguel por hardware próprio, nunca
@@ -311,13 +397,7 @@ func _split_compute(sim: Simulation) -> void:
 	if total <= 0.0 or model.is_empty():
 		sim.set_training_share(1.0)
 		return
-	var demand := maxf(float(sim.state.last_market.get("player_demand", 0.0)), float(sim.state.last_market.get("player_demand_target", 0.0)))
-	var per_pflops := MarketSystem.player_capacity(sim, model) / maxf(ComputeSystem.inference_pflops(sim), 0.0001)
-	if ComputeSystem.inference_pflops(sim) <= 0.0:
-		sim.set_training_share(0.5)
-		per_pflops = MarketSystem.player_capacity(sim, model) / maxf(ComputeSystem.inference_pflops(sim), 0.0001)
-	var need := (demand * 1.2 + ProductSystem.reserved_tokens(sim)) / maxf(per_pflops, 0.0001)
-	sim.set_training_share(clampf(1.0 - need / total, 0.0, 0.95))
+	sim.set_training_share(clampf(1.0 - _inference_need(sim) / total, 0.05, 0.95))
 
 
 func _manage_research(sim: Simulation) -> void:
@@ -361,16 +441,25 @@ func _manage_models(sim: Simulation) -> void:
 	sim.set_api_price(ref * float(style.price_mult))
 	if not s.training.is_empty():
 		return
-	var techs := ResearchSystem.model_techs(sim, s.researched).filter(
+	for spec in _specs(sim):
+		var est := ModelSystem.estimate(sim, spec)
+		if est.errors.is_empty() and est.compute_days <= int(style.max_eta) and _worth_training(sim, est):
+			sim.start_training(spec)
+			return
+
+
+## Specs que o bot considera, do maior modelo para o menor.
+func _specs(sim: Simulation) -> Array:
+	var techs := ResearchSystem.model_techs(sim, sim.state.researched).filter(
 		func(id): return float(sim.data.get_item("tech", id).effects.get("capability", 0.0)) > 0.0)
 	var sizes := sim.data.get_all("model_size").filter(func(z): return int(z.unlock_year) <= sim.clock.date.year)
 	sizes.sort_custom(func(a, b): return a.params_b > b.params_b)
-	for z in sizes:
-		var spec := {"size_id": z.id, "budget_mult": style.budget, "alignment_share": style.alignment, "techs": techs, "focus": _focus(sim)}
-		var est := ModelSystem.estimate(sim, spec)
-		if est.errors.is_empty() and est.compute_days <= int(style.max_eta) and est.capability > s.active_model().get("capability", 0.0) + 3.0:
-			sim.start_training(spec)
-			return
+	return sizes.map(func(z): return {"size_id": z.id, "budget_mult": style.budget, "alignment_share": style.alignment, "techs": techs, "focus": _focus(sim)})
+
+
+## Vale treinar: supera o modelo no ar e se paga ao servir.
+func _worth_training(sim: Simulation, est: Dictionary) -> bool:
+	return est.capability > sim.state.active_model().get("capability", 0.0) + 3.0 and _pays_off(sim, float(est.inference_cost))
 
 
 ## Primeiro foco da lista do estilo que já está liberado.

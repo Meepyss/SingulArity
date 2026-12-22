@@ -211,16 +211,22 @@ static func add_goal(sim: Simulation, goal_id: String, investor_id: String) -> v
 		return
 	var base := metric(sim, g.metric)
 	var target := float(g.target)
+	var name := str(g.name)
 	match str(g.mode):
 		"multiply":
 			# Receita zero vezes 1,5 é zero: a meta usa pelo menos $1 mi como base.
-			target = maxf(base, 1000000.0 if g.metric == "annual_revenue" else 1.0) * float(g.target)
+			# Num mercado que cresce menos, o board também espera menos.
+			var pace := MarketSystem.growth_pace(sim, sim.clock.date)
+			var mult := 1.0 + (float(g.target) - 1.0) * pace
+			if pace < 1.0:
+				name = "Receita anual %sx maior em %d meses" % [Simulation.fmt(mult, 2), int(g.months)]
+			target = maxf(base, 1000000.0 if g.metric == "annual_revenue" else 1.0) * mult
 		"add":
 			target = base + float(g.target)
 	sim.state.board_goals.append({
 		"goal_id": goal_id,
 		"investor_id": investor_id,
-		"name": g.name,
+		"name": name,
 		"metric": g.metric,
 		"baseline": base,
 		"target": target,
@@ -387,13 +393,14 @@ static func _check_quarter(sim: Simulation, date: SimDate) -> void:
 	var growth := float(rev) / prev - 1.0 if prev > 0 else 1.0
 	s.ipo.last_quarter_revenue = rev
 	var fair := valuation(sim)
-	if growth >= float(c.quarterly_growth_expected):
+	var expected := float(c.quarterly_growth_expected) * MarketSystem.growth_pace(sim, date)
+	if growth >= expected:
 		s.valuation = maxf(s.valuation, fair)
 		sim.notify("Resultado trimestral: receita %s%s. O mercado gostou." % ["+" if growth >= 0 else "", _pct(growth)], "success")
 	else:
 		s.valuation = minf(s.valuation, fair) * (1.0 - float(c.miss_valuation_drop))
 		add_pressure(sim, float(c.miss_pressure) * IdentitySystem.modifier(sim, "board_pressure") * FounderSystem.mult(sim, "board_pressure"))
-		sim.notify("Resultado trimestral abaixo do esperado (receita %s%s; o mercado esperava +%s). Ações caem e o board cobra." % ["+" if growth >= 0 else "", _pct(growth), _pct(float(c.quarterly_growth_expected))], "warning")
+		sim.notify("Resultado trimestral abaixo do esperado (receita %s%s; o mercado esperava +%s). Ações caem e o board cobra." % ["+" if growth >= 0 else "", _pct(growth), _pct(expected)], "warning")
 
 
 # --- Utilidades -------------------------------------------------------------
