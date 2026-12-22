@@ -53,7 +53,13 @@ func rebuild() -> void:
 			var color := UIKit.TEXT
 			if line[0] == "net_income" or line[0] == "cash_end":
 				color = UIKit.GOOD if v >= 0 else UIKit.BAD
-			var l := UIKit.label(UIKit.money(-v if line[2] and v != 0 else v), 0, color)
+			var shown := -v if line[2] and v != 0 else v
+			# Bilhões por extenso não cabem em seis colunas: o valor exato vai na dica.
+			var big := absi(v) >= 1000000000
+			var l := UIKit.label(UIKit.money_short(shown) if big else UIKit.money(shown), 0, color)
+			if big:
+				l.tooltip_text = UIKit.money(shown)
+				l.mouse_filter = Control.MOUSE_FILTER_PASS
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			r.append(l)
 		rows.append(r)
