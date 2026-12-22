@@ -162,7 +162,7 @@ Toda partida nova pergunta se quer o tutorial, que vem ligado para quem nunca o 
 
 Textos em `data/tutorial/`: `passos.json` (ordem, meta, alvos) e `guias.json`. As metas possíveis estão em `Roteiro.METAS` e os tipos de alvo no topo de `ui/tutorial.gd`. Os alvos acham o botão pelo começo do texto dele: mudou o rótulo, mude o passo. `tools/tutorial_smoke.gd` roda na CI e quebra se um alvo sumir.
 
-**Save versão 21:** guarda o passo atual. Saves antigos abrem com o tutorial desligado.
+**Save versão 22:** guarda o passo atual. Saves antigos abrem com o tutorial desligado.
 
 ### Construir o campus
 
@@ -991,6 +991,55 @@ Medido com o bot até dezembro de 2030, 12 seeds por estilo (cauteloso / equilib
 - As diferenças de sobrevivência entre os estilos vêm de poucas partidas; servem para achar problema, não para afinar número.
 
 **Save versão 20:** saves antigos abrem com a equipe de Segurança vazia e sem lacuna.
+
+### Equipe autônoma e estações de agentes
+
+Regras em `AutomationSystem` (seção "Estações de agentes") e `CampusSystem`; números nos blocos `automation` de `balance.json`, na fase 4 de `data/automation/fases.json` e em `data/campus/itens.json`. É a quarta entrega da substituição gradual das equipes.
+
+- **Equipe autônoma:** fase 4, com `agent_orchestration` (2028) e capacidade 200 / 205 / 210 (treino / produto / pesquisa). O modelo faz 90% do trabalho a 20x, e a produção chega a 6,9x.
+- **Estação de agentes:** móvel do campus com 4 postos, que contam como mais gente na equipe (habilidade 60, segurança 30). Cada estação trabalha para uma equipe e só funciona na fase 4. Dá para comprar no modo Construir ou pela ficha da equipe.
+- **Posto acompanhado:** cada pessoa acompanha até 3 postos, que rendem no ritmo de quem confere (6,9x).
+- **Posto sozinho:** rende a velocidade cheia do modelo (20x ou mais), gasta 3x o compute, erra o dobro e abre o dobro da lacuna. Uma equipe só com estações funciona sem ninguém.
+- **Ninguém percebe:** sem gente no treino nem na Segurança, some o aviso de que os testes "saíram bons demais".
+- **Mesa de supervisão:** até 25% mais revisão da equipe de Segurança, uma para cada 4 pessoas.
+- **Foco em agentes:** o modelo da casa com esse foco é 25% mais rápido, da equipe mista em diante.
+- **No campus:** estações acendem quando trabalham e seguem acesas à noite. A plaquinha da equipe vazia diz "só agentes".
+- **Projetos de produto** continuam pedindo gente: agentes não entram neles.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Equipe autônoma | 6,9x a produção | Quatro vezes os tokens da equipe mista, 80% menos aprendizado, 7 pontos de moral e o dobro da lacuna |
+| Estação de agentes | 4 postos sem contratar | $400 mil, espaço no prédio, compute e revisão |
+| Ficar sem ninguém numa equipe | Velocidade máxima e folha menor | Compute 3x, pesquisa que falha mais, modelos menos seguros e a lacuna em dobro |
+| Mesa de supervisão | Mais revisão com a mesma equipe | $90 mil e espaço |
+
+Medido com o bot até dezembro de 2030, 12 seeds por estilo (cauteloso / equilibrado / agressivo):
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Partidas que chegam a dezembro de 2030 | 42% / 83% / 92% | 42% / 83% / 92% |
+| Caixa final, mediana ($ bi) | 0,6 / 21,6 / 53,5 | 0,6 / 25,5 / 52,9 |
+| Receita do último mês, mediana ($ mi) | 9 / 965 / 1.291 | 9 / 1.196 / 1.262 |
+| Incidentes por partida, média | 0,3 / 3,2 / 6,1 | 0,3 / 3,6 / 6,8 |
+
+Experimento à parte, fora do repositório: o bot agressivo com até 30% do compute para uso interno e até 6 estações por equipe, 12 seeds. Numa versão ele manteve as pessoas; na outra, demitiu cada equipe assim que os agentes deram conta.
+
+| Medida | Com gente | Sem ninguém |
+|---|---|---|
+| Partidas que chegam a dezembro de 2030 | 12 de 12 | 12 de 12 |
+| Pessoas no fim, mediana | 48 | 6 |
+| Caixa final, mediana ($ bi) | 53,3 | 47,7 |
+| Receita do último mês, mediana ($ mi) | 1356 | 974 |
+| Incidentes por partida, média | 7,4 | 7,8 |
+| Lacuna em janeiro de 2029, mediana | 32 | 34 |
+| Capacidade do melhor modelo no fim, mediana | 321 | 315 |
+
+**Pontos de atenção:**
+- Quem limita a equipe autônoma é o compute, não o preço da estação. O bot reserva 8% e por isso só o treino costuma chegar à fase 4 antes de 2030.
+- Esvaziar o lab ainda não é o melhor caminho nem um desastre. A crise que pode encerrar a partida vem com o laço de autoaperfeiçoamento.
+- Pôr gente de volta numa equipe vazia deixa os agentes mais lentos: eles passam a esperar a revisão. É a regra, mas surpreende; a ficha da equipe mostra quantos postos estão sozinhos.
+
+**Save versão 21:** cada móvel guarda a equipe a que está ligado; saves antigos abrem sem estações.
 
 ### Pessoas avançado: disputa de talentos, estrelas e cultura
 

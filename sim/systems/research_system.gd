@@ -168,7 +168,7 @@ static func area_fit(sim: Simulation, area: String) -> float:
 static func _points_split(sim: Simulation, area: String) -> Dictionary:
 	var per_person := float(rcfg(sim).points_per_person_day)
 	var bonus := float(rcfg(sim).area_match_bonus)
-	var total := 0.0
+	var total := AutomationSystem.units(sim, "research") * per_person * float(AutomationSystem.cfg(sim).agent_skill) / 100.0
 	var matched := 0.0
 	for e in PeopleSystem.available(sim, "research"):
 		var t := PeopleSystem.get_trait(sim, e)
@@ -243,7 +243,7 @@ static func tick_day(sim: Simulation) -> void:
 		if not _attempt(sim, target, cost):
 			return
 		target = current_target(sim)
-		if target == "" and PeopleSystem.available(sim, "research").size() > 0:
+		if target == "" and AutomationSystem.staffed(sim, "research"):
 			sim.notify("A fila de pesquisa está vazia: a equipe de pesquisa está parada.", "warning")
 
 

@@ -28,11 +28,11 @@ func _init() -> void:
 static func conteudo(sim: Simulation, zona: String) -> Dictionary:
 	match zona:
 		"pesquisa":
-			return _pesquisa(sim)
+			return _so_agentes(sim, "research", _pesquisa(sim))
 		"treino":
-			return _treino(sim)
+			return _so_agentes(sim, "training", _treino(sim))
 		"produto":
-			return _produto(sim)
+			return _so_agentes(sim, "product", _produto(sim))
 		"seguranca":
 			return _seguranca(sim)
 		"equipe":
@@ -47,6 +47,13 @@ static func conteudo(sim: Simulation, zona: String) -> Dictionary:
 
 static func _placa(titulo: String, valor: String, detalhe: String = "", parte: float = -1.0) -> Dictionary:
 	return {"titulo": titulo, "valor": valor, "detalhe": detalhe, "parte": parte}
+
+
+## Equipe que funciona sem ninguém avisa no título.
+static func _so_agentes(sim: Simulation, equipe: String, placa: Dictionary) -> Dictionary:
+	if AutomationSystem.is_unmanned(sim, equipe):
+		placa.titulo += " · só agentes"
+	return placa
 
 
 static func _dias(n: int) -> String:

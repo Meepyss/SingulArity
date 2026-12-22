@@ -286,17 +286,24 @@
       "related": ["pontos_pesquisa", "pf_dias", "demanda"], "tab": "Pessoas"
     },
     {
-      "id": "autonomia", "term": "Autonomia da equipe", "category": "pessoas", "aliases": ["copiloto", "estagiário", "equipe mista", "automação"],
-      "short": "Quanto do trabalho da equipe o modelo da casa assume: nada, copiloto (25%), estagiário (50%) ou equipe mista (75%).",
+      "id": "autonomia", "term": "Autonomia da equipe", "category": "pessoas", "aliases": ["copiloto", "estagiário", "equipe mista", "equipe autônoma", "automação"],
+      "short": "Quanto do trabalho da equipe o modelo da casa assume: nada, copiloto (25%), estagiário (50%), equipe mista (75%) ou equipe autônoma (90%).",
       "long": "A parte que continua com as pessoas limita a equipe inteira. Se o modelo faz metade do trabalho, a equipe nunca passa de 2x, por mais rápido que ele seja. A adaptação leva alguns meses; perder compute ou trocar por um modelo pior tem efeito na hora.",
       "formula": "Produção = 1 ÷ ((1 − parte do modelo) + parte do modelo ÷ velocidade)",
       "gains": "Mais produção com a mesma equipe", "pays": "Compute interno, erros que passam pela revisão e menos aprendizado",
-      "related": ["modelo_da_casa", "compute_interno", "revisao", "equipes"], "tab": "Pessoas"
+      "related": ["modelo_da_casa", "compute_interno", "revisao", "estacao_agentes", "equipes"], "tab": "Pessoas"
+    },
+    {
+      "id": "estacao_agentes", "term": "Estação de agentes", "category": "pessoas", "aliases": ["posto de agentes", "equipe sem gente"],
+      "short": "Móvel do campus com postos onde trabalha o modelo da casa. Só a equipe autônoma usa.",
+      "long": "Cada pessoa da equipe acompanha até {cfg:automation.span} postos, que rendem no ritmo de quem confere. Posto que ninguém acompanha não espera ninguém: rende bem mais, mas erra mais e abre mais lacuna de segurança. Com estações, uma equipe funciona até vazia.",
+      "gains": "Produção sem contratar, e velocidade máxima sem ninguém por perto", "pays": "Preço da estação, muito compute interno e, sem gente, mais erros que ninguém percebe",
+      "related": ["autonomia", "compute_interno", "revisao", "lacuna_seguranca"], "tab": "Pessoas"
     },
     {
       "id": "revisao", "term": "Revisão dos modelos", "category": "pessoas", "aliases": ["equipe de segurança"],
       "short": "Quanto do trabalho dos modelos a equipe de Segurança confere. O pedido cresce com a autonomia e o tamanho das equipes.",
-      "long": "Revisão completa corta metade dos erros dos modelos e a maior parte dos incidentes internos. Na equipe mista, o que ninguém confere aumenta a lacuna de segurança do lab. A habilidade de segurança das pessoas é a que mais conta.",
+      "long": "Revisão completa corta metade dos erros dos modelos e a maior parte dos incidentes internos. Na equipe mista, o que ninguém confere aumenta a lacuna de segurança do lab. A habilidade de segurança das pessoas é a que mais conta, e mesas de supervisão no campus ajudam.",
       "gains": "Menos erros, menos incidentes e red teaming mais forte", "pays": "Salários de quem não pesquisa, não treina nem cria produtos",
       "related": ["autonomia", "lacuna_seguranca", "auditoria"], "tab": "Pessoas"
     },
@@ -316,7 +323,7 @@
     {
       "id": "modelo_da_casa", "term": "Modelo da casa", "category": "pessoas",
       "short": "O modelo do lab que trabalha com as suas equipes. Pode ser um que você ainda não lançou.",
-      "long": "Capacidade libera fases de autonomia e aumenta a velocidade. Segurança reduz os erros que passam pela revisão. Custo de inferência define quanto compute ele gasta. O foco em código rende mais no treino.",
+      "long": "Capacidade libera fases de autonomia e aumenta a velocidade. Segurança reduz os erros que passam pela revisão. Custo de inferência define quanto compute ele gasta. O foco em código rende mais no treino; o foco em agentes, da equipe mista em diante.",
       "related": ["autonomia", "compute_interno"], "tab": "Pessoas"
     },
     {

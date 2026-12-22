@@ -92,7 +92,7 @@ func test_save_guarda_o_passo_e_save_antigo_abre_desligado() -> void:
 	sim.set_tutorial("caixa")
 	assert_eq(SaveSystem.load_from_text(SaveSystem.to_text(sim), data).sim.state.tutorial, "caixa")
 	var d: Dictionary = JSON.parse_string(SaveSystem.to_text(sim))
-	d.save_version = 20
+	d.save_version = 21
 	d.sim.state.erase("tutorial")
 	var r := SaveSystem.load_from_text(JSON.stringify(d), data)
 	assert_true(r.ok, r.error)

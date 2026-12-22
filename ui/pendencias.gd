@@ -144,8 +144,8 @@ static func _modelos(sim: Simulation, out: Array) -> void:
 	if ComputeSystem.total_pflops(sim) <= 0.0:
 		_add(out, SUGESTAO, "Compute", "Nenhuma GPU alugada", "Sem compute não há treino nem API.")
 	elif not s.training.is_empty():
-		if PeopleSystem.available(sim, "training").is_empty() or ComputeSystem.training_pflops(sim) <= 0.0:
-			_add(out, ATENCAO, "Pessoas" if PeopleSystem.available(sim, "training").is_empty() else "Compute", "Treino parado", "Falta gente na equipe de treino ou compute para treino.")
+		if not AutomationSystem.staffed(sim, "training") or ComputeSystem.training_pflops(sim) <= 0.0:
+			_add(out, ATENCAO, "Pessoas" if not AutomationSystem.staffed(sim, "training") else "Compute", "Treino parado", "Falta gente na equipe de treino ou compute para treino.")
 		elif ModelSystem.compute_pronto(s.training):
 			_add(out, SUGESTAO, "Compute", "Compute de treino ocioso", "%s já usou todo o compute que precisa. Falta só o prazo mínimo." % s.training.name)
 	elif not em_etapa and _pode_treinar(sim):
@@ -172,12 +172,12 @@ static func _pode_treinar(sim: Simulation) -> bool:
 
 
 static func _equipe_e_pesquisa(sim: Simulation, out: Array) -> void:
-	if sim.state.employees.is_empty():
+	if sim.state.employees.is_empty() and not AutomationSystem.TEAMS.any(func(t): return AutomationSystem.staffed(sim, t)):
 		_add(out, ATENCAO, "Pessoas", "Lab sem equipe", "Contrate alguém: sem gente, nada anda.")
-	elif PeopleSystem.available(sim, "research").is_empty():
+	elif not AutomationSystem.staffed(sim, "research"):
 		_add(out, SUGESTAO, "Pessoas", "Ninguém na pesquisa", "Mova ou contrate alguém para a equipe de Pesquisa.")
-	elif PeopleSystem.available(sim, "training").is_empty() and sim.state.training.is_empty() and _pode_treinar(sim):
+	elif not AutomationSystem.staffed(sim, "training") and sim.state.training.is_empty() and _pode_treinar(sim):
 		_add(out, SUGESTAO, "Pessoas", "Ninguém no treino", "Sem equipe de treino, nenhum modelo começa.")
 	if ResearchSystem.current_target(sim) == "":
-		var parada := not PeopleSystem.available(sim, "research").is_empty()
+		var parada := AutomationSystem.staffed(sim, "research")
 		_add(out, ATENCAO if parada else SUGESTAO, "Pesquisa", "Escolha uma pesquisa", "A equipe de pesquisa está parada." if parada else "")

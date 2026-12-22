@@ -348,6 +348,12 @@ func furnish() -> String:
 func seat_person(uid: String, person_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else CampusSystem.seat_person(self, uid, person_id))
 
+func assign_station(uid: String, team: String) -> String:
+	return _done(_blocked() if _blocked() != "" else CampusSystem.assign_station(self, uid, team))
+
+func add_station(team: String) -> String:
+	return _done(_blocked() if _blocked() != "" else CampusSystem.add_station(self, team))
+
 func set_campus_style(key: String, id: String) -> String:
 	return _done(CampusSystem.set_style(self, key, id))
 
