@@ -104,9 +104,12 @@ static func at_risk(sim: Simulation) -> bool:
 
 
 ## Média, entre as equipes, da lacuna que a fase abre por mês sem revisão.
+## Equipe vazia não conta: sem gente, o modelo também não trabalha nela.
 static func _exposure(sim: Simulation) -> float:
 	var total := 0.0
 	for t in AutomationSystem.TEAMS:
+		if PeopleSystem.team(sim, t).is_empty():
+			continue
 		total += float(AutomationSystem.phase(sim, AutomationSystem.level_of(sim, t)).get("gap", 0.0)) * AutomationSystem.delegated(sim, t)
 	return total / AutomationSystem.TEAMS.size()
 
@@ -190,16 +193,20 @@ static func tick_day(sim: Simulation) -> void:
 		return
 	var found := gap_of(m)
 	var fixed := snappedf(found * float(cfg(sim).audit_fix), 0.1)
-	reveal(m, fixed)
+	reveal(sim, m, fixed)
 	sim.notify("Auditoria de %s concluída: a segurança real estava %s pontos abaixo da medida. A equipe corrigiu %s, e agora ela é %s." % [
 		m.name, Simulation.fmt(found), Simulation.fmt(fixed), Simulation.fmt(m.safety)], "success" if found < float(cfg(sim).suspicious_gap) else "warning", true)
 
 
-## A segurança medida passa a ser a real, mais o que foi corrigido.
-static func reveal(m: Dictionary, fixed: float = 0.0) -> void:
+## A segurança medida passa a ser a real, mais o que foi corrigido, também no
+## leaderboard, que guarda uma cópia da nota.
+static func reveal(sim: Simulation, m: Dictionary, fixed: float = 0.0) -> void:
 	m.safety = snappedf(minf(100.0, real_safety(m) + fixed), 0.1)
 	m.gap = 0.0
 	m.audited = true
+	for entry in sim.state.leaderboard:
+		if entry.id == m.id:
+			entry.safety = m.safety
 
 
 # --- Mês --------------------------------------------------------------------------

@@ -140,6 +140,21 @@ func test_incidente_interno_e_recuo() -> void:
 	assert_almost_eq(sim.state.automation.gap, 8.0, 0.01)
 
 
+func test_equipe_vazia_nao_abre_lacuna() -> void:
+	_automatizar()
+	for e in sim.state.employees:
+		e.team = ""
+	assert_eq(AuditSystem.internal_chance(sim), 0.0)
+	assert_eq(AuditSystem.gap_change(sim), 0.0)
+
+
+func test_auditoria_corrige_a_nota_no_leaderboard() -> void:
+	var m := _modelo({"gap": 10.0, "launched": true})
+	MarketSystem.publish(sim, m, "Lab")
+	AuditSystem.reveal(sim, m, 5.0)
+	assert_almost_eq(sim.state.leaderboard.back().safety, 55.0, 0.01)
+
+
 func test_sem_autonomia_nao_ha_incidente_interno() -> void:
 	assert_eq(AuditSystem.internal_chance(sim), 0.0)
 	assert_eq(AuditSystem.gap_change(sim), 0.0)
