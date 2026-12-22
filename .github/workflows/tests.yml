@@ -32,5 +32,8 @@ jobs:
       - name: Fumaça da interface (abre todas as abas)
         run: ./godot --headless -s tools/ui_smoke.gd
 
+      - name: Tutorial jogado do começo ao fim, só pelos alvos que ele aponta
+        run: ./godot --headless -s tools/tutorial_smoke.gd
+
       - name: Fumaça da interface no fim de jogo (7 anos, abas cheias)
         run: UI_SMOKE_MONTHS=84 ./godot --headless -s tools/ui_smoke.gd

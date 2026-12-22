@@ -44,7 +44,7 @@ As sete cores de lab foram escolhidas para continuar distintas entre si em visã
 - **Aviso rápido leva o símbolo do nível,** não só a borda colorida.
 - **O que o jogador digitou não some** quando a aba se refaz no fechamento do mês (hoje: preço da API).
 - **O essencial primeiro.** Na aba: números no topo, depois a ação, depois as tabelas.
-- **Tela não explica, mostra.** Como o jogo funciona se aprende no tutorial e no "?", que abre o Glossário. Na tela só fica texto de estado ("Nenhum produto ainda"), de perigo e de ação sem volta. Os textos que saíram estão em `docs/textos-para-tutorial.md`.
+- **Tela não explica, mostra.** Como o jogo funciona se aprende no tutorial e no "?", que abre o Glossário. Na tela só fica texto de estado ("Nenhum produto ainda"), de perigo e de ação sem volta. Os textos que saíram estão em `data/tutorial/guias.json`, abertos pelo "?" no título de cada janela.
 - **Número com forma.** KPI com histórico leva uma `MiniLinha` (24 meses, sem eixo); proporção ou meta leva uma `BarraMetas`, em que o traço é a meta e o fim escuro é o teto. Nenhum valor aparece só no desenho.
 - **Ganho e perda levam ▲▼ ou +/-,** e a cor só acompanha.
 - **Aba comprida se divide em sub-abas** (`GamePanel.subabas()`), a mais usada primeiro. Hoje: Mercado e Estratégia. As outras entram uma por vez.

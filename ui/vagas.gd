@@ -30,10 +30,6 @@ static func escolher(sim: Simulation, ao_abrir: Callable = Callable()) -> VBoxCo
 	return caixa
 
 
-static func explicacao(sim: Simulation) -> String:
-	return "Pedir uma área traz mais gente dela e deixa menos opções nas outras. Chegam %d candidatos por mês e nada disso custa dinheiro: você só paga quem contratar." % int(sim.cfg.people.candidate_pool_size)
-
-
 ## Troca de área com as vagas já abertas.
 static func trocar(sim: Simulation) -> HBoxContainer:
 	var linha := UIKit.hbox(8)

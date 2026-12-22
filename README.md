@@ -32,6 +32,9 @@ godot --headless -s tools/simulate.gd -- --seed-range=1-8 --months=96 --fundador
 godot --headless -s tools/ui_smoke.gd
 xvfb-run godot -s tools/ui_smoke.gd -- --screenshots=/tmp/telas
 
+# Tutorial jogado do começo ao fim, clicando só no que ele aponta
+godot --headless -s tools/tutorial_smoke.gd
+
 # Analisar a telemetria
 pip install -r tools/analysis/requirements.txt
 python tools/analysis/analisar_telemetria.py telemetry_out
@@ -59,6 +62,8 @@ mundo3d/             O campus 3D, que é a tela do jogo (só lê a simulação)
   camera_campus.gd   Câmera: andar, aproximar, girar e enquadrar
 ui/                  Interface por cima do campus, montada em código
   menu_inicial.gd    Menu de abertura: continuar, nova partida (mundo), carregar, configurações
+  roteiro.gd         Tutorial guiado: que passo mostrar e quando ele está cumprido
+  tutorial.gd        Card e contorno do tutorial por cima da tela
   vagas.gd           Escolha da área que o lab procura
   main.gd            Barra, dock, janelas, pendências, log, menu, rodada seed, fim de jogo
   etiquetas.gd       Plaquinhas presas aos lugares do campus
@@ -93,7 +98,7 @@ data/                Conteúdo do jogo em JSON
                      investidores, metas do board e o config "strategy"
   glossary/          Termos explicados na interface (tooltips e aba Glossário)
 tests/               Executor de testes headless + testes unitários
-tools/               simulate.gd, ui_smoke.gd e análise em Python
+tools/               simulate.gd, ui_smoke.gd, tutorial_smoke.gd e análise em Python
 ```
 
 ## Como se joga (Fase 1)
@@ -145,6 +150,19 @@ Pontos de atenção:
 - Ano inicial diferente de 2017 não entrou: rivais, técnicas e inflação partem da data de início e precisariam de um histórico pronto.
 
 **Save versão 19:** saves antigos abrem com as vagas já abertas para qualquer área.
+
+### Tutorial guiado e guia das abas
+
+Toda partida nova pergunta se quer o tutorial, que vem ligado para quem nunca o terminou nem pulou. São 18 passos curtos, da criação do fundador ao primeiro modelo vendido: um card diz o que fazer e um contorno mostra onde clicar. Dá para recolher, pular, e ligar ou desligar pelo Menu a qualquer momento.
+
+- **Os passos se cumprem pelo estado da partida, não pelo clique.** Quem faz por outro caminho avança igual, e quem liga no meio da partida pula o que já fez. Se algo se desfaz (a pessoa pediu demissão), o passo volta.
+- **Nada fica travado.** O jogador pode ignorar o tutorial e mexer em outra coisa. O custo é que ele também pode se perder no caminho.
+- **O relógio para** quando a espera acaba e há algo a fazer.
+- **Guia das abas.** O "?" no título de cada janela abre a explicação dela, por sub-aba quando há divisão. É onde moram os textos que saíram das telas.
+
+Textos em `data/tutorial/`: `passos.json` (ordem, meta, alvos) e `guias.json`. As metas possíveis estão em `Roteiro.METAS` e os tipos de alvo no topo de `ui/tutorial.gd`. Os alvos acham o botão pelo começo do texto dele: mudou o rótulo, mude o passo. `tools/tutorial_smoke.gd` roda na CI e quebra se um alvo sumir.
+
+**Save versão 21:** guarda o passo atual. Saves antigos abrem com o tutorial desligado.
 
 ### Construir o campus
 

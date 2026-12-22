@@ -8,7 +8,7 @@
 		{"id": "vagas", "order": 3, "name": "Abra as vagas", "goal": "vagas", "targets": ["painel:Pessoas/Pesquisa", "dock:Pessoas"],
 			"text": "Peça Pesquisa: é ela que descobre as técnicas de que o primeiro modelo precisa."},
 		{"id": "pesquisadores", "order": 4, "name": "Contrate duas pessoas para a Pesquisa", "goal": "pesquisadores", "targets": ["painel:Pessoa/Pesquisa", "painel:Pessoas/Contratar", "candidato", "dock:Pessoas"],
-			"text": "Clique em alguém na recepção e escolha a equipe Pesquisa. Prefira a nota de Pesquisa mais alta. Uma pessoa só demora, e você para se ela sair."},
+			"text": "Clique em alguém na recepção e escolha a equipe Pesquisa. Prefira a nota de Pesquisa mais alta. Com uma só, a pesquisa demora, e para se ela sair."},
 		{"id": "fila", "order": 5, "name": "Diga o que pesquisar", "goal": "fila", "targets": ["tecnica", "dock:Pesquisa"],
 			"text": "Clique nas duas técnicas de que todo modelo precisa: {tecnicas}."},
 		{"id": "relogio", "order": 6, "name": "Solte o tempo", "goal": "relogio", "targets": ["barra:pausa"],

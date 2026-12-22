@@ -6,7 +6,8 @@ extends SceneTree
 ## Uso: godot --headless -s tools/tutorial_smoke.gd
 ##      xvfb-run godot -s tools/tutorial_smoke.gd -- --screenshots=/tmp/telas --escala=1.25
 
-const FRAMES_POR_ACAO := 14   # o alvo é procurado algumas vezes por segundo
+## O alvo é procurado algumas vezes por segundo. Com janela, cada quadro demora mais.
+var _frames_por_acao := 14 if DisplayServer.get_name() == "headless" else 5
 const MAX_CLIQUES := 12       # no mesmo passo
 const MAX_DIAS := 1200
 
@@ -36,7 +37,7 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	_frames += 1
-	if _frames < 5 or _frames % FRAMES_POR_ACAO != 0:
+	if _frames < 5 or _frames % _frames_por_acao != 0:
 		return false
 	var gs = root.get_node("GameState")
 	if _main._overlay != null:

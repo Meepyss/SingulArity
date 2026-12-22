@@ -126,6 +126,7 @@ func _process(_delta: float) -> bool:
 					if width > MAX_CONTENT_WIDTH:
 						_fail("Aba %s %s: conteúdo com %d px, máximo %d" % [panel.name, a[0], width, MAX_CONTENT_WIDTH])
 			_check_preco_digitado(gs.sim)
+			_check_guias()
 			_check_windows()
 			if _failed:
 				quit(1)
@@ -289,6 +290,20 @@ func _check_preco_digitado(sim: Simulation) -> void:
 	mercado.rebuild()
 	if not is_equal_approx(sim.state.api_price, 7.77) or not is_nan(mercado._price_draft):
 		_fail("Mercado: aplicar o preço não valeu ou deixou rascunho")
+
+
+## Toda aba e sub-aba tem um guia próprio no "?" da barra de título.
+func _check_guias() -> void:
+	for panel in _main._panels:
+		for a in panel.subabas() if not panel.subabas().is_empty() else [[""]]:
+			panel.sub = a[0]
+			var id := str(panel.name) if a[0] == "" else "%s/%s" % [panel.name, a[0]]
+			if root.get_node("GameState").data.get_item("tab_guide", id).is_empty():
+				_fail("Falta o guia %s em data/tutorial/guias.json" % id)
+			_main._show_guide(str(panel.name))
+			_main._on_escape()
+			if _main._overlay != null:
+				_fail("Esc não fechou o guia %s" % id)
 
 
 ## Menu, confirmação e o maior tamanho de interface.

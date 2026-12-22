@@ -262,23 +262,29 @@ func _candidato(passo: Dictionary) -> Rect2:
 # --- Lugar do card ----------------------------------------------------------------
 
 ## Ao lado do alvo, onde cobrir menos coisa. Com uma aba aberta, num canto: do
-## lado do botão ele taparia a linha que o jogador está lendo.
+## lado do botão ele taparia a linha que o jogador está lendo. Idem com os
+## candidatos, que esperam em fila.
 func _lugar() -> Vector2:
 	var area: Rect2 = tela._area()
 	var t := _card.size
 	var opcoes := []
-	if _contorno.has_area() and tela._painel_aberto() == "":
+	if _contorno.has_area() and tela._painel_aberto() == "" and alvo != "candidato":
 		var c := _contorno.get_center() - t / 2.0
 		opcoes = [Vector2(_contorno.end.x + FOLGA, c.y), Vector2(_contorno.position.x - t.x - FOLGA, c.y),
 			Vector2(c.x, _contorno.end.y + FOLGA), Vector2(c.x, _contorno.position.y - t.y - FOLGA)]
 	var fim := area.end - t
 	opcoes.append_array([Vector2(area.position.x, fim.y), fim, area.position, Vector2(fim.x, area.position.y)])
 	var ocupados: Array = tela._janelas.values().filter(func(j): return j.is_visible_in_tree()).map(func(j): return Rect2(j.position, j.size))
+	var evitar: Array = [_contorno.grow(FOLGA / 2.0)] if _contorno.has_area() else []
+	if tela._toast.visible:
+		evitar.append(Rect2(tela._toast.position, tela._toast.size))
 	var melhor := Vector2.ZERO
 	var menor := INF
 	for o in opcoes:
 		var r := Rect2(o.clamp(area.position, fim.max(area.position)), t)
-		var custo := 50.0 * r.intersection(_contorno.grow(FOLGA / 2.0)).get_area() if _contorno.has_area() else 0.0
+		var custo := 0.0
+		for q in evitar:
+			custo += 50.0 * r.intersection(q).get_area()
 		for q in ocupados:
 			custo += r.intersection(q).get_area()
 		if custo < menor - 1.0:

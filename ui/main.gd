@@ -332,6 +332,8 @@ func _nova_janela(nome: String, icone: String, redimensiona: bool = false) -> VB
 	var j := Janela.new(nome, icone, redimensiona)
 	j.visible = false
 	j.fechada.connect(_ao_fechar.bind(nome))
+	if GameState.data.get_all("tab_guide").any(func(g): return str(g.id).get_slice("/", 0) == nome):
+		j.com_ajuda(_show_guide.bind(nome))
 	(_abas if redimensiona else _cards).add_child(j)
 	_janelas[nome] = j
 	return j.corpo
@@ -913,6 +915,35 @@ func _show_confirm(title: String, text: String, action: String, callback: Callab
 	box.add_child(row)
 
 
+## Guia de uma aba (data/tutorial/guias.json): o que a tela não explica. Numa aba
+## dividida, vale o da sub-aba à vista.
+func _show_guide(nome: String) -> void:
+	var guia := GameState.data.get_item("tab_guide", nome)
+	var titulo := nome
+	for panel in _panels:
+		if panel.name == nome and panel.sub != "":
+			guia = GameState.data.get_item("tab_guide", "%s/%s" % [nome, panel.sub])
+			titulo = "%s · %s" % [nome, panel.subabas().filter(func(a): return a[0] == panel.sub)[0][1]]
+	var box := _open_overlay(760, true)
+	box.add_child(UIKit.heading(titulo, 24))
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var lista := UIKit.vbox(12)
+	lista.size_flags_horizontal = SIZE_EXPAND_FILL
+	rolagem.add_child(lista)
+	box.add_child(rolagem)
+	for p in guia.get("points", []):
+		var item := UIKit.vbox(2)
+		item.add_child(UIKit.label(p.title, 15, UIKit.ACCENT))
+		item.add_child(UIKit.wrap(Glossary.resolve(p.text, GameState.sim.cfg), 14, UIKit.TEXT))
+		lista.add_child(item)
+	box.add_child(UIKit.button("Fechar", _dismiss_overlay, "Esc"))
+	# A altura do texto só existe depois que a largura foi repartida.
+	await get_tree().process_frame
+	if is_instance_valid(rolagem):
+		rolagem.custom_minimum_size.y = minf(lista.get_combined_minimum_size().y, get_viewport_rect().size.y - 260.0)
+
+
 func _show_menu() -> void:
 	var box := _open_overlay(560, true)
 	box.add_child(UIKit.heading("Menu", 24))
@@ -1001,7 +1032,6 @@ func _show_funding() -> void:
 				_show_jobs())))
 		row.add_child(c.get_parent())
 	box.add_child(row)
-	box.add_child(UIKit.wrap("Passe o mouse num termo, ou clique no ?, para ver o que ele significa.", 13))
 
 
 ## Primeiro trabalho do jogador: o lab abre só com o fundador.
@@ -1013,8 +1043,6 @@ func _show_jobs() -> void:
 	box.add_child(UIKit.wrap("Por enquanto o %s é só %s e uma garagem. Quem você procura primeiro?" % [
 		sim.state.company_name, sim.state.founder.get("name", "você")], 15, UIKit.TEXT))
 	box.add_child(Vagas.escolher(sim, _dismiss_overlay))
-	box.add_child(UIKit.wrap(Vagas.explicacao(sim), 13))
-	box.add_child(UIKit.wrap("Os candidatos esperam na recepção. Clique num deles para contratar. A lista \"Precisa de você\", à direita, mostra o próximo passo.", 13))
 
 
 func _show_game_over() -> void:

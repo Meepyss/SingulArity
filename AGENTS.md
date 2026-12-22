@@ -32,6 +32,7 @@ Ordem de autoridade quando houver conflito: **código e testes > `README.md` > `
 - **Save versionado.** Mudou o formato do estado? Suba `SaveSystem.CURRENT_SAVE_VERSION` e adicione o passo em `_migrate_step()`.
 - **Móvel ou prédio novo é dado** (`data/campus/`), mais a peça no Blender. O tamanho no grid do JSON precisa conter a peça: `test_campus.gd` confere nas quatro rotações.
 - **Objetos 3D sempre modelados no Blender** e exportados em glTF (`.glb`), nunca montados com primitivas do Godot nem tirados de kits prontos. A fonte é `arte/blender/pecas.py`; o resultado vai para `assets/modelos/`. Primitivas só valem em protótipo descartável. Detalhes em [`docs/guia-visual.md`](docs/guia-visual.md).
+- **Explicação não fica na tela.** Vai para o guia da aba (`data/tutorial/guias.json`) ou para o Glossário. Mudou o rótulo de um botão que o tutorial aponta? Ajuste `data/tutorial/passos.json`.
 - **Telemetria.** Métrica nova entra em `WorldState.metrics()`. Se ela depende de regra de um sistema, entre pelo `state.summary`, que a `Simulation` preenche em `_update_summary()`.
 
 ## Como validar uma mudança
@@ -41,6 +42,7 @@ godot --headless --import                       # primeira vez
 godot --headless -s tests/run_tests.gd          # testes unitários
 godot --headless -s tools/simulate.gd -- --seeds=1,2,3 --months=24 --out=telemetry_out
 godot --headless -s tools/ui_smoke.gd           # abre todas as abas
+godot --headless -s tools/tutorial_smoke.gd     # joga o tutorial pelos alvos que ele aponta
 ```
 
 São os mesmos passos da CI (`.github/workflows/tests.yml`). Mudança de balanceamento deve vir com números do bot (`tools/simulate.gd`) antes e depois.
