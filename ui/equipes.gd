@@ -91,10 +91,12 @@ static func _autonomia(sim: Simulation, id: String, caixa: VBoxContainer) -> voi
 			troca.set_item_tooltip(i, falta)
 			continue
 		var p := AutomationSystem.phase(sim, opcoes[i][1])
+		var sozinha: bool = AutomationSystem.uses_stations(sim, opcoes[i][1])
 		var previsto := AutomationSystem.forecast(sim, id, opcoes[i][1])
 		troca.set_item_tooltip(i, "%s\nGanha: produção %sx.\nPaga: %s PFLOPS de compute interno, %s, e as pessoas aprendem %d%% menos.%s" % [
-			p.description, UIKit.num(previsto.mult, 2), UIKit.num(previsto.need), _texto_erro(id, previsto.error), int(roundf(-float(p.learning) * 100.0)),
-			"\nSem revisão da equipe de Segurança, o lab deixa de saber o quanto os próprios modelos são seguros." if float(p.gap) > 0.0 else ""])
+			p.description, UIKit.num(previsto.mult), UIKit.num(previsto.need), _texto_erro(id, previsto.error), int(roundf(-float(p.learning) * 100.0)),
+			"\nSem revisão da equipe de Segurança, o lab deixa de saber o quanto os próprios modelos são seguros." if float(p.gap) > 0.0 else ""]
+			+ ("\nCada estação de agentes soma postos à equipe." if sozinha else ""))
 	caixa.add_child(Glossary.label("Autonomia", "autonomia", 13))
 	caixa.add_child(_larga(troca))
 	if nivel == 0:
@@ -102,11 +104,38 @@ static func _autonomia(sim: Simulation, id: String, caixa: VBoxContainer) -> voi
 		if proxima != "":
 			caixa.add_child(UIKit.wrap(proxima, 12))
 		return
+	if AutomationSystem.uses_stations(sim, nivel):
+		_estacoes(sim, id, caixa)
+	if not AutomationSystem.staffed(sim, id):
+		return
 	var feito := AutomationSystem.work_of(sim, id)
 	caixa.add_child(UIKit.wrap("O modelo faz %s do trabalho: produção %sx." % [UIKit.pct(feito, 0), UIKit.num(AutomationSystem.output_mult(sim, id), 2)], 12, UIKit.GOOD))
 	caixa.add_child(UIKit.wrap("Paga: %s." % _texto_erro(id, AutomationSystem.error_points(sim, id)), 12, UIKit.WARN))
 	if feito < AutomationSystem.target_work(sim, id) - 0.005:
 		caixa.add_child(UIKit.wrap("A equipe ainda está se adaptando: vai até %s." % UIKit.pct(AutomationSystem.target_work(sim, id), 0), 12))
+
+
+## Postos de agentes da equipe autônoma e quem os acompanha.
+static func _estacoes(sim: Simulation, id: String, caixa: VBoxContainer) -> void:
+	var gente := PeopleSystem.team(sim, id).size()
+	var postos := AutomationSystem.posts(sim, id)
+	var sozinhos := AutomationSystem.alone(sim, id, AutomationSystem.level_of(sim, id))
+	caixa.add_child(Glossary.label("Estações de agentes", "estacao_agentes", 13))
+	var texto := "Nenhum posto ainda."
+	if postos > 0 and gente == 0:
+		texto = "%d postos, e ninguém por perto." % postos
+	elif postos > 0:
+		texto = "%d postos: %d acompanhados e %d sozinhos." % [postos, postos - sozinhos, sozinhos]
+	caixa.add_child(UIKit.wrap(texto, 12, UIKit.WARN if sozinhos > 0 else UIKit.MUTED))
+	if sozinhos > 0:
+		caixa.add_child(UIKit.wrap("Posto sozinho rende mais, gasta %dx o compute, erra mais e abre mais lacuna de segurança." % int(AutomationSystem.cfg(sim).alone_tokens), 12, UIKit.WARN))
+	var porque := CampusSystem.station_block_reason(sim)
+	var def := sim.data.get_item("campus_item", CampusSystem.STATION)
+	var b := UIKit.button("Mais uma (%s)" % UIKit.money_short(int(def.price)), func(): UIKit.act(sim.add_station(id)),
+		porque if porque != "" else "Soma %d postos à equipe e vai para o primeiro lugar livre do escritório. Cada pessoa acompanha até %d postos. Para vender ou trocar de equipe, clique nela no campus." % [int(def.agents), int(AutomationSystem.cfg(sim).span)])
+	b.disabled = porque != ""
+	b.clip_text = true
+	caixa.add_child(b)
 
 
 ## O que a equipe de Segurança dá conta de revisar e a auditoria em andamento.

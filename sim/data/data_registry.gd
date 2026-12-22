@@ -368,7 +368,9 @@ const SCHEMAS := {
 const OPTIONAL := {
 	"gpu": {"power_kw": TYPE_FLOAT},
 	"campus_item": {"unlock_year": TYPE_FLOAT, "seat": TYPE_BOOL, "walkable": TYPE_BOOL, "productivity": TYPE_FLOAT,
-		"comfort": TYPE_FLOAT, "serves": TYPE_FLOAT, "award": TYPE_DICTIONARY},
+		"comfort": TYPE_FLOAT, "serves": TYPE_FLOAT, "award": TYPE_DICTIONARY,
+		"review": TYPE_FLOAT, "agents": TYPE_FLOAT, "tech": TYPE_STRING},
+	"automation_phase": {"stations": TYPE_BOOL},
 	"energy_contract": {"reputation": TYPE_DICTIONARY},
 	"enterprise_client": {"focus": TYPE_STRING, "reputation_done": TYPE_DICTIONARY},
 	"tech": {"kind": TYPE_STRING, "description": TYPE_STRING, "effects": TYPE_DICTIONARY, "tier": TYPE_FLOAT, "risk": TYPE_FLOAT},
@@ -567,7 +569,7 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 				_check_value(item.get("data_kind", ""), DATA_SOURCE_KINDS, source, "data_kind")
 		"campus_item":
 			_check_value(item.category, CAMPUS_CATEGORIES, source, "category")
-			if (item.has("comfort") or item.has("productivity")) and not item.get("seat", false) and not item.has("serves"):
+			if (item.has("comfort") or item.has("productivity") or item.has("review")) and not item.get("seat", false) and not item.has("serves"):
 				errors.append("%s: item \"%s\" com efeito precisa de \"serves\"" % [source, item.id])
 			if (item.category == "conquista") != (item.has("award") and item.award.has_all(["metric", "min", "text"])):
 				errors.append("%s: conquista \"%s\" precisa de \"award\" com metric, min e text" % [source, item.id])
@@ -722,6 +724,9 @@ func validate_references() -> void:
 		var tier := int(techs[id].get("tier", 1))
 		if tier < 1 or tier > 5:
 			errors.append("tech \"%s\": \"tier\" deve ser de 1 a 5" % id)
+	for item in get_all("campus_item"):
+		if item.has("tech") and not techs.is_empty() and not techs.has(str(item.tech)):
+			errors.append("item \"%s\": técnica \"%s\" não existe" % [item.id, item.tech])
 	for p in get_all("automation_phase"):
 		if not techs.is_empty() and not techs.has(str(p.tech)):
 			errors.append("fase \"%s\": técnica \"%s\" não existe" % [p.id, p.tech])

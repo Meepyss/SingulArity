@@ -69,8 +69,8 @@ static func estimate(sim: Simulation, spec: Dictionary) -> Dictionary:
 	if tpf * speed > 0.0:
 		compute_days = int(ceilf(scores.compute_pflop_days / (tpf * speed)))
 		eta = maxi(compute_days, floor_days)
-	if PeopleSystem.available(sim, "training").is_empty():
-		errors.append("Coloque pelo menos uma pessoa na equipe de treino.")
+	if not AutomationSystem.staffed(sim, "training"):
+		errors.append("Coloque pelo menos uma pessoa na equipe de treino, ou deixe-a autônoma com estações de agentes e compute interno.")
 	if tpf <= 0.0:
 		errors.append("Sem compute de treino: alugue GPUs e ajuste a divisão treino/inferência.")
 	if not sim.state.training.is_empty():
@@ -106,20 +106,22 @@ static func scores_for(sim: Simulation, size: Dictionary, budget_mult: float, al
 
 
 ## Qualidade da equipe de treino: capacidade (multiplicador 0,8 a 1,2 pela
-## habilidade média) e habilidade média de segurança.
+## habilidade média) e habilidade média de segurança. Posto de agente conta
+## como alguém de `automation.agent_skill` e `agent_safety`.
 static func team_quality(sim: Simulation) -> Dictionary:
 	var c: Dictionary = sim.cfg.training
 	var members := PeopleSystem.available(sim, "training")
-	if members.is_empty():
+	var agents := AutomationSystem.units(sim, "training")
+	if members.is_empty() and agents <= 0.0:
 		return {"capability": float(c.team_quality_min), "safety_skill": 0.0}
-	var skill := 0.0
-	var safety := 0.0
+	var skill := agents * float(AutomationSystem.cfg(sim).agent_skill) / 100.0
+	var safety := agents * float(AutomationSystem.cfg(sim).agent_safety)
 	var bonus := 0.0
 	for e in members:
 		skill += (0.5 * e.skills.engineering + 0.3 * e.skills.data + 0.2 * e.skills.research) / 100.0
 		safety += e.skills.safety
 		bonus += float(PeopleSystem.get_trait(sim, e).get("quality_bonus", 0.0))
-	var n := float(members.size())
+	var n := members.size() + agents
 	return {
 		"capability": float(c.team_quality_min) + float(c.team_quality_range) * skill / n + bonus / n
 			+ TeamSystem.focus_effect(sim, "training", "capability"),
@@ -155,9 +157,10 @@ static func stage_name(m: Dictionary) -> String:
 static func training_speed(sim: Simulation) -> float:
 	var c: Dictionary = sim.cfg.training
 	var members := PeopleSystem.available(sim, "training")
-	if members.is_empty():
+	var agents := AutomationSystem.units(sim, "training")
+	if members.is_empty() and agents <= 0.0:
 		return 0.0
-	var eff := float(c.team_efficiency_base)
+	var eff := float(c.team_efficiency_base) + agents * float(c.team_efficiency_per_person) * float(AutomationSystem.cfg(sim).agent_skill) / 100.0
 	for e in members:
 		eff += float(c.team_efficiency_per_person) * (0.6 * e.skills.engineering + 0.4 * e.skills.data) / 100.0 * PeopleSystem.productivity(sim, e)
 	eff = minf(eff, float(c.team_efficiency_max))

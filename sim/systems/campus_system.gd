@@ -24,6 +24,7 @@ const RECEPTION_ROWS := 3   # faixa da frente, sem móveis: porta, fila e fundad
 const STYLE_KEYS := ["color", "emblem", "floor", "wall"]
 const DESK := "mesa"
 const AWARD := "conquista"
+const STATION := "estacao_agentes"
 
 
 static func cfg(sim: Simulation) -> Dictionary:
@@ -61,7 +62,7 @@ static func _place_free(sim: Simulation, item_id: String) -> bool:
 
 static func _add(sim: Simulation, item_id: String, x: int, z: int, rot: int, paid: int) -> Dictionary:
 	var it := {"id": sim.state.new_id("i"), "item_id": item_id, "x": x, "z": z, "rot": rot, "paid": paid,
-		"bought": sim.clock.date.to_iso(), "person": ""}
+		"bought": sim.clock.date.to_iso(), "person": "", "team": ""}
 	sim.state.campus.items.append(it)
 	return it
 
@@ -188,6 +189,8 @@ static func block_reason(sim: Simulation, item_id: String) -> String:
 		return "Item não encontrado."
 	if int(def.get("unlock_year", 0)) > sim.clock.date.year:
 		return "Chega em %d." % int(def.unlock_year)
+	if def.has("tech") and not str(def.tech) in sim.state.researched:
+		return "Falta pesquisar %s." % sim.data.get_item("tech", def.tech).name
 	if def.category == AWARD:
 		if not sim.state.campus.awards.has(item_id):
 			return "Conquista: %s." % def.award.text
@@ -249,6 +252,52 @@ static func furnish(sim: Simulation) -> String:
 	return ""
 
 
+# --- Estações de agentes ------------------------------------------------------------
+
+static func is_station(sim: Simulation, it: Dictionary) -> bool:
+	return def_of(sim, it).has("agents")
+
+
+## Liga uma estação a uma equipe.
+static func assign_station(sim: Simulation, uid: String, team: String) -> String:
+	var it := find_item(sim, uid)
+	if it.is_empty() or not is_station(sim, it):
+		return "Estação não encontrada."
+	if not team in AutomationSystem.TEAMS:
+		return "Equipe inválida."
+	it.team = team
+	return ""
+
+
+static func station_block_reason(sim: Simulation) -> String:
+	var why := block_reason(sim, STATION)
+	return "Não cabe mais estação neste prédio." if why == "" and find_spot(sim, STATION).is_empty() else why
+
+
+## Compra uma estação para a equipe e põe no primeiro lugar livre, para quem
+## não quer arrumar o escritório.
+static func add_station(sim: Simulation, team: String) -> String:
+	if not team in AutomationSystem.TEAMS:
+		return "Equipe inválida."
+	var why := station_block_reason(sim)
+	if why != "":
+		return why
+	var spot := find_spot(sim, STATION)
+	why = buy_item(sim, STATION, spot.x, spot.z, spot.rot)
+	return why if why != "" else assign_station(sim, sim.state.campus.items[-1].id, team)
+
+
+## Estação sem equipe vai para a equipe autônoma que tem menos postos.
+static func _assign_stations(sim: Simulation) -> void:
+	for it in sim.state.campus.items:
+		if it.team != "" or not is_station(sim, it):
+			continue
+		var teams := AutomationSystem.TEAMS.filter(func(t): return AutomationSystem.uses_stations(sim, AutomationSystem.level_of(sim, t)))
+		for t in teams:
+			if it.team == "" or AutomationSystem.posts(sim, t) < AutomationSystem.posts(sim, it.team) - int(def_of(sim, it).agents):
+				it.team = t
+
+
 # --- Mesas ------------------------------------------------------------------------
 
 static func desks(sim: Simulation) -> Array:
@@ -291,6 +340,7 @@ static func seat_person(sim: Simulation, uid: String, person_id: String) -> Stri
 static func refresh(sim: Simulation) -> void:
 	if sim.state.campus.is_empty():
 		return
+	_assign_stations(sim)
 	var active := {}
 	for e in sim.state.employees:
 		if e.team != "":
@@ -320,17 +370,22 @@ static func refresh(sim: Simulation) -> void:
 
 ## Soma de um efeito dos móveis coletivos. Cada tipo entra pela parte da equipe
 ## que ele atende: cópias × `serves` ÷ pessoas, no máximo 1.
-static func coverage_sum(sim: Simulation, effect: String) -> float:
+static func coverage_sum(sim: Simulation, effect: String, people: int = -1) -> float:
 	var copies := {}
 	for it in sim.state.campus.items:
 		copies[it.item_id] = int(copies.get(it.item_id, 0)) + 1
-	var people := maxi(1, sim.state.employees.size())
+	people = maxi(1, people if people >= 0 else sim.state.employees.size())
 	var total := 0.0
 	for item_id in copies:
 		var def := sim.data.get_item("campus_item", item_id)
 		if def.has(effect) and not bool(def.get("seat", false)):
 			total += float(def[effect]) * minf(1.0, copies[item_id] * float(def.get("serves", 1)) / people)
 	return total
+
+
+## Quanto as mesas de supervisão ajudam a equipe de Segurança a revisar.
+static func supervision(sim: Simulation) -> float:
+	return coverage_sum(sim, "review", PeopleSystem.team(sim, "safety").size())
 
 
 static func comfort(sim: Simulation) -> float:

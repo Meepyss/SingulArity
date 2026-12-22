@@ -103,6 +103,10 @@ static func efeito(def: Dictionary) -> String:
 		partes.append("conforto +%s" % UIKit.num(float(def.comfort)))
 	if float(def.get("productivity", 0.0)) > 0.0:
 		partes.append("produção +%s" % UIKit.pct(float(def.productivity), 0))
+	if def.has("review"):
+		partes.append("revisão da Segurança +%s" % UIKit.pct(float(def.review), 0))
+	if def.has("agents"):
+		partes.append("%d postos de agentes" % int(def.agents))
 	if def.has("serves"):
 		partes.append("atende %d" % int(def.serves))
 	return " · ".join(partes) if not partes.is_empty() else "o básico para trabalhar"
@@ -297,6 +301,8 @@ func _ficha(sim: Simulation) -> void:
 		add_child(UIKit.wrap("Comprado em %s por %s." % [UIKit.date_br(it.bought), UIKit.money(it.paid)], 13, UIKit.TEXT))
 	if bool(def.get("seat", false)):
 		_quem_senta(sim, it)
+	elif def.has("agents"):
+		_equipe_da_estacao(sim, it)
 	var acoes := UIKit.hbox(6)
 	var uid: String = it.id
 	var mover := UIKit.button("Mover", func(): _campus.segurar(it.item_id, int(it.rot), uid), "Depois clique no lugar novo; R gira")
@@ -312,6 +318,24 @@ func _ficha(sim: Simulation) -> void:
 		_movel = ""
 		_campus.soltar()
 		refazer()))
+
+
+func _equipe_da_estacao(sim: Simulation, it: Dictionary) -> void:
+	add_child(Glossary.label("Trabalha com a equipe de", "estacao_agentes", 12))
+	var opcoes := AutomationSystem.TEAMS.map(func(t): return [PeopleSystem.TEAM_NAMES[t], t])
+	var atual := AutomationSystem.TEAMS.find(it.team)
+	if atual < 0:
+		atual = 0
+		opcoes.push_front(["Nenhuma", ""])
+	var uid: String = it.id
+	var troca := UIKit.option(opcoes, atual, func(t):
+		if t != "":
+			UIKit.act(GameState.sim.assign_station(uid, t)))
+	troca.fit_to_longest_item = false
+	troca.clip_text = true
+	add_child(troca)
+	if it.team != "" and not AutomationSystem.uses_stations(sim, AutomationSystem.level_of(sim, it.team)):
+		add_child(UIKit.wrap("Desligada: só a equipe autônoma usa estações. Suba a autonomia na aba Pessoas.", 12, UIKit.WARN))
 
 
 func _quem_senta(sim: Simulation, it: Dictionary) -> void:

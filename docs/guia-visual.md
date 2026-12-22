@@ -136,6 +136,8 @@ São as cores do material, antes da luz: na tela o piso e o gramado aparecem mai
 - **Todo objeto é modelado no Blender** (regra do Rodrigo, 21/12/2026) e exportado em `.glb`. Nada de primitivas do Godot nem de kits prontos no jogo. Veja "Peças" abaixo.
 - **Câmera** ortográfica isométrica, girando em passos de 90°.
 
+- **Posto de agente não tem cadeira.** A estação é uma torre de seis faces, escura como os racks, com telas em volta: de longe, some a mesa de madeira e aparece a máquina. À noite, com o escritório vazio, as estações seguem acesas. Ganha-se a leitura de quem trabalha ali sem nenhum texto; paga-se um escritório menos acolhedor, que é a intenção. A marca é só um friso, para a torre apagada não parecer ligada em labs de marca amarela.
+
 ### Peças
 
 ![Vitrine das peças: postos, avatares, avisos e racks nos três estados](img/pecas-3d.png)
@@ -158,6 +160,7 @@ godot --headless --import
 | Refeição / caneca | 122 / 96 |
 | Mesa com computador / cadeira | 280 / 248 |
 | Rack | 260 |
+| Estação de agentes / mesa de supervisão | 572 / 346 |
 | Árvore / planta | 420 / 346 |
 | Módulos de parede, coluna e piso (1 m) | 4 a 46 |
 | Quadro / aviso grave / aviso de atenção | 62 / 16 / 336 |

@@ -10,9 +10,9 @@ extends RefCounted
 ##   agressivo: contrata e aluga mais, aposta em modelos grandes
 
 const STYLES := {
-	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1, "max_autonomy": 1, "review": 1.0},
-	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 3, "review": 1.0},
-	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3, "max_autonomy": 3, "review": 0.0},
+	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1, "max_autonomy": 1, "stations": 0, "review": 1.0},
+	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 4, "stations": 2, "review": 1.0},
+	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3, "max_autonomy": 4, "stations": 4, "review": 0.0},
 }
 
 ## Fundador de cada estilo: origem, pontos, ordem de foco (o próximo entra quando
@@ -180,7 +180,24 @@ func _manage_automation(sim: Simulation) -> void:
 		room -= AutomationSystem.team_need(sim, team, level)
 		if level != AutomationSystem.level_of(sim, team):
 			sim.set_autonomy(team, level)
+	_buy_stations(sim, room)
 	sim.set_internal_share(AutomationSystem.share_needed(sim))
+
+
+## Uma estação de agentes por mês, até o número do estilo em cada equipe
+## autônoma, se couber no caixa e no compute que sobrou.
+func _buy_stations(sim: Simulation, room: float) -> void:
+	if CampusSystem.station_block_reason(sim) != "":
+		return
+	var def := sim.data.get_item("campus_item", CampusSystem.STATION)
+	if int(def.price) > sim.state.cash * float(CampusSystem.cfg(sim).bot_item_cash_share):
+		return
+	for team in AutomationSystem.TEAMS:
+		var level := AutomationSystem.level_of(sim, team)
+		if AutomationSystem.uses_stations(sim, level) and AutomationSystem.posts(sim, team) < int(style.stations) * int(def.agents) \
+				and AutomationSystem.seat_need(sim, level) * int(def.agents) <= room:
+			sim.add_station(team)
+			return
 
 
 ## Disputa de talentos: cobre a proposta se o aumento cabe no orçamento; o

@@ -91,10 +91,22 @@ static func pecas_do_movel(sim: Simulation, def: Dictionary, x: int, z: int, rot
 		var luz := Pecas.variacao(3, 0, 0, Pecas.Luz.LIGADA if ocupada else Pecas.Luz.APAGADA)
 		return [[def.piece, base * Transform3D(Basis(), Vector3(0, 0, MESA_Z)), luz],
 			["cadeira", base * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, ASSENTO_Z)), Pecas.variacao()]]
+	# Máquina que ninguém senta para usar: acesa quando há quem trabalhe com ela.
+	if def.has("agents") or def.has("review"):
+		return [[def.piece, base, Pecas.variacao(3, 0, 0, Pecas.Luz.LIGADA if ocupada else Pecas.Luz.APAGADA)]]
 	if def.piece == "escultura":
 		var emblema := Transform3D(Basis.from_scale(Vector3.ONE * ESCALA_ESCULTURA), Vector3(0, 0.4, 0))
 		return [["base_escultura", base, Pecas.variacao()], [CampusSystem.style_of(sim, "emblem").piece, base * emblema, Pecas.variacao()]]
 	return [[def.piece, base, Pecas.variacao()]]
+
+
+## Tem alguém, pessoa ou agente, trabalhando neste móvel?
+static func _em_uso(sim: Simulation, it: Dictionary, def: Dictionary) -> bool:
+	if def.has("agents"):
+		return it.team != "" and AutomationSystem.units(sim, it.team) > 0.0
+	if def.has("review"):
+		return not PeopleSystem.available(sim, "safety").is_empty()
+	return it.person != ""
 
 
 static func _movel(sim: Simulation, p: Dictionary, it: Dictionary) -> void:
@@ -102,7 +114,7 @@ static func _movel(sim: Simulation, p: Dictionary, it: Dictionary) -> void:
 	var rot := int(it.rot)
 	var area := CampusSystem.footprint(def, int(it.x), int(it.z), rot)
 	var indices := []
-	for peca in pecas_do_movel(sim, def, int(it.x), int(it.z), rot, it.person != ""):
+	for peca in pecas_do_movel(sim, def, int(it.x), int(it.z), rot, _em_uso(sim, it, def)):
 		_por_em(p, peca[0], peca[1], peca[2])
 		indices.append([peca[0], p.pecas[peca[0]].onde.size() - 1])
 	p.moveis.append({"id": it.id, "area": Rect2(area), "pecas": indices, "tapete": bool(def.get("walkable", false))})
