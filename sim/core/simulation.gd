@@ -65,7 +65,6 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	sim.state.cash = int(sim.cfg.get("start_cash", 0))
 	sim.state.api_price = float(sim.cfg.market.reference_price)
 	ReputationSystem.init(sim)
-	PeopleSystem.refresh_candidates(sim)
 	RivalSystem.init_rivals(sim)
 	WorldSystem.ensure_state(sim)
 	InfraSystem.ensure_state(sim)
@@ -271,6 +270,9 @@ func choose_founder_perk(perk_id: String) -> String:
 
 func accept_funding(offer_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else FinanceSystem.accept_funding(self, offer_id))
+
+func open_jobs(area: String = "") -> String:
+	return _done(_blocked() if _blocked() != "" else PeopleSystem.open_jobs(self, area))
 
 func hire(candidate_id: String, team: String = "") -> String:
 	return _done(_blocked() if _blocked() != "" else PeopleSystem.hire(self, candidate_id, team))

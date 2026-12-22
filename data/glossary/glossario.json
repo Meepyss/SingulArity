@@ -312,6 +312,13 @@
       "related": ["fundador", "foco_fundador"], "tab": "Fundador"
     },
     {
+      "id": "vagas", "term": "Vagas", "category": "pessoas", "aliases": ["vagas abertas"],
+      "short": "O lab começa só com o fundador. Abrir as vagas traz candidatos na hora, e a lista se renova todo mês.",
+      "long": "Você pode pedir qualquer área ou uma só. Pedir uma área aumenta a parte dela entre os candidatos. Trocar de área vale para a lista do mês seguinte.",
+      "gains": "Mais gente da área pedida", "pays": "Menos opções nas outras áreas",
+      "related": ["equipes", "talento_estrela"], "tab": "Pessoas"
+    },
+    {
       "id": "talento_estrela", "term": "Talento estrela", "category": "pessoas",
       "short": "Candidato raro e muito acima da média. A chance sobe com reputação científica, papers recentes, ecossistema e filosofia.",
       "related": ["reputacao", "paper", "ecossistema"], "tab": "Pessoas"

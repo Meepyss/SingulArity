@@ -51,30 +51,44 @@ func _process(_delta: float) -> bool:
 		quit(1)
 		return false
 	var gs = root.get_node("GameState")
-	if _frames == 5:
-		gs.new_game(7)
-	if _frames == 9:
-		_screenshot("00_fundador")
-	if _frames == 10:
-		_criar_fundador(gs.sim)
+	if _frames == 3:
+		_check_menu_inicial(gs)
+	if _frames == 4:
+		_main._overlay.abrir("")
+	if _frames == 6:
+		_screenshot("00_menu")
+		_main._overlay.abrir("mundo")
+	if _frames == 8:
+		_screenshot("00_menu_mundo")
+		_nova_partida(gs)
 	if _frames == 11:
-		_screenshot("00_rodada_seed")
+		_screenshot("00_fundador")
 	if _frames == 12:
+		_criar_fundador(gs.sim)
+	if _frames == 14:
+		_screenshot("00_rodada_seed")
+		_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Aceitar")[1].pressed.emit()
+	if _frames == 16:
+		_screenshot("00_vagas")
+		_check_vagas(gs.sim)
+	if _frames == 19:
+		_screenshot("00_primeiros_candidatos")
+	if _frames == 20:
 		var bot := AutoPlayer.new("equilibrado")
 		bot.act(gs.sim)
 		gs.sim.month_closed.connect(bot.on_month_closed.bind(gs.sim))
 		gs.sim.advance_months(int(OS.get_environment("UI_SMOKE_MONTHS")) if OS.get_environment("UI_SMOKE_MONTHS") != "" else 30)
 		gs.sim.month_closed.disconnect(bot.on_month_closed)
 		_main._close_overlay()
-	if _frames == 24:
+	if _frames == 32:
 		_check_campus(gs.sim)
 		_screenshot("00_campus")
 		_check_construir(gs.sim)
-	if _frames == 27:
+	if _frames == 35:
 		_screenshot("00_construir")
 		_main._on_escape()
 		_main._on_escape()
-	if _frames >= 30 and _frames % 6 == 0:
+	if _frames >= 38 and _frames % 6 == 0:
 		var total: int = _main.PANELS.size()
 		if _tab < total:
 			var nome: String = _main.PANELS[_tab][0]
@@ -101,6 +115,48 @@ func _process(_delta: float) -> bool:
 func _fail(text: String) -> void:
 	printerr(text)
 	_failed = true
+
+
+## O jogo abre no menu, sem barra nem dock, e o Esc não o fecha.
+func _check_menu_inicial(gs: Node) -> void:
+	if _main._barra.visible or _main._dock.visible or _main._cards.visible:
+		_fail("O menu inicial deixou a interface da partida à vista")
+	for tela in ["mundo", "carregar", "config"]:
+		_main._overlay.abrir(tela)
+	_main._on_escape()
+	if _main._overlay == null or _main._overlay._lado.visible or not gs.sim.clock.paused:
+		_fail("Esc no menu inicial deveria só fechar a janela do lado")
+
+
+## Mundo, ida ao fundador, volta sem perder nada e fundador de novo.
+func _nova_partida(gs: Node) -> void:
+	var menu: Control = _main._overlay
+	var lado: Control = menu._lado
+	var tela := Vector2(1600, 900) / float(Preferencias.ESCALAS.max())
+	if lado.size.y > tela.y or lado.position.x + lado.size.x + menu.MARGEM > tela.x:
+		_fail("Menu: a janela do mundo não cabe na interface maior (%s, até %d)" % [lado.size, lado.position.x + lado.size.x])
+	menu.rascunho.merge({"lab": "Órion", "seed": "7", "days": 4}, true)
+	menu._avancar.pressed.emit()
+	_main._overlay.find_children("*", "CriacaoFundador", true, false)[0]._nome.text = "Volta"
+	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Voltar")[0].pressed.emit()
+	if _main._overlay.rascunho.lab != "Órion":
+		_fail("Voltar do fundador perdeu as configurações do mundo")
+	_main._overlay._avancar.pressed.emit()
+	if _main._overlay.find_children("*", "CriacaoFundador", true, false)[0]._nome.text != "Volta":
+		_fail("Voltar ao mundo perdeu o rascunho do fundador")
+	if gs.sim.state.company_name != "Órion" or gs.sim.rng.master_seed != 7 or int(gs.sim.cfg.clock.visible_days_per_month) != 4:
+		_fail("A partida não usou as configurações do mundo")
+	if not _main._barra.visible:
+		_fail("A interface não voltou depois do menu")
+
+
+## O lab abre vazio; escolher uma área traz os candidatos.
+func _check_vagas(sim: Simulation) -> void:
+	if not sim.state.employees.is_empty() or not sim.state.candidates.is_empty():
+		_fail("A partida não começou só com o fundador")
+	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Qualquer área")[0].pressed.emit()
+	if sim.state.candidates.is_empty() or _main._overlay != null:
+		_fail("Abrir as vagas não trouxe candidatos")
 
 
 ## Preenche a tela de criação pelos mesmos controles do jogador.

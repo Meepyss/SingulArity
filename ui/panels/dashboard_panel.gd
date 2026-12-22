@@ -74,7 +74,7 @@ func _share_series() -> Array:
 ## Para cada mês, a maior capacidade que cada lab tinha lançado até então.
 func _capability_series(months: Array) -> Array:
 	var out := []
-	var labs := ["player"] + sim.data.get_all("rival").map(func(r): return r.id)
+	var labs := ["player"] + RivalSystem.in_game(sim).map(func(r): return r.id)
 	for lab_id in labs:
 		var values := []
 		var best := 0.0

@@ -44,6 +44,12 @@ static func has_entered(rival: Dictionary, date: SimDate) -> bool:
 	return entry == "" or date.to_iso() >= entry + "-01"
 
 
+## Labs que podem aparecer nesta partida: os primeiros `max_labs` da lista, que
+## começa pelos que já existem em 2017.
+static func in_game(sim: Simulation) -> Array:
+	return sim.data.get_all("rival").slice(0, int(cfg(sim).max_labs))
+
+
 static func _new_state(rival: Dictionary) -> Dictionary:
 	return {
 		"next_release": str(rival.first_release) + "-01",
@@ -81,7 +87,7 @@ static func ensure_all(sim: Simulation) -> void:
 
 
 static func init_rivals(sim: Simulation) -> void:
-	for r in sim.data.get_all("rival"):
+	for r in in_game(sim):
 		if has_entered(r, sim.clock.date):
 			sim.state.rivals[r.id] = _new_state(r)
 
@@ -113,7 +119,7 @@ static func pflop_day_cost(sim: Simulation, date: SimDate) -> float:
 
 
 static func tick_month(sim: Simulation, date: SimDate) -> void:
-	for r in sim.data.get_all("rival"):
+	for r in in_game(sim):
 		if not sim.state.rivals.has(r.id):
 			if has_entered(r, date):
 				sim.state.rivals[r.id] = _new_state(r)

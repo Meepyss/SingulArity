@@ -89,9 +89,9 @@ static func _produto(sim: Simulation) -> Dictionary:
 
 static func _equipe(sim: Simulation) -> Dictionary:
 	var gente := sim.state.employees
-	var candidatos := "%d candidatos" % sim.state.candidates.size()
+	var candidatos := "%d candidatos" % sim.state.candidates.size() if PeopleSystem.jobs_open(sim) else "vagas fechadas"
 	if gente.is_empty():
-		return _placa("Equipe", "Ninguém contratado", candidatos)
+		return _placa("Equipe", "Só você", candidatos)
 	var moral: float = gente.reduce(func(soma, e): return soma + float(e.morale), 0.0) / gente.size()
 	return _placa("Equipe", "%d %s · moral %d" % [gente.size(), "pessoa" if gente.size() == 1 else "pessoas", int(moral)], candidatos)
 

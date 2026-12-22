@@ -23,6 +23,10 @@ static func listar(sim: Simulation) -> Array:
 	var out := []
 	if sim == null or not sim.state.is_funded() or sim.state.is_game_over():
 		return out
+	if _sem_ninguem_ainda(sim):
+		_primeira_contratacao(sim, out)
+		_fundador(sim, out)
+		return out
 	_dinheiro(sim, out)
 	_respostas(sim, out)
 	_equipe_e_pesquisa(sim, out)
@@ -138,13 +142,28 @@ static func _modelos(sim: Simulation, out: Array) -> void:
 		_add(out, SUGESTAO, "Modelos", "Nenhum modelo em treino", "O compute de treino está parado.")
 
 
+## Lab recém-aberto. Quem perdeu a equipe no meio da partida vê a lista normal.
+static func _sem_ninguem_ainda(sim: Simulation) -> bool:
+	var s := sim.state
+	return s.employees.is_empty() and s.clusters.is_empty() and s.models.is_empty() and s.researched.is_empty() \
+			and s.month_acc.severance == 0 and s.cash >= 0
+
+
+## Montar a equipe é o primeiro trabalho: o resto da lista espera por ele.
+static func _primeira_contratacao(sim: Simulation, out: Array) -> void:
+	if PeopleSystem.jobs_open(sim):
+		_add(out, ATENCAO, "Pessoas", "Contrate a primeira pessoa", "Os candidatos estão na recepção. Clique num deles, ou compare todos em Pessoas. Comece pela Pesquisa.")
+	else:
+		_add(out, ATENCAO, "Pessoas", "Abra as vagas do lab", "Ainda é só você. Diga quem procura e os candidatos aparecem.")
+
+
 static func _pode_treinar(sim: Simulation) -> bool:
 	return Array(sim.cfg.training.get("required_techs", [])).all(func(id): return id in sim.state.researched)
 
 
 static func _equipe_e_pesquisa(sim: Simulation, out: Array) -> void:
 	if sim.state.employees.is_empty():
-		_add(out, SUGESTAO, "Pessoas", "Contrate a primeira pessoa", "Comece por alguém para a equipe de Pesquisa.")
+		_add(out, ATENCAO, "Pessoas", "Lab sem equipe", "Contrate alguém: sem gente, nada anda.")
 	elif PeopleSystem.available(sim, "research").is_empty():
 		_add(out, SUGESTAO, "Pessoas", "Ninguém na pesquisa", "Mova ou contrate alguém para a equipe de Pesquisa.")
 	elif PeopleSystem.available(sim, "training").is_empty() and sim.state.training.is_empty() and _pode_treinar(sim):

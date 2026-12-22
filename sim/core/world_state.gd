@@ -41,6 +41,7 @@ var founder: Dictionary = {}
 var next_id: int = 1
 var employees: Array = []
 var candidates: Array = []
+var jobs: Dictionary = {}             # vagas (ver PeopleSystem.open_jobs): {area, since}. Vazio = ninguém se candidata
 var work_pace: String = "normal"
 
 # Equipes (ver TeamSystem)
@@ -370,7 +371,7 @@ func _data_bought_total() -> float:
 const _FIELDS := [
 	"company_name", "cash", "monthly_fixed_costs", "compute_pflops", "market_share",
 	"capability_score", "safety_score", "funding_offer_id", "founder_equity",
-	"compute_credit", "next_id", "employees", "candidates", "work_pace", "clusters",
+	"compute_credit", "next_id", "employees", "candidates", "jobs", "work_pace", "clusters",
 	"training_share", "researched", "research_progress", "research_queue",
 	"research_points_month", "training", "models", "active_model_id", "api_price",
 	"rivals", "leaderboard", "last_market", "month_acc", "statements", "history",

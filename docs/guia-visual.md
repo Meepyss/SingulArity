@@ -39,7 +39,7 @@ As sete cores de lab foram escolhidas para continuar distintas entre si em visã
 - **O que pede decisão tem lugar próprio.** `Pendencias.listar(sim)` alimenta a lista "Precisa de você" e as marcas no dock e nas plaquinhas. Só entra o que o jogador resolve com uma ação, com o nome da aba onde se resolve. Fato consumado vai para o log.
 - **Três níveis:** urgente (losango vermelho), atenção (bola amarela) e sugestão (ponto, sem marca).
 - **Cor nunca sozinha.** Todo nível tem símbolo em `UIKit.LEVEL_SYMBOLS`. No log, quem carrega a cor é o símbolo; o texto fica neutro.
-- **Confirmar só o que é grave ou sem volta,** com `UIKit.confirm(título, efeito, ação, callback)`. O texto diz o que se perde e o botão nomeia a ação; nunca "Tem certeza?" com "Sim". Hoje: demitir, cancelar treino, pesos abertos, IPO, ramo que fecha outro, carregar e nova partida.
+- **Confirmar só o que é grave ou sem volta,** com `UIKit.confirm(título, efeito, ação, callback)`. O texto diz o que se perde e o botão nomeia a ação; nunca "Tem certeza?" com "Sim". Hoje: demitir, cancelar treino, pesos abertos, IPO, ramo que fecha outro, carregar e sair para o menu inicial.
 - **Barra só com o que se usa o tempo todo.** O resto fica no Menu (Esc).
 - **Quando o jogo para sozinho, ele diz por quê.**
 - **Texto de 12 px no mínimo** na base de 1600 x 900 (cerca de 14 px em 1080p), e o jogador aumenta para 110% ou 125%.
@@ -51,6 +51,7 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 
 ![O jogo: campus com plaquinhas, cards e dock](img/jogo-campus.png)
 
+- **O jogo abre no menu inicial** (`MenuInicial`): janela à esquerda sobre o campus do último save, ou a garagem vazia, e uma segunda janela ao lado para a opção escolhida. Barra, dock e cards só aparecem com a partida aberta.
 - **O mundo ocupa a tela inteira.** Em cima, a barra de estado (data, caixa, runway, share, velocidade). Embaixo, o dock com as treze abas e os três cards.
 - **Informação mora onde acontece.** Cada lugar tem uma plaquinha com o número que importa (`Etiquetas.conteudo`): pesquisa atual, treino, modelo no ar, equipe, nuvem, datacenter. Clicar nela ou no lugar abre a aba. Informação nova que tem lugar no mundo entra na plaquinha, não num card.
 - **Pessoa se resolve no mundo.** Clicar em alguém abre um card com contratar, trocar de equipe e dar aumento (`Cartoes.pessoa`). Demitir fica só na aba Pessoas, de propósito.

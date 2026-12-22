@@ -9,6 +9,7 @@ func before_each() -> void:
 	data = DataRegistry.new()
 	data.load_dir("res://data")
 	sim = Simulation.create_new(data, 7)
+	sim.open_jobs()
 
 
 func after_each() -> void:
@@ -26,9 +27,9 @@ func test_sem_rodada_seed_nao_ha_pendencia() -> void:
 func test_comeco_da_partida_guia_os_primeiros_passos() -> void:
 	sim.accept_funding(data.get_all("funding_offer")[0].id)
 	assert_true("Contrate a primeira pessoa" in _textos(), str(_textos()))
+	assert_eq(sim.hire(sim.state.candidates[0].id, "research"), "")
 	assert_true("Nenhuma GPU alugada" in _textos(), str(_textos()))
 	assert_true("Escolha uma pesquisa" in _textos(), str(_textos()))
-	assert_eq(sim.hire(sim.state.candidates[0].id, "research"), "")
 	assert_false("Contrate a primeira pessoa" in _textos(), "some depois de resolver")
 
 

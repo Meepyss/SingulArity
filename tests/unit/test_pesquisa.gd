@@ -10,6 +10,7 @@ func before_each() -> void:
 	data = DataRegistry.new()
 	data.load_dir("res://data")
 	sim = Simulation.create_new(data, 5)
+	sim.open_jobs()
 
 
 func _researcher(area: String, star: bool = false) -> Dictionary:

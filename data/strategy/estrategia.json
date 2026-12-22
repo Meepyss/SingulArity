@@ -143,6 +143,7 @@
 			"talent_bonus": 0.6
 		},
 		"rivals": {
+			"max_labs": 6,
 			"burn_growth_per_year": 1.45,
 			"runway_months_to_raise": 6,
 			"raise_months_of_burn": 24,
