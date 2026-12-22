@@ -158,3 +158,22 @@ func test_colecao_ilegivel_nao_e_sobrescrita() -> void:
 func test_toda_categoria_tem_nome_e_icone() -> void:
 	for cat in DataRegistry.ACHIEVEMENT_CATEGORIES:
 		assert_true(Icones.TRACOS.has(Conquistas.CATEGORIAS[cat][1]), cat)
+
+
+## Cada conquista tem o seu desenho, só com as três cores que o tema troca.
+func test_toda_conquista_tem_icone_proprio() -> void:
+	const PASTA := "res://assets/conquistas"
+	var ids: Array = data.get_all("achievement").map(func(d): return d.id) + ["secreta"]
+	var vistos := {}
+	var cor := RegEx.create_from_string("#[0-9A-Fa-f]{6}")
+	for id in ids:
+		var svg := FileAccess.get_file_as_string(PASTA.path_join(id + ".svg"))
+		assert_true(svg != "", "%s sem ícone" % id)
+		assert_false(vistos.has(svg), "%s repete o ícone de %s" % [id, vistos.get(svg, "")])
+		vistos[svg] = id
+		for m in cor.search_all(svg):
+			assert_true(m.get_string().to_upper() in [Icones.CONQUISTA_TRACO, Icones.CONQUISTA_CHEIO, Icones.CONQUISTA_PAPEL], "%s: %s" % [id, m.get_string()])
+		assert_true(Icones.conquista(id, true).get_width() > 0, id)
+	for f in DirAccess.get_files_at(PASTA):
+		if f.ends_with(".svg"):
+			assert_true(f.get_basename() in ids, "%s não é de nenhuma conquista" % f)

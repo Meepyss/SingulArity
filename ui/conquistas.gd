@@ -15,6 +15,7 @@ const CATEGORIAS := {
 }
 const NIVEIS := ["", "Fácil", "Média", "Difícil"]
 const LARGURA := 360.0
+const LADO_EMBLEMA := 64.0
 const DINHEIRO := ["revenue", "valuation", "cash"]
 const PORCENTO := ["market_share", "founder_equity"]
 
@@ -26,21 +27,18 @@ static func da_categoria(data: DataRegistry, id: String) -> Array:
 	return out
 
 
-## Emblema: o objeto que ela dá, em 3D, ou o ícone da categoria. Sem partida
-## (menu inicial) vale sempre o ícone.
-static func emblema(sim: Simulation, def: Dictionary, ganha: bool) -> Control:
-	if sim != null and def.has("item"):
-		var foto := Miniatura.new(sim, sim.data.get_item("campus_item", def.item))
-		foto.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		foto.modulate.a = 1.0 if ganha else 0.45
-		return foto
+## Emblema: o ícone próprio da conquista, colorido se já saiu e apagado se não.
+static func emblema(id: String, ganha: bool) -> Control:
 	var quadro := PanelContainer.new()
 	quadro.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	quadro.custom_minimum_size = Vector2(Miniatura.LADO, Miniatura.LADO)
+	quadro.custom_minimum_size = Vector2(LADO_EMBLEMA, LADO_EMBLEMA)
 	quadro.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	quadro.add_theme_stylebox_override("panel", UIKit.control_box(UIKit.CARD_HOVER, UIKit.BORDER, 8))
-	var icone := Icones.novo(CATEGORIAS[def.category][1], UIKit.ACCENT if ganha else UIKit.MUTED, 30)
-	icone.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	quadro.add_theme_stylebox_override("panel", UIKit.control_box(UIKit.CARD if ganha else UIKit.CARD_HOVER, UIKit.BORDER, 7))
+	var icone := TextureRect.new()
+	icone.texture = Icones.conquista(id, ganha)
+	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	quadro.add_child(icone)
 	return quadro
 
@@ -56,7 +54,7 @@ static func cartao(sim: Simulation, def: Dictionary, aqui: String, antes: Dictio
 	quadro.get_parent().size_flags_vertical = Control.SIZE_FILL
 	var linha := UIKit.hbox(12)
 	quadro.add_child(linha)
-	linha.add_child(emblema(sim, def, aqui != "" if sim != null else ganha))
+	linha.add_child(emblema("secreta" if secreta else str(def.id), aqui != "" if sim != null else ganha))
 	var textos := UIKit.vbox(3)
 	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	linha.add_child(textos)
@@ -72,6 +70,8 @@ static func cartao(sim: Simulation, def: Dictionary, aqui: String, antes: Dictio
 	topo.add_child(estrelas)
 	textos.add_child(topo)
 	textos.add_child(UIKit.wrap("Só dá para saber depois que acontece." if secreta else str(def.description), 13))
+	if sim != null and def.has("item"):
+		textos.add_child(UIKit.wrap("Para o escritório: %s" % sim.data.get_item("campus_item", def.item).name, 12))
 	if aqui != "":
 		textos.add_child(UIKit.label("✓ %s" % UIKit.date_br(aqui), 13, UIKit.GOOD))
 	elif not progresso.is_empty():

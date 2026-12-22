@@ -112,6 +112,7 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 - **Janela** tem fundo opaco, borda de 1 px, sombra e título em grafite com ícone e uma linha embaixo. Arrasta pelo título e nunca sai da área entre as barras. Só aba muda de tamanho.
 - **Teclado:** F1 a F12 abrem as doze primeiras abas (o Glossário, última, só pelo dock ou pelos "?"), L abre o log, Esc fecha a janela aberta e, sem nenhuma, chama o menu.
 - **Ícones** são traços de 1,8 px em grade de 24, sempre com o nome embaixo no dock.
+- **Emblemas das conquistas** são outra família: um SVG por conquista em `assets/conquistas/<id>.svg`, editável no [Figma](https://www.figma.com/design/sK3RyhHr85fxV3x1TVrXRI). Grade de 48, margem de 3 a 5, traço de 2,4 com pontas redondas e só três cores: grafite `#2C3230`, âmbar `#FFB000` e papel `#FFFDF7`, que `Icones.conquista` troca pelas do tema. O desenho ilustra o nome da conquista, não a categoria, e o âmbar vai na forma principal. Apagado, o âmbar vira areia e o grafite vira cinza. Ganha: cada uma se reconhece sem ler. Paga: conquista nova pede um desenho novo, e o teste cobra.
 
 ### Como o campus é montado
 
@@ -183,7 +184,7 @@ São as cores do material, antes da luz: na tela o piso e o gramado aparecem mai
 
 ### Peças
 
-**Troféus** são peças de 1 x 1 m sobre `_pedestal()`, com placa dourada na frente. O que os distingue de longe é a silhueta de cima do pedestal, então cada um tem uma só forma grande. Com o ícone da aba e o contorno âmbar do aviso, eles são a cara das conquistas. O ícone de uma conquista ganha é a exceção ao "ícone parado nunca é âmbar": aceso ou apagado é a informação do cartão. Ganha-se um prêmio que fica à vista no escritório; paga-se uma peça nova por objeto, e por isso só 13 das 48 conquistas têm um.
+**Troféus** são peças de 1 x 1 m sobre `_pedestal()`, com placa dourada na frente. O que os distingue de longe é a silhueta de cima do pedestal, então cada um tem uma só forma grande. Com o ícone da aba e o contorno âmbar do aviso, eles são a cara das conquistas. O emblema de uma conquista ganha é a exceção ao "ícone parado nunca é âmbar": aceso ou apagado é a informação do cartão. Ganha-se um prêmio que fica à vista no escritório; paga-se uma peça nova por objeto, e por isso só 13 das 48 conquistas têm um.
 
 ![Vitrine das peças: postos, avatares, avisos e racks nos três estados](img/pecas-3d.png)
 

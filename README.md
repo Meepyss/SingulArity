@@ -202,7 +202,7 @@ São 48, em oito categorias e três níveis de dificuldade. Cada uma avisa na te
 - **Partida e coleção.** `state.achievements` vai no save e começa vazio a cada partida. A coleção do jogador soma todas as partidas, fica em `user://conquistas.cfg` e aparece no menu inicial.
 - **Não mudam as regras.** Nenhuma dá dinheiro nem bônus de produção. Os sete objetos antigos mantêm o +0,5 de conforto; os seis novos são só decoração. O que se ganha é não empurrar todo mundo para o mesmo caminho; o que se paga é que quem não liga para coleção tem pouco motivo para persegui-las.
 - **Desafios opostos.** Alguns pedem filosofias diferentes, ou crescer sem crescer a equipe, então nenhuma partida leva todas. Os finais ruins são secretos.
-- **Nova conquista é dado.** Uma linha em `data/achievements/conquistas.json` com condições sobre as métricas de `WorldState.metrics()` (`min`, `max`, `is`), `past` para o que já aconteceu e `streak` para meses seguidos. A regra está em `AchievementSystem`, conferida depois de cada ação e no fechamento do mês.
+- **Nova conquista é dado e um desenho.** O ícone vai em `assets/conquistas/<id>.svg` (regras no [guia visual](docs/guia-visual.md)). A condição é uma linha em `data/achievements/conquistas.json` com condições sobre as métricas de `WorldState.metrics()` (`min`, `max`, `is`), `past` para o que já aconteceu e `streak` para meses seguidos. A regra está em `AchievementSystem`, conferida depois de cada ação e no fechamento do mês.
 
 Medido com o bot, 3 seeds por estilo e 132 meses: o cauteloso termina com 16 a 17, o equilibrado com 15 a 18 e o agressivo com 24 a 26. O bot não publica papers, não libera pesos, não usa Ciência aberta e não liga o laço, então 16 conquistas nunca saíram para ele: a dificuldade delas é estimativa.
 

@@ -54,7 +54,7 @@ func _proxima() -> void:
 	var def: Dictionary = item.def
 	UIKit.clear(self)
 	var linha := UIKit.hbox(12)
-	linha.add_child(Conquistas.emblema(GameState.sim, def, true))
+	linha.add_child(Conquistas.emblema(def.id, true))
 	var textos := UIKit.vbox(2)
 	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	textos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
