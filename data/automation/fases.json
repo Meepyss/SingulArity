@@ -1,0 +1,10 @@
+{
+	"type": "automation_phase",
+	"_comentario": "Fases de autonomia das equipes. share: parte do trabalho que o modelo assume; speed: velocidade dele nessa parte; tokens_m: milhões de tokens por pessoa da equipe por mês; error: pontos perdidos por erros que passam, com segurança 0; learning: aprendizado das pessoas; morale: pontos de moral.",
+	"items": [
+		{"id": "copiloto", "name": "Copiloto", "level": 1, "tech": "tool_use", "min_capability": 100, "share": 0.25, "speed": 3, "tokens_m": 100000, "error": 3, "learning": -0.1, "morale": 1,
+		 "description": "O modelo ajuda cada pessoa no dia a dia. Quem decide e confere tudo é a equipe."},
+		{"id": "estagiario", "name": "Estagiário", "level": 2, "tech": "code_assistants", "min_capability": 130, "share": 0.5, "speed": 6, "tokens_m": 400000, "error": 12, "learning": -0.4, "morale": -3,
+		 "description": "O modelo executa tarefas bem definidas do começo ao fim. A equipe define a tarefa e revisa o resultado."}
+	]
+}

@@ -198,7 +198,7 @@ func _update_estimate() -> void:
 	_estimate_box.add_child(UIKit.wrap("Previsão: capacidade %s (melhor do mercado hoje: %s) · segurança %s · custo de inferência %s" % [
 		UIKit.num(est.capability), UIKit.num(best), UIKit.num(est.safety), UIKit.num(est.inference_cost, 2)], 15, UIKit.TEXT))
 	var days := maxf(est.compute_days, 0)
-	var cost := ComputeSystem.monthly_cost(sim) * sim.state.training_share * days / 30.0
+	var cost := ComputeSystem.monthly_cost(sim) * (1.0 - ComputeSystem.internal_share(sim)) * sim.state.training_share * days / 30.0
 	var hints := UIKit.hbox(2)
 	hints.add_child(UIKit.muted("Entenda:", 12))
 	for term_id in ["capacidade", "seguranca", "custo_inferencia", "pf_dias", "dados_treino"]:

@@ -31,6 +31,7 @@ static func listar(sim: Simulation) -> Array:
 	_campus(sim, out)
 	_equipes(sim, out)
 	_projetos(sim, out)
+	_automacao(sim, out)
 	var ordenada := []
 	for nivel in ORDEM:
 		ordenada.append_array(out.filter(func(p): return p.nivel == nivel))
@@ -39,6 +40,12 @@ static func listar(sim: Simulation) -> Array:
 
 static func _add(out: Array, nivel: String, painel: String, texto: String, detalhe: String = "") -> void:
 	out.append({"nivel": nivel, "painel": painel, "texto": texto, "detalhe": detalhe})
+
+
+## Autonomia sem compute só faz parte do trabalho.
+static func _automacao(sim: Simulation, out: Array) -> void:
+	if AutomationSystem.coverage(sim) < 0.95:
+		_add(out, ATENCAO, "Compute", "Modelo da casa sem compute", "Ele só faz %s do que as equipes pediram. Reserve mais compute interno ou baixe a autonomia." % UIKit.pct(AutomationSystem.coverage(sim), 0))
 
 
 ## Projeto sem gente não anda; produto pronto não rende nada até sair.

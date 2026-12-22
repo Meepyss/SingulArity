@@ -76,6 +76,7 @@ ui/                  Interface por cima do campus, montada em código
 data/                Conteúdo do jogo em JSON
   config/            balance.json (todos os números de balanceamento) e nomes
   techs/             Árvore de tecnologia (20 técnicas, 2017 a 2024)
+  automation/        Fases de autonomia das equipes (copiloto, estagiário)
   founder/           Origens, habilidades, especializações e aparência do fundador
   campus/            Prédios, móveis, conquistas e opções de marca do lab
   compute/           Ofertas de GPU na nuvem, por geração
@@ -803,6 +804,51 @@ Medido com o bot, 36 seeds e 84 meses, contra a main com equipes (medianas no fi
 
 **Save versão 16:** saves antigos abrem sem projetos nem produtos próprios.
 
+### Modelos que trabalham no lab: copiloto e estagiário
+
+Regras em `AutomationSystem` (`sim/systems/automation_system.gd`), números no bloco `automation` de `balance.json` e fases em `data/automation/fases.json`. É a primeira entrega da substituição gradual das equipes; as fases seguintes estão no [backlog](docs/backlog.md).
+
+O jogador escolhe na aba Pessoas o **modelo da casa** (qualquer um já avaliado, lançado ou não) e a **autonomia** de cada equipe. Na aba Compute, reserva a fatia de **compute interno**, que sai antes da divisão entre treino e inferência.
+
+| Fase | Técnica | Capacidade mínima (treino / produto / pesquisa) | Parte do modelo | Velocidade | Produção |
+|---|---|---|---|---|---|
+| Copiloto | `tool_use` | 100 / 105 / 110 | 25% | 3x | 1,2x |
+| Estagiário | `code_assistants` | 130 / 135 / 140 | 50% | 6x | 1,71x |
+
+- **Produção:** `1 ÷ ((1 − parte) + parte ÷ velocidade)`, a lei de Amdahl. A parte humana limita a equipe: com metade delegada, nenhum modelo passa de 2x.
+- **Velocidade:** cresce com a capacidade acima do mínimo, até 1,5x. O foco em código rende mais 30% no treino e 15% no produto.
+- **Adaptação:** a parte delegada sobe 10 pontos por mês e cai na hora se faltar compute ou se o modelo piorar.
+- **Compute pedido:** pessoas × tokens da fase × custo de inferência do modelo da casa.
+- **Erros:** até 3 pontos no copiloto e 12 no estagiário, vezes `1 − segurança ÷ 100`. Na pesquisa tiram chance de sucesso, no treino tiram segurança do modelo novo e no produto tiram aptidão nos projetos.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Copiloto | 20% mais produção e 1 ponto de moral | Compute interno, erros pequenos e 10% menos aprendizado |
+| Estagiário | 71% mais produção | Quatro vezes os tokens, erros maiores, 40% menos aprendizado e 3 pontos de moral |
+| Usar o modelo mais capaz | Fases mais cedo e mais velocidade | Custo de inferência maior, logo mais compute |
+| Reservar compute interno | Autonomia por inteiro | Treino mais lento e menos tokens vendidos |
+
+**Por que o multiplicador vem depois dos tetos de treino e de produto:** equipes grandes já batem no teto, então dentro dele o modelo não mudaria nada.
+
+Medido com o bot, 36 seeds e até 120 meses, contra a main com projetos (medianas em dezembro de 2023, cauteloso / equilibrado / agressivo):
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Caixa ($ mi) | 99 / 166 / 296 | 99 / 166 / 297 |
+| Capacidade | 105 / 116 / 129 | 105 / 116 / 129 |
+| Pontos de pesquisa guardados | 129 / 271 / 1134 | 129 / 271 / 1337 |
+| Moral | 63 / 67 / 71 | 63 / 67 / 72 |
+| Duração da partida (meses) | 109 / 102 / 105 | 109 / 102 / 107 |
+| Partidas que chegam aos 120 meses | 6 / 0 / 3 | 6 / 0 / 2 |
+| Partidas que usam a autonomia em algum momento | - | 0% / 8% / 97% |
+
+**Pontos de atenção:**
+- O efeito na economia ainda é pequeno. O bot cauteloso nunca usa, o equilibrado quase nunca, e só o agressivo mostra diferença. O pedido de compute dele fica perto de 1% a 2% do total.
+- A maioria das partidas do bot acaba entre 2025 e 2026, antes de as fases avançadas fazerem sentido. A próxima entrega precisa tratar do fim de jogo.
+- O bot limita o compute interno a 8% do total, então os números não medem quem aposta tudo na automação.
+
+**Save versão 17:** saves antigos abrem com todas as equipes só com gente e sem compute interno.
+
 ### Pessoas avançado: disputa de talentos, estrelas e cultura
 
 Regras em `TalentSystem` (`sim/systems/talent_system.gd`), números no bloco `talent` de `balance.json` e habilidades das estrelas em `data/people/estrelas.json`. Na interface, tudo fica na aba Pessoas.
@@ -886,7 +932,7 @@ Origens comparadas com o bot equilibrado, 24 seeds, antes de juntar com o campus
 
 `tools/simulate.gd` aceita `--fundador=startups` (ou outra origem) para comparar e `--fundador=nenhum` para desligar. Sem fundador, os efeitos são neutros: as 24 partidas do bot saem idênticas às da versão anterior. Colunas novas na telemetria: `founder_level` (soma dos níveis), `founder_focus` e `founder_perks`.
 
-**Save versão 14:** saves antigos seguem sem fundador, e o jogador cria um na aba Fundador quando quiser. **Versão 17:** quem já tinha fundador fica com o rosto redondo e pode trocar.
+**Save versão 14:** saves antigos seguem sem fundador, e o jogador cria um na aba Fundador quando quiser. **Versão 18:** quem já tinha fundador fica com o rosto redondo e pode trocar.
 
 ### Interface
 

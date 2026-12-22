@@ -53,7 +53,7 @@ static func output_of(sim: Simulation, people: Array) -> float:
 		return 0.0
 	var total := 0.0
 	for e in people:
-		total += fit(sim, e) / 100.0 * PeopleSystem.productivity(sim, e)
+		total += fit(sim, e) / 100.0 * PeopleSystem.productivity(sim, e) * AutomationSystem.output_mult(sim, e.team)
 	return total * pow(people.size(), float(cfg(sim).crowd_exponent) - 1.0)
 
 
@@ -228,8 +228,10 @@ static func expected_quality(sim: Simulation, p: Dictionary) -> float:
 	return _quality(sim, p, float(p.fit_sum) / float(p.done) if float(p.done) > 0.0 else average_fit(sim, squad(sim, p.id)))
 
 
+## Aptidão média do que foi feito: a das pessoas, menos os erros do modelo da
+## casa que passaram pela revisão da equipe de cada uma.
 static func average_fit(sim: Simulation, people: Array) -> float:
-	return people.reduce(func(acc, e): return acc + fit(sim, e), 0.0) / maxf(1.0, people.size())
+	return people.reduce(func(acc, e): return acc + maxf(0.0, fit(sim, e) - AutomationSystem.error_points(sim, e.team)), 0.0) / maxf(1.0, people.size())
 
 
 ## Prazo e qualidade de um projeto que ainda não começou: {days, quality}.

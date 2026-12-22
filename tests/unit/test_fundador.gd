@@ -171,7 +171,7 @@ func test_save_guarda_o_fundador() -> void:
 func test_save_sem_rosto_ganha_o_primeiro() -> void:
 	sim.create_founder(_spec())
 	var antigo := SaveSystem.serialize(sim)
-	antigo.save_version = 16
+	antigo.save_version = 17
 	antigo.sim.state.founder.look.erase("rosto")
 	var res := SaveSystem.migrate(antigo)
 	assert_true(res.ok, res.error)

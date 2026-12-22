@@ -106,6 +106,20 @@ const SCHEMAS := {
 		"effects": TYPE_DICTIONARY,
 		"spotlight": TYPE_FLOAT,
 	},
+	"automation_phase": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"level": TYPE_FLOAT,
+		"tech": TYPE_STRING,
+		"min_capability": TYPE_FLOAT,
+		"share": TYPE_FLOAT,
+		"speed": TYPE_FLOAT,
+		"tokens_m": TYPE_FLOAT,
+		"error": TYPE_FLOAT,
+		"learning": TYPE_FLOAT,
+		"morale": TYPE_FLOAT,
+		"description": TYPE_STRING,
+	},
 	"team_focus": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -704,6 +718,11 @@ func validate_references() -> void:
 		var tier := int(techs[id].get("tier", 1))
 		if tier < 1 or tier > 5:
 			errors.append("tech \"%s\": \"tier\" deve ser de 1 a 5" % id)
+	for p in get_all("automation_phase"):
+		if not techs.is_empty() and not techs.has(str(p.tech)):
+			errors.append("fase \"%s\": técnica \"%s\" não existe" % [p.id, p.tech])
+		if float(p.share) <= 0.0 or float(p.share) > 1.0:
+			errors.append("fase \"%s\": \"share\" deve ficar entre 0 e 1" % p.id)
 	_validate_strategy_references()
 	_validate_glossary_references()
 	for perk in get_all("founder_perk"):

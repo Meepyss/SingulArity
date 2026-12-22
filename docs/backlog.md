@@ -152,6 +152,16 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 - [ ] Rivais com equipe nomeada (hoje quem sai do seu lab some no rival, sem efeito na força dele)
 - [ ] Eventos de cultura (manifesto interno, saída em grupo de pesquisadores de segurança)
 
+### Modelos que substituem as equipes
+
+Decisão de 22/12/2026: a automação vai até o fim, com risco de perder o controle. Cinco fases, cada uma opcional.
+
+- [x] Copiloto e Estagiário: autonomia por equipe, modelo da casa, compute interno e erros que passam pela revisão
+- [ ] Fim de jogo que se sustenta depois de 2026 (hoje a maioria das partidas do bot acaba antes)
+- [ ] Equipe mista, com a equipe de Segurança que audita os modelos
+- [ ] Equipe autônoma, visível no campus
+- [ ] Laço de autoaperfeiçoamento e finais: lançar sem auditar pode encerrar a partida
+
 ### Fundador
 
 - [x] Criação do fundador: nome, aparência e origem, com peças modeladas no Blender
