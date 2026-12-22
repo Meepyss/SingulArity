@@ -202,7 +202,7 @@ func _update_estimate() -> void:
 		best = maxf(best, m.capability)
 	var eta: String = "—" if est.eta_days < 0 else UIKit.days(est.eta_days)
 	_estimate_box.add_child(UIKit.wrap("Previsão: capacidade %s (melhor do mercado hoje: %s) · segurança %s · custo de inferência %s" % [
-		UIKit.num(est.capability), UIKit.num(best), Equipes.texto_seguranca(sim, {"safety": est.safety, "gap": AuditSystem.gap_for_new_model(sim)}), UIKit.num(est.inference_cost, 2)], 15, UIKit.TEXT))
+		UIKit.num(est.capability), UIKit.num(best), Equipes.texto_seguranca(sim, {"safety": est.safety, "gap": AuditSystem.gap_for_new_model(sim)}), UIKit.num(est.inference_cost, 2)], 14, UIKit.TEXT))
 	var days := maxf(est.compute_days, 0)
 	var cost := ComputeSystem.monthly_cost(sim) * (1.0 - ComputeSystem.internal_share(sim)) * sim.state.training_share * days / 30.0
 	var hints := UIKit.hbox(2)
@@ -211,7 +211,7 @@ func _update_estimate() -> void:
 		hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
 		hints.add_child(Glossary.help_button(term_id))
 	_estimate_box.add_child(UIKit.wrap("Compute: %s PF-dias · prazo do pré-treino: %s (mínimo de %s para esse tamanho) · custo aproximado de compute: %s" % [
-		UIKit.big(est.compute_pflop_days), eta, UIKit.days(est.min_days), UIKit.money_short(cost)], 15, UIKit.TEXT))
+		UIKit.big(est.compute_pflop_days), eta, UIKit.days(est.min_days), UIKit.money_short(cost)], 14, UIKit.TEXT))
 	_estimate_box.add_child(UIKit.wrap("Depois do pré-treino: %d dias de avaliação · red teaming, se quiser, %d dias por rodada" % [
 		int(sim.cfg.training.eval_days), int(sim.cfg.training.red_team_days)]))
 	_estimate_box.add_child(UIKit.wrap("Dados de treino: capacidade x%s · segurança %s%s" % [

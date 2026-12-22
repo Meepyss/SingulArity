@@ -53,13 +53,15 @@ func _proxima() -> void:
 	var item: Dictionary = _fila.pop_front()
 	var def: Dictionary = item.def
 	UIKit.clear(self)
-	var linha := UIKit.hbox(14)
+	var linha := UIKit.hbox(12)
 	linha.add_child(Conquistas.emblema(GameState.sim, def, true))
 	var textos := UIKit.vbox(2)
 	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	textos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	textos.add_child(UIKit.label("Conquista %s%s" % ["★".repeat(int(def.level)), "  ·  nova na coleção" if item.nova else ""], 12, UIKit.ACCENT))
-	textos.add_child(UIKit.wrap(def.name, 18, UIKit.TEXT))
+	var nome := UIKit.nome(def.name)
+	nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	textos.add_child(nome)
 	textos.add_child(UIKit.wrap(def.description, 13))
 	if def.has("item"):
 		textos.add_child(UIKit.wrap("Para o escritório: %s" % GameState.sim.data.get_item("campus_item", def.item).name, 13, UIKit.TEXT))

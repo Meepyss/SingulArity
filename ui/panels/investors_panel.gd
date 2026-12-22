@@ -50,13 +50,13 @@ func _round_card() -> Control:
 			rows.append([name, UIKit.money_short(o.amount), UIKit.pct(o.dilution), UIKit.money_short(o.pre_money),
 				UIKit.wrap("; ".join(terms) if not terms.is_empty() else "sem exigências", 13, UIKit.TEXT),
 				UIKit.button("Aceitar", func(): UIKit.act(sim.accept_round_offer(idx)))])
-		box.add_child(UIKit.label("%s: propostas válidas até %s" % [s.round_offers[0].round_name, UIKit.date_br(s.round_offers[0].expires)], 15))
+		box.add_child(UIKit.label("%s: propostas válidas até %s" % [s.round_offers[0].round_name, UIKit.date_br(s.round_offers[0].expires)], 14))
 		box.add_child(UIKit.table(["Investidor", "Aporte", Glossary.label("Diluição", "diluicao", 13), Glossary.label("Valuation pré", "valuation", 13), "Condições", ""], rows, 4))
 		box.add_child(UIKit.button("Recusar todas", func(): UIKit.act(sim.decline_round_offers())))
 	else:
 		var st := InvestorSystem.round_status(sim)
 		if not st.round.is_empty():
-			box.add_child(UIKit.label("Próxima: %s (diluição alvo de %s)" % [st.round.name, UIKit.pct(float(st.round.dilution), 0)], 15))
+			box.add_child(UIKit.label("Próxima: %s (diluição alvo de %s)" % [st.round.name, UIKit.pct(float(st.round.dilution), 0)], 14))
 		for e in st.errors:
 			box.add_child(UIKit.muted("• " + e))
 		var b := UIKit.button("Abrir rodada", func(): UIKit.act(sim.open_funding_round()))
@@ -66,7 +66,7 @@ func _round_card() -> Control:
 		var rows := []
 		for r in s.funding_rounds:
 			rows.append([r.round_name, sim.data.get_item("investor", r.investor_id).get("name", r.investor_id), UIKit.money_short(r.amount), UIKit.pct(r.dilution), UIKit.date_br(r.date)])
-		box.add_child(UIKit.label("Histórico", 15, UIKit.ACCENT))
+		box.add_child(UIKit.heading("Histórico", 14))
 		box.add_child(UIKit.table(["Rodada", "Investidor", "Aporte", "Diluição", "Data"], rows))
 	return box.get_parent()
 
@@ -112,7 +112,7 @@ func _board_card() -> Control:
 func _ipo_card() -> Control:
 	var box := Glossary.title(UIKit.card("IPO"), "ipo")
 	if InvestorSystem.is_public(sim):
-		box.add_child(UIKit.label("Capital aberto desde %s. Levantou %s." % [UIKit.date_br(sim.state.ipo.date), UIKit.money_short(sim.state.ipo.amount)], 15))
+		box.add_child(UIKit.label("Capital aberto desde %s. Levantou %s." % [UIKit.date_br(sim.state.ipo.date), UIKit.money_short(sim.state.ipo.amount)], 14))
 		box.add_child(UIKit.muted("Todo trimestre o mercado espera receita +%s sobre o trimestre anterior." % UIKit.pct(float(sim.cfg.strategy.investors.ipo.quarterly_growth_expected) * MarketSystem.growth_pace(sim, sim.clock.date), 1)))
 		return box.get_parent()
 	box.add_child(UIKit.wrap("Vende %s da empresa na bolsa." % UIKit.pct(float(sim.cfg.strategy.investors.ipo.float), 0), 13))

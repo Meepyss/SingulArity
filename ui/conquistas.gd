@@ -61,7 +61,8 @@ static func cartao(sim: Simulation, def: Dictionary, aqui: String, antes: Dictio
 	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	linha.add_child(textos)
 	var topo := UIKit.hbox(6)
-	var nome := UIKit.wrap("Conquista secreta" if secreta else str(def.name), 15, UIKit.TEXT if ganha else UIKit.MUTED)
+	var nome := UIKit.nome("Conquista secreta" if secreta else str(def.name), 14, UIKit.TITLE if ganha else UIKit.MUTED)
+	nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	topo.add_child(nome)
 	var estrelas := UIKit.label("★".repeat(int(def.level)), 13, UIKit.ACCENT if ganha else UIKit.MUTED)
@@ -99,14 +100,15 @@ static func _valor(p: Dictionary, v: float) -> String:
 static func categoria(id: String, ganhas: int, total: int, cartoes: Array, colunas: int) -> Control:
 	var caixa := UIKit.vbox(8)
 	var topo := UIKit.hbox(8)
-	topo.add_child(Icones.novo(CATEGORIAS[id][1], UIKit.ACCENT, 18))
+	topo.add_child(Icones.novo(CATEGORIAS[id][1], UIKit.MUTED, 18))
 	topo.add_child(UIKit.heading(CATEGORIAS[id][0], 16))
 	topo.add_child(UIKit.muted("%d de %d" % [ganhas, total], 13))
 	caixa.add_child(topo)
+	caixa.add_child(HSeparator.new())
 	var grade := GridContainer.new()
 	grade.columns = colunas
-	grade.add_theme_constant_override("h_separation", 10)
-	grade.add_theme_constant_override("v_separation", 10)
+	grade.add_theme_constant_override("h_separation", 12)
+	grade.add_theme_constant_override("v_separation", 12)
 	for c in cartoes:
 		grade.add_child(c)
 	# Linha incompleta: sem os vazios, um cartão sozinho tomaria a largura toda.

@@ -1,16 +1,24 @@
 # Backlog do SingulArity
 
-> **Cópia em Markdown para agents.** Origem: [Claude Doc](https://claude.ai/artifact/ECu2xCbzDPMCTaVVChQ4YS), exportado e atualizado em 2026-12-16 (autor: Rodrigo).
-> Esta cópia é um retrato daquela data. Se ela contradizer o código ou o `README.md`, o código vale. Veja `AGENTS.md`.
+> **Cópia em Markdown para agents.** Origem: [Claude Doc](https://claude.ai/artifact/ECu2xCbzDPMCTaVVChQ4YS), exportado em 2026-12-16 (autor: Rodrigo) e atualizado aqui em 2026-12-22.
+> Se ela contradizer o código ou o `README.md`, o código vale. Veja `AGENTS.md`.
 
-Tarefas de desenvolvimento em Godot 4, em ordem de prioridade: cada fase só começa quando a anterior gera um jogo jogável. Situação atual: Fases 0 e 1 concluídas; Fase 2 em andamento, com as etapas 1 a 7 do plano de ritmo feitas (rivais, mercado e holofote, ritmo base, pesquisa profunda, calendário do mundo e eras, reputação com memória, inteligência e relações com rivais). Depois do plano de ritmo vieram os épicos de segurança e incidentes, compute avançado, produtos e pessoas avançado, o que fecha a Fase 2. A Fase 4 começou pela apresentação: o jogo acontece no campus 3D, que se monta sozinho a partir da partida, com as abas em janelas. Construir à mão ainda não existe.
+Tarefas de desenvolvimento em Godot 4, por fase. O porquê de cada escolha do Rodrigo, com o que se ganha e o que se paga, está em [`decisoes.md`](decisoes.md).
+
+**Situação em 22/12/2026 (até o PR 49):**
+
+- **Fases 0 e 1:** concluídas, menos ter várias equipes da mesma função.
+- **Fase 2:** todos os épicos principais estão no jogo, inclusive os modelos que substituem as equipes. Sobram complementos, marcados com `[ ]`.
+- **Fase 3:** começou. Já tem menu inicial, tutorial, glossário e cinco finais.
+- **Fase 4:** o campus 3D é a tela do jogo, e o jogador compra prédio e móveis. Faltam paredes e salas, e o datacenter ainda se monta sozinho.
+- **Em andamento:** acabamento da interface (tipografia e bloco "Situação do lab"), na Fase 3.
 
 ## Pilares de design
 
 O jogo prioriza profundidade e liberdade de escolha: toda decisão grande deve ter pelo menos dois caminhos viáveis, cada um com custo claro. Decisões já tomadas:
 
 - **Motor:** Godot 4 com GDScript, que tem sintaxe parecida com Python.
-- **Interface:** gestão por painéis e dashboards até a Fase 3. Decisão de 16/12/2026: a interface em painéis vai ser substituída pela interface dentro do jogo 3D. Até lá, os painéis 2D ficam mínimos (só o necessário para jogar e testar cada mecânica), e cada sistema novo expõe leituras prontas na simulação para a camada 3D usar.
+- **Interface:** o campus 3D é a tela do jogo, e as abas abrem em janelas sobre ele. Cada sistema novo expõe leituras prontas na simulação para a interface e o campus usarem.
 - **Referência:** sistemas inspirados no Software Inc, com labs, nomes e conteúdo fictícios.
 - **Simulação separada da interface:** a lógica roda em scripts sem dependência de cena, o que facilita testar, salvar e balancear.
 - **Orientado a dados:** tecnologias, eventos, rivais e produtos ficam em arquivos de dados, não no código. Isso abre espaço para mods e acelera o balanceamento.
@@ -127,7 +135,7 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 - [x] Resposta ao incidente com prazo: corrigir, tirar do ar, minimizar (com chance), ou a resposta padrão
 - [x] Rivais também sofrem incidentes (manchete e histórico)
 - [ ] Incidentes que mexem na demanda dos rivais e nos ciclos de hype
-- [ ] Equipe de segurança dedicada que reduz a chance de incidente fora do red teaming
+- [x] Equipe de Segurança dedicada: revisa o trabalho dos modelos, o que reduz incidentes internos e a lacuna que aumenta os demais
 
 ### Produtos
 
@@ -154,7 +162,7 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 
 ### Modelos que substituem as equipes
 
-Decisão de 22/12/2026: a automação vai até o fim, com risco de perder o controle. Cinco fases, cada uma opcional.
+Decisão de 21/12/2026: a automação vai até o fim, com risco de perder o controle. Cinco fases, cada uma opcional.
 
 - [x] Copiloto e Estagiário: autonomia por equipe, modelo da casa, compute interno e erros que passam pela revisão
 - [x] Fim de jogo que se sustenta até 2030: GPUs novas, mercado que desacelera, metas do board proporcionais e bot que não paga compute parado
@@ -251,8 +259,8 @@ Etapa 7 do [plano de ritmo](plano-ritmo-fase2.md).
 - [x] Relação por rival (hostil, neutra, cordial) que muda a reação de preço
 - [x] Parceria de pesquisa: pesquisa mais rápida, mas o parceiro usa as suas técnicas
 - [x] Histórico de cada rival (lançamentos, rodadas, cortes de preço, parcerias, falência)
-- [ ] Acordos de compute com big techs (com o épico de compute avançado)
-- [ ] Rivais tentam levar seus talentos (com pessoas avançado)
+- [ ] Acordos de compute com big techs (ficou de fora do épico de compute avançado)
+- [x] Rivais tentam levar seus talentos (feito em pessoas avançado)
 - [ ] Bot que usa analistas e parcerias
 
 ### Mercado avançado
@@ -283,39 +291,48 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Metas progressivas que destravam sistemas aos poucos
 - [ ] Suporte a mods carregando os arquivos de dados de uma pasta externa (o carregamento com override já existe)
 - [ ] Rodada de balanceamento guiada pela telemetria, incluindo o caixa das rodadas de investimento, que hoje está alto para a economia
-- [ ] Bot de teste mais esperto, que prevê lançamentos rivais e não aluga compute até o limite de queima
+- [x] Bot de teste que aluga só o compute que usa e troca GPU velha
+- [ ] Bot de teste que prevê lançamentos rivais
+- [ ] Rever a dificuldade do fim de jogo: auditar todas as gerações parece fácil demais (8 de 12 partidas do bot equilibrado terminaram em AGI segura)
 - [ ] Passar a interface do código para cenas `.tscn` a partir do layout no Figma
 - [x] Fazer o teste de fumaça da interface falhar com erro de script, não só com crash
 - [x] Tema visual da interface: Terminal de Operações; trocado pelo Campus claro em 21/12/2026 ([`guia-visual.md`](guia-visual.md))
 - [x] UX da interface: lista "Precisa de você", marcas nas abas, confirmação do que não tem volta, menu, tamanho da interface, log com filtro e leitura de valores nos gráficos
+- [x] Mercado e Estratégia em sub-abas, com o essencial primeiro, barras de meta e tendência
+- [x] Telas sem parágrafo de explicação: os textos foram para o tutorial e o "?" de cada janela
+- [x] Pesquisa desenhada como rede neural
+- [ ] Tipografia Painel condensado (Barlow) e linhas novas em toda a interface (em andamento)
+- [ ] Refazer o bloco "Situação do lab" do Painel (em andamento)
+- [x] Conquistas: lista ampliada para 48, aviso na tela, aba própria e coleção entre partidas (pedido do Rodrigo, 22/12/2026)
 - [ ] Dispensar sugestões e escolher o que pausa o jogo, por tipo de aviso
 - [ ] Teste de usabilidade com 3 a 5 pessoas que nunca viram o jogo, nos primeiros 20 minutos
-- [ ] Áudio e ícones da interface
+- [x] Ícones da interface
+- [ ] Áudio: efeitos e música
 - [ ] Localização em português e inglês
 - [ ] Build e publicação (itch.io para testes, Steam depois)
 
 ## Fase 4: mundo em 3D, escritório e datacenter
 
-O 3D entra como uma camada visual e de construção por cima da mesma simulação. Decisão de 16/12/2026: a aba onde o jogo se passa hoje vai virar a interface dentro do jogo 3D, em vez de continuar como painéis separados. Esta fase só começa depois que a Fase 3 deixa o jogo completo, porque o 3D multiplica o custo de qualquer mudança de regra.
+O 3D entra como uma camada visual e de construção por cima da mesma simulação. A ideia inicial era começar só depois da Fase 3, mas ela foi antecipada em 21/12/2026: o campus virou a tela do jogo, e o jogador já constrói nele. Ponto de atenção: desde então, mudança de regra que aparece no campus custa mais, porque mexe também no 3D.
 
 Trade-offs principais:
 
 - **Custo:** é a fase mais cara do projeto. Exige arte 3D, câmera, animação, pathfinding e otimização. É provável que custe mais do que as Fases 1 e 2 somadas.
 - **Arquitetura:** a regra "simulação separada da interface" fica ainda mais importante. O mundo 3D só lê o estado e envia ações, como a `ui/` faz hoje. Se a regra do jogo for para dentro das cenas 3D, os testes headless, o bot e a telemetria deixam de funcionar.
-- **Renderer e export:** o projeto usa hoje o renderer Compatibility, pensado para painéis e para export web. Um 3D com iluminação boa pede Forward+ ou Mobile, o que pesa em máquina fraca e limita o build web para o itch.io.
+- **Renderer e export:** o jogo usa o renderer Compatibility, que mantém o build web para o itch.io e foi o mais rápido no notebook do Rodrigo. O preço é uma iluminação mais simples que a do Forward+.
 - **Save e balanceamento:** o layout do escritório e do datacenter entra no save (nova versão com migração). Se os itens tiverem efeito na simulação (moral, produtividade, eficiência de treino), eles precisam de balanceamento como qualquer outro sistema. Se forem só cosméticos, a construção perde sentido.
 - **Liberdade de escolha:** construir deve ser uma opção com ganho e custo, não uma obrigação. Quem prefere jogar só por painéis continua com um escritório e um datacenter "automáticos", com eficiência um pouco menor.
 
 ### Decisões antes de começar
 
-Protótipo, medições e propostas de decisão em [`fase4-prototipo.md`](fase4-prototipo.md). Os itens abaixo ficam abertos até o Rodrigo decidir.
+Protótipo, medições e propostas de decisão em [`fase4-prototipo.md`](fase4-prototipo.md). O que já foi decidido está em [`decisoes.md`](decisoes.md).
 
-- [ ] Protótipo descartável de 2 a 3 semanas: uma sala, posicionar mesas, um colaborador andando até a mesa. Medir o custo real antes de assumir a fase
+- [x] Protótipo descartável: uma sala, posicionar mesas, colaboradores andando até a mesa, com o custo medido
 - [x] Definir o estilo de arte: Campus diurno, isométrico de cantos arredondados ([`guia-visual.md`](guia-visual.md))
 - [x] Definir o pipeline dos modelos: todo objeto 3D é modelado no Blender e exportado em glTF, sem kits prontos ([`guia-visual.md`](guia-visual.md))
 - [x] Primeiras 20 peças definitivas (mesa, cadeira, rack, avatares, paredes, pisos, plantas e avisos) em `assets/modelos/`
-- [ ] Medir as peças com 200 avatares e 2.000 racks numa GPU real e ajustar os limites de triângulos
-- [ ] Decidir o renderer (Compatibility, Mobile ou Forward+) e aceitar o impacto no build web
+- [ ] Medir as peças definitivas com 200 avatares e 2.000 racks numa GPU real e ajustar os limites de triângulos
+- [ ] Confirmar o renderer: o Compatibility está em uso e venceu a medição, mas falta o ok do Rodrigo
 - [x] Definir o modo automático para quem não quer construir e quanto ele rende a menos
 
 ### Referências visuais (Software Inc)
@@ -361,16 +378,17 @@ O que evitar, para não virar cópia:
 - [x] Itens: mesas, cadeiras, computadores, monitores, quadros, plantas, climatização
 - [ ] Gerações de computador que destravam por ano, como as GPUs
 - [x] Cada colaborador precisa de uma mesa; sem mesa, rende menos
-- [ ] Efeitos simulados: conforto e ambiente afetam moral; qualidade do computador afeta velocidade de pesquisa e engenharia
+- [x] Efeitos simulados: conforto afeta a moral; mesa melhor aumenta a produção de quem a usa
 - [x] Marca do lab: nome, cor, emblema, letreiro, piso e parede
-- [x] Conquistas que viram objetos do escritório
-- [x] Conquistas com aba própria, aviso, progresso e coleção que atravessa as partidas (pedido do Rodrigo, 22/12/2026)
+- [x] Primeiras 7 conquistas, que viram objetos do escritório
 - [ ] Móveis e jardim do lado de fora
 - [ ] Desgaste e quebra de itens, com equipe de manutenção
 
 ### Colaboradores no mundo
 
-- [ ] Avatares com animações básicas (andar, sentar, digitar, reunião)
+- [x] Avatares com animações básicas: andar, sentar, digitar, comer
+- [x] Pessoas com rosto, corpo e cabelos próprios
+- [ ] Reuniões de equipe no campus
 - [x] Pessoas andando entre mesa, copa, sofá, sala de reunião e rua (com `AStarGrid2D`, que se refaz de graça a cada móvel; não precisou de `NavigationServer3D`)
 - [x] Ciclo de dia e noite, com jornada de trabalho e número de dias do campus por mês configurável
 - [x] Indicador visual de estado sobre o avatar (moral baixa e sem equipe; crunch ainda não tem sinal)
@@ -381,7 +399,7 @@ O que evitar, para não virar cópia:
 Depende do épico "Compute avançado" da Fase 2: o custo, a energia e o prazo da obra ficam na simulação. Aqui entra a construção física e as escolhas de engenharia.
 
 - [ ] Comprar terreno para datacenter, com preço de energia, clima e risco regulatório por local
-- [ ] Montar racks de GPU por geração, com consumo, calor e taxa de falha
+- [ ] Montar à mão os racks de GPU por geração, com consumo, calor e taxa de falha
 - [ ] Rede elétrica: subestação, contrato de energia, geradores de backup e energia renovável (custo maior, reputação melhor)
 - [ ] Refrigeração a ar ou líquida, que limita a densidade de racks e o custo
 - [ ] Rede interna (switches, cabeamento) que afeta a eficiência do treino distribuído
@@ -399,5 +417,6 @@ Depende do épico "Compute avançado" da Fase 2: o custo, a energia e o prazo da
 
 ### Performance e qualidade
 
-- [ ] Meta de desempenho (por exemplo, 60 fps com 200 colaboradores e 2.000 GPUs) usando `MultiMeshInstance3D` para racks, LOD e avatares atualizados em tick reduzido
+- [x] Racks, móveis e pessoas desenhados em `MultiMesh`
+- [ ] Meta de desempenho (por exemplo, 60 fps com 200 colaboradores e 2.000 GPUs) medida no jogo real, numa GPU de verdade
 - [x] Teste de fumaça da cena 3D na CI (`ui_smoke.gd` clica no campus)

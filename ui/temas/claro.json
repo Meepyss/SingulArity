@@ -7,6 +7,8 @@
 		"card": "#fffdf7",
 		"card_hover": "#f6f0e2",
 		"border": "#cfc3a8",
+		"line": "#e4dac3",
+		"title": "#2c3230",
 		"text": "#2c3230",
 		"muted": "#5f6560",
 		"accent": "#8f4e00",
@@ -52,9 +54,9 @@
 		"link_done": "#5f9a4a"
 	},
 	"fonts": {
-		"body": "res://ui/fontes/ibm-plex-mono-latin-400-normal.woff2",
-		"heading": "res://ui/fontes/ibm-plex-mono-latin-600-normal.woff2",
-		"number": "res://ui/fontes/ibm-plex-mono-latin-600-normal.woff2"
+		"body": "res://ui/fontes/barlow-latin-400-normal.woff2",
+		"heading": "res://ui/fontes/barlow-semi-condensed-latin-600-normal.woff2",
+		"number": "res://ui/fontes/barlow-semi-condensed-latin-600-normal.woff2"
 	},
 	"shape": {
 		"radius_card": 8,
@@ -63,7 +65,8 @@
 		"scanlines": 0.0,
 		"uppercase_headings": true,
 		"heading_spacing": 1,
-		"font_scale": 0.93,
-		"block_bars": true
+		"font_scale": 1.08,
+		"block_bars": true,
+		"title_rule": true
 	}
 }

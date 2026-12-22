@@ -7,6 +7,8 @@
 		"card": "#13110c",
 		"card_hover": "#1b1810",
 		"border": "#3a3322",
+		"line": "#3a3322",
+		"title": "#ffb000",
 		"text": "#efe3c4",
 		"muted": "#a0957d",
 		"accent": "#ffb000",
@@ -64,6 +66,7 @@
 		"uppercase_headings": true,
 		"heading_spacing": 1,
 		"font_scale": 0.93,
-		"block_bars": true
+		"block_bars": true,
+		"title_rule": false
 	}
 }

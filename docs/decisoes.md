@@ -1,0 +1,78 @@
+# Decisões do SingulArity
+
+O que o Rodrigo decidiu sobre o jogo, com o que se ganha e o que se paga. As tarefas ficam no [`backlog.md`](backlog.md), e as regras visuais em detalhe, no [`guia-visual.md`](guia-visual.md). Fórmulas e escolhas técnicas de cada sistema estão no [`README.md`](../README.md).
+
+Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília. Ganhos e custos resumem o que foi apresentado na escolha ou no PR; onde a conversa não trouxe um, a leitura é do Claude.
+
+## Em vigor
+
+### Jogo
+
+| Data | Decisão | Ganha | Paga |
+| --- | --- | --- | --- |
+| 15/12 | Tycoon de laboratório de LLM, inspirado no Software Inc, com foco em profundidade e liberdade de escolha | Toda decisão grande tem pelo menos dois caminhos | Muitos sistemas para equilibrar |
+| 15/12 | Desacelerar pelo conteúdo, não só pelo relógio nem por custos maiores | Mais marcos e mais o que decidir em pesquisa, reputação e concorrência | Mais trabalho, em vários PRs |
+| 15/12 | A IA começa acadêmica e no prejuízo; o holofote sustenta o lab até o mercado amadurecer | O início tem um desafio próprio | Quem brilha cedo pode disparar na frente |
+| 21/12 | O jogador constrói e personaliza o campus, com sensação de progresso material | O que se compra aparece no mundo e afeta moral e produção | Mais economia para equilibrar |
+| 21/12 | Fundador personalizável, com skills | Partidas diferentes entre si | Especialização errada não tem volta |
+| 21/12 | Equipes com personalidade, projetos em paralelo e produtos próprios. Paredes e salas ficam para depois | Gestão de pessoas com mais decisões | Quem entra num projeto para de produzir na equipe |
+| 21/12 | Os modelos substituem as equipes aos poucos, até o autoaperfeiçoamento. Soltar sem auditar pode encerrar a partida | A escolha entre velocidade e segurança tem peso real | Dá para perder uma partida longa |
+| 21/12 | A partida começa sem equipe, e contratar é o primeiro trabalho | Começo mais claro | Início mais lento |
+| 21/12 | Dia e noite no campus, com jornada, refeições e volta para casa. Três dias fecham um mês, e o número se ajusta na nova partida | O campus ganha vida | O mês em 1x passou de 30 s para 6 min |
+| 21/12 | Menu inicial com configurações do mundo e criação do personagem | Cada partida é ajustável | Mais combinações para testar |
+| 22/12 | Tutorial guiado para iniciantes | O novato aprende jogando | Mudar o rótulo de um botão pode quebrar um passo |
+| 22/12 | O jogo tem conquistas: 48, com aba, aviso e uma coleção que atravessa as partidas. O pedido é do Rodrigo; o formato é proposta do Claude | Metas extras e motivo para jogar de novo; 13 viram objeto do escritório | Não dão bônus nem dinheiro, só o objeto, e cada mudança de balanceamento pode deixar uma fácil ou impossível |
+
+### Interface
+
+| Data | Decisão | Ganha | Paga |
+| --- | --- | --- | --- |
+| 21/12 | Um jogo só: o campus 3D é a tela, e a interface fica por cima | A informação mora onde acontece | Mais custo de vídeo que painéis 2D |
+| 21/12 | Janelas flutuantes, entre três layouts | Campus em tela cheia | A janela aberta cobre a cena |
+| 21/12 | Tema claro | Combina com o campus | Painel e campus se separam menos |
+| 22/12 | O essencial primeiro em cada aba, com mais gráfico e menos texto | Leitura rápida | As abas mudam uma por vez, então há dois formatos por enquanto |
+| 22/12 | Menos explicação nas telas; ela vai para o tutorial | Telas limpas | Quem pula o tutorial depende do "?" |
+| 22/12 | A árvore de pesquisa é uma rede neural | Progresso visível de relance | As colunas deixam de ser anos |
+| 22/12 | Tipografia C, Painel condensado (Barlow), entre três (em andamento) | Cabe mais texto, com cara de placar | Os números das tabelas não se alinham sozinhos |
+| 22/12 | Refazer do zero o bloco "Situação do lab" (em andamento) | Informação agrupada em vez de solta | A definir no PR |
+
+### Arte e marca
+
+| Data | Decisão | Ganha | Paga |
+| --- | --- | --- | --- |
+| 21/12 | Campus diurno como direção do 3D, entre três | Mundo acolhedor, com terreno para crescer | Mais arte e mais perto do Software Inc |
+| 21/12 | Todo objeto 3D é modelado no Blender | Identidade própria | Mais trabalho por peça que um kit pronto |
+| 21/12 | Pessoas com rosto e corpo mais detalhados | Cada uma se reconhece de perto | Mais triângulos por pessoa |
+| 22/12 | A logo do lab é totalmente personalizável, até o vértice, e a dos rivais é sorteada | Marca própria e rivais diferentes a cada partida | O save cresce, e os pontos prendem numa grade |
+| 22/12 | O nome é "logo", não "ícone" | Um termo só no jogo | Nada relevante |
+| 22/12 | O letreiro 3D do campus mostra a logo do jogador | A marca aparece no mundo | É sempre uma placa em relevo, sem volume livre |
+| 22/12 | Modelo não tem imagem própria | O Ranking não confunde lab com modelo | Os modelos se distinguem só pelo nome |
+
+### Projeto
+
+| Data | Decisão | Ganha | Paga |
+| --- | --- | --- | --- |
+| 15/12 | Godot como motor | Bom para 2D e 3D, com linguagem parecida com Python | Menos material pronto que motores maiores |
+| 15/12 | Documentos em Markdown no repositório, para outros agents lerem | O plano anda junto com o código | O Claude Doc não se atualiza sozinho |
+
+## Em uso, sem confirmação do Rodrigo
+
+- **Renderer Compatibility.** Foi o mais rápido no notebook dele em 16/12 e mantém o build web. O preço é uma iluminação mais simples.
+- **A malha da logo é gerada no jogo,** única exceção à regra do Blender, porque a logo só existe depois que o jogador a desenha. Ele foi avisado em 22/12 e não comentou. O suporte e os refletores continuam no Blender.
+
+## Em aberto
+
+- **Versão do Godot.** O projeto e a CI usam a 4.6, e o notebook do Rodrigo tem a 4.8. Subir alinha os dois, mas pede rodar todos os testes de novo. Ficar exige não commitar a troca que o editor 4.8 faz no `project.godot`.
+- **Paredes, portas e salas no estilo The Sims.** Dão plantas próprias e salas com função, mas as pessoas precisam desviar de paredes.
+- **Sub-aba Rivais mais visual,** no formato das outras de Mercado.
+- **Criação de produtos em fases** (protótipo, beta e lançamento). É sugestão do Claude: traz mais decisões, com mais cliques e novo balanceamento.
+
+## Decisões trocadas
+
+| Data | Antes | Agora | Motivo |
+| --- | --- | --- | --- |
+| 16/12 | Gestão por painéis até a Fase 3 | Interface dentro do jogo 3D | O Rodrigo quis a aba do jogo dentro do 3D |
+| 21/12 | Mundo 3D só depois da Fase 3 | Campus 3D já é a tela do jogo | Interface e campus pareciam dois jogos |
+| 21/12 | Terminal de Operações, escuro | Tema claro | O Rodrigo não gostou do escuro |
+| 22/12 | Núcleos 3D para os LLMs, no datacenter | Arte 2D na interface | Ele pensava na interface, não em objetos 3D |
+| 22/12 | Arte 2D por modelo, a capa Planeta | Nenhuma imagem por modelo | O Rodrigo descartou a ideia, depois de achar o Ranking confuso |

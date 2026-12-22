@@ -1,6 +1,6 @@
 # Guia visual: Campus claro
 
-Interface de papel claro, com texto grafite e âmbar, na mesma luz do campus 3D. O Rodrigo pediu o tema claro em 21/12/2026, depois de ver o jogo com o Terminal de Operações, escuro, que ele tinha escolhido no mesmo dia. Layout, fonte e funções vieram do Terminal; mudaram as cores, os cantos e as linhas de tela, que saíram.
+Interface de papel claro, com texto grafite e âmbar, na mesma luz do campus 3D. O Rodrigo pediu o tema claro em 21/12/2026, depois de ver o jogo com o Terminal de Operações, escuro, que ele tinha escolhido no mesmo dia. Layout e funções vieram do Terminal; mudaram as cores, os cantos, as linhas de tela, que saíram, e em 22/12/2026 a tipografia e as divisórias.
 
 As duas partes descrevem o que está no código.
 
@@ -13,6 +13,8 @@ Os valores moram em [`ui/temas/claro.json`](../ui/temas/claro.json) e só lá. O
 | Fundo da tela | `colors.bg` | `#f0e9da` |
 | Fundo de card | `colors.card` | `#fffdf7` |
 | Borda | `colors.border` | `#cfc3a8` |
+| Divisória | `colors.line` | `#e4dac3` |
+| Título | `colors.title` | `#2c3230` |
 | Texto | `colors.text` | `#2c3230` |
 | Texto secundário | `colors.muted` | `#5f6560` |
 | Destaque, seleção, jogador | `colors.accent` | `#8f4e00` |
@@ -21,18 +23,21 @@ Os valores moram em [`ui/temas/claro.json`](../ui/temas/claro.json) e só lá. O
 
 Regras:
 
-- **Fonte:** IBM Plex Mono em tudo (licença OFL, em `ui/fontes/`). 600 em títulos e números grandes, 400 no resto.
-- **Âmbar é ação ou foco, em dois tons.** O vivo (`button_pressed`, `progress`) só preenche área; escrito sobre branco ele não se lê, então título e ícone usam o queimado (`accent`). Título, item selecionado, barra de progresso e a linha do jogador nos gráficos. Texto corrido nunca é âmbar.
+- **Fonte:** Barlow no texto e Barlow Semi Condensed 600, em maiúsculas, nos títulos e números de destaque (licença OFL, em `ui/fontes/`). O Rodrigo escolheu entre três versões em 22/12/2026. `UIKit._font` liga os algarismos de mesma largura (`tnum`); sem isso a coluna de número se desalinha. Ganha: cabe mais por linha e parece placar. Paga: nome próprio longo em maiúsculas cansa, então valor (técnica, modelo, era) fica como se escreve.
+- **Escala de texto:** 12 legenda, 13 apoio, 14 texto, 16 título, 20 título de janela que para o jogo, 26 número de destaque, multiplicados por `font_scale` (1,08, porque a Barlow é miúda). O teste `test_temas.gd` recusa outro tamanho (44 é só o nome do jogo). Na dúvida entre dois degraus, mude a cor ou o peso, não o tamanho.
+- **Dois pesos de linha.** `border` contorna card, janela e controle, e marca cabeçalho e total de tabela. `line`, mais clara, separa itens dentro deles. Linha separa grupos; não cerque o que uma linha já separa.
+- **Âmbar é ação ou foco, em dois tons.** O vivo (`button_pressed`, `progress`) só preenche área; escrito sobre branco ele não se lê, então o que se escreve usa o queimado (`accent`). Item selecionado, barra de progresso e a linha do jogador nos gráficos. Título, ícone parado e texto corrido nunca são âmbar.
 - **Verde, amarelo e vermelho são só estado.** Não use como cor de categoria.
 - **Card branco sobre janela creme.** `card` é o que se lê; `bg` é o fundo da janela que os separa.
-- **Cantos levemente arredondados (8 px em card, 5 px em controle), borda de 1 px, título de card sobre a borda** e em maiúsculas (`UIKit.card("Título")` já faz).
+- **Cantos levemente arredondados (8 px em card, 5 px em controle), borda de 1 px, título dentro do card com uma linha embaixo** (`UIKit.card("Título")` já faz).
 - **Barras em blocos** (`UIKit.progress`).
+- **Tabela tem linha fina entre as fileiras,** não faixa de fundo. Total vai em 600 com traço forte em cima (`Tabela.totais`), e zero vira "—". Lista de nome e valor é uma `Tabela` sem cabeçalho. Na DRE, conta zerada nos seis meses some; o CSV da partida tem todas.
 - **Número à direita, texto à esquerda.** `UIKit.table` alinha sozinha a coluna em que toda célula é número. A partir de mil, `UIKit.num` separa o milhar e larga as casas.
 - **Nome de lab usa `UIKit.lab_tag`:** a cor fica no quadradinho e o texto fica neutro. Três das sete cores (jogador, Vanta e Aegis) passam em 3:1, para gráfico, mas não em 4,5:1, para texto.
 - **Caixa de seleção e puxador de barra deslizante** são desenhados em `Icones` com as cores do tema. Os padrões do Godot são para fundo escuro.
 - **Botão de cards lado a lado fica no pé** (`UIKit.no_pe`), na mesma altura em todos.
 - **Contraste mínimo** de 4,5:1 em texto e 3:1 em linhas de gráfico. O teste `test_temas.gd` cobra os dois.
-- **Texto longo usa `UIKit.wrap`, não `UIKit.label`.** Fonte monoespaçada é larga, e uma linha que não quebra empurra o log para fora da tela. O `ui_smoke.gd` falha se isso acontecer em 1600 px.
+- **Texto longo usa `UIKit.wrap`, não `UIKit.label`.** Uma linha que não quebra empurra o log para fora da tela. O `ui_smoke.gd` falha se isso acontecer em 1600 px.
 
 As sete cores de lab foram escolhidas para continuar distintas entre si em visão normal e nas simulações de protanopia e deuteranopia (menor distância OKLab entre dois labs: 20,3 e 11,5; os pisos usados foram 15 e 8). A Kairo ficou marrom quase preto de propósito: com sete cores escuras o bastante para o fundo branco, faltam matizes, e a diferença dela é a luminosidade. Trocar uma delas pede refazer essa conta.
 
@@ -45,6 +50,7 @@ As sete cores de lab foram escolhidas para continuar distintas entre si em visã
 - **O que o jogador digitou não some** quando a aba se refaz no fechamento do mês (hoje: preço da API).
 - **O essencial primeiro.** Na aba: números no topo, depois a ação, depois as tabelas.
 - **Tela não explica, mostra.** Como o jogo funciona se aprende no tutorial e no "?", que abre o Glossário. Na tela só fica texto de estado ("Nenhum produto ainda"), de perigo e de ação sem volta. Os textos que saíram estão em `data/tutorial/guias.json`, abertos pelo "?" no título de cada janela.
+- **Situação do lab** no Painel são cinco frentes (`Frente`): era, equipe, pesquisa, treino e API. Cada uma diz o que acontece, quanto falta e abre a sua aba no clique. Pesquisa e treino usam as contas das plaquinhas do campus.
 - **Número com forma.** KPI com histórico leva uma `MiniLinha` (24 meses, sem eixo); proporção ou meta leva uma `BarraMetas`, em que o traço é a meta e o fim escuro é o teto. Nenhum valor aparece só no desenho.
 - **Ganho e perda levam ▲▼ ou +/-,** e a cor só acompanha.
 - **Aba comprida se divide em sub-abas** (`GamePanel.subabas()`), a mais usada primeiro. Hoje: Mercado e Estratégia. As outras entram uma por vez.
@@ -101,8 +107,9 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 - **Informação mora onde acontece.** Cada lugar tem uma plaquinha com o número que importa (`Etiquetas.conteudo`): pesquisa atual, treino, modelo no ar, equipe, nuvem, datacenter. Clicar nela ou no lugar abre a aba. Informação nova que tem lugar no mundo entra na plaquinha, não num card.
 - **Pessoa se resolve no mundo.** Clicar em alguém abre um card com contratar, trocar de equipe e dar aumento (`Cartoes.pessoa`). Demitir fica só na aba Pessoas, de propósito.
 - **Card** (316 px) fica num canto: "Precisa de você", Placar, Log e Pessoa. O dock mostra e esconde os três primeiros.
+- **Barra do topo** tem rótulo em cima e valor embaixo, em grupos separados por linha: tempo, dinheiro, mercado e controles. No dock, a aba aberta é o botão âmbar cheio; cartão à vista é só um traço âmbar.
 - **Aba** abre no centro (até 1264 x 760), uma por vez. Enquanto há aba aberta, cards e plaquinhas saem da frente.
-- **Janela** tem fundo opaco, borda de 1 px, sombra e título em âmbar com ícone. Arrasta pelo título e nunca sai da área entre as barras. Só aba muda de tamanho.
+- **Janela** tem fundo opaco, borda de 1 px, sombra e título em grafite com ícone e uma linha embaixo. Arrasta pelo título e nunca sai da área entre as barras. Só aba muda de tamanho.
 - **Teclado:** F1 a F12 abrem as doze primeiras abas (o Glossário, última, só pelo dock ou pelos "?"), L abre o log, Esc fecha a janela aberta e, sem nenhuma, chama o menu.
 - **Ícones** são traços de 1,8 px em grade de 24, sempre com o nome embaixo no dock.
 
@@ -176,7 +183,7 @@ São as cores do material, antes da luz: na tela o piso e o gramado aparecem mai
 
 ### Peças
 
-**Troféus** são peças de 1 x 1 m sobre `_pedestal()`, com placa dourada na frente. O que os distingue de longe é a silhueta de cima do pedestal, então cada um tem uma só forma grande. Com o ícone da aba e o contorno âmbar do aviso, eles são a cara das conquistas. Ganha-se um prêmio que fica à vista no escritório; paga-se uma peça nova por objeto, e por isso só 13 das 48 conquistas têm um.
+**Troféus** são peças de 1 x 1 m sobre `_pedestal()`, com placa dourada na frente. O que os distingue de longe é a silhueta de cima do pedestal, então cada um tem uma só forma grande. Com o ícone da aba e o contorno âmbar do aviso, eles são a cara das conquistas. O ícone de uma conquista ganha é a exceção ao "ícone parado nunca é âmbar": aceso ou apagado é a informação do cartão. Ganha-se um prêmio que fica à vista no escritório; paga-se uma peça nova por objeto, e por isso só 13 das 48 conquistas têm um.
 
 ![Vitrine das peças: postos, avatares, avisos e racks nos três estados](img/pecas-3d.png)
 

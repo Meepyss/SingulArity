@@ -102,7 +102,7 @@ func abrir(tela: String) -> void:
 	_lado.visible = tela != ""
 	if tela == "":
 		return
-	var caixa := UIKit.vbox(14)
+	var caixa := UIKit.vbox(12)
 	_lado.add_child(caixa)
 	match tela:
 		"mundo":
@@ -123,7 +123,7 @@ func _montar_principal() -> void:
 	var titulo := UIKit.heading("SingulArity", 44)
 	titulo.uppercase = true
 	_principal.add_child(titulo)
-	_principal.add_child(UIKit.wrap("Comece sozinho numa garagem e dispute o futuro da IA.", 15))
+	_principal.add_child(UIKit.wrap("Comece sozinho numa garagem e dispute o futuro da IA.", 14))
 	_principal.add_child(HSeparator.new())
 	var recente := SaveSystem.latest_slot()
 	if recente != "":
@@ -144,7 +144,7 @@ func _item(texto: String, acao: Callable, tela: String) -> Button:
 	b.set_pressed_no_signal(tela != "" and tela == ("mundo" if _tela == "logo" else _tela))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = 48
-	b.add_theme_font_size_override("font_size", UIKit.font_size(19))
+	b.add_theme_font_size_override("font_size", UIKit.font_size(20))
 	return b
 
 
@@ -263,10 +263,10 @@ func _carregar(caixa: VBoxContainer) -> void:
 	for i in SaveSystem.SLOTS.size():
 		var s: String = SaveSystem.SLOTS[i]
 		var linha := UIKit.hbox(12)
-		linha.add_child(UIKit.label(str(i + 1), 18, UIKit.ACCENT))
+		linha.add_child(UIKit.label(str(i + 1), 16, UIKit.ACCENT))
 		var textos := UIKit.vbox(2)
 		textos.size_flags_horizontal = SIZE_EXPAND_FILL
-		textos.add_child(UIKit.wrap(resumo(_saves[s]), 15, UIKit.TEXT if _ocupado(s) else UIKit.MUTED))
+		textos.add_child(UIKit.wrap(resumo(_saves[s]), 14, UIKit.TEXT if _ocupado(s) else UIKit.MUTED))
 		if str(_saves[s].get("founder", "")) != "":
 			textos.add_child(UIKit.wrap("Fundador: %s" % _saves[s].founder, 13))
 		linha.add_child(textos)

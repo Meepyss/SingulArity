@@ -28,7 +28,7 @@ func rebuild() -> void:
 	var perto := AchievementSystem.nearest(sim, PERTO)
 	if not perto.is_empty() and not sim.state.is_game_over():
 		content.add_child(UIKit.heading("Quase lá", 16))
-		var linha := UIKit.hbox(10)
+		var linha := UIKit.hbox(12)
 		for def in perto:
 			linha.add_child(_cartao(def, aqui, colecao, metricas))
 		content.add_child(linha)
