@@ -1195,6 +1195,54 @@ def estacao_pesquisa():
         placa(0.17, 0.07, (0.79, -0.124, z), "led" if z == 1.0 else "tela")
 
 
+def estacao_agentes():
+    """Torre de seis faces com telas em volta, sem cadeira: ali ninguém senta."""
+    tubo([((0, 0, 0), 0), ((0, 0, 0), 0.86), ((0, 0, 0.1), 0.86), ((0, 0, 0.16), 0.78), ((0, 0, 0.16), 0)], "metal", 6)
+    tubo([((0, 0, 0.16), 0.46), ((0, 0, 1.5), 0.38)], "equipamento", 6)
+    # A marca é só um friso: apagada, a torre não pode parecer ligada.
+    tubo([((0, 0, 1.46), 0.49), ((0, 0, 1.54), 0.49)], "marca", 6)
+    tubo([((0, 0, 1.54), 0.5), ((0, 0, 1.64), 0.5), ((0, 0, 1.7), 0.42), ((0, 0, 1.7), 0)], "metal", 6)
+    for k in range(6):
+        r = Matrix.Rotation(math.tau * k / 6, 3, "Z")
+        # Telas alternadas com racks finos: de qualquer lado se vê luz.
+        if k % 2 == 0:
+            caixa((0.58, 0.07, 0.5), r @ Vector((0, -0.52, 1.12)), "equipamento", 0.015, rot=r)
+            face = placa(0.5, 0.42, (0, -0.558, 1.12), "tela")
+            caixa((0.5, 0.26, 0.05), r @ Vector((0, -0.56, 0.72)), "servidor", 0.012, rot=r)
+        else:
+            caixa((0.4, 0.2, 1.0), r @ Vector((0, -0.46, 0.7)), "servidor", 0.02, rot=r)
+            face = placa(0.26, 0.05, (0, -0.565, 1.05), "led")
+        for v in face.data.vertices:
+            v.co = r @ v.co
+    tubo([((0, 0, 1.68), 0.03), ((0, 0, 1.92), 0.03)], "metal", 5)
+    esfera(0.09, (0, 0, 1.98), "tela", 8, 5)
+
+
+def mesa_supervisao():
+    """Console largo com o painel do que os agentes fazem, para a Segurança."""
+    caixa((2.7, 0.8, 0.07), (0, -0.04, 0.69), "parede_topo", 0.025)
+    caixa((2.5, 0.12, 0.6), (0, 0.18, 0.35), "equipamento", sem=("z-",))
+    for x in (-1.25, 1.25):
+        caixa((0.1, 0.74, 0.66), (x, -0.04, 0.33), "metal", 0.015, sem=("z-",))
+    for x, giro in ((-0.88, 0.32), (0, 0.0), (0.88, -0.32)):
+        r = Matrix.Rotation(giro, 3, "Z")
+        c = Vector((x, 0.27 - abs(giro) * 0.36, 1.34))
+        caixa((0.84, 0.05, 0.86), c, "equipamento", 0.015, rot=r)
+        faces = [placa(0.76, 0.46, (0, -0.029, 0.15), "tela")]
+        for i in range(3):
+            faces.append(placa(0.2, 0.18, (-0.26 + 0.26 * i, -0.029, -0.24), "led" if i != 1 else "tela"))
+        for ob in faces:
+            for v in ob.data.vertices:
+                v.co = r @ v.co + c
+    for x in (-0.6, 0.6):
+        caixa((0.08, 0.05, 0.24), (x, 0.24, 0.82), "metal", sem=("z-", "z+"))
+    caixa((0.6, 0.17, 0.022), (0, -0.24, 0.735), "servidor", sem=("z-",))
+    tampo(0.54, 0.13, (0, -0.24, 0.748), "tecla")
+    # Botão de parar tudo: a peça mais importante da mesa.
+    tubo([((0.62, -0.22, 0.725), 0.09), ((0.62, -0.22, 0.76), 0.09), ((0.62, -0.22, 0.76), 0)], "contorno", 8)
+    tubo([((0.62, -0.22, 0.76), 0.06), ((0.62, -0.22, 0.8), 0.055), ((0.62, -0.22, 0.8), 0)], "aviso_grave", 8)
+
+
 def luminaria():
     tubo([((0, 0, 0), 0), ((0, 0, 0), 0.19), ((0, 0, 0.04), 0.17), ((0, 0, 0.04), 0)], "equipamento", 10)
     tubo([((0, 0, 0.03), 0.02), ((0, 0, 1.4), 0.02)], "equipamento", 5)
@@ -1456,7 +1504,7 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          parede, parede_baixa, parede_janela, coluna, coluna_baixa, quadro, piso_escritorio, piso_datacenter,
          chao_gramado, chao_caminho, chao_obra, antena, guindaste, placa_terreno,
          aviso_grave, aviso_atencao, insignia_lider,
-         mesa_dupla, estacao_pesquisa, luminaria, sofa, copa, pebolim, aquario, quadro_pe, estante, mesa_reuniao,
+         mesa_dupla, estacao_pesquisa, estacao_agentes, mesa_supervisao, luminaria, sofa, copa, pebolim, aquario, quadro_pe, estante, mesa_reuniao,
          tapete, piso_carpete, celula_ok, celula_ruim, trofeu_equipe, trofeu_modelo, trofeu_receita, trofeu_gpu, trofeu_produto,
          trofeu_lider, sino, emblema_nucleo, emblema_camadas, emblema_prisma, emblema_orbita, emblema_chip, emblema_broto,
          letreiro, base_escultura]

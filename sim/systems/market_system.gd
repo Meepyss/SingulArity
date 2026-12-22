@@ -57,7 +57,7 @@ static func reference_price(sim: Simulation, date: SimDate) -> float:
 
 static func product_bonus(sim: Simulation) -> float:
 	var c := cfg(sim)
-	var total := 0.0
+	var total := AutomationSystem.units(sim, "product") * float(c.product_bonus_per_person) * float(AutomationSystem.cfg(sim).agent_skill) / 100.0 * 2.0
 	for e in PeopleSystem.available(sim, "product"):
 		total += float(c.product_bonus_per_person) * (0.5 * e.skills.engineering + 0.3 * e.skills.data + 0.2 * e.skills.research) / 100.0 * PeopleSystem.productivity(sim, e) * 2.0
 	return minf(total, float(c.product_bonus_max)) * AutomationSystem.output_mult(sim, "product")

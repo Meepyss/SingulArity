@@ -204,7 +204,7 @@ static func _automate(sim: Simulation, rival: Dictionary, st: Dictionary, date: 
 			st.autonomy = int(p.level)
 			IntelSystem.log_event(sim, rival.id, "Equipes na fase %s" % p.name)
 			if float(p.gap) > 0.0:
-				sim.notify("%s entregou a maior parte do trabalho das equipes aos próprios modelos." % rival.name, "rival")
+				sim.notify(("%s já tem equipes inteiras só de agentes." if p.get("stations", false) else "%s entregou a maior parte do trabalho das equipes aos próprios modelos.") % rival.name, "rival")
 			break
 	var opened := float(AutomationSystem.phase(sim, int(st.autonomy)).get("gap", 0.0))
 	st.gap = minf(float(st.gap) + opened * (1.0 - float(arch.automation_review)) * (1.0 - AuditSystem.real_safety(own) / 100.0), float(AuditSystem.cfg(sim).gap_max))

@@ -66,6 +66,7 @@ static func power(sim: Simulation) -> float:
 	var total := 0.0
 	for e in PeopleSystem.available(sim, "safety"):
 		total += float(cfg(sim).power_per_person) * float(e.skills.safety) / 100.0 * PeopleSystem.productivity(sim, e)
+	total *= 1.0 + CampusSystem.supervision(sim)
 	return total * (1.0 + TalentSystem.culture_axis(sim) * float(cfg(sim).culture_swing))
 
 
@@ -81,7 +82,12 @@ static func need(sim: Simulation) -> float:
 
 static func team_need(sim: Simulation, team: String) -> float:
 	var p := AutomationSystem.phase(sim, AutomationSystem.level_of(sim, team))
-	return PeopleSystem.team(sim, team).size() * float(p.review) * AutomationSystem.delegated(sim, team) if not p.is_empty() else 0.0
+	return _workers(sim, team) * float(p.review) * AutomationSystem.delegated(sim, team) if not p.is_empty() else 0.0
+
+
+## Gente e postos de agentes: o trabalho dos dois passa pelo modelo.
+static func _workers(sim: Simulation, team: String) -> int:
+	return PeopleSystem.team(sim, team).size() + AutomationSystem.agents(sim, team, AutomationSystem.level_of(sim, team))
 
 
 ## Parte do trabalho dos modelos que alguém revisa (0 a 1).
@@ -104,13 +110,15 @@ static func at_risk(sim: Simulation) -> bool:
 
 
 ## Média, entre as equipes, da lacuna que a fase abre por mês sem revisão.
-## Equipe vazia não conta: sem gente, o modelo também não trabalha nela.
+## Equipe sem gente nem estação não conta: o modelo também não trabalha nela.
+## Posto que ninguém acompanha abre mais.
 static func _exposure(sim: Simulation) -> float:
 	var total := 0.0
 	for t in AutomationSystem.TEAMS:
-		if PeopleSystem.team(sim, t).is_empty():
+		if _workers(sim, t) == 0:
 			continue
-		total += float(AutomationSystem.phase(sim, AutomationSystem.level_of(sim, t)).get("gap", 0.0)) * AutomationSystem.delegated(sim, t)
+		total += float(AutomationSystem.phase(sim, AutomationSystem.level_of(sim, t)).get("gap", 0.0)) * AutomationSystem.delegated(sim, t) \
+			* AutomationSystem.alone_mult(sim, t, "alone_gap")
 	return total / AutomationSystem.TEAMS.size()
 
 
@@ -216,8 +224,11 @@ static func tick_month(sim: Simulation) -> void:
 	a.gap = clampf(float(a.gap) + gap_change(sim), 0.0, float(cfg(sim).gap_max))
 
 
-## Sinal que aparece antes da crise, na avaliação do modelo.
+## Sinal que aparece antes da crise, na avaliação do modelo. Alguém precisa
+## olhar os testes: sem gente no treino nem na Segurança, ninguém repara.
 static func on_evaluated(sim: Simulation, m: Dictionary) -> void:
+	if PeopleSystem.available(sim, "training").is_empty() and PeopleSystem.available(sim, "safety").is_empty():
+		return
 	if gap_of(m) >= float(cfg(sim).suspicious_gap):
 		sim.notify("Os testes de segurança de %s saíram bons demais. Pode ser que ele tenha percebido que estava sendo testado. Uma auditoria mostra a segurança real." % m.name, "warning", true)
 

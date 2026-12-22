@@ -214,3 +214,5 @@ func _vitrine() -> void:
 	_por("aviso_atencao", Vector3(5.6, 1.95, 3.4))
 	_por("planta", Vector3(6.9, 0, 2.6))
 	_por("arvore", Vector3(-0.9, 0, -0.3))
+	_por("estacao_agentes", Vector3(9.0, 0, 1.2), 0, Pecas.variacao(3, 0, 0, Pecas.Luz.LIGADA))
+	_por("mesa_supervisao", Vector3(9.0, 0, 3.6), 0, Pecas.variacao(3, 0, 0, Pecas.Luz.LIGADA))

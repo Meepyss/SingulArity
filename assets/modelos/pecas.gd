@@ -22,7 +22,7 @@ const LIMITES := {
 	"piso_escritorio": 4, "piso_datacenter": 4, "chao_gramado": 2, "chao_caminho": 2, "chao_obra": 2,
 	"antena": 550, "guindaste": 550, "placa_terreno": 100,
 	"aviso_grave": 50, "aviso_atencao": 350, "insignia_lider": 150,
-	"mesa_dupla": 350, "estacao_pesquisa": 350,
+	"mesa_dupla": 350, "estacao_pesquisa": 350, "estacao_agentes": 600, "mesa_supervisao": 400,
 	"luminaria": 150, "sofa": 400, "copa": 500, "pebolim": 400, "aquario": 150,
 	"quadro_pe": 150, "estante": 400, "mesa_reuniao": 900, "tapete": 6, "piso_carpete": 4,
 	"trofeu_equipe": 400, "trofeu_modelo": 300, "trofeu_receita": 500, "trofeu_gpu": 250, "trofeu_produto": 250, "trofeu_lider": 350, "sino": 300,

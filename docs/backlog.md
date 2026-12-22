@@ -159,7 +159,7 @@ Decisão de 22/12/2026: a automação vai até o fim, com risco de perder o cont
 - [x] Copiloto e Estagiário: autonomia por equipe, modelo da casa, compute interno e erros que passam pela revisão
 - [x] Fim de jogo que se sustenta até 2030: GPUs novas, mercado que desacelera, metas do board proporcionais e bot que não paga compute parado
 - [x] Equipe mista, com a equipe de Segurança que audita os modelos, lacuna de segurança, incidentes internos e rivais que automatizam
-- [ ] Equipe autônoma, visível no campus
+- [x] Equipe autônoma, visível no campus: estações de agentes, equipe sem ninguém e mesa de supervisão
 - [ ] Laço de autoaperfeiçoamento e finais: lançar sem auditar pode encerrar a partida
 
 ### Fundador

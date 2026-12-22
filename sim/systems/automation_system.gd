@@ -22,6 +22,11 @@ extends RefCounted
 ##   de segurança dele: pesquisa dá certo menos vezes, modelos saem menos
 ##   seguros e produtos perdem qualidade.
 ## - Quem delega aprende menos.
+## - Na equipe autônoma, cada estação de agentes (móvel do campus) soma postos
+##   que trabalham como mais gente na equipe. Uma pessoa acompanha até `span`
+##   postos, no ritmo de quem confere. Posto sem ninguém por perto não espera:
+##   rende a velocidade cheia do modelo, gasta mais compute, erra mais e abre
+##   mais lacuna. É assim que uma equipe funciona vazia.
 ##
 ## A lacuna de segurança e a revisão ficam em AuditSystem.
 ##
@@ -31,6 +36,7 @@ extends RefCounted
 ## Equipes que podem ter autonomia. A de Segurança fica de fora: é ela que
 ## confere o trabalho dos modelos.
 const TEAMS := ["research", "training", "product"]
+const AGENTS_FOCUS := "agentes"
 
 
 static func cfg(sim: Simulation) -> Dictionary:
@@ -144,11 +150,16 @@ static func set_compute_share(sim: Simulation, share: float) -> String:
 
 ## PFLOPS que uma equipe pede na autonomia dada, com o modelo da casa.
 static func team_need(sim: Simulation, team: String, level: int) -> float:
+	return _busy_seats(sim, team, level) * seat_need(sim, level)
+
+
+## PFLOPS de cada pessoa ou posto na autonomia dada.
+static func seat_need(sim: Simulation, level: int) -> float:
 	var m := model(sim)
 	var p := phase(sim, level)
 	if m.is_empty() or p.is_empty():
 		return 0.0
-	return PeopleSystem.team(sim, team).size() * float(p.tokens_m) * maxf(float(m.inference_cost), 0.01) / float(sim.cfg.market.tokens_m_per_pflops_month)
+	return float(p.tokens_m) * maxf(float(m.inference_cost), 0.01) / float(sim.cfg.market.tokens_m_per_pflops_month)
 
 
 static func compute_need(sim: Simulation) -> float:
@@ -188,7 +199,10 @@ static func speed_of(sim: Simulation, team: String, level: int) -> float:
 	if p.is_empty() or m.is_empty():
 		return 1.0
 	var better := minf(float(m.capability) / capability_for(sim, team, p), float(cfg(sim).capability_speed_max))
-	return float(p.speed) * better * float(cfg(sim).focus_speed.get(str(m.get("focus", "")), {}).get(team, 1.0))
+	var focus := float(cfg(sim).focus_speed.get(str(m.get("focus", "")), {}).get(team, 1.0))
+	if str(m.get("focus", "")) == AGENTS_FOCUS and level >= int(cfg(sim).agents_focus_from):
+		focus = float(cfg(sim).agents_focus_speed)
+	return float(p.speed) * better * focus
 
 
 static func amdahl(work: float, speed: float) -> float:
@@ -198,8 +212,20 @@ static func amdahl(work: float, speed: float) -> float:
 ## Multiplicador de produção da equipe. Entra depois dos tetos de treino e de
 ## produto, senão equipe grande não ganharia nada.
 static func output_mult(sim: Simulation, team: String) -> float:
-	var work := work_of(sim, team)
-	return amdahl(work, speed_of(sim, team, level_of(sim, team))) if work > 0.0 else 1.0
+	var level := level_of(sim, team)
+	return _mult(sim, team, level, work_of(sim, team))
+
+
+## Média entre quem espera uma pessoa conferir e os postos sozinhos. Posto sem
+## compute, ou que a equipe ainda não adaptou, não entra na média.
+static func _mult(sim: Simulation, team: String, level: int, work: float) -> float:
+	if work <= 0.0:
+		return 1.0
+	var speed := speed_of(sim, team, level)
+	var active := work / float(phase(sim, level).share)
+	var lone := alone(sim, team, level) * active
+	var seats := PeopleSystem.team(sim, team).size() + agents(sim, team, level) * active
+	return lerpf(amdahl(work, speed), speed, lone / seats if seats > 0.0 else 0.0)
 
 
 ## Quanto da fase escolhida a equipe já delegou (0 a 1).
@@ -214,7 +240,7 @@ static func error_points(sim: Simulation, team: String) -> float:
 	var work := work_of(sim, team)
 	if p.is_empty() or work <= 0.0:
 		return 0.0
-	return float(p.error) * delegated(sim, team) * (1.0 - AuditSystem.real_safety(model(sim)) / 100.0) * AuditSystem.error_mult(sim)
+	return float(p.error) * delegated(sim, team) * alone_mult(sim, team, "alone_error") * (1.0 - AuditSystem.real_safety(model(sim)) / 100.0) * AuditSystem.error_mult(sim)
 
 
 ## Variação do aprendizado e da moral, na proporção do que já foi delegado.
@@ -228,8 +254,68 @@ static func forecast(sim: Simulation, team: String, level: int) -> Dictionary:
 	var p := phase(sim, level)
 	if p.is_empty() or model(sim).is_empty():
 		return {"mult": 1.0, "need": 0.0, "error": 0.0}
-	return {"mult": amdahl(float(p.share), speed_of(sim, team, level)), "need": team_need(sim, team, level),
-		"error": float(p.error) * (1.0 - AuditSystem.safety_range(sim, model(sim))[0] / 100.0) * AuditSystem.error_mult(sim)}
+	return {"mult": _mult(sim, team, level, float(p.share)), "need": team_need(sim, team, level),
+		"error": float(p.error) * (1.0 + float(cfg(sim).alone_error) * alone_share(sim, team, level)) * (1.0 - AuditSystem.safety_range(sim, model(sim))[0] / 100.0) * AuditSystem.error_mult(sim)}
+
+
+# --- Estações de agentes ------------------------------------------------------------
+
+## Postos das estações ligadas a uma equipe, trabalhando ou não.
+static func posts(sim: Simulation, team: String) -> int:
+	var total := 0
+	for it in sim.state.campus.get("items", []):
+		if it.get("team", "") == team:
+			total += int(CampusSystem.def_of(sim, it).get("agents", 0))
+	return total
+
+
+## A autonomia dada aceita estações?
+static func uses_stations(sim: Simulation, level: int) -> bool:
+	return bool(phase(sim, level).get("stations", false))
+
+
+## Postos que a equipe usa na autonomia dada.
+static func agents(sim: Simulation, team: String, level: int) -> int:
+	return posts(sim, team) if uses_stations(sim, level) else 0
+
+
+## Postos que trabalham hoje, em pessoas equivalentes: sem compute ou no começo
+## da adaptação, só uma parte deles.
+static func units(sim: Simulation, team: String) -> float:
+	var n := agents(sim, team, level_of(sim, team))
+	return n * delegated(sim, team) if n > 0 else 0.0
+
+
+## Postos que ninguém da equipe consegue acompanhar.
+static func alone(sim: Simulation, team: String, level: int) -> int:
+	return maxi(0, agents(sim, team, level) - PeopleSystem.team(sim, team).size() * int(cfg(sim).span))
+
+
+## Parte da equipe (gente e postos) que trabalha sem ninguém por perto (0 a 1).
+static func alone_share(sim: Simulation, team: String, level: int) -> float:
+	var n := alone(sim, team, level)
+	return float(n) / (PeopleSystem.team(sim, team).size() + agents(sim, team, level)) if n > 0 else 0.0
+
+
+## Quanto os postos sozinhos aumentam erros ou lacuna (`key` em balance.json).
+static func alone_mult(sim: Simulation, team: String, key: String) -> float:
+	return 1.0 + float(cfg(sim)[key]) * alone_share(sim, team, level_of(sim, team))
+
+
+## Gente e postos que pedem compute. Posto sozinho trabalha sem parar.
+static func _busy_seats(sim: Simulation, team: String, level: int) -> float:
+	return PeopleSystem.team(sim, team).size() + agents(sim, team, level) \
+		+ alone(sim, team, level) * (float(cfg(sim).alone_tokens) - 1.0)
+
+
+## Alguém trabalha nesta equipe hoje, gente ou agente?
+static func staffed(sim: Simulation, team: String) -> bool:
+	return not PeopleSystem.available(sim, team).is_empty() or units(sim, team) > 0.0
+
+
+## Equipe que funciona sem ninguém.
+static func is_unmanned(sim: Simulation, team: String) -> bool:
+	return PeopleSystem.team(sim, team).is_empty() and units(sim, team) > 0.0
 
 
 # --- Tempo ------------------------------------------------------------------------

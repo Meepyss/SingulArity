@@ -56,7 +56,7 @@ func _dias(n: int) -> void:
 
 func test_dados_validos() -> void:
 	assert_eq(data.errors, [])
-	assert_eq(AutomationSystem.phases(sim).map(func(p): return int(p.level)), [1, 2, 3])
+	assert_eq(AutomationSystem.phases(sim).map(func(p): return int(p.level)), [1, 2, 3, 4])
 
 
 func test_lei_de_amdahl() -> void:
