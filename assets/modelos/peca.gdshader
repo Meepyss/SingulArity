@@ -51,6 +51,13 @@ void fragment() {
 			c = parede;
 		}
 	}
+	// Tons da mesma cor: em que terço do quadradinho a face aponta (TONS em pecas.py).
+	vec2 terco = fract(UV * vec2(textureSize(paleta, 0)));
+	if (terco.x < 0.33) {
+		c *= 0.72;  // sombra: gola, punho, barra
+	} else if (terco.x > 0.67) {
+		c *= terco.y < 0.33 ? vec3(1.0, 0.85, 0.82) : vec3(0.80, 0.50, 0.47);  // rubor e boca
+	}
 	// Luz de máquina e aviso saem na cor exata da paleta. Somar emissão à cor
 	// iluminada estourava o âmbar para amarelo.
 	ALBEDO = luz ? vec3(0.0) : c;

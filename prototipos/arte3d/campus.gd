@@ -91,7 +91,8 @@ func _por(nome: String, pos: Vector3, giro: float = 0.0, dados: Color = Pecas.va
 func _pessoa(pos: Vector3, giro: float, equipe: int, k: int, sentada: bool) -> void:
 	var d := Pecas.variacao(equipe, (k * 7 + k / 4) % 4, (k * 5 + k / 3) % 4)
 	_por("avatar_sentado" if sentada else "avatar_em_pe", pos, giro, d)
-	_por(Pecas.CABELOS[(k * 2 + k / 5) % 3], pos + Vector3(0, 0.03 if sentada else 0.0, 0), giro, d)
+	for peca in Pecas.da_equipe("pessoa_%d" % k):
+		_por(peca, pos + Vector3(0, 0.03 if sentada else 0.0, 0), giro, d)
 
 
 ## Mesa com cadeira; giro 0 deixa a pessoa em +Z, olhando para -Z.
@@ -207,7 +208,8 @@ func _vitrine() -> void:
 		var d := Pecas.variacao(i, i, i)
 		var p := Vector3(2.6 + i * 1.0, 0, 4.0 - i * 0.2)
 		_por("avatar_em_pe", p, 45, d)
-		_por(Pecas.CABELOS[i % 3], p, 45, d)
+		for peca in [Pecas.ROSTOS[i], Pecas.CABELOS[i]]:
+			_por(peca, p, 45, d)
 	_por("aviso_grave", Vector3(2.6, 1.95, 4.0))
 	_por("aviso_atencao", Vector3(5.6, 1.95, 3.4))
 	_por("planta", Vector3(6.9, 0, 2.6))

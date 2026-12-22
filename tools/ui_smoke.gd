@@ -113,7 +113,7 @@ func _criar_fundador(sim: Simulation) -> void:
 	if not tela._criar.disabled:
 		_fail("Dá para começar sem nome e com pontos sobrando")
 	tela._nome.text = "Teste"
-	tela._visual.definir({"pele": 1, "cabelo": "cabelo_rabo", "cor_cabelo": 4, "barba": "", "roupa": "roupa_colete", "cor_roupa": 3, "acessorio": "acess_oculos"})
+	tela._visual.definir({"rosto": "rosto_oval", "pele": 1, "cabelo": "cabelo_rabo", "cor_cabelo": 4, "barba": "", "roupa": "roupa_colete", "cor_roupa": 3, "acessorio": "acess_oculos"})
 	for i in 2:
 		tela._mexer("pesquisa", 1)
 	for i in 3:

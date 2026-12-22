@@ -195,10 +195,9 @@ func _montar_gente() -> void:
 	var dados := {}
 	for id in _gente:
 		var g: Dictionary = _gente[id]
-		var h := hash(id)
-		# Camadas sobre o avatar: só o cabelo, ou o visual que o jogador montou.
-		g.camadas = [Pecas.CABELOS[h % 3]]
-		var cor := Pecas.variacao(Pecas.EQUIPES[g.info.equipe], h / 3 % 4, h / 12 % 4)
+		# Camadas sobre o corpo: rosto, cabelo e o que mais a pessoa usa.
+		g.camadas = Pecas.da_equipe(id)
+		var cor := Pecas.cor_da_equipe(id, g.info.equipe)
 		if id == PlantaCampus.FUNDADOR:
 			var look: Dictionary = GameState.sim.state.founder.look
 			g.camadas = Pecas.do_fundador(look)

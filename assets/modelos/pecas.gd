@@ -10,11 +10,13 @@ const PASTA := "res://assets/modelos/"
 ## vídeo integrado; confira com prototipos/mundo3d/bench.gd --pecas=1.
 const LIMITES := {
 	"mesa": 350, "cadeira": 300, "rack": 300,
-	"avatar_em_pe": 650, "avatar_sentado": 650,
-	"cabelo_curto": 200, "cabelo_coque": 200, "cabelo_longo": 200,
-	"cabelo_raspado": 200, "cabelo_cacheado": 700, "cabelo_rabo": 220,
-	"roupa_blazer": 150, "roupa_moletom": 250, "roupa_colete": 320, "barba": 100,
-	"acess_oculos": 220, "acess_fone": 320, "acess_cachecol": 150,
+	"avatar_em_pe": 1250, "avatar_sentado": 1250,
+	"rosto_redondo": 800, "rosto_oval": 800, "rosto_quadrado": 800, "rosto_fino": 800,
+	"cabelo_curto": 450, "cabelo_coque": 475, "cabelo_longo": 450, "cabelo_raspado": 300,
+	"cabelo_cacheado": 750, "cabelo_rabo": 450, "cabelo_topete": 450, "cabelo_franja": 450,
+	"roupa_blazer": 300, "roupa_moletom": 320, "roupa_colete": 320, "barba": 200,
+	"acess_oculos": 220, "acess_fone": 320, "acess_cachecol": 180,
+	"refeicao": 150, "caneca": 150,
 	"planta": 350, "arvore": 450, "quadro": 100,
 	"parede": 50, "parede_baixa": 50, "parede_janela": 50, "coluna": 50, "coluna_baixa": 50,
 	"piso_escritorio": 4, "piso_datacenter": 4, "chao_gramado": 2, "chao_caminho": 2, "chao_obra": 2,
@@ -27,7 +29,9 @@ const LIMITES := {
 	"emblema_nucleo": 500, "emblema_camadas": 500, "emblema_prisma": 500, "emblema_orbita": 500, "emblema_chip": 500, "emblema_broto": 500,
 	"letreiro": 150, "base_escultura": 100, "celula_ok": 2, "celula_ruim": 2,
 }
-const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo"]
+const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo", "cabelo_raspado", "cabelo_cacheado", "cabelo_rabo", "cabelo_topete", "cabelo_franja"]
+const ROSTOS := ["rosto_redondo", "rosto_oval", "rosto_quadrado", "rosto_fino"]
+const UM_DE_OCULOS_A_CADA := 5
 const EQUIPES := {"research": 0, "training": 1, "product": 2, "": 3}
 enum Luz { APAGADA, LIGADA, FALHA }
 
@@ -36,7 +40,22 @@ static var _malhas := {}
 
 ## Camadas do fundador sobre o avatar comum, na mesma posição dele.
 static func do_fundador(look: Dictionary) -> Array:
-	return [look.cabelo, look.barba, look.roupa, look.acessorio].filter(func(n): return n != "")
+	return [look.rosto, look.cabelo, look.barba, look.roupa, look.acessorio].filter(func(n): return n != "")
+
+
+## Rosto, cabelo e óculos de alguém da equipe. Saem do id: a mesma pessoa tem
+## sempre a mesma cara, sem gastar sorteio da partida nem espaço no save.
+static func da_equipe(id: String) -> Array:
+	var h := hash(id)
+	var r := [ROSTOS[h / 128 % ROSTOS.size()], CABELOS[h % CABELOS.size()]]
+	if h / 512 % UM_DE_OCULOS_A_CADA == 0:
+		r.append("acess_oculos")
+	return r
+
+
+static func cor_da_equipe(id: String, equipe: String) -> Color:
+	var h := hash(id)
+	return variacao(EQUIPES[equipe], h / 8 % 4, h / 32 % 4)
 
 
 ## Roupa e cabelo do fundador têm cores próprias, fora das cores de equipe.

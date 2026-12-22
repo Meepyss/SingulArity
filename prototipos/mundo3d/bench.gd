@@ -108,6 +108,8 @@ func _build() -> void:
 		zero.resize(n)
 		zero.fill(Transform3D())
 		var corpo := Pecas.varias("avatar_em_pe", zero)
+		# O rosto é parte do custo da pessoa; fica parado na origem.
+		_world.add_child(Pecas.varias("rosto_oval", zero))
 		var cabelo := Pecas.varias("cabelo_curto", zero)
 		_world.add_child(corpo)
 		_world.add_child(cabelo)

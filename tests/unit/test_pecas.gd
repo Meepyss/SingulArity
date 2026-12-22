@@ -30,3 +30,40 @@ func test_tamanho_no_grid() -> void:
 		var caixa := Pecas.malha(nome).get_aabb()
 		assert_true(caixa.size.x <= grid[nome][0] + 0.001 and caixa.size.z <= grid[nome][1] + 0.001, "%s mede %s" % [nome, caixa.size])
 		assert_true(caixa.position.y > -0.01, "%s afunda no chão" % nome)
+
+
+func test_membros_marcados_para_o_shader() -> void:
+	# UV2.x diz o membro e UV2.y a dobra do cotovelo ou joelho (ver pecas.py). O
+	# shader gira por essas marcas: sem elas a pessoa anda dura.
+	var pernas := [0.125, 0.25]
+	var bracos := [0.375, 0.5]
+	var esperado := {"avatar_em_pe": pernas + bracos, "avatar_sentado": bracos, "caneca": [0.375]}
+	for nome in esperado:
+		var dados := Pecas.malha(nome).surface_get_arrays(0)
+		var marcas := {}
+		for i in dados[Mesh.ARRAY_TEX_UV2].size():
+			var uv: Vector2 = dados[Mesh.ARRAY_TEX_UV2][i]
+			var u := snappedf(uv.x, 0.125)
+			assert_almost_eq(uv.x, u, 0.001, nome)
+			if u > 0.0:
+				marcas[u] = true
+				# Lado esquerdo do Blender (x negativo) é o primeiro de cada par.
+				assert_eq(dados[Mesh.ARRAY_VERTEX][i].x < 0.0, u in [0.125, 0.375], nome)
+			if nome == "avatar_em_pe" and u > 0.0:
+				var junta := 0.27 if u in pernas else 0.745
+				var y: float = dados[Mesh.ARRAY_VERTEX][i].y
+				assert_true(absf(y - junta) < 0.05 or (uv.y > 0.5) == (y < junta), "%s: dobra %s na altura %s" % [nome, uv.y, y])
+		var achadas := marcas.keys()
+		achadas.sort()
+		assert_eq(achadas, esperado[nome], nome)
+
+
+func test_equipe_tem_rosto_e_cabelo_variados() -> void:
+	var vistos := {}
+	for i in 200:
+		var camadas := Pecas.da_equipe("pessoa_%d" % i)
+		assert_eq(camadas, Pecas.da_equipe("pessoa_%d" % i), "a mesma pessoa tem sempre a mesma cara")
+		for peca in camadas:
+			assert_true(Pecas.LIMITES.has(peca), peca)
+			vistos[peca] = true
+	assert_eq(vistos.size(), Pecas.ROSTOS.size() + Pecas.CABELOS.size() + 1)
