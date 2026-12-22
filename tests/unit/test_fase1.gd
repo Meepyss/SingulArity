@@ -61,7 +61,7 @@ func test_creditos_de_nuvem_pagam_compute_primeiro() -> void:
 
 
 func test_salario_e_compute_pro_rata() -> void:
-	sim = Simulation.create_new(data, 11, {"start_cash": 1000000, "office_monthly_cost": 0})
+	sim = Simulation.create_new(data, 11, {"start_cash": 1000000, "campus.rent_mult": 0.0})
 	sim.advance_months(0)
 	for i in 15:
 		sim.clock.advance_day()  # 16 de janeiro
@@ -85,7 +85,7 @@ func test_demissao_paga_rescisao_e_abala_a_equipe() -> void:
 
 
 func test_falencia_depois_do_prazo() -> void:
-	sim = Simulation.create_new(data, 1, {"start_cash": 10000, "office_monthly_cost": 20000})
+	sim = Simulation.create_new(data, 1, {"start_cash": 10000})
 	var over := []
 	sim.game_over.connect(func(info): over.append(info))
 	sim.advance_months(12)
@@ -97,7 +97,7 @@ func test_falencia_depois_do_prazo() -> void:
 
 
 func test_sair_do_vermelho_zera_a_contagem() -> void:
-	sim = Simulation.create_new(data, 1, {"start_cash": 10000, "office_monthly_cost": 20000})
+	sim = Simulation.create_new(data, 1, {"start_cash": 10000})
 	sim.advance_months(1)
 	assert_eq(sim.state.months_negative, 1)
 	sim.accept_funding("anjos")

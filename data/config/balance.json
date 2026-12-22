@@ -6,7 +6,6 @@
 		"start_year": 2017,
 		"start_month": 1,
 		"start_cash": 500000,
-		"office_monthly_cost": 20000,
 		"clock_speeds": [1, 3, 10],
 
 		"people": {
@@ -27,6 +26,22 @@
 				"normal": {"name": "Normal", "productivity": 1.0, "morale": 0},
 				"crunch": {"name": "Crunch", "productivity": 1.3, "morale": -20}
 			}
+		},
+
+		"campus": {
+			"start_office": "garagem",
+			"start_desks": 2,
+			"rent_mult": 1.0,
+			"no_desk_productivity": -0.15,
+			"no_desk_morale": 6,
+			"comfort_max": 12,
+			"comfort_expected_base": 4,
+			"comfort_expected_per_person": 0.15,
+			"comfort_expected_max": 10,
+			"resale_share": 0.5,
+			"name_max_length": 24,
+			"bot_item_cash_share": 0.005,
+			"bot_move_cash_share": 0.15
 		},
 
 		"talent": {

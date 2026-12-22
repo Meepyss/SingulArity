@@ -71,6 +71,7 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	InfraSystem.ensure_state(sim)
 	ProductSystem.ensure_state(sim)
 	TalentSystem.ensure_state(sim)
+	CampusSystem.ensure_state(sim)
 	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
 	sim._connect_clock()
 	return sim
@@ -89,6 +90,7 @@ func _on_day_passed(date: SimDate) -> void:
 	ResearchSystem.tick_day(self)
 	ModelSystem.tick_day(self)
 	TalentSystem.tick_day(self)
+	CampusSystem.refresh(self)  # alguém pode ter saído hoje
 
 
 ## Ordem do fechamento: mercado do mês que acabou (com as ofertas que valiam
@@ -114,7 +116,9 @@ func _on_month_passed(date: SimDate) -> void:
 	IncidentSystem.tick_month(self)
 	InfraSystem.tick_month(self, date)
 	_update_summary()
+	CampusSystem.refresh(self)
 	var row := build_metrics_row(closed)
+	CampusSystem.check_awards(self, row)
 	state.history.append(row)
 	state.research_points_month = 0.0
 	month_closed.emit(row)
@@ -148,6 +152,10 @@ func build_metrics_row(closed_month: SimDate) -> Dictionary:
 		"month": closed_month.to_year_month(),
 	}
 	row.merge(state.metrics())
+	row["office"] = state.campus.get("office", "")
+	row["comfort"] = CampusSystem.comfort(self)
+	row["without_desk"] = CampusSystem.without_desk(self).size()
+	row["assets_value"] = CampusSystem.assets_value(self)
 	row["game_over"] = state.is_game_over()
 	return row
 
@@ -220,6 +228,7 @@ func _plus_days(days: int) -> String:
 
 func _done(err: String) -> String:
 	if err == "":
+		CampusSystem.refresh(self)
 		_update_summary()
 		changed.emit()
 		# Uma ação pode encerrar a partida na hora (ex.: ignorar um veto leva o
@@ -266,6 +275,32 @@ func sell_gpus(lot_id: String, qty: int = 0) -> String:
 
 func sign_energy_contract(contract_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else InfraSystem.sign_contract(self, contract_id))
+
+# Campus: construir e personalizar.
+
+func move_office(office_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else CampusSystem.move_office(self, office_id))
+
+func buy_item(item_id: String, x: int, z: int, rot: int = 0) -> String:
+	return _done(_blocked() if _blocked() != "" else CampusSystem.buy_item(self, item_id, x, z, rot))
+
+func move_item(uid: String, x: int, z: int, rot: int) -> String:
+	return _done(_blocked() if _blocked() != "" else CampusSystem.move_item(self, uid, x, z, rot))
+
+func sell_item(uid: String) -> String:
+	return _done(_blocked() if _blocked() != "" else CampusSystem.sell_item(self, uid))
+
+func furnish() -> String:
+	return _done(_blocked() if _blocked() != "" else CampusSystem.furnish(self))
+
+func seat_person(uid: String, person_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else CampusSystem.seat_person(self, uid, person_id))
+
+func set_campus_style(key: String, id: String) -> String:
+	return _done(CampusSystem.set_style(self, key, id))
+
+func rename_lab(text: String) -> String:
+	return _done(CampusSystem.rename_lab(self, text))
 
 func counter_poach(offer_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else TalentSystem.counter_offer(self, offer_id))
@@ -402,6 +437,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	InfraSystem.ensure_state(sim)
 	ProductSystem.ensure_state(sim)
 	TalentSystem.ensure_state(sim)
+	CampusSystem.ensure_state(sim)
 	if not d.get("state", {}).has("thresholds_active"):
 		ThresholdSystem.init_silent(sim)
 	sim._connect_clock()

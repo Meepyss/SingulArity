@@ -7,6 +7,7 @@ extends Node3D
 
 ## Clique: exatamente um dos dois vem preenchido.
 signal clicou(pessoa: String, zona: Dictionary)
+signal clicou_movel(id: String)
 
 const PASSO := 1.6                 # metros por segundo, na velocidade 1x
 const RITMO := [1.0, 1.7, 2.6]     # as pessoas apressam com o relógio, sem acompanhar os dias
@@ -14,6 +15,8 @@ const FOLGA := 4.0                 # segundos que alguém fica no quadro ou na p
 const ALTURA_AVISO := 2.0
 const ALTURA_CABECA := 1.75
 const RAIO_CLIQUE := 0.6
+const SURGIR := 0.35              # segundos do salto de um móvel recém-colocado
+const LETREIRO_LARGURA := 2.9     # metros que o nome pode ocupar
 const FORA := Vector3(0, -50, 0)   # esconde uma cópia sem refazer o MultiMesh
 
 var camera: CameraCampus
@@ -21,13 +24,18 @@ var planta := {}
 var selecionada := ""
 var apontada := ""                 # pessoa embaixo do cursor
 var zona_apontada := {}
+var cursor := Vector2.ZERO         # último ponto da tela em que o mouse esteve sobre o mundo
 
 var _pecas: Node3D
 var _gente_no: Node3D
 var _gente := {}                   # id -> estado de movimento
 var _malhas := {}                  # peça -> MultiMesh das pessoas
 var _avisos: Array = []            # [{id, peca, indice}]
-var _lugares := {}
+var _malhas_pecas := {}            # peça -> MultiMesh do que é fixo
+var _surgindo := {}                # id do móvel -> segundos que faltam
+var _letreiro: Label3D
+var _previa := {}                  # {item_id, rot, movendo, x, z, erro}
+var _previa_no: Node3D
 var _assinatura := ""
 var _sorteio := RandomNumberGenerator.new()  # só enfeite: não usa o RNG da partida
 var _ate_passeio := 3.0
@@ -39,6 +47,15 @@ func _ready() -> void:
 	add_child(_pecas)
 	_gente_no = Node3D.new()
 	add_child(_gente_no)
+	_previa_no = Node3D.new()
+	add_child(_previa_no)
+	_letreiro = Label3D.new()
+	_letreiro.font = UIKit.heading_font
+	_letreiro.font_size = 96
+	_letreiro.outline_size = 0
+	_letreiro.double_sided = false
+	_letreiro.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(_letreiro)
 	camera = CameraCampus.new()
 	add_child(camera)
 	camera.girou.connect(atualizar)
@@ -67,7 +84,8 @@ func _ambiente() -> void:
 
 ## Partida nova ou carregada: todo mundo já aparece no lugar.
 func reiniciar() -> void:
-	_lugares.clear()
+	soltar()
+	_surgindo.clear()
 	_gente.clear()
 	_assinatura = ""
 	selecionada = ""
@@ -80,15 +98,39 @@ func atualizar() -> void:
 	if not GameState.has_game():
 		return
 	var primeira := _gente.is_empty()
-	planta = PlantaCampus.montar(GameState.sim, camera.giro, _lugares)
+	var antes := {}
+	for m in planta.get("moveis", []):
+		antes[m.id] = m.area
+	planta = PlantaCampus.montar(GameState.sim, camera.giro)
 	camera.limites = planta.limites
 	var assinatura := str(hash(planta.pecas))
 	if assinatura != _assinatura:
 		_assinatura = assinatura
 		_limpar(_pecas)
+		_malhas_pecas.clear()
 		for nome in planta.pecas:
-			_pecas.add_child(Pecas.varias(nome, planta.pecas[nome].onde, planta.pecas[nome].dados))
+			var no := Pecas.varias(nome, planta.pecas[nome].onde, planta.pecas[nome].dados)
+			_pecas.add_child(no)
+			_malhas_pecas[nome] = no.multimesh
+	if not primeira:
+		for m in planta.moveis:
+			if antes.get(m.id) != m.area:
+				_surgindo[m.id] = SURGIR
+	_pintar()
 	_atualizar_gente(primeira)
+	_esconder_movido()
+
+
+## Cores e nome do lab. O texto do letreiro encolhe para caber na placa.
+func _pintar() -> void:
+	var sim := GameState.sim
+	var marca := Color(str(CampusSystem.style_of(sim, "color").hex))
+	Pecas.pintar(marca, Color(str(CampusSystem.style_of(sim, "wall").hex)))
+	_letreiro.text = planta.letreiro.texto
+	_letreiro.position = planta.letreiro.onde
+	_letreiro.modulate = Color("20160a") if marca.get_luminance() > 0.45 else Color("fffdf7")
+	var pixels := UIKit.heading_font.get_string_size(_letreiro.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _letreiro.font_size).x
+	_letreiro.pixel_size = minf(0.006, LETREIRO_LARGURA / maxf(pixels, 1.0))
 
 
 func _limpar(no: Node) -> void:
@@ -112,30 +154,36 @@ func _atualizar_gente(primeira: bool) -> void:
 			_gente[id] = g
 			if not no_lugar:
 				fila += 0.9
-				g.rota = _rota(g.pos, g.pos.z, novo.lugar, novo.passagem)
+				g.rota = _rota(g.pos, novo.lugar)
 		elif g.info.posto == novo.posto:
 			# O prédio cresceu ou a fila andou: a pessoa vai junto, sem caminhada.
 			if g.info.lugar != novo.lugar:
 				g.merge({"pos": novo.lugar, "giro": novo.giro, "rota": [], "volta": 0.0}, true)
 		else:
-			g.rota = _rota(g.pos, g.info.passagem if g.rota.is_empty() else g.pos.z, novo.lugar, novo.passagem)
+			g.rota = _rota(g.pos, novo.lugar)
 			g.volta = 0.0
 		g.info = novo
 	_montar_gente()
 
 
-## Caminho em ângulo reto: sai para a passagem, vai ao corredor e chega pela
-## passagem do destino. As fileiras são regulares, então não precisa de malha de
-## navegação.
-func _rota(de: Vector3, passagem_de: float, ate: Vector3, passagem_ate: float) -> Array:
-	var y := ate.y
-	var r := [Vector3(de.x, y, passagem_de)]
-	if not is_equal_approx(passagem_de, passagem_ate):
-		r.append(Vector3(planta.corredor, y, passagem_de))
-		r.append(Vector3(planta.corredor, y, passagem_ate))
-	r.append(Vector3(ate.x, y, passagem_ate))
+## Caminho pelo grid, desviando dos móveis. Se o jogador fechou a passagem, a
+## pessoa vai até onde dá e segue reto: ninguém fica preso.
+func _rota(de: Vector3, ate: Vector3) -> Array:
+	var grade: AStarGrid2D = planta.grade
+	var r := []
+	for c in grade.get_id_path(_celula(de), _celula(ate), true):
+		r.append(Vector3(c.x + 0.5, ate.y, c.y + 0.5))
+	if not r.is_empty() and grade.region.has_point(Vector2i(floori(de.x), floori(de.z))):
+		r.pop_front()
+	if not r.is_empty():
+		r.pop_back()
 	r.append(ate)
 	return r
+
+
+func _celula(p: Vector3) -> Vector2i:
+	var fim: Vector2i = planta.grade.region.size - Vector2i.ONE
+	return Vector2i(floori(p.x), floori(p.z)).clamp(Vector2i.ZERO, fim)
 
 
 # --- Pessoas ----------------------------------------------------------------------
@@ -199,6 +247,8 @@ func _process(delta: float) -> void:
 	for a in _avisos:
 		var pos: Vector3 = _gente[a.id].pos + Vector3(0, ALTURA_AVISO + 0.25 * (escala - 1.0), 0)
 		_malhas[a.peca].set_instance_transform(a.indice, Transform3D(Basis.from_scale(Vector3.ONE * escala), pos))
+	_animar_moveis(delta)
+	_atualizar_previa()
 	_apontar()
 
 
@@ -207,7 +257,7 @@ func _mover(g: Dictionary, tempo: float) -> void:
 		if g.volta > 0.0:
 			g.volta -= tempo
 			if g.volta <= 0.0:
-				g.rota = _rota(g.pos, g.pos.z, g.info.lugar, g.info.passagem)
+				g.rota = _rota(g.pos, g.info.lugar)
 		return
 	var falta := PASSO * tempo
 	while falta > 0.0 and not g.rota.is_empty():
@@ -224,16 +274,113 @@ func _mover(g: Dictionary, tempo: float) -> void:
 	_posicionar(g)
 
 
-## De vez em quando alguém levanta, vai ao quadro ou à planta e volta.
+## De vez em quando alguém levanta, vai até um móvel (café, sofá, quadro) e volta.
 func _passear() -> void:
 	var sentados := _gente.values().filter(func(g): return g.info.sentado and g.rota.is_empty() and g.volta <= 0.0)
 	var fora: int = _gente.values().filter(func(g): return g.info.sentado).size() - sentados.size()
-	if sentados.size() < 2 or fora > sentados.size() / 8:
+	if planta.descanso.is_empty() or sentados.size() < 2 or fora > sentados.size() / 8:
 		return
 	var g: Dictionary = sentados[_sorteio.randi() % sentados.size()]
 	var destino: Vector3 = planta.descanso[_sorteio.randi() % planta.descanso.size()]
-	g.rota = _rota(g.pos, g.info.passagem, destino, destino.z)
+	g.rota = _rota(g.pos, destino)
 	g.volta = FOLGA
+
+
+# --- Construção -------------------------------------------------------------------
+
+## Móvel recém-colocado cresce com um pequeno salto.
+func _animar_moveis(delta: float) -> void:
+	for id in _surgindo.keys():
+		_surgindo[id] = maxf(0.0, _surgindo[id] - delta)
+		var t: float = 1.0 - _surgindo[id] / SURGIR
+		var m := _movel(id)
+		if m.is_empty() or t >= 1.0:
+			_surgindo.erase(id)
+		if not m.is_empty() and _previa.get("movendo", "") != id:
+			var escala := 1.0 if t >= 1.0 else 0.4 + 0.6 * t + 0.35 * sin(t * PI)
+			_escalar(m, escala)
+
+
+func _escalar(m: Dictionary, escala: float) -> void:
+	var c: Vector2 = m.area.get_center()
+	var em_volta := Transform3D(Basis.from_scale(Vector3.ONE * escala), Vector3(c.x, 0, c.y) * (1.0 - escala))
+	for par in m.pecas:
+		_malhas_pecas[par[0]].set_instance_transform(par[1], em_volta * planta.pecas[par[0]].onde[par[1]])
+
+
+func _movel(id: String) -> Dictionary:
+	for m in planta.moveis:
+		if m.id == id:
+			return m
+	return {}
+
+
+func construindo() -> bool:
+	return not _previa.is_empty()
+
+
+func item_na_mao() -> String:
+	return _previa.get("item_id", "")
+
+
+## Põe um item na mão. `movendo` é o id do móvel que está mudando de lugar.
+func segurar(item_id: String, rot: int = 0, movendo: String = "") -> void:
+	soltar()
+	_previa = {"item_id": item_id, "rot": rot, "movendo": movendo, "x": 0, "z": 0, "erro": "", "desenho": ""}
+	_esconder_movido()
+
+
+func soltar() -> void:
+	var id: String = _previa.get("movendo", "")
+	_previa = {}
+	_limpar(_previa_no)
+	if id != "" and not _movel(id).is_empty():
+		_escalar(_movel(id), 1.0)
+
+
+func girar_previa() -> void:
+	if construindo():
+		_previa.rot = (int(_previa.rot) + 1) % 4
+
+
+## Onde a prévia está e por que não serve ("" = serve). Lido no clique.
+func previa() -> Dictionary:
+	_atualizar_previa()
+	return _previa
+
+
+func _esconder_movido() -> void:
+	var m := _movel(_previa.get("movendo", ""))
+	if not m.is_empty():
+		for par in m.pecas:
+			_malhas_pecas[par[0]].set_instance_transform(par[1], Transform3D(Basis(), FORA))
+
+
+## O móvel segue o cursor, preso ao grid, com as células em verde ou vermelho.
+func _atualizar_previa() -> void:
+	if _previa.is_empty():
+		return
+	var sim := GameState.sim
+	var def := sim.data.get_item("campus_item", _previa.item_id)
+	var chao := camera.ponto_no_chao(cursor)
+	var tamanho := CampusSystem.footprint(def, 0, 0, _previa.rot).size
+	_previa.x = roundi(chao.x - tamanho.x / 2.0)
+	_previa.z = roundi(chao.z - tamanho.y / 2.0)
+	_previa.erro = CampusSystem.placement_error(sim, _previa.item_id, _previa.x, _previa.z, _previa.rot, _previa.movendo)
+	if _previa.erro == "" and _previa.movendo == "":
+		_previa.erro = CampusSystem.block_reason(sim, _previa.item_id)
+	var desenho := "%d %d %d %s" % [_previa.x, _previa.z, _previa.rot, _previa.erro]
+	if desenho == _previa.desenho:
+		return
+	_previa.desenho = desenho
+	_limpar(_previa_no)
+	for peca in PlantaCampus.pecas_do_movel(sim, def, _previa.x, _previa.z, _previa.rot, true):
+		_previa_no.add_child(Pecas.varias(peca[0], [peca[1]], [peca[2]]))
+	var celulas := []
+	for x in tamanho.x:
+		for z in tamanho.y:
+			celulas.append(Transform3D(Basis(), Vector3(_previa.x + x + 0.5, 0.0, _previa.z + z + 0.5)))
+	_previa_no.add_child(Pecas.varias("celula_ok" if _previa.erro == "" else "celula_ruim", celulas))
 
 
 # --- Mouse ------------------------------------------------------------------------
@@ -257,10 +404,20 @@ func zona_em(tela: Vector2) -> Dictionary:
 	return {}
 
 
+## Móvel embaixo do cursor. Tapete só se não houver outro por cima.
+func movel_em(tela: Vector2) -> String:
+	var p := camera.ponto_no_chao(tela)
+	var achado := ""
+	for m in planta.moveis:
+		if m.area.has_point(Vector2(p.x, p.z)) and (achado == "" or not m.tapete):
+			achado = m.id
+	return achado
+
+
 func _apontar() -> void:
 	apontada = ""
 	zona_apontada = {}
-	if get_viewport().gui_get_hovered_control() == null:
+	if not construindo() and get_viewport().gui_get_hovered_control() == null:
 		var mouse := get_viewport().get_mouse_position()
 		apontada = pessoa_em(mouse)
 		if apontada == "":
@@ -271,6 +428,10 @@ func clicar(tela: Vector2) -> void:
 	var id := pessoa_em(tela)
 	if id != "":
 		clicou.emit(id, {})
+		return
+	var movel := movel_em(tela)
+	if movel != "":
+		clicou_movel.emit(movel)
 		return
 	var z := zona_em(tela)
 	if not z.is_empty():

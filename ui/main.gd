@@ -29,6 +29,7 @@ const CARDS := [
 	["Log de eventos", "Log", "log", Vector2(1, 1), false],
 ]
 const PESSOA := "Pessoa"
+const CONSTRUIR := Pendencias.CONSTRUIR
 
 const MARGEM := 12.0
 const CARD_WIDTH := 316.0
@@ -60,6 +61,7 @@ var _date_label: Label
 var _cash_label: Label
 var _runway_label: Label
 var _share_label: Label
+var _assets_label: Label
 var _speed_buttons: Array[Button] = []
 var _auto_pause_button: Button
 var _pause_button: Button
@@ -67,6 +69,8 @@ var _pend_list: VBoxContainer
 var _pend_seen := ""  # evita refazer a lista quando nada mudou
 var _placar: VBoxContainer
 var _pessoa: VBoxContainer
+var _construir: Construir
+var _placar_antes := true  # o placar volta como estava quando a obra acaba
 var _log_filter := 0
 var _notif_list: VBoxContainer
 var _toast: Label
@@ -128,7 +132,7 @@ func _process(delta: float) -> void:
 ## Plaquinhas e nome da pessoa seguem a câmera a cada quadro.
 func _atualizar_mundo() -> void:
 	var livre := _area()
-	_etiquetas.visible = _overlay == null and _painel_aberto() == ""
+	_etiquetas.visible = _overlay == null and _painel_aberto() == "" and not _janelas[CONSTRUIR].visible
 	if not _etiquetas.visible or not GameState.has_game():
 		return
 	var ocupados := _janelas.values().filter(func(j): return j.is_visible_in_tree()).map(func(j): return Rect2(j.position, j.size))
@@ -160,6 +164,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _mouse_no_mundo(event: InputEventMouse) -> void:
+	campus.cursor = event.position
 	if event is InputEventMouseButton:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
@@ -169,8 +174,14 @@ func _mouse_no_mundo(event: InputEventMouse) -> void:
 				if event.pressed:
 					_clique = event.position
 				else:
-					if _clique != Vector2.INF and not _arrastando and event.button_index == MOUSE_BUTTON_LEFT:
-						campus.clicar(event.position)
+					if _clique != Vector2.INF and not _arrastando:
+						if event.button_index == MOUSE_BUTTON_LEFT:
+							if campus.construindo():
+								_colocar(event.position)
+							else:
+								campus.clicar(event.position)
+						elif event.button_index == MOUSE_BUTTON_RIGHT:
+							campus.soltar()
 					_clique = Vector2.INF
 					_arrastando = false
 	elif event is InputEventMouseMotion and _clique != Vector2.INF:
@@ -188,11 +199,18 @@ func _tecla(tecla: Key) -> bool:
 		return true
 	if _overlay != null:
 		return false
+	if tecla == KEY_Z and Input.is_key_pressed(KEY_CTRL):
+		_construir.desfazer()
+		return true
 	var aba: int = tecla - KEY_F1
 	if aba >= 0 and aba < PANELS.size():
 		alternar(PANELS[aba][0])
 		return true
 	match tecla:
+		KEY_B:
+			alternar(CONSTRUIR)
+		KEY_R:
+			campus.girar_previa()
 		KEY_L:
 			alternar("Log de eventos")
 		KEY_Q:
@@ -219,6 +237,20 @@ func _on_campus_clicou(pessoa: String, zona: Dictionary) -> void:
 		abrir(zona.painel)
 
 
+func _on_campus_clicou_movel(id: String) -> void:
+	_construir.escolher_movel(id)
+	abrir(CONSTRUIR)
+
+
+## Clique com um item na mão: compra ou muda de lugar.
+func _colocar(tela: Vector2) -> void:
+	var feito := _construir.colocar()
+	if feito.erro != "":
+		_show_toast(feito.erro, "warning")
+	elif feito.preco > 0:
+		_etiquetas.flutuar("-%s" % UIKit.money(feito.preco), UIKit.ACCENT, tela)
+
+
 # --- Montagem ---------------------------------------------------------------------
 
 func _build_ui() -> void:
@@ -228,6 +260,7 @@ func _build_ui() -> void:
 	campus = Campus.new()
 	add_child(campus)
 	campus.clicou.connect(_on_campus_clicou)
+	campus.clicou_movel.connect(_on_campus_clicou_movel)
 
 	_etiquetas = Etiquetas.new()
 	_etiquetas.ao_abrir = abrir
@@ -250,6 +283,8 @@ func _build_ui() -> void:
 	_placar = _novo_card(CARDS[1][0], CARDS[1][2])
 	_build_log(_novo_card(CARDS[2][0], CARDS[2][2]))
 	_pessoa = _novo_card(PESSOA, "pessoas")
+	_construir = Construir.new(campus)
+	_novo_card(CONSTRUIR, "construir").add_child(_construir)
 	for c in CARDS:
 		_janelas[c[0]].visible = c[4]
 	_marcar_dock()
@@ -322,6 +357,7 @@ func _build_top_bar() -> PanelContainer:
 	bar.add_child(row)
 	_date_label = _top_stat(row, "Data")
 	_cash_label = _top_stat(row, "Caixa", "caixa")
+	_assets_label = _top_stat(row, "Bens", "patrimonio")
 	_runway_label = _top_stat(row, "Runway", "runway")
 	_share_label = _top_stat(row, "Share", "market_share")
 	var tempo := UIKit.hbox(5)
@@ -350,6 +386,8 @@ func _build_dock() -> PanelContainer:
 	dock.add_theme_stylebox_override("panel", Janela.moldura())
 	var row := UIKit.hbox(2)
 	dock.add_child(row)
+	row.add_child(_dock_button(CONSTRUIR, CONSTRUIR, "construir", "B: comprar móveis, mudar de prédio e cuidar da marca"))
+	row.add_child(VSeparator.new())
 	for i in PANELS.size():
 		row.add_child(_dock_button(PANELS[i][0], PANELS[i][0], PANELS[i][2], "F%d" % (i + 1)))
 	row.add_child(VSeparator.new())
@@ -456,7 +494,15 @@ func alternar(nome: String) -> void:
 func abrir(nome: String) -> void:
 	for p in PANELS:
 		_janelas[p[0]].visible = false
+	if nome != CONSTRUIR and (_eh_painel(nome) or nome == PESSOA) and _janelas[CONSTRUIR].visible:
+		_janelas[CONSTRUIR].fechar()
 	var j: Janela = _janelas[nome]
+	if nome == CONSTRUIR and not j.visible:
+		# A obra usa o lado esquerdo inteiro.
+		if _janelas[PESSOA].visible:
+			_janelas[PESSOA].fechar()
+		_placar_antes = _janelas["Placar"].visible
+		_janelas["Placar"].visible = false
 	j.visible = true
 	j.move_to_front()
 	_dirty[nome] = true
@@ -467,6 +513,9 @@ func _ao_fechar(nome: String) -> void:
 	if nome == PESSOA:
 		_pessoa_id = ""
 		campus.selecionada = ""
+	elif nome == CONSTRUIR:
+		_construir.encerrar()
+		_janelas["Placar"].visible = _placar_antes
 	_marcar_dock()
 
 
@@ -481,6 +530,8 @@ func _refazer(nome: String) -> void:
 		if panel.name == nome:
 			panel.rebuild()
 	match nome:
+		CONSTRUIR:
+			_construir.refazer()
 		"Placar":
 			Cartoes.placar(_placar, GameState.sim)
 		PESSOA:
@@ -510,8 +561,12 @@ func _guard_progress(title: String, action: String, callback: Callable) -> void:
 func _on_escape() -> void:
 	if _overlay == null:
 		# Fecha a aba, depois a pessoa. Os cards do canto só saem pelo dock.
-		if _painel_aberto() != "":
+		if campus.construindo():
+			campus.soltar()
+		elif _painel_aberto() != "":
 			_janelas[_painel_aberto()].fechar()
+		elif _janelas[CONSTRUIR].visible:
+			_janelas[CONSTRUIR].fechar()
 		elif _janelas[PESSOA].visible:
 			_janelas[PESSOA].fechar()
 		else:
@@ -525,6 +580,8 @@ func _on_game_started(_loaded: bool) -> void:
 	for p in PANELS:
 		_janelas[p[0]].visible = false
 	_janelas[PESSOA].fechar()
+	if _janelas[CONSTRUIR].visible:
+		_janelas[CONSTRUIR].fechar()
 	_marcar_dock()
 	campus.reiniciar()
 	campus.camera.mexida = false
@@ -642,7 +699,7 @@ func _refresh_pending() -> void:
 	for p in list:
 		if not _niveis.has(p.painel):  # a lista já vem da mais grave para a menos
 			_niveis[p.painel] = p.nivel
-	for p in PANELS:
+	for p in PANELS + [[CONSTRUIR]]:
 		# Sugestão não marca aba: marca em tudo deixa de ser sinal.
 		var level: String = _niveis.get(p[0], "")
 		_dock_marks[p[0]].text = UIKit.LEVEL_SYMBOLS[level] if level in [Pendencias.URGENTE, Pendencias.ATENCAO] else ""
@@ -684,7 +741,10 @@ func _refresh_top() -> void:
 	var sim := GameState.sim
 	var clock := sim.clock
 	_date_label.text = UIKit.date_br(clock.date.to_iso())
-	_cash_label.text = UIKit.money(sim.state.cash)
+	# Obra e compra do mês só saem no fechamento, mas o dinheiro já tem dono:
+	# comprar uma mesa precisa mexer neste número na hora.
+	_cash_label.text = UIKit.money(sim.state.cash - InfraSystem.committed(sim))
+	_assets_label.text = UIKit.money_short(CampusSystem.assets_value(sim))
 	_cash_label.add_theme_color_override("font_color", UIKit.BAD if sim.state.cash < 0 else UIKit.TEXT)
 	var runway := FinanceSystem.runway_months(sim)
 	_runway_label.text = "sem queima" if runway < 0 else "%s m" % UIKit.num(runway)
@@ -790,7 +850,7 @@ func _show_menu() -> void:
 		size_row.add_child(b)
 	box.add_child(size_row)
 	box.add_child(HSeparator.new())
-	box.add_child(UIKit.wrap("Espaço pausa · 1, 2 e 3 mudam a velocidade · F1 a F11 abrem as abas · L abre o log · Esc fecha a janela aberta ou abre este menu", 13))
+	box.add_child(UIKit.wrap("B constrói · Espaço pausa · 1, 2 e 3 mudam a velocidade · F1 a F11 abrem as abas · L abre o log · Esc fecha a janela aberta ou abre este menu", 13))
 	box.add_child(UIKit.wrap("Câmera: arraste ou use WASD para andar, a roda aproxima, Q e E giram, C mostra o campus inteiro", 13))
 	box.add_child(UIKit.button("Abrir a pasta dos CSVs", func(): OS.shell_open(Telemetry.folder_absolute_path()), "Telemetria da partida, uma linha por mês"))
 

@@ -3,19 +3,19 @@ extends RefCounted
 ## Planta do campus: o que fica onde, calculado do estado da partida. Só lê a
 ## Simulation e devolve posições; quem desenha é o Campus.
 ##
-## É o "modo automático" da Fase 4: o prédio cresce com a equipe e os racks
-## enchem conforme o hardware comprado. Nada disto entra no save nem muda a
-## regra do jogo. 1 unidade = 1 m; o escritório começa na origem.
+## O escritório vem de `state.campus` (ver CampusSystem): prédio, móveis e marca
+## que o jogador escolheu. Datacenters ainda se montam sozinhos, conforme o
+## hardware comprado. 1 unidade = 1 m; o escritório começa na origem, e a célula
+## (x, z) do grid vai de x a x+1 e de z a z+1.
 
 const EQUIPES := ["research", "training", "product"]
 const ZONAS := {"research": ["pesquisa", "Pesquisa"], "training": ["treino", "Modelos"], "product": ["produto", "Mercado"]}
-const PASSO_X := 3.0      # distância entre mesas da mesma fileira
-const PASSO_Z := 2.7      # distância entre fileiras
-const ASSENTO := 0.72     # da mesa até a cadeira
-const PASSAGEM := 1.4     # da mesa até a linha por onde se anda
-const RECEPCAO := 3.6     # fundo da área sem mesas, na frente do prédio
+const MESA_Z := -0.45     # do centro do espaço da mesa até o tampo
+const ASSENTO_Z := 0.27   # do centro do espaço da mesa até a cadeira
 const RUA := 2.4
 const VAGA := 1.1         # distância entre pessoas em pé
+const CANTO_FUNDADOR := Vector2(2.4, 2.5)
+const ESCALA_ESCULTURA := 1.5
 ## Vagas de rack por tipo de datacenter, em [colunas, fileiras]. O número é
 ## visual: a lotação (kW usados / kW do prédio) diz quantas vagas aparecem cheias.
 const VAGAS_RACK := {"sala_servidores": [6, 2], "datacenter_pequeno": [9, 4], "campus": [14, 6]}
@@ -23,15 +23,15 @@ const VAGAS_RACK := {"sala_servidores": [6, 2], "datacenter_pequeno": [9, 4], "c
 
 ## Tudo o que o Campus precisa para desenhar:
 ##   pecas:   peça -> {onde: [Transform3D], dados: [Color]}
-##   pessoas: id -> {lugar, giro, sentado, equipe, passagem, candidato, aviso,
-##            posto (muda quando a pessoa troca de mesa, não quando o prédio cresce)}
+##   pessoas: id -> {lugar, giro, sentado, equipe, candidato, aviso,
+##            posto (muda quando a pessoa troca de mesa)}
 ##   zonas:   [{id, painel, area (Rect2 no chão), ancora}]
+##   moveis:  [{id, area (Rect2), pecas: [[peça, índice]]}]
+##   grade:   AStarGrid2D do escritório, com os móveis como obstáculo
 ## `giro` é o ângulo da câmera em graus: as paredes viradas para ela ficam baixas.
-## `lugares` (id -> {equipe, vaga}) é atualizado aqui, para ninguém trocar de
-## mesa quando outra pessoa sai.
-static func montar(sim: Simulation, giro: float = 45.0, lugares: Dictionary = {}) -> Dictionary:
-	var p := {"pecas": {}, "pessoas": {}, "zonas": []}
-	_escritorio(sim, p, giro, lugares)
+static func montar(sim: Simulation, giro: float = 45.0) -> Dictionary:
+	var p := {"pecas": {}, "pessoas": {}, "zonas": [], "moveis": []}
+	_escritorio(sim, p, giro)
 	_nuvem(sim, p)
 	_datacenters(sim, p, giro)
 	_entorno(p)
@@ -40,107 +40,114 @@ static func montar(sim: Simulation, giro: float = 45.0, lugares: Dictionary = {}
 
 # --- Escritório -------------------------------------------------------------------
 
-static func colunas(pessoas: int) -> int:
-	return clampi(ceili(sqrt(pessoas * 1.2)), 3, 10)
-
-
-static func _escritorio(sim: Simulation, p: Dictionary, giro: float, lugares: Dictionary) -> void:
-	var s := sim.state
-	var cols := colunas(s.employees.size())
-	var largura := int(cols * PASSO_X) + 3
+static func _escritorio(sim: Simulation, p: Dictionary, giro: float) -> void:
+	var o := CampusSystem.office(sim)
+	var largura := int(o.width)
+	var fundo := int(o.depth)
+	p.escritorio = Rect2(0, 0, largura, fundo)
 	p.corredor = largura - 1.5
-	_distribuir(s.employees, lugares)
-	var linha := 0
-	for equipe in EQUIPES:
-		var gente := s.employees.filter(func(e): return e.team == equipe)
-		var fim := 0
-		for e in gente:
-			fim = maxi(fim, int(lugares[e.id].vaga) + 1)
-		var fileiras := maxi(1, ceili(float(fim) / cols))
-		var ocupadas := {}
-		for e in gente:
-			ocupadas[int(lugares[e.id].vaga)] = e
-		for vaga in fileiras * cols:
-			_posto(sim, p, equipe, vaga, Vector2i(vaga % cols, linha + vaga / cols), ocupadas.get(vaga, {}))
-		var z0 := _z(linha) - PASSO_Z / 2.0
-		var area := Rect2(0, z0, largura, fileiras * PASSO_Z)
-		p.zonas.append(_zona(ZONAS[equipe][0], ZONAS[equipe][1], area, _ancora_lateral(area, giro)))
-		linha += fileiras
-	# Recepção: quem está sem equipe e os candidatos do mês, em pé.
-	var z_rec := _z(linha - 1) + PASSO_Z / 2.0 + 0.4
-	var por_fila := maxi(1, floori((largura - 4.0) / VAGA))
-	var soltos := s.employees.filter(func(e): return e.team == "")
-	var filas := ceili(float(soltos.size()) / por_fila) + ceili(float(s.candidates.size()) / por_fila)
-	var profundidade := ceili(z_rec + maxf(RECEPCAO, 1.2 + filas * VAGA))
-	for i in soltos.size():
-		_em_pe(sim, p, soltos[i], Vector3(1.4 + (i % por_fila) * VAGA, 0.01, z_rec + 0.6 + i / por_fila * VAGA), false)
-	for i in s.candidates.size():
-		_em_pe(sim, p, s.candidates[i], Vector3(1.4 + (i % por_fila) * VAGA, 0.01, profundidade - 0.9 - i / por_fila * VAGA), true)
-	var recepcao := Rect2(0, z_rec, largura, profundidade - z_rec)
-	p.zonas.append(_zona("equipe", "Pessoas", recepcao, _ancora_lateral(recepcao, giro)))
-	p.porta = Vector3(p.corredor, 0.01, profundidade + 1.6)
-	p.escritorio = Rect2(0, 0, largura, profundidade)
-	_sala(p, p.escritorio, "piso_escritorio", giro, int(p.corredor - 0.5), true)
-	if _na_frente(Vector2(0, 1), giro):
-		_por(p, "quadro", Vector3(minf(largura / 2.0, 6.0), 0, 0))
-	for v in [Vector3(0.6, 0, 0.5), Vector3(largura - 0.5, 0, 0.5), Vector3(0.6, 0, z_rec + 0.1)]:
-		_por(p, "planta", v, v.x * 40.0 + v.z * 13.0)
-	p.descanso = [Vector3(largura - 1.0, 0.01, 1.0), Vector3(1.2, 0.01, z_rec + 0.2), Vector3(minf(largura / 2.0, 6.0), 0.01, 0.75)]
+	p.porta = Vector3(p.corredor, 0.01, fundo + 1.6)
+	p.canto_fundador = Rect2(Vector2(0.2, fundo - CANTO_FUNDADOR.y - 0.2), CANTO_FUNDADOR)
+	p.grade = AStarGrid2D.new()
+	p.grade.region = Rect2i(0, 0, largura, fundo)
+	p.grade.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	p.grade.update()
+	_sala(p, p.escritorio, CampusSystem.style_of(sim, "floor").piece, giro, int(p.corredor - 0.5), true)
+	p.descanso = []
+	for it in sim.state.campus.items:
+		_movel(sim, p, it)
+	_recepcao(sim, p, giro)
+	_letreiro(sim, p, Vector3(largura / 2.0 - 1.4, 0, fundo + 0.75))
+	# As equipes dividem o prédio: a plaquinha de cada uma fica na parede do lado.
+	var livre := float(CampusSystem.build_area(sim).size.y)
+	for i in EQUIPES.size():
+		var faixa := Rect2(0, livre * i / EQUIPES.size(), largura, livre / EQUIPES.size())
+		p.zonas.append(_zona(ZONAS[EQUIPES[i]][0], ZONAS[EQUIPES[i]][1], Rect2(faixa.position, Vector2.ZERO), _ancora_lateral(faixa, giro)))
 
 
-static func _z(linha: int) -> float:
-	return 2.4 + linha * PASSO_Z
+## Peças de um móvel, já no lugar. A frente aponta para z maior com rot = 0.
+static func pecas_do_movel(sim: Simulation, def: Dictionary, x: int, z: int, rot: int, ocupada: bool = false) -> Array:
+	var area := CampusSystem.footprint(def, x, z, rot)
+	var base := Transform3D(Basis(Vector3.UP, rot * PI / 2.0), Vector3(area.position.x + area.size.x / 2.0, 0.01, area.position.y + area.size.y / 2.0))
+	if bool(def.get("seat", false)):
+		var luz := Pecas.variacao(3, 0, 0, Pecas.Luz.LIGADA if ocupada else Pecas.Luz.APAGADA)
+		return [[def.piece, base * Transform3D(Basis(), Vector3(0, 0, MESA_Z)), luz],
+			["cadeira", base * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, ASSENTO_Z)), Pecas.variacao()]]
+	if def.piece == "escultura":
+		var emblema := Transform3D(Basis.from_scale(Vector3.ONE * ESCALA_ESCULTURA), Vector3(0, 0.4, 0))
+		return [["base_escultura", base, Pecas.variacao()], [CampusSystem.style_of(sim, "emblem").piece, base * emblema, Pecas.variacao()]]
+	return [[def.piece, base, Pecas.variacao()]]
 
 
-## Quem já tem mesa fica nela; quem chega ou troca de equipe pega a primeira livre.
-static func _distribuir(gente: Array, lugares: Dictionary) -> void:
-	var equipe_de := {}
-	var tamanho := {}
-	for e in gente:
-		equipe_de[e.id] = e.team
-		tamanho[e.team] = int(tamanho.get(e.team, 0)) + 1
-	var usadas := {}
-	for id in lugares.keys():
-		var l: Dictionary = lugares[id]
-		# A segunda condição junta as pessoas de novo depois de muita saída.
-		if equipe_de.get(id, "") != l.equipe or l.equipe == "" or int(l.vaga) >= int(tamanho[l.equipe]) + 6:
-			lugares.erase(id)
-		else:
-			usadas["%s%d" % [l.equipe, l.vaga]] = true
-	for e in gente:
-		if e.team == "" or lugares.has(e.id):
-			continue
-		var vaga := 0
-		while usadas.has("%s%d" % [e.team, vaga]):
-			vaga += 1
-		usadas["%s%d" % [e.team, vaga]] = true
-		lugares[e.id] = {"equipe": e.team, "vaga": vaga}
-
-
-static func _posto(sim: Simulation, p: Dictionary, equipe: String, vaga: int, celula: Vector2i, e: Dictionary) -> void:
-	var pos := Vector3(1.9 + celula.x * PASSO_X, 0.01, _z(celula.y))
-	# Fileiras alternadas ficam de costas uma para a outra e dividem a passagem.
-	var lado := -1.0 if celula.y % 2 == 0 else 1.0
-	var giro := 180.0 if lado < 0 else 0.0
-	var luz := Pecas.Luz.APAGADA if e.is_empty() else Pecas.Luz.LIGADA
-	_por(p, "mesa", pos, giro, Pecas.variacao(3, 0, 0, luz))
-	var assento := pos + Vector3(0, 0, ASSENTO * lado)
-	_por(p, "cadeira", assento, giro + 180.0)
+static func _movel(sim: Simulation, p: Dictionary, it: Dictionary) -> void:
+	var def := CampusSystem.def_of(sim, it)
+	var rot := int(it.rot)
+	var area := CampusSystem.footprint(def, int(it.x), int(it.z), rot)
+	var indices := []
+	for peca in pecas_do_movel(sim, def, int(it.x), int(it.z), rot, it.person != ""):
+		_por_em(p, peca[0], peca[1], peca[2])
+		indices.append([peca[0], p.pecas[peca[0]].onde.size() - 1])
+	p.moveis.append({"id": it.id, "area": Rect2(area), "pecas": indices, "tapete": bool(def.get("walkable", false))})
+	if bool(def.get("walkable", false)):
+		return
+	var centro := Rect2(area).get_center()
+	var base := Transform3D(Basis(Vector3.UP, rot * PI / 2.0), Vector3(centro.x, 0.01, centro.y))
+	if not bool(def.get("seat", false)):
+		p.grade.fill_solid_region(area)
+		p.descanso.append(base * Vector3(0, 0, int(def.depth) / 2.0 + 0.4))
+		return
+	# Do espaço da mesa, só o tampo é obstáculo: na cadeira dá para passar, mas
+	# é melhor dar a volta.
+	for x in range(area.position.x, area.end.x):
+		for z in range(area.position.y, area.end.y):
+			var local := base.affine_inverse() * Vector3(x + 0.5, 0, z + 0.5)
+			if local.z < 0.0:
+				p.grade.set_point_solid(Vector2i(x, z))
+			else:
+				p.grade.set_point_weight_scale(Vector2i(x, z), 4.0)
+	var e := sim.state.find_by_id(sim.state.employees, it.person)
 	if not e.is_empty():
-		p.pessoas[e.id] = {"lugar": assento, "giro": giro + 180.0, "sentado": true, "equipe": equipe,
-			"passagem": pos.z + PASSAGEM * lado, "candidato": false, "aviso": aviso_de(sim, e), "posto": "%s%d" % [equipe, vaga]}
+		p.pessoas[e.id] = {"lugar": base * Vector3(0, 0, ASSENTO_Z), "giro": rot * 90.0 + 180.0, "sentado": true,
+			"equipe": e.team, "candidato": false, "aviso": aviso_de(sim, e), "posto": "%s@%s" % [it.id, area.position]}
+
+
+## Frente do prédio: candidatos do mês e quem está sem equipe ou sem mesa.
+static func _recepcao(sim: Simulation, p: Dictionary, giro: float) -> void:
+	var largura: float = p.escritorio.size.x
+	var z0: float = p.escritorio.end.y - CampusSystem.RECEPTION_ROWS
+	var area := Rect2(0, z0, largura, CampusSystem.RECEPTION_ROWS)
+	p.zonas.append(_zona("equipe", "Pessoas", p.escritorio, _ancora_lateral(area, giro)))
+	var gente := sim.state.employees.filter(func(e): return not p.pessoas.has(e.id))
+	gente.append_array(sim.state.candidates)
+	# Entre o canto do fundador e a porta; com muita gente, a fila aperta.
+	var livre := Rect2(p.canto_fundador.end.x + 0.4, z0 + 0.5, p.corredor - 1.0 - p.canto_fundador.end.x, area.size.y - 1.0)
+	var passo := minf(VAGA, sqrt(livre.get_area() / maxf(gente.size(), 1.0)) * 0.8)
+	var por_fila := maxi(1, floori(livre.size.x / passo) + 1)
+	for i in gente.size():
+		# De trás para a frente, a partir do vidro: os candidatos ficam perto da porta.
+		var n: int = gente.size() - 1 - i
+		_em_pe(sim, p, gente[i], Vector3(livre.position.x + (n % por_fila) * passo, 0.01, livre.end.y - n / por_fila * passo),
+			sim.state.candidates.has(gente[i]))
+	p.descanso.append(Vector3(p.corredor, 0.01, z0 + 0.5))
+
+
+## Nome e emblema na calçada, virados para quem chega.
+static func _letreiro(sim: Simulation, p: Dictionary, onde: Vector3) -> void:
+	_por(p, "letreiro", onde)
+	_por_em(p, CampusSystem.style_of(sim, "emblem").piece, Transform3D(Basis.from_scale(Vector3.ONE * 0.9), onde + Vector3(0, 1.0, 0)))
+	p.letreiro = {"texto": sim.state.company_name, "onde": onde + Vector3(0, 0.54, 0.135)}
 
 
 static func _em_pe(sim: Simulation, p: Dictionary, e: Dictionary, lugar: Vector3, candidato: bool) -> void:
-	p.pessoas[e.id] = {"lugar": lugar, "giro": 20.0, "sentado": false, "equipe": "", "passagem": lugar.z,
-		"candidato": candidato, "aviso": "" if candidato else aviso_de(sim, e), "posto": "candidato" if candidato else "livre"}
+	p.pessoas[e.id] = {"lugar": lugar, "giro": 20.0, "sentado": false, "equipe": e.team, "candidato": candidato,
+		"aviso": "" if candidato else aviso_de(sim, e), "posto": "candidato" if candidato else "livre"}
 
 
-## Aviso sobre a cabeça: risco de pedir demissão ou gente parada.
+## Aviso sobre a cabeça: risco de pedir demissão, gente parada ou sem mesa.
 static func aviso_de(sim: Simulation, e: Dictionary) -> String:
 	if float(e.morale) < float(sim.cfg.people.morale_quit_threshold):
 		return "aviso_grave"
-	return "aviso_atencao" if e.team == "" else ""
+	return "aviso_atencao" if e.team == "" or CampusSystem.desk_of(sim, e.id).is_empty() else ""
 
 
 # --- Compute ----------------------------------------------------------------------
@@ -188,9 +195,9 @@ static func _datacenters(sim: Simulation, p: Dictionary, giro: float) -> void:
 static func _entorno(p: Dictionary) -> void:
 	var tudo: Rect2 = p.limites
 	_chao(p, "chao_gramado", tudo.grow(150.0), -0.04)
-	var rua := Rect2(tudo.position.x - 150.0, p.escritorio.end.y + 1.2, tudo.size.x + 300.0, RUA)
+	var rua := Rect2(tudo.position.x - 150.0, p.escritorio.end.y + 1.6, tudo.size.x + 300.0, RUA)
 	var travessa := Rect2(p.escritorio.end.x + 0.6, tudo.position.y - 150.0, 1.8, tudo.size.y + 300.0)
-	var entrada := Rect2(p.corredor - 0.7, p.escritorio.end.y, 1.4, 1.3)
+	var entrada := Rect2(p.corredor - 0.7, p.escritorio.end.y, 1.4, 1.7)
 	_chao(p, "chao_caminho", rua, -0.02)
 	_chao(p, "chao_caminho", travessa, -0.015)
 	_chao(p, "chao_caminho", entrada, -0.01)
@@ -217,9 +224,13 @@ static func _zona(id: String, painel: String, area: Rect2, ancora: Vector3) -> D
 
 
 static func _por(p: Dictionary, nome: String, pos: Vector3, giro: float = 0.0, dados: Color = Pecas.variacao()) -> void:
+	_por_em(p, nome, Transform3D(Basis(Vector3.UP, deg_to_rad(giro)), pos), dados)
+
+
+static func _por_em(p: Dictionary, nome: String, onde: Transform3D, dados: Color = Pecas.variacao()) -> void:
 	if not p.pecas.has(nome):
 		p.pecas[nome] = {"onde": [], "dados": []}
-	p.pecas[nome].onde.append(Transform3D(Basis(Vector3.UP, deg_to_rad(giro)), pos))
+	p.pecas[nome].onde.append(onde)
 	p.pecas[nome].dados.append(dados)
 
 

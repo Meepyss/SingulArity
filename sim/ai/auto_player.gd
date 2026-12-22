@@ -37,6 +37,7 @@ func act(sim: Simulation) -> void:
 	if not s.is_funded():
 		sim.accept_funding(style.funding)
 	_manage_people(sim)
+	_manage_campus(sim)
 	_manage_talent(sim)
 	_manage_compute(sim)
 	_manage_research(sim)
@@ -78,6 +79,28 @@ func _budget_ok(sim: Simulation, extra_monthly: int) -> bool:
 		revenue = int(s.statements.back().revenue)
 	var burn := FinanceSystem.run_rate(sim) + extra_monthly - revenue
 	return burn <= 0 or burn <= float(s.cash - InfraSystem.committed(sim)) * float(style.max_burn_share)
+
+
+## Campus: mesa para todos, prédio maior quando não cabe e um móvel coletivo
+## por mês, do mais barato para o mais caro, quando pesa pouco no caixa.
+func _manage_campus(sim: Simulation) -> void:
+	if not CampusSystem.without_desk(sim).is_empty() and CampusSystem.find_spot(sim, "mesa_simples").is_empty():
+		var next := CampusSystem.next_office(sim)
+		if not next.is_empty() and int(next.move_cost) <= sim.state.cash * float(CampusSystem.cfg(sim).bot_move_cash_share) \
+				and _budget_ok(sim, int(next.monthly_cost) - CampusSystem.monthly_cost(sim)):
+			sim.move_office(next.id)
+	if not CampusSystem.without_desk(sim).is_empty():
+		sim.furnish()
+	var options := sim.data.get_all("campus_item").filter(func(d): return d.has("serves"))
+	options.sort_custom(func(a, b): return a.price < b.price)
+	for def in options:
+		if sim.state.campus.items.any(func(i): return i.item_id == def.id) or CampusSystem.block_reason(sim, def.id) != "" \
+				or int(def.price) > sim.state.cash * float(CampusSystem.cfg(sim).bot_item_cash_share):
+			continue
+		var spot := CampusSystem.find_spot(sim, def.id)
+		if not spot.is_empty():
+			sim.buy_item(def.id, spot.x, spot.z, spot.rot)
+			return
 
 
 ## Disputa de talentos: cobre a proposta se o aumento cabe no orçamento; o

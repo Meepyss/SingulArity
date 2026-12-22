@@ -12,6 +12,8 @@ extends RefCounted
 const URGENTE := "error"
 const ATENCAO := "warning"
 const SUGESTAO := "info"
+## Não é aba: é o card do modo construção.
+const CONSTRUIR := "Construir"
 const ORDEM := [URGENTE, ATENCAO, SUGESTAO]
 
 
@@ -25,6 +27,7 @@ static func listar(sim: Simulation) -> Array:
 	_respostas(sim, out)
 	_equipe_e_pesquisa(sim, out)
 	_modelos(sim, out)
+	_campus(sim, out)
 	var ordenada := []
 	for nivel in ORDEM:
 		ordenada.append_array(out.filter(func(p): return p.nivel == nivel))
@@ -33,6 +36,16 @@ static func listar(sim: Simulation) -> Array:
 
 static func _add(out: Array, nivel: String, painel: String, texto: String, detalhe: String = "") -> void:
 	out.append({"nivel": nivel, "painel": painel, "texto": texto, "detalhe": detalhe})
+
+
+## Mesa faltando rende menos todo dia; conquista guardada é só um lembrete.
+static func _campus(sim: Simulation, out: Array) -> void:
+	var sem := CampusSystem.without_desk(sim).size()
+	if sem > 0:
+		_add(out, ATENCAO, CONSTRUIR, "1 pessoa sem mesa" if sem == 1 else "%d pessoas sem mesa" % sem, "Rende menos e perde moral. Compre uma mesa ou mude para um lugar maior.")
+	for id in sim.state.campus.awards:
+		if CampusSystem.block_reason(sim, id) == "":
+			_add(out, SUGESTAO, CONSTRUIR, "Conquista guardada: %s" % sim.data.get_item("campus_item", id).name, "Escolha um lugar para ela no escritório.")
 
 
 static func _dinheiro(sim: Simulation, out: Array) -> void:

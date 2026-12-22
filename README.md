@@ -41,8 +41,8 @@ python tools/analysis/analisar_telemetria.py telemetry_out
 ```
 sim/                 Simulação (sem dependência de cena)
   core/              SimDate, SimClock, SeededRng, WorldState, Simulation
-  systems/           Regras da Fase 1: pessoas, compute, pesquisa, modelos,
-                     mercado, rivais e finanças (funções estáticas)
+  systems/           Regras: pessoas, compute, pesquisa, modelos, mercado, rivais,
+                     finanças, campus construído... (funções estáticas)
   ai/                AutoPlayer: bot que joga pelas mesmas ações da interface
   data/              DataRegistry: carrega e valida os JSON de data/
   save/              SaveSystem: save em JSON com versão e migrações
@@ -57,6 +57,8 @@ mundo3d/             O campus 3D, que é a tela do jogo (só lê a simulação)
 ui/                  Interface por cima do campus, montada em código
   main.gd            Barra, dock, janelas, pendências, log, menu, rodada seed, fim de jogo
   etiquetas.gd       Plaquinhas presas aos lugares do campus
+  construir.gd       Card do modo construção: catálogo, prédio, marca e móvel escolhido
+  miniatura.gd       Foto 3D de um móvel para o catálogo
   cartoes.gd         Cards da pessoa clicada e do placar dos labs
   janela.gd          Janela flutuante; icones.gd tem os ícones
   pendencias.gd      O que pede decisão agora, lido do estado
@@ -71,6 +73,7 @@ ui/                  Interface por cima do campus, montada em código
 data/                Conteúdo do jogo em JSON
   config/            balance.json (todos os números de balanceamento) e nomes
   techs/             Árvore de tecnologia (20 técnicas, 2017 a 2024)
+  campus/            Prédios, móveis, conquistas e opções de marca do lab
   compute/           Ofertas de GPU na nuvem, por geração
   models/            Tamanhos de modelo (100M a 1T)
   market/            Benchmarks
@@ -94,9 +97,32 @@ tools/               simulate.gd, ui_smoke.gd e análise em Python
 6. **Mercado.** Lançar publica o modelo no leaderboard (com benchmarks) e coloca na API. O jogador define o preço por milhão de tokens e vê a previsão de demanda e receita.
 7. **Fim de jogo.** Caixa negativo por mais de 2 meses seguidos (configurável) é falência.
 
-O jogo acontece no campus 3D. O escritório cresce com a equipe, os candidatos esperam na recepção, a antena mostra a nuvem alugada e os datacenters aparecem em obra e depois com racks. Clique numa pessoa para contratar, trocar de equipe ou dar aumento; clique num lugar ou na plaquinha dele para abrir a aba correspondente.
+O jogo acontece no campus 3D, que o jogador constrói (ver "Construir o campus"). Os candidatos esperam na recepção, a antena mostra a nuvem alugada e os datacenters aparecem em obra e depois com racks. Clique numa pessoa para contratar, trocar de equipe ou dar aumento; clique num lugar ou na plaquinha dele para abrir a aba correspondente.
 
-Atalhos: espaço pausa, 1/2/3 mudam a velocidade, F1 a F11 abrem as abas, L abre o log, Esc fecha a janela aberta ou chama o menu. Câmera: arrastar ou WASD, roda do mouse, Q/E giram e C mostra o campus inteiro.
+### Construir o campus
+
+O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: escolha um móvel, clique no chão, R gira. Clicar num móvel do campus mostra a ficha dele, com mover, vender e quem usa a mesa.
+
+| Decisão | Ganha | Paga |
+|---|---|---|
+| Mudar de prédio (garagem, andar, prédio, sede, campus) | Espaço para mais mesas e móveis | Custo à vista e aluguel maior, sem volta |
+| Mesa melhor | +4% ou +8% de produção de quem senta nela | 5 ou 20 vezes o preço da mesa simples |
+| Móveis de convívio | Conforto, que sobe o alvo de moral de todos | Dinheiro e espaço que seriam de mesas |
+| Móveis de trabalho | +1% ou +2% de produção da equipe | O mesmo |
+| Deixar alguém sem mesa | Contrata já, sem gastar | -15% de produção e -6 no alvo de moral da pessoa |
+| "Mobiliar por mim" | Não precisa arrumar nada | Só compra mesa simples |
+
+- **Cada tipo de móvel atende um número de pessoas.** O efeito é a parte da equipe atendida, até 100%. Repetir um móvel só ajuda quando a equipe cresce, então variar rende mais.
+- **A equipe espera mais conforto conforme o lab cresce** (4 no começo, até 10). Conforto abaixo do esperado derruba a moral.
+- **Conquistas** (primeiro modelo, dez pessoas, primeiro milhão...) dão objetos que não se compram.
+- **Marca:** nome do lab, cor, emblema, piso e parede são de graça e sem efeito na partida.
+- **Dinheiro:** compra é investimento, como a de GPU: sai do caixa no fechamento e fica fora da DRE. A barra do topo já desconta o comprometido, e "Bens" soma o que o lab comprou. Vender devolve metade; no mesmo dia da compra, tudo.
+
+![Card Construir na aba Marca](docs/img/construir.png)
+
+As regras estão em `sim/systems/campus_system.gd` e os números em `balance.json`, bloco `campus`. Save de antes desta versão ganha de graça o prédio em que a equipe cabe e uma mesa simples por pessoa.
+
+Atalhos: B constrói, Ctrl+Z desfaz a última compra do dia, espaço pausa, 1/2/3 mudam a velocidade, F1 a F11 abrem as abas, L abre o log, Esc fecha a janela aberta ou chama o menu. Câmera: arrastar ou WASD, roda do mouse, Q/E giram e C mostra o campus inteiro.
 
 ## Como se joga (Fase 2)
 

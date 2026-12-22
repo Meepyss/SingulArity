@@ -1,0 +1,37 @@
+{
+	"type": "config",
+	"id": "campus_style",
+	"values": {
+		"color": [
+			{"id": "ambar", "name": "Âmbar", "hex": "e8960c"},
+			{"id": "coral", "name": "Coral", "hex": "e0563f"},
+			{"id": "magenta", "name": "Magenta", "hex": "c8427f"},
+			{"id": "violeta", "name": "Violeta", "hex": "6f52cf"},
+			{"id": "azul", "name": "Azul", "hex": "2f6fd0"},
+			{"id": "petroleo", "name": "Petróleo", "hex": "14808f"},
+			{"id": "verde", "name": "Verde", "hex": "3c8a4a"},
+			{"id": "grafite", "name": "Grafite", "hex": "3d4644"}
+		],
+		"emblem": [
+			{"id": "nucleo", "name": "Núcleo", "piece": "emblema_nucleo"},
+			{"id": "camadas", "name": "Camadas", "piece": "emblema_camadas"},
+			{"id": "prisma", "name": "Prisma", "piece": "emblema_prisma"},
+			{"id": "orbita", "name": "Órbita", "piece": "emblema_orbita"},
+			{"id": "chip", "name": "Chip", "piece": "emblema_chip"},
+			{"id": "broto", "name": "Broto", "piece": "emblema_broto"}
+		],
+		"floor": [
+			{"id": "madeira", "name": "Madeira", "piece": "piso_escritorio"},
+			{"id": "concreto", "name": "Concreto", "piece": "piso_datacenter"},
+			{"id": "carpete", "name": "Carpete da marca", "piece": "piso_carpete"}
+		],
+		"wall": [
+			{"id": "creme", "name": "Creme", "hex": "e6e0d2"},
+			{"id": "branco", "name": "Branco", "hex": "f4f2ec"},
+			{"id": "tijolo", "name": "Tijolo", "hex": "b9694c"},
+			{"id": "salvia", "name": "Sálvia", "hex": "a9b89a"},
+			{"id": "nevoa", "name": "Névoa", "hex": "a8bccb"},
+			{"id": "noite", "name": "Noite", "hex": "4b5563"}
+		]
+	}
+}

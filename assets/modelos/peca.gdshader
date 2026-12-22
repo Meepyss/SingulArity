@@ -9,6 +9,9 @@ render_mode specular_disabled;
 //   w = estado das luzes (0 apagado, 1 ligado, 2 com falha)
 
 uniform sampler2D paleta : source_color, filter_nearest;
+// Cores que o jogador escolhe para o lab (ver Pecas.pintar).
+uniform vec3 marca : source_color = vec3(0.91, 0.59, 0.05);
+uniform vec3 parede : source_color = vec3(0.90, 0.88, 0.82);
 
 varying flat vec4 escolha;
 
@@ -22,7 +25,7 @@ vec3 cor(int coluna, int linha) {
 
 void fragment() {
 	ivec2 q = ivec2(UV * vec2(textureSize(paleta, 0)));
-	bool luz = q.y == 5;
+	bool luz = q.y == 5 || (q.y == 7 && (q.x == 2 || q.x == 3));
 	if (q.y == 2) {
 		int estado = int(escolha.w + 0.5);
 		if (q.x == 0) {
@@ -37,6 +40,15 @@ void fragment() {
 		}
 	}
 	vec3 c = cor(q.x, q.y);
+	if (q.y == 7) {
+		if (q.x == 0) {
+			c = marca;
+		} else if (q.x == 7) {
+			c = mix(marca, vec3(1.0), 0.3);
+		} else if (q.x == 1) {
+			c = parede;
+		}
+	}
 	// Luz de máquina e aviso saem na cor exata da paleta. Somar emissão à cor
 	// iluminada estourava o âmbar para amarelo.
 	ALBEDO = luz ? vec3(0.0) : c;

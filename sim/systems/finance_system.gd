@@ -25,7 +25,7 @@ static func accept_funding(sim: Simulation, offer_id: String) -> String:
 
 
 static func office_cost(sim: Simulation) -> int:
-	return int(sim.cfg.get("office_monthly_cost", 0))
+	return CampusSystem.monthly_cost(sim)
 
 
 static func run_rate(sim: Simulation) -> int:

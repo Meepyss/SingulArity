@@ -291,7 +291,7 @@ Protótipo, medições e propostas de decisão em [`fase4-prototipo.md`](fase4-p
 - [x] Primeiras 20 peças definitivas (mesa, cadeira, rack, avatares, paredes, pisos, plantas e avisos) em `assets/modelos/`
 - [ ] Medir as peças com 200 avatares e 2.000 racks numa GPU real e ajustar os limites de triângulos
 - [ ] Decidir o renderer (Compatibility, Mobile ou Forward+) e aceitar o impacto no build web
-- [ ] Definir o modo automático para quem não quer construir e quanto ele rende a menos
+- [x] Definir o modo automático para quem não quer construir e quanto ele rende a menos
 
 ### Referências visuais (Software Inc)
 
@@ -325,18 +325,21 @@ O que evitar, para não virar cópia:
 ### Arquitetura
 
 - [x] Camada `mundo3d/` que só lê a `Simulation` via `GameState` e envia ações, sem regra de jogo
-- [ ] Modelo de layout no `WorldState` (terrenos, prédios, grid, salas, objetos) com save versionado e migração
-- [ ] Catálogo de itens em JSON (`data/items/`): preço, manutenção, consumo de energia, espaço ocupado e efeitos
-- [ ] Testes headless do layout: validação de posicionamento, custos e efeitos, sem abrir cena
+- [x] Modelo de layout no `WorldState` (terrenos, prédios, grid, salas, objetos) com save versionado e migração
+- [x] Catálogo de itens em JSON (`data/items/`): preço, manutenção, consumo de energia, espaço ocupado e efeitos
+- [x] Testes headless do layout: validação de posicionamento, custos e efeitos, sem abrir cena
 
 ### Escritório
 
-- [ ] Comprar ou alugar terreno ou andar, com tamanho e preço por era
+- [x] Comprar ou alugar terreno ou andar, com tamanho e preço por era
 - [ ] Construção em grid: paredes, portas e salas com função (pesquisa, engenharia, reunião, copa, servidores locais)
-- [ ] Itens: mesas, cadeiras, computadores, monitores, quadros, plantas, climatização
+- [x] Itens: mesas, cadeiras, computadores, monitores, quadros, plantas, climatização
 - [ ] Gerações de computador que destravam por ano, como as GPUs
-- [ ] Cada colaborador precisa de uma mesa; sem mesa, rende menos
+- [x] Cada colaborador precisa de uma mesa; sem mesa, rende menos
 - [ ] Efeitos simulados: conforto e ambiente afetam moral; qualidade do computador afeta velocidade de pesquisa e engenharia
+- [x] Marca do lab: nome, cor, emblema, letreiro, piso e parede
+- [x] Conquistas que viram objetos do escritório
+- [ ] Móveis e jardim do lado de fora
 - [ ] Desgaste e quebra de itens, com equipe de manutenção
 
 ### Colaboradores no mundo
@@ -360,7 +363,7 @@ Depende do épico "Compute avançado" da Fase 2: o custo, a energia e o prazo da
 ### Câmera e interface
 
 - [x] Câmera isométrica com zoom, giro e enquadramento do campus inteiro
-- [ ] Modo construção com prévia do item, rotação, custo ao vivo e desfazer
+- [x] Modo construção com prévia do item, rotação, custo ao vivo e desfazer
 - [x] Definir o layout da interface sobre o mundo: janelas flutuantes, descritas em [`guia-visual.md`](guia-visual.md)
 - [x] Interface dentro do mundo 3D substituindo os painéis atuais, sem perder nenhuma função (lê o mesmo estado da simulação)
 

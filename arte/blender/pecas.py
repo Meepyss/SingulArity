@@ -23,7 +23,9 @@ from mathutils import Matrix, Vector
 # --- Paleta ------------------------------------------------------------------
 # Linhas 0 e 1: cor fixa. Linha 2: trocada por instância (aqui vai um exemplo,
 # para a peça aparecer colorida fora do jogo). Linhas 3 e 4: opções da troca.
-# Linha 5: cor fixa que não recebe luz. Linha 6: cor fixa do terreno. O shader depende desta ordem.
+# Linha 5: cor fixa que não recebe luz. Linha 6: cor fixa do terreno.
+# Linha 7: cores que o jogador escolhe (marca e parede), marcador do modo
+# construção (sem luz) e materiais dos móveis. O shader depende desta ordem.
 PALETA = [
     [("madeira", "e2c795"), ("metal", "8d958f"), ("equipamento", "2c3230"), ("servidor", "414a47"),
      ("parede", "e6e0d2"), ("parede_topo", "f2ead8"), ("vidro", "9fc6d6"), ("vaso", "d9784f")],
@@ -39,6 +41,8 @@ PALETA = [
      ("livre_1", "ff00ff"), ("livre_2", "ff00ff"), ("livre_3", "ff00ff"), ("livre_4", "ff00ff")],
     [("gramado", "93ad72"), ("caminho", "d9cfb8"), ("terra_obra", "b08f6a"), ("obra", "d9784f"),
      ("livre_5", "ff00ff"), ("livre_6", "ff00ff"), ("livre_7", "ff00ff"), ("livre_8", "ff00ff")],
+    [("marca", "e8960c"), ("parede_pintada", "e6e0d2"), ("celula_ok", "8be36b"), ("celula_ruim", "ff6a4d"),
+     ("ouro", "d9a62e"), ("cristal", "bfe3ee"), ("feltro", "4f9a72"), ("marca_clara", "f0b95e")],
 ]
 COLUNAS, LINHAS = 8, len(PALETA)
 UV = {nome: ((c + 0.5) / COLUNAS, 1.0 - (l + 0.5) / LINHAS)
@@ -179,6 +183,21 @@ def esfera(raio, centro, cor, lados=10, aneis=6, escala=(1, 1, 1)):
             faces.append((a + k, a + j, a + lados + j, a + lados + k))
         a = 1 + (aneis - 2) * lados
         faces.append((a + k, a + j, topo))
+    return malha(verts, faces, cor)
+
+
+def anel(raio, grossura, centro, cor, giro=None, voltas=20, lados=6):
+    """Argola em pé (no plano XZ), sem emenda."""
+    m = Matrix.Translation(centro) @ (giro.to_4x4() if giro else Matrix())
+    verts, faces = [], []
+    for i in range(voltas):
+        a = math.tau * i / voltas
+        for k in range(lados):
+            t = math.tau * k / lados
+            r = raio + math.cos(t) * grossura
+            verts.append(m @ Vector((math.cos(a) * r, math.sin(t) * grossura, math.sin(a) * r)))
+            j, q = (i + 1) % voltas, (k + 1) % lados
+            faces.append((i * lados + k, i * lados + q, j * lados + q, j * lados + k))
     return malha(verts, faces, cor)
 
 
@@ -365,7 +384,7 @@ def arvore():
 
 def _parede(alt):
     # Módulo de 1 m, sem as pontas: encosta no vizinho sem emenda.
-    caixa((1, 0.2, alt - 0.05), (0, 0, (alt - 0.05) / 2), "parede", sem=("z-", "z+", "x-", "x+"))
+    caixa((1, 0.2, alt - 0.05), (0, 0, (alt - 0.05) / 2), "parede_pintada", sem=("z-", "z+", "x-", "x+"))
     caixa((1, 0.2, 0.05), (0, 0, alt - 0.025), "parede_topo", sem=("z-", "x-", "x+"))
 
 
@@ -378,8 +397,8 @@ def parede_baixa():
 
 
 def parede_janela():
-    caixa((1, 0.2, 0.45), (0, 0, 0.225), "parede", sem=("z-", "x-", "x+"))
-    caixa((1, 0.2, 0.2), (0, 0, 1.25), "parede", sem=("z+", "x-", "x+"))
+    caixa((1, 0.2, 0.45), (0, 0, 0.225), "parede_pintada", sem=("z-", "x-", "x+"))
+    caixa((1, 0.2, 0.2), (0, 0, 1.25), "parede_pintada", sem=("z+", "x-", "x+"))
     caixa((1, 0.2, 0.05), (0, 0, 1.375), "parede_topo", sem=("z-", "x-", "x+"))
     caixa((1, 0.04, 0.7), (0, 0, 0.8), "vidro", sem=("z-", "z+", "x-", "x+"))
     for x in (-0.48, 0.48):
@@ -389,12 +408,12 @@ def parede_janela():
 
 def coluna():
     """Fecha o encontro de duas paredes altas."""
-    caixa((0.22, 0.22, 1.36), (0, 0, 0.68), "parede", sem=("z-", "z+"))
+    caixa((0.22, 0.22, 1.36), (0, 0, 0.68), "parede_pintada", sem=("z-", "z+"))
     caixa((0.22, 0.22, 0.05), (0, 0, 1.385), "parede_topo", sem=("z-",))
 
 
 def coluna_baixa():
-    caixa((0.22, 0.22, 0.31), (0, 0, 0.155), "parede", sem=("z-", "z+"))
+    caixa((0.22, 0.22, 0.31), (0, 0, 0.155), "parede_pintada", sem=("z-", "z+"))
     caixa((0.22, 0.22, 0.05), (0, 0, 0.335), "parede_topo", sem=("z-",))
 
 
@@ -495,10 +514,314 @@ def aviso_atencao():
     contorno(esfera(0.17, c, "aviso_atencao", 12, 8), 1.32, c)
 
 
+# --- Móveis e marca do lab ----------------------------------------------------
+# O tamanho no grid de cada móvel está em data/campus/itens.json.
+
+def _pes(larg, prof, alt, cor="metal", raio=0.03):
+    for x in (-larg / 2, larg / 2):
+        for y in (-prof / 2, prof / 2):
+            tubo([((x, y, 0), raio), ((x, y, alt), raio)], cor, 5)
+
+
+def _monitor(x, y, z, larg, alt, giro=0.0):
+    r = Matrix.Rotation(giro, 3, "Z")
+    c = Vector((x, y, z))
+    caixa((0.05, 0.04, 0.2), c + Vector((0, 0.03, -alt / 2 - 0.08)), "equipamento", sem=("z-", "z+"))
+    caixa((0.24, 0.16, 0.015), (x, y + 0.02, 0.728), "equipamento", sem=("z-",))
+    caixa((larg, 0.045, alt), c, "equipamento", 0.015, rot=r)
+    ob = placa(larg - 0.06, alt - 0.06, (0, -0.026, 0), "tela")
+    for v in ob.data.vertices:
+        v.co = r @ v.co + c
+
+
+def mesa_dupla():
+    caixa((1.86, 0.88, 0.06), (0, 0, 0.69), "parede_topo", 0.022)
+    caixa((1.86, 0.03, 0.34), (0, 0.4, 0.9), "marca", 0.012)
+    for x in (-0.82, 0.82):
+        caixa((0.09, 0.74, 0.05), (x, 0, 0.025), "equipamento", sem=("z-",))
+        caixa((0.09, 0.12, 0.62), (x, 0.1, 0.355), "equipamento", sem=("z-", "z+"))
+    _monitor(-0.42, 0.18, 1.06, 0.74, 0.44, 0.14)
+    _monitor(0.34, 0.18, 1.06, 0.74, 0.44, -0.14)
+    caixa((0.5, 0.17, 0.022), (-0.05, -0.2, 0.731), "servidor", sem=("z-",))
+    tampo(0.46, 0.13, (-0.05, -0.2, 0.744), "tecla")
+    caixa((0.065, 0.1, 0.025), (0.32, -0.2, 0.732), "servidor", sem=("z-",))
+    tubo([((0.72, -0.05, 0.72), 0.038), ((0.72, -0.05, 0.82), 0.045), ((0.72, -0.05, 0.8), 0)], ["marca", "terra"], 8)
+
+
+def estacao_pesquisa():
+    """Tela curva e uma torre com GPU acesa ao lado."""
+    caixa((1.9, 0.9, 0.07), (0, 0, 0.69), "equipamento", 0.025)
+    tampo(1.2, 0.5, (-0.1, -0.12, 0.727), "marca")
+    for x in (-0.84, 0.84):
+        caixa((0.12, 0.8, 0.05), (x, 0, 0.025), "metal", sem=("z-",))
+        caixa((0.12, 0.2, 0.62), (x, 0.05, 0.355), "metal", sem=("z-", "z+"))
+    for x, giro in ((-0.62, 0.35), (-0.1, 0.0), (0.42, -0.35)):
+        r = Matrix.Rotation(giro, 3, "Z")
+        c = Vector((x, 0.2 - abs(giro) * 0.24, 1.1))
+        caixa((0.55, 0.05, 0.5), c, "equipamento", rot=r)
+        ob = placa(0.53, 0.44, (0, -0.027, 0), "tela")
+        for v in ob.data.vertices:
+            v.co = r @ v.co + c
+    caixa((0.08, 0.05, 0.24), (-0.1, 0.24, 0.82), "metal", sem=("z-", "z+"))
+    caixa((0.4, 0.2, 0.015), (-0.1, 0.22, 0.732), "metal", sem=("z-",))
+    caixa((0.55, 0.17, 0.022), (-0.1, -0.22, 0.739), "servidor", sem=("z-",))
+    tampo(0.5, 0.13, (-0.1, -0.22, 0.752), "led")
+    caixa((0.24, 0.44, 0.5), (0.79, 0.1, 0.975), "servidor", 0.015)
+    for z in (0.86, 1.0, 1.14):
+        placa(0.17, 0.07, (0.79, -0.124, z), "led" if z == 1.0 else "tela")
+
+
+def luminaria():
+    tubo([((0, 0, 0), 0), ((0, 0, 0), 0.19), ((0, 0, 0.04), 0.17), ((0, 0, 0.04), 0)], "equipamento", 10)
+    tubo([((0, 0, 0.03), 0.02), ((0, 0, 1.4), 0.02)], "equipamento", 5)
+    tubo([((0, 0, 1.3), 0.25), ((0, 0, 1.66), 0.15), ((0, 0, 1.66), 0)], ["parede_topo", "parede_topo"], 12)
+    tubo([((0, 0, 1.31), 0), ((0, 0, 1.31), 0.24)], "grafico", 12)
+
+
+def sofa():
+    caixa((1.86, 0.78, 0.24), (0, 0, 0.24), "marca", 0.05)
+    caixa((1.86, 0.22, 0.52), (0, 0.3, 0.5), "marca", 0.05)
+    for x in (-0.84, 0.84):
+        caixa((0.2, 0.8, 0.4), (x, 0, 0.36), "marca", 0.05)
+    for x in (-0.37, 0.37):
+        caixa((0.72, 0.56, 0.14), (x, -0.08, 0.42), "marca_clara", 0.04)
+    caixa((0.34, 0.12, 0.3), (-0.5, 0.12, 0.62), "parede_topo", 0.04, rot=Matrix.Rotation(-0.3, 3, "X"))
+    _pes(1.6, 0.56, 0.14, "tronco")
+
+
+def copa():
+    """Balcão com máquina de café, xícaras e frutas."""
+    caixa((1.88, 0.62, 0.86), (0, 0.08, 0.45), "parede_topo", 0.02)
+    caixa((1.94, 0.7, 0.06), (0, 0.07, 0.91), "madeira", 0.02)
+    for x in (-0.62, 0, 0.62):
+        placa(0.54, 0.66, (x, -0.235, 0.47), "marca")
+        placa(0.16, 0.025, (x, -0.24, 0.74), "metal")
+    caixa((0.5, 0.42, 0.52), (-0.55, 0.12, 1.2), "equipamento", 0.03)
+    caixa((0.42, 0.16, 0.05), (-0.55, -0.12, 0.96), "metal", sem=("z-",))
+    placa(0.3, 0.09, (-0.55, -0.093, 1.36), "tela")
+    tubo([((-0.55, -0.12, 1.24), 0.03), ((-0.55, -0.12, 1.14), 0.02)], "metal", 5)
+    for x in (-0.12, 0.04, 0.2):
+        tubo([((x, 0.0, 0.94), 0.045), ((x, 0.0, 1.04), 0.055), ((x, 0.0, 1.02), 0)], ["marca", "terra"], 8)
+    tubo([((0.62, 0.08, 0.94), 0.1), ((0.62, 0.08, 1.02), 0.2), ((0.62, 0.08, 0.98), 0)], "madeira", 10)
+    for x, y, cor in ((0.55, 0.04, "vaso"), (0.69, 0.03, "copa_clara"), (0.62, 0.17, "vaso")):
+        esfera(0.08, (x, y, 1.04), cor, 7, 5)
+
+
+def pebolim():
+    caixa((1.0, 1.5, 0.28), (0, 0, 0.78), "madeira", 0.02)
+    tampo(0.84, 1.34, (0, 0, 0.923), "feltro")
+    tampo(0.84, 0.02, (0, 0, 0.926), "parede_topo")
+    for lado in (-1, 1):
+        caixa((0.05, 1.5, 0.08), (lado * 0.475, 0, 0.96), "madeira", sem=("z-",))
+        caixa((1.0, 0.05, 0.08), (0, lado * 0.725, 0.96), "madeira", sem=("z-",))
+    for i, y in enumerate((-0.5, -0.17, 0.17, 0.5)):
+        lado = 1 if i % 2 else -1
+        tubo([((-0.62, y, 1.02), 0.013), ((0.62, y, 1.02), 0.013)], "metal", 4)
+        tubo([((lado * 0.6, y, 1.02), 0.03), ((lado * 0.74, y, 1.02), 0.03)], "equipamento", 6)
+        for x in (-0.24, 0, 0.24):
+            caixa((0.06, 0.04, 0.15), (x, y, 1.0), "marca" if i % 2 else "servidor")
+    _pes(0.84, 1.3, 0.66, "tronco", 0.045)
+
+
+def aquario():
+    caixa((1.86, 0.66, 0.6), (0, 0, 0.3), "equipamento", 0.02)
+    caixa((1.8, 0.6, 0.62), (0, 0, 0.93), "cristal", sem=("z-", "z+"))
+    caixa((1.86, 0.66, 0.08), (0, 0, 1.27), "equipamento", 0.02)
+    placa(1.7, 0.1, (0, -0.302, 0.67), "madeira")
+    for x, z, cor in ((-0.55, 0.95, "vaso"), (-0.1, 1.08, "grafico"), (0.4, 0.88, "vaso"), (0.62, 1.1, "marca")):
+        malha([(x - 0.1, -0.306, z), (x, -0.306, z - 0.05), (x + 0.07, -0.306, z), (x, -0.306, z + 0.05),
+               (x - 0.17, -0.306, z - 0.05), (x - 0.17, -0.306, z + 0.05)], [(0, 1, 2, 3), (4, 0, 5)], cor, False)
+    for x in (-0.75, 0.15, 0.78):
+        malha([(x - 0.05, -0.305, 0.7), (x + 0.05, -0.305, 0.7), (x + 0.02, -0.305, 1.05)], [(0, 1, 2)], "copa", False)
+
+
+def quadro_pe():
+    """O quadro de métricas, em pé, para ficar em qualquer lugar."""
+    for x in (-1.2, 1.2):
+        caixa((0.07, 0.6, 0.05), (x, 0, 0.025), "metal", sem=("z-",))
+        caixa((0.07, 0.07, 1.6), (x, 0.05, 0.82), "metal", sem=("z-",))
+    caixa((2.7, 0.06, 1.0), (0, 0, 1.15), "equipamento", 0.015)
+    for i in range(8):
+        h = 0.72 - 0.075 * i
+        placa(0.2, h, (-1.1 + i * 0.315, -0.036, 0.74 + h / 2), "grafico")
+    placa(2.4, 0.012, (0, -0.036, 0.72), "metal")
+
+
+def estante():
+    caixa((1.84, 0.4, 0.05), (0, 0.1, 0.03), "madeira", sem=("z-",))
+    for x in (-0.9, 0, 0.9):
+        caixa((0.05, 0.4, 1.5), (x, 0.1, 0.75), "madeira", sem=("z-",))
+    caixa((1.8, 0.03, 1.46), (0, 0.29, 0.75), "piso_linha")
+    for z in (0.5, 1.0, 1.5):
+        caixa((1.84, 0.4, 0.05), (0, 0.1, z), "madeira")
+    cores = ["marca", "servidor", "parede_topo", "vaso", "vidro", "marca_clara"]
+    n = 0
+    for z in (0.055, 0.525, 1.025):
+        for x0 in (-0.86, 0.05):
+            x = x0
+            for larg, alt in ((0.12, 0.34), (0.09, 0.28), (0.15, 0.36), (0.1, 0.3), (0.13, 0.26)):
+                caixa((larg, 0.26, alt), (x + larg / 2, 0.07, z + alt / 2), cores[(n * 5 + n // 4) % 6], sem=("z-", "y+"))
+                x += larg + 0.012
+                n += 1
+
+
+def mesa_reuniao():
+    """Mesa oval com seis cadeiras baixas e uma tela no centro."""
+    tubo([((0, 0, 0.66), 0), ((0, 0, 0.66), 0.95), ((0, 0, 0.73), 0.95), ((0, 0, 0.73), 0)], "madeira", 18, (1.05, 0.72))
+    tubo([((0, 0, 0), 0.4), ((0, 0, 0.08), 0.36), ((0, 0, 0.08), 0.1), ((0, 0, 0.66), 0.1)], "equipamento", 10)
+    for k in range(6):
+        a = math.tau * (k + 0.5) / 6
+        r = Matrix.Rotation(a, 3, "Z")
+        c = Vector((math.cos(a) * 1.16, math.sin(a) * 1.02, 0))
+        caixa((0.4, 0.42, 0.08), c + Vector((0, 0, 0.42)), "marca", 0.03, rot=r)
+        caixa((0.07, 0.4, 0.36), c + r @ Vector((0.2, 0, 0.68)), "marca", 0.025, rot=r)
+        tubo([(c, 0.16), (c + Vector((0, 0, 0.04)), 0.04), (c + Vector((0, 0, 0.4)), 0.03)], "metal", 6)
+    for x, y in ((-0.45, 0.2), (0.4, -0.22), (0.35, 0.28)):
+        caixa((0.2, 0.27, 0.012), (x, y, 0.737), "parede_topo", sem=("z-",))
+    tubo([((0, 0, 0.73), 0.1), ((0, 0, 0.8), 0.08), ((0, 0, 0.8), 0)], "servidor", 8)
+
+
+def tapete():
+    tampo(1.92, 1.92, (0, 0, 0.008), "marca")
+    tampo(1.62, 1.62, (0, 0, 0.011), "marca_clara")
+    tampo(1.46, 1.46, (0, 0, 0.014), "marca")
+
+
+def piso_carpete():
+    tampo(1, 1, (0, 0, 0), "marca")
+    tampo(0.985, 0.985, (0, 0, 0.004), "marca_clara")
+
+
+def celula_ok():
+    """Marcador do modo construção: a célula serve."""
+    tampo(0.92, 0.92, (0, 0, 0.03), "celula_ok")
+
+
+def celula_ruim():
+    tampo(0.92, 0.92, (0, 0, 0.03), "celula_ruim")
+
+
+def _pedestal(alt=0.7):
+    caixa((0.62, 0.62, 0.1), (0, 0, 0.05), "equipamento", 0.02)
+    caixa((0.46, 0.46, alt - 0.1), (0, 0, alt / 2 + 0.05), "parede_topo", 0.02)
+    placa(0.28, 0.1, (0, -0.232, alt * 0.62), "ouro")
+
+
+def trofeu_equipe():
+    _pedestal(0.5)
+    for x, y, h, cor in ((-0.13, 0.06, 0.34, "equipe_pesquisa"), (0.13, 0.06, 0.38, "equipe_produto"), (0, -0.08, 0.3, "equipe_treino")):
+        tubo([((x, y, 0.55), 0.09), ((x, y, 0.55 + h * 0.6), 0.07), ((x, y, 0.55 + h * 0.7), 0.03)], cor, 7)
+        esfera(0.08, (x, y, 0.55 + h * 0.95), "ouro", 7, 5)
+
+
+def trofeu_modelo():
+    """Cubo de cristal com a rede dentro."""
+    _pedestal()
+    caixa((0.36, 0.36, 0.36), (0, 0, 1.0), "cristal", 0.03, rot=Matrix.Rotation(math.pi / 4, 3, "Z"))
+    tubo([((0, 0, 0.75), 0.14), ((0, 0, 0.8), 0.1), ((0, 0, 0.8), 0)], "ouro", 8)
+    esfera(0.1, (0, 0, 1.25), "marca", 8, 5)
+
+
+def trofeu_receita():
+    _pedestal(0.5)
+    for x, y, n in ((-0.11, 0.05, 6), (0.12, 0.07, 4), (0.02, -0.13, 3)):
+        for i in range(n):
+            z = 0.56 + i * 0.06
+            tubo([((x, y, z), 0.105), ((x, y, z + 0.048), 0.105), ((x, y, z + 0.048), 0)], ["ouro", "ouro"], 10)
+
+
+def trofeu_gpu():
+    _pedestal()
+    caixa((0.52, 0.09, 0.3), (0, 0, 0.98), "equipamento", 0.015, rot=Matrix.Rotation(0.12, 3, "Y"))
+    for x in (-0.13, 0.13):
+        tubo([((x, -0.05, 0.98 - x * 0.12), 0.1), ((x, -0.056, 0.98 - x * 0.12), 0)], "servidor", 10)
+        tubo([((x, -0.06, 0.98 - x * 0.12), 0.035), ((x, -0.065, 0.98 - x * 0.12), 0)], "metal", 6)
+    caixa((0.3, 0.05, 0.05), (0, 0, 0.8), "ouro")
+
+
+def trofeu_lider():
+    _pedestal(0.6)
+    tubo([((0, 0, 0.65), 0.13), ((0, 0, 0.7), 0.05), ((0, 0, 0.84), 0.04), ((0, 0, 0.92), 0.14), ((0, 0, 1.18), 0.2),
+          ((0, 0, 1.18), 0.17), ((0, 0, 1.0), 0)], "ouro", 12)
+    for lado in (-1, 1):
+        tubo([((lado * 0.16, 0, 0.98), 0.02), ((lado * 0.29, 0, 1.03), 0.02), ((lado * 0.28, 0, 1.14), 0.02), ((lado * 0.18, 0, 1.13), 0.02)],
+             "ouro", 5)
+
+
+def sino():
+    caixa((0.7, 0.5, 0.08), (0, 0, 0.04), "tronco", 0.02)
+    for x in (-0.28, 0.28):
+        caixa((0.07, 0.09, 1.1), (x, 0, 0.6), "tronco", sem=("z-",))
+    caixa((0.72, 0.1, 0.09), (0, 0, 1.18), "tronco", 0.015)
+    tubo([((0, 0, 1.14), 0.03), ((0, 0, 1.06), 0.09), ((0, 0, 0.86), 0.14), ((0, 0, 0.74), 0.22), ((0, 0, 0.74), 0)], "ouro", 12)
+    esfera(0.05, (0, 0, 0.71), "equipamento", 6, 4)
+
+
+# Emblemas: cabem em 1 x 1 x 1 m, com a base em z = 0. O mesmo desenho vai no
+# letreiro e, ampliado pelo jogo, na escultura.
+
+def emblema_nucleo():
+    esfera(0.27, (0, 0, 0.5), "marca", 12, 8)
+    for giro in (-0.5, 0.5):
+        anel(0.46, 0.03, (0, 0, 0.5), "parede_topo", Matrix.Rotation(giro, 3, "Y") @ Matrix.Rotation(math.pi / 2, 3, "X"), 18, 4)
+
+
+def emblema_camadas():
+    for i in range(4):
+        caixa((0.8 - i * 0.13, 0.8 - i * 0.13, 0.15), (0, 0, 0.13 + i * 0.23), "marca" if i % 2 == 0 else "parede_topo", 0.02,
+              rot=Matrix.Rotation(i * 0.26, 3, "Z"))
+
+
+def emblema_prisma():
+    tubo([((0, 0, 0.02), 0), ((0, 0, 0.4), 0.4), ((0, 0, 1.0), 0)], ["marca_clara", "marca"], 5)
+    b = partes[-1].data
+    for p in b.polygons:
+        p.use_smooth = False
+
+
+def emblema_orbita():
+    anel(0.38, 0.075, (0, 0, 0.5), "marca")
+    esfera(0.14, (0, 0, 0.5), "parede_topo", 9, 6)
+    esfera(0.1, (0.3, -0.06, 0.76), "ouro", 8, 5)
+
+
+def emblema_chip():
+    caixa((0.62, 0.2, 0.62), (0, 0, 0.5), "marca", 0.03)
+    caixa((0.32, 0.24, 0.32), (0, 0, 0.5), "parede_topo", 0.02)
+    for i in (-0.2, 0, 0.2):
+        for lado in (-1, 1):
+            caixa((0.12, 0.1, 0.07), (lado * 0.37, 0, 0.5 + i), "metal")
+            caixa((0.07, 0.1, 0.12), (i, 0, 0.5 + lado * 0.37), "metal")
+
+
+def emblema_broto():
+    tubo([((0, 0, 0), 0.05), ((0.02, 0, 0.3), 0.045), ((0, 0, 0.6), 0.035)], "parede_topo", 6)
+    for lado, z in ((-1, 0.62), (1, 0.7)):
+        tubo([((0, 0, 0.5), 0), ((lado * 0.16, 0, z), 0.13), ((lado * 0.36, 0, z + 0.12), 0.12), ((lado * 0.48, 0, z + 0.24), 0)],
+             "marca" if lado < 0 else "marca_clara", 8, (1, 0.5))
+
+
+def letreiro():
+    """Placa da entrada. O nome do lab e o emblema entram pelo jogo."""
+    caixa((3.4, 0.5, 0.14), (0, 0, 0.07), "piso_dc", 0.03)
+    caixa((3.2, 0.24, 0.72), (0, 0, 0.5), "marca", 0.03)
+    placa(3.0, 0.03, (0, -0.123, 0.2), "parede_topo")
+    caixa((0.7, 0.4, 0.2), (0, 0, 0.94), "parede_topo", 0.03)
+
+
+def base_escultura():
+    caixa((1.8, 1.8, 0.16), (0, 0, 0.08), "piso_dc", 0.03)
+    caixa((1.3, 1.3, 0.24), (0, 0, 0.28), "parede_topo", 0.03)
+
+
 PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado, cabelo_curto, cabelo_coque, cabelo_longo, planta, arvore,
          parede, parede_baixa, parede_janela, coluna, coluna_baixa, quadro, piso_escritorio, piso_datacenter,
          chao_gramado, chao_caminho, chao_obra, antena, guindaste, placa_terreno,
-         aviso_grave, aviso_atencao]
+         aviso_grave, aviso_atencao,
+         mesa_dupla, estacao_pesquisa, luminaria, sofa, copa, pebolim, aquario, quadro_pe, estante, mesa_reuniao,
+         tapete, piso_carpete, celula_ok, celula_ruim, trofeu_equipe, trofeu_modelo, trofeu_receita, trofeu_gpu,
+         trofeu_lider, sino, emblema_nucleo, emblema_camadas, emblema_prisma, emblema_orbita, emblema_chip, emblema_broto,
+         letreiro, base_escultura]
 
 
 def main():
