@@ -72,7 +72,9 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	ProductSystem.ensure_state(sim)
 	TalentSystem.ensure_state(sim)
 	CampusSystem.ensure_state(sim)
+	TeamSystem.ensure_state(sim)
 	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
+	sim._update_summary()
 	sim._connect_clock()
 	return sim
 
@@ -91,6 +93,7 @@ func _on_day_passed(date: SimDate) -> void:
 	ModelSystem.tick_day(self)
 	TalentSystem.tick_day(self)
 	CampusSystem.refresh(self)  # alguém pode ter saído hoje
+	TeamSystem.refresh(self)
 
 
 ## Ordem do fechamento: mercado do mês que acabou (com as ofertas que valiam
@@ -105,6 +108,7 @@ func _on_month_passed(date: SimDate) -> void:
 	SpotlightSystem.tick_month(self, closed)
 	DataSystem.tick_month(self, closed)
 	FinanceSystem.close_month(self, closed, revenue)
+	TeamSystem.tick_month(self)
 	PeopleSystem.tick_month(self)
 	TalentSystem.tick_month(self)
 	RivalSystem.tick_month(self, date)
@@ -115,8 +119,9 @@ func _on_month_passed(date: SimDate) -> void:
 	WorldSystem.tick_month(self, date)
 	IncidentSystem.tick_month(self)
 	InfraSystem.tick_month(self, date)
-	_update_summary()
 	CampusSystem.refresh(self)
+	TeamSystem.refresh(self)
+	_update_summary()
 	var row := build_metrics_row(closed)
 	CampusSystem.check_awards(self, row)
 	state.history.append(row)
@@ -144,6 +149,16 @@ func _update_summary() -> void:
 	var m := state.active_model()
 	state.capability_score = m.get("capability", 0.0)
 	state.safety_score = m.get("safety", 0.0)
+	state.summary = {
+		"office": state.campus.get("office", ""),
+		"comfort": CampusSystem.comfort(self),
+		"without_desk": CampusSystem.without_desk(self).size(),
+		"assets_value": CampusSystem.assets_value(self),
+		"bond_partners": TeamSystem.partners(self).size(),
+		"bond_conflicts": TeamSystem.conflicts(self).size(),
+		"leaders": TeamSystem.IDS.filter(func(id): return not TeamSystem.leader_of(self, id).is_empty()).size(),
+		"wishes_done": state.employees.filter(func(e): return str(e.get("wish_done", "")) != "").size(),
+	}
 
 
 func build_metrics_row(closed_month: SimDate) -> Dictionary:
@@ -152,10 +167,6 @@ func build_metrics_row(closed_month: SimDate) -> Dictionary:
 		"month": closed_month.to_year_month(),
 	}
 	row.merge(state.metrics())
-	row["office"] = state.campus.get("office", "")
-	row["comfort"] = CampusSystem.comfort(self)
-	row["without_desk"] = CampusSystem.without_desk(self).size()
-	row["assets_value"] = CampusSystem.assets_value(self)
 	row["game_over"] = state.is_game_over()
 	return row
 
@@ -229,6 +240,7 @@ func _plus_days(days: int) -> String:
 func _done(err: String) -> String:
 	if err == "":
 		CampusSystem.refresh(self)
+		TeamSystem.refresh(self)
 		_update_summary()
 		changed.emit()
 		# Uma ação pode encerrar a partida na hora (ex.: ignorar um veto leva o
@@ -254,6 +266,18 @@ func fire(employee_id: String) -> String:
 
 func assign_team(employee_id: String, team: String) -> String:
 	return _done(_blocked() if _blocked() != "" else PeopleSystem.assign(self, employee_id, team))
+
+func set_team_leader(team: String, person_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else TeamSystem.set_leader(self, team, person_id))
+
+func set_team_focus(team: String, focus_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else TeamSystem.set_focus(self, team, focus_id))
+
+func rename_team(team: String, text: String) -> String:
+	return _done(TeamSystem.rename(self, team, text))
+
+func mediate(a_id: String, b_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else TeamSystem.mediate(self, a_id, b_id))
 
 func set_salary(employee_id: String, salary: int) -> String:
 	return _done(_blocked() if _blocked() != "" else PeopleSystem.set_salary(self, employee_id, salary))
@@ -438,6 +462,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	ProductSystem.ensure_state(sim)
 	TalentSystem.ensure_state(sim)
 	CampusSystem.ensure_state(sim)
+	TeamSystem.ensure_state(sim)
 	if not d.get("state", {}).has("thresholds_active"):
 		ThresholdSystem.init_silent(sim)
 	sim._connect_clock()

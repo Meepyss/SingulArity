@@ -242,11 +242,12 @@ func _process(delta: float) -> void:
 		if _ate_passeio <= 0.0:
 			_ate_passeio = _sorteio.randf_range(1.5, 5.0)
 			_passear()
-	# Aviso com tamanho constante na tela, em qualquer zoom.
+	# Aviso com tamanho constante na tela e de frente para a câmera.
+	var frente := Basis(Vector3.UP, camera.camera.global_rotation.y)
 	var escala := camera.camera.size / 17.0
 	for a in _avisos:
 		var pos: Vector3 = _gente[a.id].pos + Vector3(0, ALTURA_AVISO + 0.25 * (escala - 1.0), 0)
-		_malhas[a.peca].set_instance_transform(a.indice, Transform3D(Basis.from_scale(Vector3.ONE * escala), pos))
+		_malhas[a.peca].set_instance_transform(a.indice, Transform3D(frente.scaled(Vector3.ONE * escala), pos))
 	_animar_moveis(delta)
 	_atualizar_previa()
 	_apontar()

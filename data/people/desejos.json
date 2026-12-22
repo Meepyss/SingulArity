@@ -1,0 +1,13 @@
+{
+	"type": "wish",
+	"_comentario": "O que cada pessoa quer do lab. check: leader, desk, launch, paper, friend, comfort ou area_level (regras em TeamSystem.wish_met). value: o mínimo, quando existe.",
+	"items": [
+		{"id": "liderar", "name": "Liderar uma equipe", "check": "leader", "value": 0},
+		{"id": "mesa_boa", "name": "Trabalhar numa mesa melhor que a simples", "check": "desk", "value": 0},
+		{"id": "lancar_modelo", "name": "Lançar um modelo estando na equipe de treino", "check": "launch", "value": 0},
+		{"id": "ver_publicado", "name": "Ver o lab publicar um paper depois de entrar", "check": "paper", "value": 0},
+		{"id": "ter_parceria", "name": "Encontrar um grande parceiro de trabalho", "check": "friend", "value": 0},
+		{"id": "escritorio_bom", "name": "Trabalhar num escritório com conforto 8 ou mais", "check": "comfort", "value": 8},
+		{"id": "dominar_area", "name": "Ver o lab chegar ao nível 3 na área preferida", "check": "area_level", "value": 3}
+	]
+}

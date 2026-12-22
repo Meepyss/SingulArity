@@ -732,6 +732,36 @@ Medido com o bot, 8 seeds e 96 meses, contra a main com o compute avançado:
 
 **Save versão 11:** saves antigos começam sem chat, sem contratos e sem apps. Modelos antigos contam como generalistas.
 
+### Equipes: líder, foco, relações e desejos
+
+Regras em `TeamSystem` (`sim/systems/team_system.gd`), números no bloco `teams` de `balance.json` e conteúdo em `data/people/` (`focos_de_equipe.json`, `desejos.json`, `historias.json`). Na interface, a aba Pessoas tem uma ficha por equipe e o card de quem você clica mostra o perfil.
+
+- **Líder:** os colegas produzem até 25% a mais, conforme a nota de liderança, aprendem mais rápido e se entendem melhor. Quem lidera produz 25% a menos. Acima de 4 pessoas, equipe sem líder perde 4% por pessoa a mais (até 20%).
+- **Foco:** um por equipe, preso por 60 dias depois da troca. Pesquisa: corrida, método ou fronteira. Treino: prazo, excelência ou segurança. Produto: crescimento ou eficiência. Todas: formação.
+- **Relações:** cada par da mesma equipe vai de −100 a 100 e anda 10% por mês até um alvo: afinidade sorteada (±50), personalidade (+30 ou −45), área de interesse em comum (+10), líder (até +12), crunch (−15) e conforto do escritório. A média muda até 10% da produção e 8 pontos de moral. A partir de 45 são grandes parceiros; de −35 para baixo, conflito.
+- **Saída de um parceiro:** quem fica perde 8 de moral.
+- **Desejo:** realizado, dá +5 de moral para sempre. Depois de 18 meses sem acontecer, −4 até ser realizado.
+- **Aprendizado:** cada pessoa ganha perto de 1,4 ponto por ano na habilidade que usa, até 95. O salário de mercado sobe junto e, a partir de 80, chegam propostas de rivais.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Nomear líder | Produção, moral e aprendizado dos colegas | 25% da produção de quem lidera |
+| Trocar o foco | O resultado que você precisa agora | Outro resultado, e 60 dias sem poder trocar |
+| Mediar conflito | Relação e afinidade melhores | Um quarto dos dois salários, no máximo a cada 6 meses |
+| Separar os dois | Fim do conflito, de graça | Alguém fora da equipe em que rende mais |
+| Formação | Aprendizado três vezes mais rápido | 15% da produção, salários maiores e mais propostas de rivais |
+
+Medido com o bot, 12 seeds e 84 meses, contra a main com o campus construído (medianas no fim, cauteloso / equilibrado / agressivo):
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Falências | 0 / 0 / 0 | 0 / 0 / 0 |
+| Caixa ($ mi) | 94 / 179 / 243 | 83 / 183 / 251 |
+| Moral | 57 / 61 / 68 | 67 / 65 / 70 |
+| Capacidade | 99 / 109 / 124 | 100 / 113 / 126 |
+
+**Pontos de atenção:** o foco do treino entra na capacidade e na segurança quando o treino começa, e trocar no meio só muda a velocidade. O bot sempre nomeia o mais apto e faz mediação quando pode pagar, então quem ignora as relações deve ver mais conflitos do que ele.
+
 ### Pessoas avançado: disputa de talentos, estrelas e cultura
 
 Regras em `TalentSystem` (`sim/systems/talent_system.gd`), números no bloco `talent` de `balance.json` e habilidades das estrelas em `data/people/estrelas.json`. Na interface, tudo fica na aba Pessoas.

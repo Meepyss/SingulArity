@@ -16,7 +16,7 @@ const LIMITES := {
 	"parede": 50, "parede_baixa": 50, "parede_janela": 50, "coluna": 50, "coluna_baixa": 50,
 	"piso_escritorio": 4, "piso_datacenter": 4, "chao_gramado": 2, "chao_caminho": 2, "chao_obra": 2,
 	"antena": 550, "guindaste": 550, "placa_terreno": 100,
-	"aviso_grave": 50, "aviso_atencao": 350,
+	"aviso_grave": 50, "aviso_atencao": 350, "insignia_lider": 150,
 	"mesa_dupla": 350, "estacao_pesquisa": 350,
 	"luminaria": 150, "sofa": 400, "copa": 500, "pebolim": 400, "aquario": 150,
 	"quadro_pe": 150, "estante": 400, "mesa_reuniao": 900, "tapete": 6, "piso_carpete": 4,

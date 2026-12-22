@@ -121,8 +121,9 @@ static func team_quality(sim: Simulation) -> Dictionary:
 		bonus += float(PeopleSystem.get_trait(sim, e).get("quality_bonus", 0.0))
 	var n := float(members.size())
 	return {
-		"capability": float(c.team_quality_min) + float(c.team_quality_range) * skill / n + bonus / n,
-		"safety_skill": safety / n,
+		"capability": float(c.team_quality_min) + float(c.team_quality_range) * skill / n + bonus / n
+			+ TeamSystem.focus_effect(sim, "training", "capability"),
+		"safety_skill": clampf(safety / n + TeamSystem.focus_effect(sim, "training", "safety"), 0.0, 100.0),
 	}
 
 
@@ -366,6 +367,7 @@ static func launch(sim: Simulation, model_id: String, open_weights: bool = false
 		SpotlightSystem.gain(sim, SpotlightSystem.PLAYER, float(SpotlightSystem.gains(sim).announce_kept), "Entregou o que anunciou: %s" % m.name)
 	IdentitySystem.on_launch(sim, m, open_weights)
 	TalentSystem.on_launch(sim, m)
+	TeamSystem.on_launch(sim)
 	RivalSystem.on_player_launch(sim, m)
 	if open_weights:
 		OpennessSystem.release_weights(sim, model_id, override)

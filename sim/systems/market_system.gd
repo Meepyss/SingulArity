@@ -52,7 +52,7 @@ static func player_capacity(sim: Simulation, model: Dictionary) -> float:
 	if model.is_empty():
 		return 0.0
 	var c := cfg(sim)
-	var boost := 1.0 + float(c.product_capacity_bonus) * product_bonus(sim) / float(c.product_bonus_max)
+	var boost := 1.0 + float(c.product_capacity_bonus) * product_bonus(sim) / float(c.product_bonus_max) * (1.0 + TeamSystem.focus_effect(sim, "product", "capacity"))
 	return ComputeSystem.inference_pflops(sim) * float(c.tokens_m_per_pflops_month) / maxf(float(model.inference_cost), 0.01) * boost
 
 
@@ -83,7 +83,7 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 		var u: float = float(c.capability_weight) * o.model.capability + float(c.safety_weight) * o.model.safety \
 			- float(c.price_elasticity) * log(maxf(o.price, 0.0001) / ref)
 		if o.lab_id == PLAYER:
-			u += product_bonus(sim) + ReputationSystem.market_utility(sim) + OpennessSystem.market_utility(sim) + ProductSystem.api_utility(sim, o.model)
+			u += product_bonus(sim) * (1.0 + TeamSystem.focus_effect(sim, "product", "appeal")) + ReputationSystem.market_utility(sim) + OpennessSystem.market_utility(sim) + ProductSystem.api_utility(sim, o.model)
 		utils[o.lab_id] = u
 		exp_sum += exp(u)
 	var potential := potential_tokens(sim, date)

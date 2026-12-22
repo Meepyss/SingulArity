@@ -28,6 +28,7 @@ static func listar(sim: Simulation) -> Array:
 	_equipe_e_pesquisa(sim, out)
 	_modelos(sim, out)
 	_campus(sim, out)
+	_equipes(sim, out)
 	var ordenada := []
 	for nivel in ORDEM:
 		ordenada.append_array(out.filter(func(p): return p.nivel == nivel))
@@ -36,6 +37,15 @@ static func listar(sim: Simulation) -> Array:
 
 static func _add(out: Array, nivel: String, painel: String, texto: String, detalhe: String = "") -> void:
 	out.append({"nivel": nivel, "painel": painel, "texto": texto, "detalhe": detalhe})
+
+
+## Conflito rende menos todo mês; equipe grande sem líder também.
+static func _equipes(sim: Simulation, out: Array) -> void:
+	for p in TeamSystem.conflicts(sim):
+		_add(out, ATENCAO, "Pessoas", "%s e %s em conflito" % [p.a.name, p.b.name], "Faça uma mediação ou troque um dos dois de equipe.")
+	for id in TeamSystem.IDS:
+		if TeamSystem.span_term(sim, id, PeopleSystem.team(sim, id).size()) < 0.0:
+			_add(out, SUGESTAO, "Pessoas", "%s precisa de líder" % TeamSystem.team_name(sim, id), "Com tanta gente e ninguém liderando, a equipe rende menos.")
 
 
 ## Mesa faltando rende menos todo dia; conquista guardada é só um lembrete.

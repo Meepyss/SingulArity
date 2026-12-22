@@ -19,6 +19,14 @@ var _movel := ""          # id do móvel escolhido no campus
 var _rolagem: ScrollContainer
 
 
+## Escolha explícita do jogador: solta o campo de nome, que senão seguraria a
+## tela na aba antiga (os botões das abas não tomam o foco).
+func _soltar_campo() -> void:
+	var foco := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if foco is LineEdit and is_ancestor_of(foco):
+		foco.release_focus()
+
+
 func _init(campus: Campus) -> void:
 	_campus = campus
 	add_theme_constant_override("separation", 8)
@@ -74,6 +82,7 @@ func refazer() -> void:
 
 
 func _trocar_aba(id: String) -> void:
+	_soltar_campo()
 	_aba = id
 	_campus.soltar()
 	refazer()
@@ -266,6 +275,7 @@ func _opcao(sim: Simulation, chave: String, o: Dictionary) -> Control:
 # --- Móvel escolhido --------------------------------------------------------------
 
 func escolher_movel(id: String) -> void:
+	_soltar_campo()
 	_movel = id
 
 

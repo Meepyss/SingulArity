@@ -24,6 +24,9 @@ var compute_pflops: float = 0.0
 var market_share: float = 0.0
 var capability_score: float = 0.0
 var safety_score: float = 0.0
+## Métricas de campus e equipes, que precisam das regras para sair do estado.
+## A Simulation refaz a cada ação e a cada mês; metrics() junta às outras.
+var summary: Dictionary = {}
 
 # Financiamento
 var funding_offer_id: String = ""   # vazio = ainda não captou a rodada seed
@@ -35,6 +38,10 @@ var next_id: int = 1
 var employees: Array = []
 var candidates: Array = []
 var work_pace: String = "normal"
+
+# Equipes (ver TeamSystem)
+var teams: Dictionary = {}            # equipe -> {name, leader, focus, focus_since}
+var bonds: Dictionary = {}            # "id|id" -> {value, chemistry, mediated}
 
 # Compute
 var clusters: Array = []
@@ -205,7 +212,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 ## a ser int aqui, para a partida carregada se comportar igual à original.
 func _normalize_after_load() -> void:
 	for e in employees + candidates:
-		_ints(e, ["salary"])
+		_ints(e, ["salary", "leadership"])
 		for k in e.skills:
 			e.skills[k] = int(e.skills[k])
 	for c in clusters:
@@ -263,6 +270,12 @@ func _rival_avg(key: String) -> float:
 
 
 func metrics() -> Dictionary:
+	var out := _base_metrics()
+	out.merge(summary)
+	return out
+
+
+func _base_metrics() -> Dictionary:
 	var last: Dictionary = statements.back() if not statements.is_empty() else {}
 	var morale := 0.0
 	for e in employees:
@@ -346,5 +359,5 @@ const _FIELDS := [
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
 	"datacenters", "owned_gpus", "energy", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
-	"campus",
+	"campus", "teams", "bonds", "summary",
 ]

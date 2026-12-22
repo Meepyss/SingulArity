@@ -237,6 +237,7 @@ static func _leave(sim: Simulation, o: Dictionary) -> void:
 	sim.state.talent_lost += 1
 	IntelSystem.log_event(sim, str(o.rival_id), "Contratou %s do seu lab" % e.name)
 	sim.notify("%s foi para %s." % [e.name, o.rival_name], "warning")
+	TeamSystem.on_leave(sim, e)
 
 
 ## Propostas vencidas: a pessoa decide pela proposta, salário e moral.

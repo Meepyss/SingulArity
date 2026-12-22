@@ -61,6 +61,7 @@ static func generate_candidate(sim: Simulation) -> Dictionary:
 	person["research_area"] = areas[rng.randi_range(0, areas.size() - 1)].id if not areas.is_empty() else ""
 	IntelSystem.maybe_ex_rival(sim, person)
 	TalentSystem.assign_perk(sim, person)
+	TeamSystem.assign_profile(sim, person)
 	return person
 
 
@@ -116,6 +117,7 @@ static func fire(sim: Simulation, employee_id: String) -> String:
 	# Demitir abala quem fica.
 	for other in s.employees:
 		other.morale = maxf(0.0, other.morale - float(cfg(sim).morale_hit_on_fire))
+	TeamSystem.on_leave(sim, e)
 	return ""
 
 
@@ -149,11 +151,12 @@ static func set_work_pace(sim: Simulation, pace: String) -> String:
 # --- Produtividade -----------------------------------------------------------
 
 ## Multiplicador de produção de uma pessoa: moral (0,6 a 1,2) × ritmo ×
-## personalidade × local de trabalho (mesa e móveis, ver CampusSystem).
+## personalidade × local de trabalho (mesa e móveis, ver CampusSystem) ×
+## trabalho em equipe (líder, foco e relações, ver TeamSystem).
 static func productivity(sim: Simulation, person: Dictionary) -> float:
 	var pace: Dictionary = cfg(sim).work_paces[sim.state.work_pace]
 	var by_morale: float = 0.6 + 0.6 * person.morale / 100.0
-	return by_morale * float(pace.productivity) * float(get_trait(sim, person).get("productivity", 1.0)) * float(person.get("workplace", 1.0))
+	return by_morale * float(pace.productivity) * float(get_trait(sim, person).get("productivity", 1.0)) * float(person.get("workplace", 1.0)) * float(person.get("teamwork", 1.0))
 
 
 static func team(sim: Simulation, team_id: String) -> Array:
@@ -185,7 +188,7 @@ static func tick_month(sim: Simulation) -> void:
 		if pace_term < 0:
 			pace_term *= float(t.get("pace_tolerance", 1.0))
 		var idle_term := -float(c.unassigned_morale_penalty) if e.team == "" else 0.0
-		var target := clampf(float(c.morale_base) + salary_term + pace_term + idle_term + float(t.get("morale_base", 0)) + TalentSystem.morale_term(sim, e) + CampusSystem.morale_term(sim, e), 0.0, 100.0)
+		var target := clampf(float(c.morale_base) + salary_term + pace_term + idle_term + float(t.get("morale_base", 0)) + TalentSystem.morale_term(sim, e) + CampusSystem.morale_term(sim, e) + TeamSystem.morale_term(sim, e), 0.0, 100.0)
 		e.morale = clampf(e.morale + (target - e.morale) * float(c.morale_adjust_rate), 0.0, 100.0)
 		var threshold := float(c.morale_quit_threshold)
 		if e.morale < threshold and rng.randf() < (threshold - e.morale) / 100.0 + 0.05:
@@ -195,4 +198,5 @@ static func tick_month(sim: Simulation) -> void:
 		for o in s.poach_offers.filter(func(x): return x.employee_id == q.id):
 			s.poach_offers.erase(o)
 		sim.notify("%s pediu demissão (moral %d)." % [q.name, int(q.morale)], "warning")
+		TeamSystem.on_leave(sim, q)
 	refresh_candidates(sim)

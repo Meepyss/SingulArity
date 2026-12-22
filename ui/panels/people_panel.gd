@@ -3,6 +3,10 @@ extends GamePanel
 
 
 func rebuild() -> void:
+	# Fechar o mês não pode apagar o nome de equipe que está sendo digitado.
+	var foco := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if foco is LineEdit and is_ancestor_of(foco):
+		return
 	UIKit.clear(content)
 	if sim == null:
 		return
@@ -22,6 +26,8 @@ func rebuild() -> void:
 
 	if not s.poach_offers.is_empty():
 		content.add_child(_poach_card().get_parent())
+	content.add_child(Equipes.fichas(sim))
+	content.add_child(Equipes.relacoes(sim).get_parent())
 	content.add_child(_culture_card().get_parent())
 
 	var team := UIKit.card("Equipe (%d pessoas · folha %s/mês)" % [s.employees.size(), UIKit.money(PeopleSystem.total_salaries(sim))])
@@ -113,6 +119,13 @@ func _person_row(p: Dictionary, employed: bool) -> Array:
 		var where := "" if str(perk.team) == "" else " (vale na equipe de %s)" % PeopleSystem.TEAM_NAMES[perk.team]
 		name.tooltip_text += "\n★ %s: %s%s" % [perk.name, perk.description, where]
 		name.text += "  · " + str(perk.name)
+	name.tooltip_text += "\nLiderança: %d" % int(p.get("leadership", 0))
+	if Equipes.desejo(sim, p) != "":
+		name.tooltip_text += "\nQuer: %s" % Equipes.desejo(sim, p).to_lower()
+	if str(p.get("story", "")) != "":
+		name.tooltip_text += "\n%s" % p.story
+	if employed and TeamSystem.is_leader(sim, p):
+		name.text += "  · líder"
 	name.mouse_filter = Control.MOUSE_FILTER_PASS
 	var row: Array = [name]
 	var area := UIKit.label(ResearchSystem.area_name(sim, p.get("research_area", "")), 0, UIKit.MUTED)

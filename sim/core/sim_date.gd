@@ -62,6 +62,11 @@ func copy() -> SimDate:
 	return SimDate.new(year, month, day)
 
 
+## Dias corridos desde uma data fixa, para subtrair datas.
+func to_days() -> int:
+	return int(Time.get_unix_time_from_datetime_dict({"year": year, "month": month, "day": day}) / 86400)
+
+
 func equals(other: SimDate) -> bool:
 	return other != null and year == other.year and month == other.month and day == other.day
 
