@@ -49,9 +49,10 @@ func _projetos() -> VBoxContainer:
 	if s.projects.is_empty():
 		box.add_child(UIKit.muted("Nenhum projeto agora.", 14))
 	for p in s.projects:
-		box.add_child(HSeparator.new())
+		if p != s.projects[0]:
+			box.add_child(HSeparator.new())
 		var topo := UIKit.hbox(12)
-		topo.add_child(UIKit.label(p.name, 16))
+		topo.add_child(UIKit.nome(p.name, 16))
 		var barra := UIKit.progress(0.0, float(p.work))
 		barra.size_flags_horizontal = SIZE_EXPAND_FILL
 		barra.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -238,7 +239,8 @@ func _produtos() -> VBoxContainer:
 	if sim.state.products.is_empty():
 		box.add_child(UIKit.muted("Nenhum produto ainda.", 13))
 	for p in sim.state.products:
-		box.add_child(HSeparator.new())
+		if p != sim.state.products[0]:
+			box.add_child(HSeparator.new())
 		_produto(box, p)
 	return box
 
@@ -247,7 +249,7 @@ func _produto(box: VBoxContainer, p: Dictionary) -> void:
 	var t := ProjectSystem.type_of(sim, p)
 	var no_ar: bool = p.launched != ""
 	var topo := UIKit.hbox(12)
-	topo.add_child(UIKit.label("%s %s" % [p.name, "" if int(p.version) == 1 else str(int(p.version))], 16))
+	topo.add_child(UIKit.nome("%s %s" % [p.name, "" if int(p.version) == 1 else str(int(p.version))], 16))
 	topo.add_child(UIKit.muted("%s · qualidade %d%s" % [t.name, int(p.quality), "" if p.features.is_empty() else " · " + ", ".join(p.features.map(func(f): return str(sim.data.get_item("product_feature", f).name).to_lower()))], 13))
 	topo.add_child(UIKit.spacer())
 	topo.add_child(UIKit.button("Encerrar", func(): UIKit.confirm("Encerrar %s?" % p.name, "O produto sai do ar de vez. Se já tem usuários, a reputação pública cai.",

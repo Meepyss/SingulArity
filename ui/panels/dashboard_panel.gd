@@ -1,9 +1,13 @@
 extends GamePanel
 ## Painel principal: KPIs, calendário de marcos e gráficos das séries mensais.
 
+## As cinco frentes do lab: [nome, ícone, aba que abre no clique].
+const FRENTES := [["Era", "mundo", "Mundo"], ["Equipe", "pessoas", "Pessoas"], ["Pesquisa", "pesquisa", "Pesquisa"],
+	["Treino", "modelos", "Modelos"], ["API", "mercado", "Mercado"]]
+
 var _kpi_row: HBoxContainer
-var _calendar: VBoxContainer
-var _status: VBoxContainer
+var _calendar: Tabela
+var _frentes := {}
 var _cash_chart: LineChart
 var _pnl_chart: LineChart
 var _share_chart: LineChart
@@ -14,28 +18,40 @@ func _ready() -> void:
 	_kpi_row = UIKit.hbox(12)
 	content.add_child(_kpi_row)
 
-	var mid := UIKit.hbox(12)
-	content.add_child(mid)
-	var status_card := UIKit.card("Situação do lab")
-	_status = UIKit.vbox()
-	status_card.add_child(_status)
-	status_card.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid.add_child(status_card.get_parent())
-	var calendar_card := UIKit.card("Calendário: próximos marcos")
-	_calendar = UIKit.vbox()
-	calendar_card.add_child(_calendar)
-	calendar_card.get_parent().custom_minimum_size.x = 420
-	mid.add_child(calendar_card.get_parent())
+	var situacao := UIKit.card("Situação do lab")
+	var linha := UIKit.hbox(4)
+	situacao.add_child(linha)
+	for f in FRENTES:
+		if linha.get_child_count() > 0:
+			linha.add_child(VSeparator.new())
+		_frentes[f[0]] = Frente.new(f[0], f[1], f[2])
+		linha.add_child(_frentes[f[0]])
+	content.add_child(situacao.get_parent())
 
-	var charts1 := UIKit.hbox(12)
-	content.add_child(charts1)
-	_cash_chart = _chart(charts1, "Caixa", UIKit.money_short)
+	var meio := UIKit.hbox(12)
+	content.add_child(meio)
+	var calendar_card := UIKit.card("Próximos marcos")
+	_calendar = _lista(2)
+	calendar_card.add_child(_calendar)
+	calendar_card.get_parent().custom_minimum_size.x = 460
+	meio.add_child(calendar_card.get_parent())
+	_pnl_chart = _chart(meio, "Receita, bolsas e custos por mês", UIKit.money_short)
+	_cash_chart = _chart(content, "Caixa", UIKit.money_short)
 	_cash_chart.include_zero = true
-	_pnl_chart = _chart(charts1, "Receita, bolsas e custos por mês", UIKit.money_short)
-	var charts2 := UIKit.hbox(12)
-	content.add_child(charts2)
-	_share_chart = _chart(charts2, "Market share", func(v): return UIKit.pct(v, 0))
-	_cap_chart = _chart(charts2, "Melhor capacidade no ar, por lab", func(v): return UIKit.num(v, 0))
+	var pe := UIKit.hbox(12)
+	content.add_child(pe)
+	_share_chart = _chart(pe, "Market share", func(v): return UIKit.pct(v, 0))
+	_cap_chart = _chart(pe, "Melhor capacidade no ar, por lab", func(v): return UIKit.num(v, 0))
+
+
+## Tabela de nome e valor, com uma linha fina entre os itens.
+static func _lista(colunas: int) -> Tabela:
+	var t := Tabela.new()
+	t.columns = colunas
+	t.cabecalho = false
+	t.add_theme_constant_override("h_separation", 20)
+	t.add_theme_constant_override("v_separation", 11)
+	return t
 
 
 func _chart(parent: Node, title: String, fmt: Callable) -> LineChart:
@@ -135,41 +151,49 @@ func refresh_live() -> void:
 	_kpi_row.add_child(Glossary.kpi(UIKit.kpi("Holofote", UIKit.num(SpotlightSystem.value(sim), 0),
 		"%s da atenção · mercado: %s (%d)" % [UIKit.pct(SpotlightSystem.attention_share(sim), 0), SpotlightSystem.stage_name(mat), int(mat)]), "holofote"))
 
-	UIKit.clear(_status)
-	var lines := []
-	if not s.is_funded():
-		lines.append(["Escolha a rodada seed para começar.", UIKit.WARN])
-	if IncidentSystem.is_offline(sim):
-		lines.append(["API fora do ar até %s, por causa de um incidente." % UIKit.month_br(s.model_offline_until.substr(0, 7)), UIKit.WARN])
-	var era := WorldSystem.current_era(sim)
-	if not era.is_empty():
-		lines.append(["%s · %d de %d metas" % [era.name, s.era_goals.size(), era.goals.size()], UIKit.TEXT])
-	lines.append(["%d pessoas · moral média %s · ritmo %s" % [s.employees.size(), UIKit.num(s.metrics().avg_morale, 0),
-		sim.cfg.people.work_paces[s.work_pace].name], UIKit.TEXT])
-	var target := ResearchSystem.current_target(sim)
-	if target != "":
-		lines.append(["Pesquisando %s (%s pontos/dia)" % [sim.data.get_item("tech", target).name, UIKit.num(ResearchSystem.points_per_day(sim))], UIKit.TEXT])
-	if not s.training.is_empty():
-		lines.append(["Treinando %s: %s" % [s.training.name, UIKit.pct(ModelSystem.progress(s.training), 0)], UIKit.TEXT])
-	var market := s.last_market
-	if not m.is_empty() and not market.is_empty() and market.player_demand > 0:
-		var util := float(market.player_served) / maxf(market.player_capacity, 1.0)
-		lines.append(["API: %s atendidos de %s pedidos no mês (uso da capacidade %s)" % [UIKit.tokens(market.player_served), UIKit.tokens(market.player_demand), UIKit.pct(minf(util, 1.0), 0)], UIKit.TEXT])
-	lines.append(["Fundador detém %s da empresa" % UIKit.pct(s.founder_equity, 0), UIKit.MUTED])
-	if s.compute_credit > 0:
-		lines.append(["Créditos de nuvem: %s" % UIKit.money(s.compute_credit), UIKit.MUTED])
-	for l in lines:
-		_status.add_child(UIKit.wrap(l[0], 14, l[1]))
-
+	_atualizar_frentes()
 	UIKit.clear(_calendar)
-	_calendar.add_child(UIKit.label("Hoje: %s" % UIKit.date_br(sim.clock.date.to_iso()), 15))
 	for ms in sim.upcoming_milestones():
-		var row := UIKit.hbox()
-		var d := UIKit.muted(UIKit.date_br(ms.date), 14)
-		d.custom_minimum_size.x = 96
-		row.add_child(d)
-		row.add_child(UIKit.label(ms.text, 14))
-		_calendar.add_child(row)
+		_calendar.add_child(UIKit.muted(UIKit.date_br(ms.date), 14))
+		var texto := UIKit.wrap(ms.text, 14, UIKit.TEXT)
+		texto.size_flags_horizontal = SIZE_EXPAND_FILL
+		_calendar.add_child(texto)
+
+
+func _atualizar_frentes() -> void:
+	var s := sim.state
+	var era := WorldSystem.current_era(sim)
+	if era.is_empty():
+		_frentes["Era"].mostrar("Nenhuma", "", -1.0)
+	else:
+		var feitas := "%d de %d metas" % [s.era_goals.size(), era.goals.size()]
+		_frentes["Era"].mostrar(era.name, feitas, float(s.era_goals.size()) / maxf(era.goals.size(), 1.0))
+
+	var gente := s.employees.size()
+	if gente == 0:
+		_frentes["Equipe"].mostrar("Só você", "ritmo %s" % sim.cfg.people.work_paces[s.work_pace].name, -1.0)
+	else:
+		var moral: float = s.metrics().avg_morale
+		_frentes["Equipe"].mostrar("1 pessoa" if gente == 1 else "%d pessoas" % gente,
+			"ritmo %s" % sim.cfg.people.work_paces[s.work_pace].name, moral / 100.0, "moral %s" % UIKit.num(moral, 0))
+
+	# As mesmas contas das plaquinhas do campus: os dois lugares nunca discordam.
+	for par in [["Pesquisa", "pesquisa"], ["Treino", "treino"]]:
+		var c := Etiquetas.conteudo(sim, par[1])
+		_frentes[par[0]].mostrar(c.valor, c.detalhe, c.parte)
+
+	var m := s.active_model()
+	var market := s.last_market
+	if IncidentSystem.is_offline(sim):
+		_frentes["API"].mostrar("◆ Fora do ar", "até %s" % UIKit.date_br(s.model_offline_until), -1.0, "", true)
+	elif m.is_empty():
+		_frentes["API"].mostrar("Nada no ar", "", -1.0)
+	elif market.is_empty() or market.player_demand <= 0:
+		_frentes["API"].mostrar("Sem pedidos ainda", "", -1.0)
+	else:
+		var uso := minf(float(market.player_served) / maxf(market.player_capacity, 1.0), 1.0)
+		_frentes["API"].mostrar("Atende %s" % UIKit.pct(float(market.player_served) / float(market.player_demand), 0),
+			"%s no mês" % UIKit.tokens(market.player_served), uso, "uso %s" % UIKit.pct(uso, 0))
 
 
 ## Como o compute está dividido; o interno só aparece quando existe.

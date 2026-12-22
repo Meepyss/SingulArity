@@ -1,7 +1,13 @@
 class_name Tabela
 extends GridContainer
-## Tabela com faixas: linha sim, linha não ganha um fundo discreto, para o olho
-## ir do nome até os números sem trocar de linha.
+## Tabela com uma linha fina entre as fileiras, para o olho ir do nome até os
+## números sem trocar de linha. O cabeçalho e as linhas de total têm um traço
+## mais forte: a linha diz a hierarquia, e a cor de fundo fica livre.
+
+## Fileiras (a partir de 1) que somam as de cima: traço forte sobre elas.
+var totais: Array[int] = []
+## Lista "nome e valor" não tem cabeçalho: todas as linhas ficam finas.
+var cabecalho := true
 
 
 func _init() -> void:
@@ -9,13 +15,18 @@ func _init() -> void:
 
 
 func _draw() -> void:
-	# A linha 0 é o cabeçalho.
-	for linha in range(1, ceili(get_child_count() / float(columns)), 2):
+	var anterior := -INF
+	for linha in ceili(get_child_count() / float(columns)):
 		var topo := INF
 		var base := -INF
 		for i in range(linha * columns, mini((linha + 1) * columns, get_child_count())):
 			var c := get_child(i) as Control
-			topo = minf(topo, c.position.y)
-			base = maxf(base, c.position.y + c.size.y)
-		if topo < base:
-			draw_rect(Rect2(-6, topo - 2, size.x + 12, base - topo + 4), UIKit.CARD_HOVER)
+			if c.visible:
+				topo = minf(topo, c.position.y)
+				base = maxf(base, c.position.y + c.size.y)
+		if topo > base:
+			continue
+		if linha > 0:
+			var forte := (cabecalho and linha == 1) or linha in totais
+			draw_rect(Rect2(0, roundf((anterior + topo) / 2.0), size.x, 1), UIKit.BORDER if forte else UIKit.LINE)
+		anterior = base

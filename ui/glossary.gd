@@ -167,6 +167,14 @@ static func label(text: String, id: String, size: int = 14, color: Color = UIKit
 	return h
 
 
+## Subtítulo dentro de um card, com "?" ao lado.
+static func heading(text: String, id: String) -> HBoxContainer:
+	var h := UIKit.hbox(2)
+	h.add_child(attach(UIKit.heading(text, 14), id))
+	h.add_child(help_button(id))
+	return h
+
+
 ## Põe o "?" ao lado do título de um card de UIKit.card().
 static func title(card_box: VBoxContainer, id: String) -> VBoxContainer:
 	if card_box.get_child_count() == 0 or not card_box.get_child(0) is Label:

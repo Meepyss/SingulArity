@@ -144,7 +144,7 @@ func atualizar(sim: Simulation, zonas: Array, niveis: Dictionary) -> void:
 		var c := conteudo(sim, z.id)
 		placa.titulo.text = UIKit.heading_text(c.titulo)
 		placa.valor.text = c.valor
-		var letras: float = UIKit.number_font.get_string_size(c.valor, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.font_size(14)).x
+		var letras: float = placa.valor.get_theme_font("font").get_string_size(c.valor, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.font_size(14)).x
 		placa.valor.custom_minimum_size.x = minf(ceilf(letras) + 2.0, LARGURA_MAX)
 		placa.detalhe.text = c.detalhe
 		placa.detalhe.visible = c.detalhe != ""
@@ -224,7 +224,7 @@ func posicionar(campus: Campus, livre: Rect2, ocupados: Array) -> void:
 
 ## Texto que sobe e some a partir de um ponto da tela: o preço de uma compra.
 func flutuar(texto: String, cor: Color, onde: Vector2) -> void:
-	var l := UIKit.label(texto, 18, cor)
+	var l := UIKit.label(texto, 16, cor)
 	l.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, cor, 5))
 	l.mouse_filter = MOUSE_FILTER_IGNORE
 	get_parent().add_child(l)

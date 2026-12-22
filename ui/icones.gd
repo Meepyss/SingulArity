@@ -25,6 +25,9 @@ const TRACOS := {
 	"area_alinhamento": "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",
 	"area_eficiencia": "M13 3L5 14h6l-1 7 8-11h-6z",
 	"area_produto": "M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5",
+	"fechar": "M6 6l12 12M18 6L6 18",
+	"ajuda": "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.1",
+	"canto": "M20 9L9 20M20 15l-5 5",
 	"gloss": "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6",
 }
 

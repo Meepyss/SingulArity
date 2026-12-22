@@ -66,7 +66,7 @@ func _build_list() -> void:
 		if terms.is_empty():
 			continue
 		terms.sort_custom(func(a, b): return Glossary.normalize(a.term) < Glossary.normalize(b.term))
-		_list.add_child(UIKit.label(Glossary.CATEGORY_NAMES.get(cat, cat), 14, UIKit.ACCENT))
+		_list.add_child(UIKit.heading(Glossary.CATEGORY_NAMES.get(cat, cat), 14))
 		for t in terms:
 			var b := Button.new()
 			b.text = t.term
@@ -84,7 +84,7 @@ func _build_detail() -> void:
 	if t.is_empty():
 		_detail.add_child(UIKit.muted("Escolha um termo na lista."))
 		return
-	_detail.add_child(UIKit.label(t.term, 24, UIKit.TEXT))
+	_detail.add_child(UIKit.label(t.term, 20, UIKit.TEXT))
 	var meta: String = str(Glossary.CATEGORY_NAMES.get(t.category, t.category))
 	if t.has("tab"):
 		meta += " · aparece na aba %s" % t.tab
@@ -127,4 +127,4 @@ func _build_detail() -> void:
 
 func _section(text: String) -> void:
 	_detail.add_child(HSeparator.new())
-	_detail.add_child(UIKit.label(text, 15, UIKit.ACCENT))
+	_detail.add_child(UIKit.heading(text, 14))

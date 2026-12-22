@@ -131,9 +131,10 @@ static func placar(caixa: VBoxContainer, sim: Simulation) -> void:
 	# O jogador aparece sempre, mesmo fora dos primeiros.
 	if not linhas.any(func(l): return l.id == "player"):
 		linhas[-1] = labs.filter(func(l): return l.id == "player")[0]
-	var g := GridContainer.new()
+	var g := Tabela.new()
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 7)
 	for t in ["", "Lab", "Capac.", "Share"]:
 		g.add_child(UIKit.muted(t, 12))
 	for l in linhas:

@@ -20,13 +20,14 @@ var _hover: int = -1  # mês sob o mouse, para a leitura dos valores
 
 const PAD_LEFT := 88.0  # cabe "-$652,9 mi" inteiro
 const PAD_RIGHT := 12.0
-const PAD_TOP := 48.0
-const LEGEND_Y := 32.0
+const PAD_TOP := 60.0
+## Altura da legenda quando ela não cabe ao lado do título.
+const LEGEND_ROW := 20.0
 const PAD_BOTTOM := 24.0
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(320, 230)
+	custom_minimum_size = Vector2(320, 240)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
@@ -86,14 +87,27 @@ func _draw_reading(font: Font, fs: int, x: float, plot: Rect2) -> void:
 func _draw() -> void:
 	var font := get_theme_default_font()
 	var fs := UIKit.font_size(12)
-	var title_size := UIKit.font_size(15)
+	var title_size := UIKit.font_size(16)
 	var heading := UIKit.heading_text(title)
-	# Título sobre a borda, como nos cards; a legenda tem a linha de baixo só dela.
-	var top := float(UIKit.TITLE_DROP)
-	draw_style_box(UIKit.card_box(), Rect2(0, top, size.x, size.y - top))
+	# Título como nos cards, com a legenda à direita; muitas séries descem uma linha.
+	var legend_width := 0.0
+	for s in series:
+		legend_width += font.get_string_size(s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 26.0
 	var title_width := UIKit.heading_font.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
-	draw_rect(Rect2(14, top - 1, title_width + 12, 3), UIKit.CARD)
-	draw_string(UIKit.heading_font, Vector2(20, top + title_size * 0.36), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size, UIKit.ACCENT)
+	var legend_below := title_width + legend_width + 40.0 > size.x
+	var legend_y := 26.0
+	if UIKit.titulo_com_linha():
+		draw_style_box(UIKit.card_box(), Rect2(Vector2.ZERO, size))
+		draw_string(UIKit.heading_font, Vector2(14, 27), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size, UIKit.TITLE)
+		draw_rect(Rect2(1, 40, size.x - 2, 1), UIKit.LINE)
+		if legend_below:
+			legend_y = 58.0
+	else:
+		var top := float(UIKit.TITLE_DROP)
+		legend_y = 34.0
+		draw_style_box(UIKit.card_box(), Rect2(0, top, size.x, size.y - top))
+		draw_rect(Rect2(14, top - 1, title_width + 12, 3), UIKit.CARD)
+		draw_string(UIKit.heading_font, Vector2(20, top + title_size * 0.36), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size, UIKit.TITLE)
 
 	var n := labels.size()
 	var start := maxi(0, n - window)
@@ -115,7 +129,8 @@ func _draw() -> void:
 		hi = y_max_fixed
 	if is_equal_approx(lo, hi):
 		hi = lo + 1.0
-	var plot := Rect2(PAD_LEFT, PAD_TOP, size.x - PAD_LEFT - PAD_RIGHT, size.y - PAD_TOP - PAD_BOTTOM)
+	var pad_top := PAD_TOP + (LEGEND_ROW if legend_below and UIKit.titulo_com_linha() else 0.0)
+	var plot := Rect2(PAD_LEFT, pad_top, size.x - PAD_LEFT - PAD_RIGHT, size.y - pad_top - PAD_BOTTOM)
 	var count := n - start
 	var x_of := func(i: int) -> float:
 		return plot.position.x + (plot.size.x * (i - start) / maxf(1.0, count - 1))
@@ -126,7 +141,7 @@ func _draw() -> void:
 	for k in 5:
 		var v := lo + (hi - lo) * k / 4.0
 		var y: float = y_of.call(v)
-		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), UIKit.BORDER, 1.0)
+		draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), UIKit.LINE, 1.0)
 		draw_string(font, Vector2(4, y + 4), str(value_format.call(v)), HORIZONTAL_ALIGNMENT_RIGHT, PAD_LEFT - 12, fs, UIKit.MUTED)
 	if lo < 0.0 and hi > 0.0:
 		var y0: float = y_of.call(0.0)
@@ -153,9 +168,9 @@ func _draw() -> void:
 		var s: Dictionary = series[idx]
 		var w := font.get_string_size(s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		lx -= w
-		draw_string(font, Vector2(lx, LEGEND_Y), s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+		draw_string(font, Vector2(lx, legend_y), s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 		lx -= 14
-		draw_rect(Rect2(lx, LEGEND_Y - 9, 10, 10), s.color)
+		draw_rect(Rect2(lx, legend_y - 9, 10, 10), s.color)
 		lx -= 12
 
 	if _hover >= start and _hover < n:

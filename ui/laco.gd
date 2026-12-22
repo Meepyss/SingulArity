@@ -21,7 +21,7 @@ static func cartao(sim: Simulation) -> Control:
 	elif not espera.is_empty():
 		_decisao(sim, caixa, m, espera)
 	else:
-		caixa.add_child(UIKit.wrap("%s treina a próxima geração." % m.name, 15, UIKit.TEXT))
+		caixa.add_child(UIKit.wrap("%s treina a próxima geração." % m.name, 14, UIKit.TEXT))
 	if LoopSystem.is_on(sim):
 		if LoopSystem.blind(sim) > 0:
 			caixa.add_child(UIKit.wrap("%d %s sem auditoria. A segurança real pode estar bem abaixo da medida." % [LoopSystem.blind(sim),

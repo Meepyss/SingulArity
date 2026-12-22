@@ -187,7 +187,7 @@ func _person_row(p: Dictionary, employed: bool) -> Array:
 				" Como os modelos assumiram o trabalho dela, a moral cai mais, e o público e o governo reagem mal. Passar a pessoa para a Segurança evita isso." if AuditSystem.replaced(sim, p.team) else ""],
 			"Demitir", func(): UIKit.act(sim.fire(p.id))), "Rescisão de %s e queda de moral da equipe" % UIKit.money(p.salary)))
 	else:
-		row.append(UIKit.muted(UIKit.money(market), 15))
+		row.append(UIKit.muted(UIKit.money(market), 14))
 		row.append(UIKit.label(UIKit.money(p.salary)))
 		var teams := []
 		for id in TeamSystem.IDS + [""]:

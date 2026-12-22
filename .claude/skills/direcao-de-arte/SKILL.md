@@ -121,7 +121,7 @@ material sem sombreamento, não emissão, que transformava o âmbar em amarelo.
 
 O tema claro é o padrão. Cor sai de token do `claro.json`, nunca escrita no código. Card branco
 sobre janela creme, com borda e sombra para se separar do campus. O âmbar vivo preenche área; texto
-e ícone usam o queimado (`accent`). Fonte IBM Plex Mono. Ícone é traço de 1,8 px em grade de 24.
+e ícone usam o queimado (`accent`). Fonte Barlow, títulos em Barlow Semi Condensed maiúscula. Ícone é traço de 1,8 px em grade de 24.
 Informação que tem lugar no mundo vai para a plaquinha do lugar, não para um card novo.
 
 ## Conferência antes de entregar
