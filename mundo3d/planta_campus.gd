@@ -95,6 +95,9 @@ static func pecas_do_movel(sim: Simulation, def: Dictionary, x: int, z: int, rot
 	# Máquina que ninguém senta para usar: acesa quando há quem trabalhe com ela.
 	if def.has("agents") or def.has("review"):
 		return [[def.piece, base, Pecas.variacao(3, 0, 0, Pecas.Luz.LIGADA if ocupada else Pecas.Luz.APAGADA)]]
+	# O catálogo mostra a logo mesmo quando o emblema em uso é outro.
+	if def.piece == Logo3D.PECA:
+		Logo3D.preparar(sim)
 	if def.piece == "escultura":
 		var emblema := Transform3D(Basis.from_scale(Vector3.ONE * ESCALA_ESCULTURA), Vector3(0, 0.4, 0))
 		return [["base_escultura", base, Pecas.variacao()], [_emblema(sim), base * emblema, Pecas.variacao()]]

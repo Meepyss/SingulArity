@@ -75,6 +75,15 @@ func test_letreiro_leva_a_logo_do_jogador() -> void:
 	assert_false(PlantaCampus.montar(sim).pecas.has(Logo3D.PECA))
 
 
+func test_catalogo_mostra_a_logo_com_outro_emblema_em_uso() -> void:
+	sim.set_campus_style("emblem", "chip")
+	Logo3D._malha = null  # como numa sessão recém-aberta
+	Logo3D._feita = ""
+	PlantaCampus.montar(sim)
+	PlantaCampus.pecas_do_movel(sim, {"width": 1, "depth": 1, "piece": Logo3D.PECA}, 0, 0, 0, true)
+	assert_true(Pecas.malha(Logo3D.PECA) != null)
+
+
 func test_moveis_viram_obstaculo_menos_o_tapete() -> void:
 	sim.buy_item("copa", 0, 5)
 	sim.buy_item("tapete", 5, 3)
