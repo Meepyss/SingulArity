@@ -110,6 +110,7 @@ func test_numero_grande_ganha_ponto_de_milhar_e_perde_as_casas() -> void:
 	assert_eq(UIKit.num(-1990.4), "-1.990")
 	assert_eq(UIKit.num(148.26), "148,3")
 	assert_eq(UIKit.num(0.58, 2), "0,58")
+	assert_eq(UIKit.preco(1.0), "$1,00")
 
 
 func test_runway_diz_a_unidade_por_extenso() -> void:

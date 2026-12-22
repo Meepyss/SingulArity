@@ -490,6 +490,11 @@ static func num(value: float, decimals: int = 1) -> String:
 	return String.num(value, decimals).replace(".", ",")
 
 
+## Preço por milhão de tokens: sempre com duas casas ("$1,00").
+static func preco(valor: float) -> String:
+	return "$" + ("%.2f" % valor).replace(".", ",")
+
+
 ## Fôlego do caixa. Casa decimal só perto do fim, quando meio mês importa.
 static func runway(meses: float) -> String:
 	if meses < 0.0:
