@@ -1,24 +1,21 @@
 extends GamePanel
-## Pesquisa: fila, progresso e a árvore de tecnologia.
+## Pesquisa: fila, progresso e a rede de técnicas.
 
 var _progress: ProgressBar
 var _progress_label: Label
 var _tree: TechTreeView
 var _tree_scroll: ScrollContainer
-var _tree_pos := Vector2i(-1, 0)  # -1 = ainda não rolou: abre no ano passado, com o atual ao lado
 
 
 func rebuild() -> void:
-	# Cada ação refaz a aba; sem guardar a posição, a árvore voltaria a 2017.
-	if is_instance_valid(_tree_scroll):
-		_tree_pos = Vector2i(_tree_scroll.scroll_horizontal, _tree_scroll.scroll_vertical)
+	# Cada ação refaz a aba; sem guardar a posição, ela voltaria ao topo.
+	var rolagem := Vector2i(_tree_scroll.scroll_horizontal if is_instance_valid(_tree_scroll) else 0, scroll_vertical)
 	UIKit.clear(content)
 	if sim == null:
 		return
 	var s := sim.state
 
 	var head := Glossary.title(UIKit.card("Pesquisa"), "pontos_pesquisa")
-	head.add_child(UIKit.muted("Clique numa técnica para pôr na fila; de novo, ela vai para o topo.", 13))
 	var hints := UIKit.hbox(2)
 	for term_id in ["area_pesquisa", "projeto_pesquisa", "tecnica_global_modelo", "ramo_exclusivo", "pontos_pesquisa"]:
 		hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
@@ -26,17 +23,19 @@ func rebuild() -> void:
 	head.add_child(hints)
 	var row := UIKit.hbox(12)
 	_progress_label = UIKit.label("")
-	_progress_label.custom_minimum_size.x = 640
+	_progress_label.custom_minimum_size.x = 850
 	_progress_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(_progress_label)
 	_progress = UIKit.progress(0)
-	_progress.custom_minimum_size.x = 300
+	_progress.custom_minimum_size.x = 280
 	row.add_child(_progress)
 	head.add_child(row)
 
-	head.add_child(UIKit.muted("Fila", 14))
 	if s.research_queue.is_empty():
-		head.add_child(UIKit.label("Vazia", 14, UIKit.WARN))
+		var vazia := UIKit.hbox(8)
+		vazia.add_child(UIKit.muted("Fila", 14))
+		vazia.add_child(UIKit.label("Vazia", 14, UIKit.WARN))
+		head.add_child(vazia)
 	else:
 		var q := UIKit.hbox(6)
 		for i in s.research_queue.size():
@@ -49,6 +48,7 @@ func rebuild() -> void:
 			chip.add_child(UIKit.button("✕", func(): UIKit.act(sim.dequeue_research(id)), "Tirar da fila"))
 			q.add_child(chip)
 		var flow := HFlowContainer.new()
+		flow.add_child(UIKit.muted("Fila", 14))
 		for c in q.get_children():
 			q.remove_child(c)
 			flow.add_child(c)
@@ -57,36 +57,43 @@ func rebuild() -> void:
 	content.add_child(head.get_parent())
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 560
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	# A altura é a da rede: quem rola para baixo é a aba. Para o lado, só com a
+	# janela estreita.
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_tree = TechTreeView.new()
+	_tree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tree.tech_clicked.connect(_on_tech_clicked)
 	scroll.add_child(_tree)
 	content.add_child(scroll)
 	_tree.build(sim)
 	_tree_scroll = scroll
-	if _tree_pos.x < 0:
-		_tree_pos.x = int(_tree.year_x(sim.clock.date.year - 1))
-	_restore_tree_scroll.call_deferred()
-
-	var legend := UIKit.hbox(16)
-	for st in [ResearchSystem.Status.DONE, ResearchSystem.Status.RESEARCHING, ResearchSystem.Status.AVAILABLE, ResearchSystem.Status.LOCKED_PREREQ, ResearchSystem.Status.LOCKED_YEAR, ResearchSystem.Status.LOCKED_BRANCH, ResearchSystem.Status.LOCKED_AREA]:
-		var sw := ColorRect.new()
-		sw.color = UIKit.TECH_COLORS[TechTreeView.STATUS_TOKENS[st]]
-		sw.custom_minimum_size = Vector2(14, 14)
-		legend.add_child(sw)
-		legend.add_child(UIKit.muted(["Concluída", "Pesquisando", "Disponível", "Falta pré-requisito", "Ainda não inventada", "Ramo fechado", "Falta nível na área"][st], 13))
-	content.add_child(legend)
+	_restore_scroll.call_deferred(rolagem)
+	content.add_child(_legenda())
 	content.add_child(_areas_card())
 	refresh_live()
 
 
 ## A rolagem só aceita valor depois que o conteúdo novo ganha tamanho.
-func _restore_tree_scroll() -> void:
+func _restore_scroll(rolagem: Vector2i) -> void:
 	await get_tree().process_frame
 	if is_instance_valid(_tree_scroll):
-		_tree_scroll.scroll_horizontal = _tree_pos.x
-		_tree_scroll.scroll_vertical = _tree_pos.y
+		_tree_scroll.scroll_horizontal = rolagem.x
+		scroll_vertical = rolagem.y
+
+
+func _legenda() -> Control:
+	var out := HFlowContainer.new()
+	out.add_theme_constant_override("h_separation", 14)
+	var itens := [["Concluída", ResearchSystem.Status.DONE], ["Pesquisando", ResearchSystem.Status.RESEARCHING],
+		["Disponível", ResearchSystem.Status.AVAILABLE], ["Falta pré-requisito", ResearchSystem.Status.LOCKED_PREREQ],
+		["Ainda não inventada", ResearchSystem.Status.LOCKED_YEAR], ["Ramo fechado", ResearchSystem.Status.LOCKED_BRANCH],
+		["Falta nível na área", ResearchSystem.Status.LOCKED_AREA], ["De modelo", ResearchSystem.Status.AVAILABLE, true]]
+	for i in itens:
+		var par := UIKit.hbox(6)
+		par.add_child(Neuronio.amostra(i[1], i.size() > 2))
+		par.add_child(UIKit.muted(i[0], 13))
+		out.add_child(par)
+	return out
 
 
 ## Áreas de pesquisa: nível, experiência até o próximo e quem pesquisa nelas.
@@ -108,7 +115,10 @@ func _areas_card() -> Control:
 		var name := UIKit.label(a.name)
 		name.tooltip_text = a.get("description", "")
 		name.mouse_filter = Control.MOUSE_FILTER_PASS
-		rows.append([name, UIKit.label("%d/5%s" % [level, " (+1 estrela)" if eff > level else ""], 0, UIKit.ACCENT if level > 0 else UIKit.MUTED), bar,
+		var titulo := UIKit.hbox(8)
+		titulo.add_child(Icones.novo("area_" + str(a.id), UIKit.ACCENT, 18))
+		titulo.add_child(name)
+		rows.append([titulo, UIKit.label("%d/5%s" % [level, " (+1 estrela)" if eff > level else ""], 0, UIKit.ACCENT if level > 0 else UIKit.MUTED), bar,
 			UIKit.muted("máximo" if next <= 0.0 else "%s / %s" % [UIKit.num(xp, 0), UIKit.num(next, 0)]),
 			UIKit.label("%d%s" % [people.size(), " ★%d" % stars if stars > 0 else ""])])
 	card.add_child(UIKit.table(["Área", "Nível", "Experiência", "", "Pesquisadores"], rows, 3))
@@ -132,6 +142,7 @@ func _on_tech_clicked(id: String) -> void:
 func refresh_live() -> void:
 	if sim == null or _progress == null:
 		return
+	_tree.atualizar(sim)
 	var target := ResearchSystem.current_target(sim)
 	var ppd := ResearchSystem.points_per_day(sim)
 	if target == "":

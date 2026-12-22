@@ -48,6 +48,8 @@ As sete cores de lab foram escolhidas para continuar distintas entre si em visã
 - **Número com forma.** KPI com histórico leva uma `MiniLinha` (24 meses, sem eixo); proporção ou meta leva uma `BarraMetas`, em que o traço é a meta e o fim escuro é o teto. Nenhum valor aparece só no desenho.
 - **Ganho e perda levam ▲▼ ou +/-,** e a cor só acompanha.
 - **Aba comprida se divide em sub-abas** (`GamePanel.subabas()`), a mais usada primeiro. Hoje: Mercado e Estratégia. As outras entram uma por vez.
+- **Pesquisa é uma rede neural** (`TechTreeView`, `Neuronio`). Técnica é neurônio, pré-requisito é conexão, e a rede acende em verde da esquerda para a direita. Cada situação tem forma além da cor: cheio, anel de progresso, contorno grosso, fino, tracejado ou X. Passar o mouse isola o caminho. Ganha: a rede inteira cabe na largura da janela e se vê o progresso de relance. Paga: as colunas deixaram de ser anos (o ano fica na etiqueta de cada técnica ainda não inventada) e o custo das bloqueadas só aparece no tooltip.
+- **Área de pesquisa tem ícone próprio** (`area_*` em `Icones`), não cor: verde, amarelo e vermelho já são estado. Área nova pede ícone novo; o teste cobra.
 - **Lista longa mostra só os primeiros** (15 no ranking, 8 em papers) e um botão "Ver todos". O modelo que está na API do jogador aparece sempre.
 - **Três níveis:** urgente (losango vermelho), atenção (bola amarela) e sugestão (ponto, sem marca).
 - **Cor nunca sozinha.** Todo nível tem símbolo em `UIKit.LEVEL_SYMBOLS`. No log, quem carrega a cor é o símbolo; o texto fica neutro.
