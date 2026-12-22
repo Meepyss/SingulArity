@@ -49,7 +49,7 @@ static func estimate(sim: Simulation, spec: Dictionary) -> Dictionary:
 	# Fase 2, só para o jogador: dados de treino e filosofia.
 	var data_factor := DataSystem.capability_factor(sim, float(size.params_b))
 	scores.capability = snappedf(scores.capability * data_factor, 0.1)
-	scores.safety = snappedf(clampf(scores.safety + DataSystem.safety_delta(sim) + IdentitySystem.modifier(sim, "safety") + TalentSystem.modifier(sim, "safety") + FounderSystem.bonus(sim, "safety"), 0.0, 100.0), 0.1)
+	scores.safety = snappedf(clampf(scores.safety + DataSystem.safety_delta(sim) + IdentitySystem.modifier(sim, "safety") + TalentSystem.modifier(sim, "safety") + FounderSystem.bonus(sim, "safety") - AutomationSystem.error_points(sim, "training"), 0.0, 100.0), 0.1)
 	scores["data_factor"] = data_factor
 	# Foco (especialização): troca capacidade geral por vantagem em produtos.
 	var focus := sim.data.get_item("model_focus", str(spec.get("focus", ProductSystem.FOCUS_DEFAULT)))
@@ -162,7 +162,7 @@ static func training_speed(sim: Simulation) -> float:
 		eff += float(c.team_efficiency_per_person) * (0.6 * e.skills.engineering + 0.4 * e.skills.data) / 100.0 * PeopleSystem.productivity(sim, e)
 	eff = minf(eff, float(c.team_efficiency_max))
 	var fx := ResearchSystem.sum_effects(sim, ResearchSystem.global_techs(sim, sim.state.researched))
-	return eff * (1.0 + fx.training_speed) * TalentSystem.modifier(sim, "training_speed") * FounderSystem.mult(sim, "training_speed")
+	return eff * (1.0 + fx.training_speed) * TalentSystem.modifier(sim, "training_speed") * FounderSystem.mult(sim, "training_speed") * AutomationSystem.output_mult(sim, "training")
 
 
 # --- Ações do jogador -------------------------------------------------------

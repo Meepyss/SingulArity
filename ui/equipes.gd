@@ -68,10 +68,79 @@ static func _ficha(sim: Simulation, id: String) -> VBoxContainer:
 	if foco.get("id", "") != TeamSystem.DEFAULT_FOCUS:
 		caixa.add_child(UIKit.wrap("Ganha: %s." % foco.gains, 12, UIKit.GOOD))
 		caixa.add_child(UIKit.wrap("Paga: %s." % foco.pays, 12, UIKit.WARN))
+	if AutomationSystem.is_visible(sim):
+		_autonomia(sim, id, caixa)
 	if not gente.is_empty():
 		var media: float = gente.reduce(func(soma, e): return soma + float(e.get("teamwork", 1.0)), 0.0) / gente.size()
 		caixa.add_child(UIKit.label("Trabalho em equipe: %s" % _sinal(media - 1.0), 14, UIKit.GOOD if media >= 1.0 else UIKit.WARN))
 	return caixa
+
+
+## Quanto do trabalho a equipe entrega ao modelo da casa.
+static func _autonomia(sim: Simulation, id: String, caixa: VBoxContainer) -> void:
+	var nivel := AutomationSystem.level_of(sim, id)
+	var opcoes := [["Só gente", 0]]
+	opcoes.append_array(AutomationSystem.phases(sim).map(func(p): return [p.name, int(p.level)]))
+	var troca := UIKit.option(opcoes, nivel, func(n): UIKit.act(sim.set_autonomy(id, n)))
+	for i in range(1, opcoes.size()):
+		var falta := AutomationSystem.level_block_reason(sim, id, opcoes[i][1])
+		troca.set_item_disabled(i, falta != "")
+		if falta != "":
+			troca.set_item_tooltip(i, falta)
+			continue
+		var p := AutomationSystem.phase(sim, opcoes[i][1])
+		var previsto := AutomationSystem.forecast(sim, id, opcoes[i][1])
+		troca.set_item_tooltip(i, "%s\nGanha: produção %sx.\nPaga: %s PFLOPS de compute interno, %s, e as pessoas aprendem %d%% menos." % [
+			p.description, UIKit.num(previsto.mult, 2), UIKit.num(previsto.need), _texto_erro(id, previsto.error), int(roundf(-float(p.learning) * 100.0))])
+	caixa.add_child(Glossary.label("Autonomia", "autonomia", 13))
+	caixa.add_child(_larga(troca))
+	if nivel == 0:
+		var proxima := AutomationSystem.level_block_reason(sim, id, 1)
+		if proxima != "":
+			caixa.add_child(UIKit.wrap(proxima, 12))
+		return
+	var feito := AutomationSystem.work_of(sim, id)
+	caixa.add_child(UIKit.wrap("O modelo faz %s do trabalho: produção %sx." % [UIKit.pct(feito, 0), UIKit.num(AutomationSystem.output_mult(sim, id), 2)], 12, UIKit.GOOD))
+	caixa.add_child(UIKit.wrap("Paga: %s." % _texto_erro(id, AutomationSystem.error_points(sim, id)), 12, UIKit.WARN))
+	if feito < AutomationSystem.target_work(sim, id) - 0.005:
+		caixa.add_child(UIKit.wrap("A equipe ainda está se adaptando: vai até %s." % UIKit.pct(AutomationSystem.target_work(sim, id), 0), 12))
+
+
+static func _texto_erro(id: String, pontos: float) -> String:
+	var onde: String = {"research": "de chance de a pesquisa dar certo", "training": "de segurança nos modelos novos", "product": "de aptidão nos projetos"}[id]
+	return "%s pontos a menos %s" % [UIKit.num(pontos), onde]
+
+
+## Escolha do modelo que trabalha no lab e o compute reservado a ele.
+static func modelo_da_casa(sim: Simulation) -> VBoxContainer:
+	var caixa := Glossary.title(UIKit.card("Modelo da casa"), "modelo_da_casa")
+	caixa.add_child(UIKit.wrap("Um modelo seu pode trabalhar com as equipes, mesmo antes de ser lançado. Capacidade libera mais autonomia, segurança evita erros e um modelo barato de servir gasta menos compute. Depois, escolha a autonomia de cada equipe."))
+	var modelos := AutomationSystem.usable_models(sim)
+	modelos.sort_custom(func(a, b): return a.capability > b.capability)
+	var atual := AutomationSystem.model(sim)
+	var opcoes := [["Nenhum", ""]]
+	opcoes.append_array(modelos.map(func(m): return ["%s%s · capacidade %d · segurança %d · custo de inferência %s" % [
+		m.name, "" if m.launched else " (não lançado)", int(m.capability), int(m.safety), UIKit.num(float(m.inference_cost))], m.id]))
+	caixa.add_child(UIKit.option(opcoes, modelos.find(atual) + 1 if not atual.is_empty() else 0, func(id): UIKit.act(sim.set_house_model(id))))
+	var pedido := AutomationSystem.compute_need(sim)
+	if pedido <= 0.0:
+		return caixa
+	var linha := UIKit.hbox(12)
+	var cobre := AutomationSystem.coverage(sim)
+	linha.add_child(UIKit.label("Compute interno: %s de %s PFLOPS pedidos (%s)" % [UIKit.num(ComputeSystem.internal_pflops(sim)), UIKit.num(pedido), UIKit.pct(cobre, 0)], 14,
+		UIKit.GOOD if cobre >= 1.0 else UIKit.WARN))
+	linha.add_child(botao_reserva(sim))
+	caixa.add_child(linha)
+	return caixa
+
+
+## Ajusta a fatia interna ao que as equipes pedem.
+static func botao_reserva(sim: Simulation) -> Button:
+	var fatia := AutomationSystem.share_needed(sim)
+	var b := UIKit.button("Reservar %s do compute" % UIKit.pct(fatia, 0), func(): UIKit.act(sim.set_internal_share(fatia)),
+		"Sai do treino e da inferência, na proporção em que estão divididos hoje.")
+	b.disabled = is_equal_approx(fatia, ComputeSystem.internal_share(sim))
+	return b
 
 
 ## Todo dia: o prazo do foco anda sem refazer a aba, que apagaria um nome sendo
