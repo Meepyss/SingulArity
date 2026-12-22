@@ -200,9 +200,11 @@ static func _automate(sim: Simulation, rival: Dictionary, st: Dictionary, date: 
 	var own := latest_entry(sim, rival.id)
 	if own.is_empty():
 		return
+	var limite := int(LoopSystem.cfg(sim).pact_max_level) if LoopSystem.pact_holds(sim, rival.id) else AutomationSystem.phases(sim).size()
+	st.autonomy = mini(int(st.autonomy), limite)
 	for p in AutomationSystem.phases(sim):
 		var since := SimDate.new(int(sim.data.get_item("tech", p.tech).unlock_year), 1, 1)
-		if LoopSystem.pact_holds(sim, rival.id) and int(p.level) > int(LoopSystem.cfg(sim).pact_max_level):
+		if int(p.level) > limite:
 			continue
 		if int(p.level) == int(st.autonomy) + 1 and date.months_since(since) >= int(arch.automation_lag_months) and float(own.capability) >= float(p.min_capability):
 			st.autonomy = int(p.level)

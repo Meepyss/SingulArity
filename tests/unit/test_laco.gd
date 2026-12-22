@@ -236,3 +236,30 @@ func test_save_antigo_e_ida_e_volta() -> void:
 	volta = Simulation.from_dict(SaveSystem.migrate(d).data.sim, data)
 	assert_false(LoopSystem.is_on(volta))
 	assert_false(LoopSystem.pact_active(volta))
+
+
+func test_geracao_de_um_laco_desligado_nao_entra_no_novo() -> void:
+	sim.start_loop()
+	while not sim.state.training.is_empty():
+		ModelSystem.tick_day(sim)
+	sim.stop_loop()
+	assert_eq(sim.start_loop(), "")
+	for i in 40:
+		ModelSystem.tick_day(sim)
+	assert_eq(LoopSystem.waiting(sim), {}, "a geração antiga vira um modelo qualquer")
+	assert_true(float(sim.state.training.compute_done) > 0.0, "o refino novo continua")
+
+
+func test_pacto_rebaixa_rival_que_ja_era_autonomo() -> void:
+	sim.advance_months(1)
+	LoopSystem.sign_pact(sim, 24)
+	sim.state.automation.pact.cheats = []
+	var r: Dictionary = RivalSystem.active_rivals(sim).filter(func(x): return not RivalSystem.latest_entry(sim, x.id).is_empty())[0]
+	var st: Dictionary = sim.state.rivals[r.id]
+	st.autonomy = 4
+	RivalSystem._automate(sim, r, st, sim.clock.date)
+	assert_eq(int(st.autonomy), 3)
+	sim.state.automation.pact.cheats = [r.id]
+	st.autonomy = 4
+	RivalSystem._automate(sim, r, st, sim.clock.date)
+	assert_eq(int(st.autonomy), 4, "quem trapaceia segue em segredo")

@@ -161,8 +161,10 @@ static func tick_day(sim: Simulation) -> void:
 		sim.notify("O laço de autoaperfeiçoamento parou. %s" % why, "warning", true)
 
 
+## Com um refino em andamento, a geração avaliada é de um laço que foi desligado:
+## fica guardada como um modelo qualquer.
 static func on_evaluated(sim: Simulation, m: Dictionary) -> void:
-	if not is_on(sim) or generation_of(m) == 0:
+	if not is_on(sim) or generation_of(m) == 0 or not sim.state.training.is_empty():
 		return
 	state(sim).waiting = m.id
 	sim.notify("%s está pronta e quer treinar a próxima. Audite, solte ou descarte na aba Modelos." % m.name, "warning", true)
