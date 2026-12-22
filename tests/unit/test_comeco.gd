@@ -80,7 +80,16 @@ func test_configuracoes_do_mundo_valem_e_vao_para_o_save() -> void:
 	assert_eq(int(s.cfg.bankruptcy.grace_months), 1)
 	s.state.cash = 1000000000
 	s.advance_months(48)
-	assert_eq(s.state.rivals.size(), 3, "Kairo e Aegis não entram")
+	assert_eq(s.state.rivals.keys(), ["helix", "meridian", "vanta"], "os três de 2017; Kairo e Aegis não entram")
+
+
+func test_limite_de_rivais_escolhe_quem_entra_primeiro() -> void:
+	var ids := func(n: int) -> Array:
+		var s := Simulation.create_new(data, 7, {"strategy.rivals.max_labs": n})
+		return RivalSystem.in_game(s).map(func(r): return r.id)
+	assert_eq(ids.call(2), ["helix", "meridian"])
+	assert_eq(ids.call(4), ["helix", "kairo", "meridian", "vanta"])
+	assert_eq(ids.call(6), data.get_all("rival").map(func(r): return r.id))
 
 
 func test_toda_dificuldade_mexe_em_chaves_que_existem() -> void:

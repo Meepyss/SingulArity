@@ -44,10 +44,15 @@ static func has_entered(rival: Dictionary, date: SimDate) -> bool:
 	return entry == "" or date.to_iso() >= entry + "-01"
 
 
-## Labs que podem aparecer nesta partida: os primeiros `max_labs` da lista, que
-## começa pelos que já existem em 2017.
+## Labs que podem aparecer nesta partida: os `max_labs` que entram primeiro, a
+## começar pelos que já existem em 2017. A ordem devolvida é a do DataRegistry
+## (por id), para o limite não mudar a ordem dos sorteios.
 static func in_game(sim: Simulation) -> Array:
-	return sim.data.get_all("rival").slice(0, int(cfg(sim).max_labs))
+	var all := sim.data.get_all("rival")
+	var by_entry := all.duplicate()
+	by_entry.sort_custom(func(a, b): return [str(a.get("entry", "")), a.id] < [str(b.get("entry", "")), b.id])
+	var chosen := by_entry.slice(0, int(cfg(sim).max_labs)).map(func(r): return r.id)
+	return all.filter(func(r): return r.id in chosen)
 
 
 static func _new_state(rival: Dictionary) -> Dictionary:
