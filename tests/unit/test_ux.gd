@@ -142,15 +142,60 @@ func test_eixo_do_grafico_cabe_o_maior_valor() -> void:
 	assert_true(largura <= LineChart.PAD_LEFT - 12, "%.0f px" % largura)
 
 
-func test_nome_da_tecnica_e_situacao_cabem_na_caixa() -> void:
+func test_nome_da_tecnica_cabe_no_neuronio() -> void:
+	for t in data.get_all("tech"):
+		var linhas := Neuronio.quebrar(t.name)
+		assert_eq(" ".join(linhas), t.name)
+		for linha in linhas:
+			assert_true(Neuronio.largura(linha) <= Neuronio.CELULA.x + 2.0, "%s: %.0f px" % [linha, Neuronio.largura(linha)])
+
+
+func test_toda_area_tem_icone_na_rede() -> void:
+	for a in data.get_all("research_area"):
+		assert_true(Icones.TRACOS.has("area_" + str(a.id)), a.id)
+
+
+func test_pre_requisito_fica_em_camada_anterior() -> void:
+	var camada := TechTreeView.camadas(data.get_all("tech"))
+	for t in data.get_all("tech"):
+		for r in t.requires:
+			assert_true(camada[r] < camada[t.id], "%s -> %s" % [r, t.id])
+
+
+func test_neuronios_nao_se_sobrepoem_e_cabem_na_rede() -> void:
+	var rede := TechTreeView.new()
+	rede.build(sim)
+	var caixas := rede._buttons.values().map(func(n): return Rect2(n.position, Neuronio.CELULA))
+	assert_eq(caixas.size(), data.get_all("tech").size())
+	for i in caixas.size():
+		assert_true(Rect2(Vector2.ZERO, rede.custom_minimum_size).encloses(caixas[i]), str(caixas[i]))
+		for j in i:
+			assert_true(not caixas[i].grow(-1.0).intersects(caixas[j]), "%s e %s" % [caixas[i], caixas[j]])
+	rede.free()
+
+
+func test_conexao_acende_com_o_pre_requisito() -> void:
 	sim.accept_funding(data.get_all("funding_offer")[0].id)
-	var arvore := TechTreeView.new()
-	arvore.build(sim)
-	for id in arvore._buttons:
-		for linha in arvore._buttons[id].text.split("\n"):
-			var largura := UIKit._body_font.get_string_size(linha, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.font_size(13)).x
-			assert_true(largura <= TechTreeView.NODE_SIZE.x - 16, "%s: %.0f px" % [linha, largura])
-	arvore.free()
+	sim.state.researched.append("attention")
+	sim.enqueue_research("stable_normalization")
+	var rede := TechTreeView.new()
+	rede.build(sim)
+	for x in rede._conexoes:
+		assert_eq(x.acesa, x.de == "attention", "%s -> %s" % [x.de, x.para])
+	# A rede acompanha a pesquisa sem a aba se refazer.
+	sim.state.researched.append("subword_tokens")
+	rede.atualizar(sim)
+	assert_eq(rede._buttons["subword_tokens"].situacao, ResearchSystem.Status.DONE)
+	rede.free()
+
+
+func test_caminho_junta_o_que_a_tecnica_pede_e_o_que_ela_abre() -> void:
+	var rede := TechTreeView.new()
+	rede.build(sim)
+	var ids := rede.caminho("completion_api").keys()
+	ids.sort()
+	assert_eq(ids, ["attention", "chat_interface", "completion_api", "generative_pretraining", "subword_tokens"])
+	rede.free()
 
 
 func test_mini_linha_sobe_quando_a_serie_sobe() -> void:

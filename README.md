@@ -76,7 +76,7 @@ ui/                  Interface por cima do campus, montada em código
   pendencias.gd      O que pede decisão agora, lido do estado
   preferencias.gd    Tamanho da interface e tela cheia, em user://interface.cfg (fora do save)
   panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
-  widgets/           LineChart (gráfico de linhas), TechTreeView (árvore) e BlockBar
+  widgets/           LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
   fontes/            IBM Plex Mono (licença OFL)
   theme_tokens.gd    Lê e valida os tokens
@@ -108,7 +108,7 @@ O jogo abre no menu inicial. **Nova partida** pede as configurações do mundo e
 1. **Rodada seed.** Três propostas, nenhuma dominante: anjos (pouco dinheiro, pouca diluição), aceleradora (créditos de nuvem) e fundo de VC (muito dinheiro, 25% da empresa).
 2. **Pessoas.** O lab começa só com o fundador, e montar a equipe é o primeiro trabalho: abra as vagas para os candidatos aparecerem. Candidatos com quatro habilidades (pesquisa, engenharia, dados, segurança), salário e personalidade. Cada pessoa vai para uma equipe: pesquisa (gera pontos), treino (acelera e melhora modelos) ou produto (atrai clientes e serve mais tokens por GPU). Moral depende de salário comparado ao mercado, ritmo de trabalho e personalidade; moral baixa reduz produtividade e faz gente pedir demissão.
 3. **Compute.** GPUs alugadas na nuvem, cobradas por dia de uso. Um controle divide o compute entre treino e inferência.
-4. **Pesquisa.** Fila de prioridades na árvore. Técnicas "global" valem para todo modelo; técnicas "modelo" são escolhidas na spec e quase sempre têm custo (ex.: mistura de especialistas encarece o treino; contexto longo encarece a inferência).
+4. **Pesquisa.** Fila de prioridades na rede de técnicas, desenhada como uma rede neural. Técnicas "global" valem para todo modelo; técnicas "modelo" são escolhidas na spec e quase sempre têm custo (ex.: mistura de especialistas encarece o treino; contexto longo encarece a inferência).
 5. **Modelos.** Spec com tamanho, orçamento de compute (0,5x a 4x), fração de alinhamento (0 a 30%) e técnicas. A tela mostra a previsão de capacidade, segurança, custo de inferência e prazo antes de começar.
 6. **Mercado.** Lançar publica o modelo no leaderboard (com benchmarks) e coloca na API. O jogador define o preço por milhão de tokens e vê a previsão de demanda e receita.
 7. **Produtos.** Tire gente das equipes para criar produtos com nome, recursos e preço próprios, ou melhorias para o lab. Até quatro projetos correm em paralelo.
@@ -1132,7 +1132,7 @@ Painéis montados em código com o `UIKit` (tema claro, cards, tabelas). Cada ab
 
 O que pede decisão sai de `Pendencias.listar(sim)`: `[{nivel, painel, texto, detalhe}]`, recalculado a cada dia e nunca salvo. Sistema novo que faça uma pergunta ao jogador entra ali. Ação grave ou sem volta passa por `UIKit.confirm()`. As regras de uso estão em [`docs/guia-visual.md`](docs/guia-visual.md).
 
-Gráficos (`LineChart`) e a árvore (`TechTreeView`) são desenhados com `_draw`, sem plugins. Quando o layout do Figma existir, os painéis podem virar cenas `.tscn` sem mexer na simulação.
+Gráficos (`LineChart`) e a rede de técnicas (`TechTreeView`) são desenhados com `_draw`, sem plugins. As camadas da rede saem dos dados (`TechTreeView.camadas`): cada técnica fica depois dos pré-requisitos e perto do ano dela, então técnica nova no JSON entra sozinha. Quando o layout do Figma existir, os painéis podem virar cenas `.tscn` sem mexer na simulação.
 
 ### Testes
 

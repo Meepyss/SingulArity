@@ -20,7 +20,7 @@
 		{"id": "Pessoas", "points": [
 			{"title": "Abrir as vagas", "text": "Pedir uma área traz mais gente dela e deixa menos opções nas outras. Chegam {cfg:people.candidate_pool_size} candidatos por mês e nada disso custa dinheiro: você só paga quem contratar."},
 			{"title": "Ritmo de trabalho", "text": "Crunch rende mais agora e derruba a moral. Tranquilo protege a moral e rende menos. A moral baixa reduz a produtividade e faz gente pedir demissão."},
-			{"title": "Equipe", "text": "Pesquisa gera pontos para a árvore. Treino acelera e melhora os modelos. Produto melhora a API (atrai clientes e serve mais tokens por GPU)."},
+			{"title": "Equipe", "text": "Pesquisa gera pontos para as técnicas. Treino acelera e melhora os modelos. Produto melhora a API (atrai clientes e serve mais tokens por GPU)."},
 			{"title": "Candidatos do mês", "text": "A lista muda todo mês. Estrelas (★) são raras. O salário pedido varia com a personalidade."},
 			{"title": "Rivais querendo levar sua gente", "text": "Cobrir iguala o salário à proposta e sobe a moral. Liberar perde a pessoa na hora. Sem resposta até o prazo, ela decide sozinha: quanto maior a proposta e menor a moral, mais chance de ir."},
 			{"title": "Cultura da empresa", "text": "Vai de velocidade (0) a segurança (100) e anda com as decisões: red teaming e alinhamento puxam para segurança; crunch, lançar inseguro e minimizar incidentes puxam para velocidade. A filosofia puxa devagar para o lado dela."},
@@ -35,6 +35,7 @@
 		]},
 		{"id": "Pesquisa", "points": [
 			{"title": "Pesquisa", "text": "Clique numa técnica para colocá-la na fila (os pré-requisitos entram junto). Clicar de novo leva ao topo. Técnicas \"global\" valem para todo modelo; técnicas \"modelo\" são escolhidas na spec de cada treino e quase sempre têm um custo."},
+			{"title": "Como ler a rede", "text": "Cada círculo é uma técnica e cada linha é um pré-requisito. A linha acende quando a técnica de onde ela sai fica pronta, e os sinais correm até o que está sendo pesquisado. Embaixo do círculo aparece o que importa agora: custo, progresso, ano em que será inventada ou nível de área que falta. O número no canto é a posição na fila, e o anel de fora marca técnica \"modelo\". Passe o mouse para ver tudo o que leva até ela e o que ela abre."},
 			{"title": "Áreas de pesquisa", "text": "Cada técnica concluída dá experiência à área dela. Técnicas de nível N pedem a área no nível N-1, então especializar abre técnicas profundas e deixa as outras áreas para trás. Pesquisadores da área rendem mais e aumentam a chance de sucesso; uma estrela da área conta como um nível a mais."}
 		]},
 		{"id": "Modelos", "points": [
