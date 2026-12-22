@@ -74,6 +74,7 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	CampusSystem.ensure_state(sim)
 	AutomationSystem.ensure_state(sim)
 	TeamSystem.ensure_state(sim)
+	IconSystem.ensure_state(sim)
 	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
 	sim._update_summary()
 	sim._connect_clock()
@@ -362,6 +363,12 @@ func add_station(team: String) -> String:
 func set_campus_style(key: String, id: String) -> String:
 	return _done(CampusSystem.set_style(self, key, id))
 
+func set_lab_icon(icon: Dictionary) -> String:
+	return _done(IconSystem.set_icon(self, icon))
+
+func start_with_icon(icon: Dictionary) -> String:
+	return _done(IconSystem.start_with(self, icon))
+
 func rename_lab(text: String) -> String:
 	return _done(CampusSystem.rename_lab(self, text))
 
@@ -564,6 +571,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	CampusSystem.ensure_state(sim)
 	AutomationSystem.ensure_state(sim)
 	TeamSystem.ensure_state(sim)
+	IconSystem.ensure_state(sim)
 	if not d.get("state", {}).has("thresholds_active"):
 		ThresholdSystem.init_silent(sim)
 	sim._connect_clock()

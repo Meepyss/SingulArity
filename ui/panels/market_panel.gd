@@ -140,7 +140,7 @@ func _ranking_card() -> VBoxContainer:
 func _capa_e_lab(m: Dictionary) -> Control:
 	var h := UIKit.hbox(8)
 	h.add_child(CapaModelo.new(CapaModelo.do_ranking(sim, m), 28))
-	h.add_child(UIKit.label(m.lab_name, 0, UIKit.ACCENT if m.lab_id == "player" else UIKit.TEXT))
+	h.add_child(UIKit.lab_tag(m.lab_name, m.lab_id))
 	return h
 
 

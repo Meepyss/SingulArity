@@ -95,6 +95,7 @@ func _ready() -> void:
 	Glossary.opener = open_glossary
 	UIKit.confirmer = _show_confirm
 	CriacaoFundador.abridor = _show_founder
+	EditorIcone.abridor = _show_icon_editor
 	get_window().content_scale_factor = Preferencias.escala()
 	Preferencias.aplicar_tela()
 	get_viewport().size_changed.connect(func(): _arrumar_pendente = true)
@@ -127,6 +128,7 @@ func _exit_tree() -> void:
 	Glossary.opener = Callable()
 	UIKit.confirmer = Callable()
 	CriacaoFundador.abridor = Callable()
+	EditorIcone.abridor = Callable()
 	Icones.limpar()
 
 
@@ -612,6 +614,7 @@ func _comecar_partida(mundo: Dictionary, slot: String) -> void:
 	_slot = slot
 	_com_tutorial = mundo.tutorial
 	GameState.new_game(WorldSetup.seed_of(mundo), WorldSetup.overrides(GameState.data, mundo))
+	GameState.sim.start_with_icon(mundo.icon)
 
 
 ## Há progresso a perder? Antes da rodada seed e depois do fim, não.
@@ -1002,6 +1005,22 @@ func _show_founder() -> void:
 			_novo = {}
 			_show_funding())
 	box.add_child(tela)
+
+
+func _show_icon_editor() -> void:
+	var sim := GameState.sim
+	var box := _open_overlay(700, true)
+	box.add_child(UIKit.heading("Ícone do laboratório", 20))
+	var editor := EditorIcone.new(sim.data, IconSystem.icon_of(sim, "player"), sim.state.company_name)
+	box.add_child(editor)
+	box.add_child(HSeparator.new())
+	var pe := UIKit.hbox(12)
+	pe.add_child(UIKit.button("Voltar", _dismiss_overlay, "Esc"))
+	pe.add_child(UIKit.spacer())
+	pe.add_child(UIKit.button("Usar este ícone", func():
+		if UIKit.act(GameState.sim.set_lab_icon(editor.icone)):
+			_dismiss_overlay()))
+	box.add_child(pe)
 
 
 ## O passo do tutorial, se for o desta janela.

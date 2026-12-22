@@ -79,6 +79,20 @@ Escolhida pelo Rodrigo em 22/12/2026 entre seis direções (rosto, símbolo, ond
 - **Céu escuro de propósito,** nos dois temas: a luz precisa de fundo para se ler. As cores estão em `cover`, no JSON do tema.
 - **Lab novo** precisa de cor em `labs` e de um relevo em `CapaModelo._superficie`; o teste cobra.
 
+### Ícone dos laboratórios
+
+![Editor do ícone do laboratório](img/icone-lab.png)
+
+Pedido do Rodrigo em 22/12/2026: o jogador monta o ícone do lab dentro do jogo, e as mesmas peças sorteiam o dos rivais. `IconSystem` guarda as peças, `IconeLab` desenha em SVG e `EditorIcone` é a tela, na nova partida e em Construir, aba Marca.
+
+- **Peças** em `data/campus/icone.json`: 11 formas, 24 símbolos (um deles é a inicial do nome), 10 padrões, 4 bordas, 3 tamanhos, 8 giros e 17 cores para fundo, símbolo e padrão. Peça nova é só uma linha com o traçado (`path`): forma e padrão em grade de 48, símbolo centrado no zero, de -10 a 10.
+- **Rival sorteado por partida,** num stream só dele: a mesma seed e o mesmo ícone do jogador repetem os mesmos ícones, e nenhum outro sorteio muda. Dois labs não começam com a mesma forma nem o mesmo símbolo.
+- **O fundo do rival é a cor do lab.** Ela liga o ícone à linha dos gráficos e à faixa da capa, e foi conferida para daltonismo. O preço é o Helix ser sempre azul; muda o desenho. Nos gráficos, o jogador continua em âmbar, seja qual for a cor do ícone.
+- **O símbolo sempre se lê.** Cor com contraste menor que 2:1 contra o fundo ou o padrão fica desligada no editor.
+- **Abaixo de 28 px** saem padrão e borda, e o símbolo cresce.
+- **Cor livre só aqui.** Logo não é estado: verde, amarelo e vermelho num ícone de lab não avisam nada, porque ele vem sempre ao lado do nome.
+- **O letreiro 3D não muda.** O emblema do campus continua sendo uma das seis peças do Blender.
+
 ## O jogo na tela: campus com janelas flutuantes
 
 Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janelas flutuantes e prancheta clara). No mesmo dia ele pediu para juntar interface e mundo 3D num jogo só: o campus é a tela do jogo, e as abas viraram janelas sobre ele.

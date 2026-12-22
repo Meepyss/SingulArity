@@ -29,11 +29,13 @@ var _aviso: Label
 var _avancar: Button
 
 
-## `p_tela`: "" (só o menu), "mundo", "carregar" ou "config".
+## `p_tela`: "" (só o menu), "mundo", "icone", "carregar" ou "config".
 func _init(data: DataRegistry, p_rascunho: Dictionary = {}, p_slot: String = "", p_tela: String = "") -> void:
 	_data = data
 	rascunho = p_rascunho if not p_rascunho.is_empty() else WorldSetup.default_draft(data)
 	rascunho.get_or_add("tutorial", Tutorial.padrao())
+	if not rascunho.has("icon"):
+		_sortear_icone()
 	for s in SaveSystem.SLOTS:
 		_saves[s] = SaveSystem.peek(SaveSystem.slot_path(s))
 	slot = p_slot if p_slot != "" else _slot_livre()
@@ -85,7 +87,9 @@ static func resumo(save: Dictionary) -> String:
 
 
 func voltar() -> void:
-	if _tela != "":
+	if _tela == "icone":
+		abrir("mundo")
+	elif _tela != "":
 		abrir("")
 
 
@@ -101,6 +105,8 @@ func abrir(tela: String) -> void:
 	match tela:
 		"mundo":
 			_mundo(caixa)
+		"icone":
+			_icone(caixa)
 		"carregar":
 			_carregar(caixa)
 		"config":
@@ -130,7 +136,7 @@ func _montar_principal() -> void:
 func _item(texto: String, acao: Callable, tela: String) -> Button:
 	var b := UIKit.button(texto, acao)
 	b.toggle_mode = tela != ""
-	b.set_pressed_no_signal(tela != "" and tela == _tela)
+	b.set_pressed_no_signal(tela != "" and tela == ("mundo" if _tela == "icone" else _tela))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = 48
 	b.add_theme_font_size_override("font_size", UIKit.font_size(19))
@@ -146,6 +152,13 @@ func _mundo(caixa: VBoxContainer) -> void:
 	nome.max_length = int(_data.get_config("balance").campus.name_max_length)
 	nome.text_changed.connect(func(t): rascunho.lab = t; _conferir())
 	_linha(caixa, "Laboratório", nome)
+
+	var marca := UIKit.hbox(8)
+	marca.add_child(IconeLab.new(_data, rascunho.icon, rascunho.lab, 48))
+	for b in [UIKit.button("Personalizar", abrir.bind("icone")), UIKit.button("Sortear", func(): _sortear_icone(); abrir("mundo"))]:
+		b.size_flags_vertical = SIZE_SHRINK_CENTER
+		marca.add_child(b)
+	_linha(caixa, "Ícone", marca)
 
 	var dif := WorldSetup.difficulty(_data, rascunho.difficulty)
 	_linha(caixa, "Dificuldade", _escolha(WorldSetup.cfg(_data).difficulties.map(func(d): return [d.name, d.id]), "difficulty"),
@@ -183,6 +196,23 @@ func _mundo(caixa: VBoxContainer) -> void:
 	pe.add_child(_avancar)
 	caixa.add_child(pe)
 	_conferir()
+
+
+func _icone(caixa: VBoxContainer) -> void:
+	caixa.add_child(UIKit.heading("Ícone do laboratório", 20))
+	var editor := EditorIcone.new(_data, rascunho.icon, rascunho.lab)
+	editor.mudou.connect(func(novo): rascunho.icon = novo)
+	caixa.add_child(editor)
+	caixa.add_child(HSeparator.new())
+	var pronto := UIKit.button("Voltar ao mundo", abrir.bind("mundo"), "Esc")
+	pronto.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	caixa.add_child(pronto)
+
+
+func _sortear_icone() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	rascunho.icon = IconSystem.draw(_data, rng)
 
 
 func _linha(caixa: VBoxContainer, rotulo: String, controle: Control, ajuda: String = "") -> void:

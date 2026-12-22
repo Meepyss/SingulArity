@@ -6,7 +6,8 @@
 			{"title": "Mesas", "text": "Cada pessoa com equipe usa uma mesa. As melhores aumentam o que ela produz."},
 			{"title": "Convívio", "text": "Conforto sobe a moral. Cada tipo atende um número de pessoas: variar vale mais do que repetir."},
 			{"title": "Trabalho", "text": "Ajudam a equipe toda a render mais, até o número de pessoas que atendem."},
-			{"title": "Conquistas", "text": "Não se compram. O lab ganha quando chega lá."}
+			{"title": "Conquistas", "text": "Não se compram. O lab ganha quando chega lá."},
+			{"title": "Marca", "text": "Nome, ícone, cores e emblema não mudam nada na partida. O ícone aparece no Placar e no Ranking. O dos rivais é sorteado a cada partida."}
 		]},
 		{"id": "Painel", "points": [
 			{"title": "Para que serve", "text": "O resumo do lab: caixa, resultado, compute, modelo na API, fatia do mercado e holofote, com a evolução mês a mês."},

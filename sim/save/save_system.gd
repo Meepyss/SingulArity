@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 23
+const CURRENT_SAVE_VERSION := 24
 const SAVE_DIR := "user://saves"
 ## Espaços de save que o jogador escolhe no menu.
 const SLOTS := ["slot1", "slot2", "slot3"]
@@ -297,6 +297,9 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			# Laço de autoaperfeiçoamento desligado e nenhum pacto de ritmo.
 			var auto22: Dictionary = d.get("sim", {}).get("state", {}).get("automation", {})
 			auto22.merge({"loop": {"on": false, "waiting": "", "blind": 0}, "pact": {}})
+		23:
+			# Ícones dos labs: todos são sorteados no IconSystem.ensure_state.
+			pass
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

@@ -62,6 +62,7 @@ var clusters: Array = []
 var training_share: float = 0.7      # fração do compute que vai para treino; o resto serve a API
 
 # Campus construído pelo jogador (ver CampusSystem)
+var lab_icons: Dictionary = {}        # lab id (ou "player") -> peças do ícone (IconSystem)
 var campus: Dictionary = {}           # {office, items, awards, office_paid, color, emblem, floor, wall}
 
 # Pesquisa
@@ -393,6 +394,6 @@ const _FIELDS := [
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
 	"datacenters", "owned_gpus", "energy", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
-	"campus", "founder", "teams", "bonds", "summary",
+	"campus", "lab_icons", "founder", "teams", "bonds", "summary",
 	"projects", "products", "internal", "projects_done", "automation", "tutorial",
 ]
