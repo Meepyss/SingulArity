@@ -28,9 +28,26 @@ static func _years(sim: Simulation, date: SimDate) -> float:
 	return (date.year - sim.clock.start_date.year) + (date.month - 1) / 12.0
 
 
+## Anos de crescimento cheio até a data. O mercado cresce no ritmo cheio até
+## `growth_full_years`; depois, cada ano rende `growth_slowdown` do anterior.
+## Sem isso o mercado dobraria de valor todo ano para sempre.
+static func growth_years(sim: Simulation, date: SimDate) -> float:
+	var full := float(cfg(sim).growth_full_years)
+	var years := _years(sim, date)
+	if years <= full:
+		return years
+	var slow := float(cfg(sim).growth_slowdown)
+	return full + (pow(slow, years - full) - 1.0) / log(slow)
+
+
+## Ritmo de crescimento do mercado hoje, de 1 (cheio) a perto de 0 (maduro).
+static func growth_pace(sim: Simulation, date: SimDate) -> float:
+	return pow(float(cfg(sim).growth_slowdown), maxf(_years(sim, date) - float(cfg(sim).growth_full_years), 0.0))
+
+
 ## Tamanho potencial do mercado (milhões de tokens por mês).
 static func potential_tokens(sim: Simulation, date: SimDate) -> float:
-	return float(cfg(sim).base_tokens_m) * pow(float(cfg(sim).growth_per_year), _years(sim, date)) * SpotlightSystem.market_mult(sim, date) * WorldSystem.demand_mult(sim, date)
+	return float(cfg(sim).base_tokens_m) * pow(float(cfg(sim).growth_per_year), growth_years(sim, date)) * SpotlightSystem.market_mult(sim, date) * WorldSystem.demand_mult(sim, date)
 
 
 ## Preço de referência do mercado ($ por milhão de tokens). Cai com o tempo.
@@ -49,11 +66,15 @@ static func product_bonus(sim: Simulation) -> float:
 ## Milhões de tokens por mês que o compute de inferência consegue servir.
 ## A equipe de produto otimiza o serving e aumenta a capacidade.
 static func player_capacity(sim: Simulation, model: Dictionary) -> float:
+	return ComputeSystem.inference_pflops(sim) * capacity_per_pflops(sim, model)
+
+
+static func capacity_per_pflops(sim: Simulation, model: Dictionary) -> float:
 	if model.is_empty():
 		return 0.0
 	var c := cfg(sim)
 	var boost := 1.0 + float(c.product_capacity_bonus) * product_bonus(sim) / float(c.product_bonus_max) * (1.0 + TeamSystem.focus_effect(sim, "product", "capacity"))
-	return ComputeSystem.inference_pflops(sim) * float(c.tokens_m_per_pflops_month) / maxf(float(model.inference_cost), 0.01) * boost
+	return float(c.tokens_m_per_pflops_month) / maxf(float(model.inference_cost), 0.01) * boost
 
 
 ## Ofertas ativas: o último modelo de cada rival e o modelo ativo do jogador.
