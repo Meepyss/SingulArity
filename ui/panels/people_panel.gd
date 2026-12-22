@@ -38,6 +38,8 @@ func rebuild() -> void:
 
 	if not s.poach_offers.is_empty():
 		content.add_child(_poach_card().get_parent())
+	if AutomationSystem.is_visible(sim):
+		content.add_child(Equipes.modelo_da_casa(sim).get_parent())
 	_fichas = Equipes.fichas(sim)
 	content.add_child(_fichas)
 	content.add_child(Equipes.relacoes(sim).get_parent())

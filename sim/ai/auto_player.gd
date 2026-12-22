@@ -10,9 +10,9 @@ extends RefCounted
 ##   agressivo: contrata e aluga mais, aposta em modelos grandes
 
 const STYLES := {
-	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1},
-	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2},
-	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3},
+	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1, "max_autonomy": 1},
+	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 2},
+	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3, "max_autonomy": 2},
 }
 
 ## Fundador de cada estilo: origem, pontos, ordem de foco (o próximo entra quando
@@ -58,6 +58,7 @@ func act(sim: Simulation) -> void:
 	_manage_teams(sim)
 	_manage_campus(sim)
 	_manage_talent(sim)
+	_manage_automation(sim)
 	_manage_compute(sim)
 	_manage_research(sim)
 	_manage_models(sim)
@@ -155,6 +156,31 @@ func _manage_teams(sim: Simulation) -> void:
 	for pair in TeamSystem.conflicts(sim):
 		if TeamSystem.mediate_cost(sim, pair.a, pair.b) <= sim.state.cash * float(CampusSystem.cfg(sim).bot_item_cash_share):
 			sim.mediate(pair.a.id, pair.b.id)
+
+
+## Autonomia: o modelo mais capaz trabalha no lab, e cada equipe sobe até onde
+## ele alcança, enquanto o compute interno couber em `bot_max_share`. O
+## cauteloso fica no copiloto.
+func _manage_automation(sim: Simulation) -> void:
+	var best := {}
+	for m in AutomationSystem.usable_models(sim):
+		if best.is_empty() or m.capability > best.capability:
+			best = m
+	if best.is_empty():
+		return
+	if AutomationSystem.max_level(sim, "training", best) == 0:
+		return
+	if best.id != sim.state.automation.model_id:
+		sim.set_house_model(best.id)
+	var room := ComputeSystem.total_pflops(sim) * float(AutomationSystem.cfg(sim).bot_max_share)
+	for team in ["training", "research", "product"]:
+		var level := mini(AutomationSystem.max_level(sim, team), int(style.max_autonomy))
+		while level > 0 and AutomationSystem.team_need(sim, team, level) > room:
+			level -= 1
+		room -= AutomationSystem.team_need(sim, team, level)
+		if level != AutomationSystem.level_of(sim, team):
+			sim.set_autonomy(team, level)
+	sim.set_internal_share(AutomationSystem.share_needed(sim))
 
 
 ## Disputa de talentos: cobre a proposta se o aumento cabe no orçamento; o
@@ -282,7 +308,7 @@ func _manage_infra(sim: Simulation, best: Dictionary) -> int:
 ## Reserva para a API o compute que a demanda do último mês pediria (+20% de
 ## folga) e manda o resto para o treino.
 func _split_compute(sim: Simulation) -> void:
-	var total := ComputeSystem.total_pflops(sim)
+	var total := ComputeSystem.total_pflops(sim) - ComputeSystem.internal_pflops(sim)
 	var model := sim.state.active_model()
 	if total <= 0.0 or model.is_empty():
 		sim.set_training_share(1.0)
@@ -310,6 +336,8 @@ func _manage_research(sim: Simulation) -> void:
 			var value := 1.0 + maxf(float(fx.get("capability", 0.0)), 0.0) + 0.3 * maxf(float(fx.get("safety", 0.0)), 0.0) \
 				+ 10.0 * maxf(-float(fx.get("inference", 0.0)), 0.0) + 10.0 * float(fx.get("training_speed", 0.0)) \
 				+ 10.0 * maxf(-float(fx.get("train_cost", 0.0)), 0.0)
+			if AutomationSystem.phases(sim).any(func(p): return p.tech == t.id):
+				value += float(AutomationSystem.cfg(sim).bot_tech_value)
 			var score := value / ResearchSystem.cost_of(sim, t.id)
 			if score > best_score:
 				best_score = score

@@ -1,6 +1,7 @@
 class_name ComputeSystem
 extends RefCounted
-## Aluguel de GPUs na nuvem e divisão do compute entre treino e inferência.
+## Aluguel de GPUs na nuvem e divisão do compute entre treino, inferência e o
+## trabalho interno do modelo da casa (ver AutomationSystem).
 ##
 ## Na Fase 1 só existe nuvem: sem investimento inicial, custo mensal cobrado por
 ## dia de uso (cancelar no meio do mês paga só os dias usados). Datacenter
@@ -72,12 +73,21 @@ static func total_pflops(sim: Simulation) -> float:
 	return total
 
 
+static func internal_share(sim: Simulation) -> float:
+	return float(sim.state.automation.get("compute_share", 0.0))
+
+
+static func internal_pflops(sim: Simulation) -> float:
+	return total_pflops(sim) * internal_share(sim)
+
+
+## `training_share` divide o que sobra do trabalho interno.
 static func training_pflops(sim: Simulation) -> float:
-	return total_pflops(sim) * sim.state.training_share
+	return total_pflops(sim) * (1.0 - internal_share(sim)) * sim.state.training_share
 
 
 static func inference_pflops(sim: Simulation) -> float:
-	return total_pflops(sim) * (1.0 - sim.state.training_share)
+	return total_pflops(sim) * (1.0 - internal_share(sim)) * (1.0 - sim.state.training_share)
 
 
 static func monthly_cost(sim: Simulation) -> int:

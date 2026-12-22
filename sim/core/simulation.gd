@@ -71,6 +71,7 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	ProductSystem.ensure_state(sim)
 	TalentSystem.ensure_state(sim)
 	CampusSystem.ensure_state(sim)
+	AutomationSystem.ensure_state(sim)
 	TeamSystem.ensure_state(sim)
 	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
 	sim._update_summary()
@@ -88,6 +89,7 @@ func _on_day_passed(date: SimDate) -> void:
 	if state.is_game_over():
 		return
 	FinanceSystem.accrue_day(self, date)
+	AutomationSystem.tick_day(self)
 	ResearchSystem.tick_day(self)
 	ModelSystem.tick_day(self)
 	ProjectSystem.tick_day(self)
@@ -120,6 +122,7 @@ func _on_month_passed(date: SimDate) -> void:
 	WorldSystem.tick_month(self, date)
 	IncidentSystem.tick_month(self)
 	InfraSystem.tick_month(self, date)
+	AutomationSystem.tick_month(self)
 	CampusSystem.refresh(self)
 	TeamSystem.refresh(self)
 	_update_summary()
@@ -158,6 +161,10 @@ func _update_summary() -> void:
 		"bond_partners": TeamSystem.partners(self).size(),
 		"bond_conflicts": TeamSystem.conflicts(self).size(),
 		"leaders": TeamSystem.IDS.filter(func(id): return not TeamSystem.leader_of(self, id).is_empty()).size(),
+		"autonomy_research": AutomationSystem.work_of(self, "research"),
+		"autonomy_training": AutomationSystem.work_of(self, "training"),
+		"autonomy_product": AutomationSystem.work_of(self, "product"),
+		"internal_pflops": ComputeSystem.internal_pflops(self),
 		"wishes_done": state.employees.filter(func(e): return str(e.get("wish_done", "")) != "").size(),
 	}
 
@@ -351,6 +358,17 @@ func release_to_rival(offer_id: String) -> String:
 func hunt_talent(rival_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else TalentSystem.hunt(self, rival_id))
 
+# Modelo da casa e autonomia das equipes.
+
+func set_house_model(model_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else AutomationSystem.set_model(self, model_id))
+
+func set_autonomy(team: String, level: int) -> String:
+	return _done(_blocked() if _blocked() != "" else AutomationSystem.set_level(self, team, level))
+
+func set_internal_share(share: float) -> String:
+	return _done(_blocked() if _blocked() != "" else AutomationSystem.set_compute_share(self, share))
+
 # Projetos e produtos.
 
 func start_project(spec: Dictionary) -> String:
@@ -498,6 +516,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	ProductSystem.ensure_state(sim)
 	TalentSystem.ensure_state(sim)
 	CampusSystem.ensure_state(sim)
+	AutomationSystem.ensure_state(sim)
 	TeamSystem.ensure_state(sim)
 	if not d.get("state", {}).has("thresholds_active"):
 		ThresholdSystem.init_silent(sim)

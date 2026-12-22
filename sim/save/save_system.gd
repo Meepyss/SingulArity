@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 17
+const CURRENT_SAVE_VERSION := 18
 const SAVE_DIR := "user://saves"
 ## Espaços de save que o jogador escolhe no menu.
 const SLOTS := ["slot1", "slot2", "slot3"]
@@ -265,11 +265,17 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			if not st15.has("internal"):
 				st15["internal"] = {}
 		16:
+			# Autonomia das equipes: nenhum modelo trabalha no lab. As equipes
+			# entram zeradas no AutomationSystem.ensure_state.
+			var st16: Dictionary = d.get("sim", {}).get("state", {})
+			if not st16.has("automation"):
+				st16["automation"] = {}
+		17:
 			# Vagas: quem já jogava tinha candidatos todo mês, então elas entram
 			# abertas para qualquer área.
-			var st16: Dictionary = d.get("sim", {}).get("state", {})
-			if st16.get("jobs", {}).is_empty():
-				st16["jobs"] = {"area": "", "since": str(d.get("sim", {}).get("clock", {}).get("start_date", ""))}
+			var st17: Dictionary = d.get("sim", {}).get("state", {})
+			if st17.get("jobs", {}).is_empty():
+				st17["jobs"] = {"area": "", "since": str(d.get("sim", {}).get("clock", {}).get("start_date", ""))}
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

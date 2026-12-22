@@ -121,7 +121,7 @@ func refresh_live() -> void:
 	var net := int(last.get("net_income", 0))
 	_kpi_row.add_child(UIKit.kpi("Resultado do último mês", UIKit.money(net), "receita %s%s" % [UIKit.money_short(last.get("revenue", 0)), _versus_before()], UIKit.GOOD if net >= 0 else UIKit.BAD))
 	_kpi_row.add_child(UIKit.kpi("Compute", "%s PFLOPS" % UIKit.num(ComputeSystem.total_pflops(sim)),
-		"%s treino · %s inferência" % [UIKit.pct(s.training_share, 0), UIKit.pct(1.0 - s.training_share, 0)]))
+		_divisao()))
 	var m := s.active_model()
 	_kpi_row.add_child(UIKit.kpi("Modelo na API", m.get("name", "nenhum"),
 		"capacidade %s · segurança %s" % [UIKit.num(m.capability), UIKit.num(m.safety)] if not m.is_empty() else "treine e lance um modelo"))
@@ -165,3 +165,11 @@ func refresh_live() -> void:
 		row.add_child(d)
 		row.add_child(UIKit.label(ms.text, 14))
 		_calendar.add_child(row)
+
+
+## Como o compute está dividido; o interno só aparece quando existe.
+func _divisao() -> String:
+	var interno := ComputeSystem.internal_share(sim)
+	var resto := 1.0 - interno
+	var texto := "%s treino · %s inferência" % [UIKit.pct(resto * sim.state.training_share, 0), UIKit.pct(resto * (1.0 - sim.state.training_share), 0)]
+	return texto + (" · %s interno" % UIKit.pct(interno, 0) if interno > 0.0 else "")

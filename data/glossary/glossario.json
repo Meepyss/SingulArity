@@ -43,6 +43,13 @@
       "related": ["orcamento_compute", "pflops", "equipes"], "tab": "Modelos"
     },
     {
+      "id": "compute_interno", "term": "Compute interno", "category": "compute",
+      "short": "Fatia do compute que faz o modelo da casa trabalhar para as equipes. Sai do treino e da inferência.",
+      "long": "O pedido cresce com o número de pessoas, com a autonomia de cada equipe e com o custo de inferência do modelo da casa. Se a fatia não cobre o pedido, o modelo faz só uma parte do trabalho.",
+      "gains": "Autonomia funcionando por inteiro", "pays": "Treino mais lento e menos tokens vendidos",
+      "related": ["autonomia", "modelo_da_casa", "divisao_compute"], "tab": "Compute"
+    },
+    {
       "id": "divisao_compute", "term": "Treino x inferência", "category": "compute", "aliases": ["inferência", "treino"],
       "short": "Quanto do compute vai para treinar o próximo modelo e quanto vai para servir a API. Muda na hora.",
       "long": "Treino é ensinar um modelo novo; inferência é usar o modelo pronto para responder clientes. Sem compute de inferência, o modelo lançado não atende ninguém e a receita some. Sem compute de treino, o próximo modelo não anda.",
@@ -277,6 +284,20 @@
       "id": "equipes", "term": "Equipes", "category": "pessoas", "aliases": ["equipe de pesquisa", "equipe de treino", "equipe de produto"],
       "short": "Pesquisa gera pontos; treino acelera e melhora modelos; produto atrai clientes e serve mais tokens por GPU.",
       "related": ["pontos_pesquisa", "pf_dias", "demanda"], "tab": "Pessoas"
+    },
+    {
+      "id": "autonomia", "term": "Autonomia da equipe", "category": "pessoas", "aliases": ["copiloto", "estagiário", "automação"],
+      "short": "Quanto do trabalho da equipe o modelo da casa assume: nada, copiloto (25%) ou estagiário (50%).",
+      "long": "A parte que continua com as pessoas limita a equipe inteira. Se o modelo faz metade do trabalho, a equipe nunca passa de 2x, por mais rápido que ele seja. A adaptação leva alguns meses; perder compute ou trocar por um modelo pior tem efeito na hora.",
+      "formula": "Produção = 1 ÷ ((1 − parte do modelo) + parte do modelo ÷ velocidade)",
+      "gains": "Mais produção com a mesma equipe", "pays": "Compute interno, erros que passam pela revisão e menos aprendizado",
+      "related": ["modelo_da_casa", "compute_interno", "equipes"], "tab": "Pessoas"
+    },
+    {
+      "id": "modelo_da_casa", "term": "Modelo da casa", "category": "pessoas",
+      "short": "O modelo do lab que trabalha com as suas equipes. Pode ser um que você ainda não lançou.",
+      "long": "Capacidade libera fases de autonomia e aumenta a velocidade. Segurança reduz os erros que passam pela revisão. Custo de inferência define quanto compute ele gasta. O foco em código rende mais no treino.",
+      "related": ["autonomia", "compute_interno"], "tab": "Pessoas"
     },
     {
       "id": "moral", "term": "Moral", "category": "pessoas",

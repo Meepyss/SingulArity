@@ -54,6 +54,9 @@ var products: Array = []               # prontos e lançados
 var internal: Dictionary = {}          # projeto interno -> nível
 var projects_done: int = 0             # entregas desde o começo
 
+# Modelos que trabalham no lab (ver AutomationSystem)
+var automation: Dictionary = {}        # {model_id, compute_share, seen, teams}
+
 # Compute
 var clusters: Array = []
 var training_share: float = 0.7      # fração do compute que vai para treino; o resto serve a API
@@ -263,6 +266,9 @@ func _normalize_after_load() -> void:
 		_ints(p, ["version"])
 	for k in internal:
 		internal[k] = int(internal[k])
+	_ints(automation, ["seen"])
+	for t in automation.get("teams", {}).values():
+		_ints(t, ["level"])
 	for k in ["severance", "funding", "data", "legal", "grants", "events", "awards", "products", "chat_revenue", "enterprise_revenue", "software_revenue", "talent"]:
 		month_acc[k] = int(month_acc.get(k, 0))
 	for k in ["salaries", "compute"]:
@@ -386,5 +392,5 @@ const _FIELDS := [
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
 	"datacenters", "owned_gpus", "energy", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
 	"campus", "founder", "teams", "bonds", "summary",
-	"projects", "products", "internal", "projects_done",
+	"projects", "products", "internal", "projects_done", "automation",
 ]
