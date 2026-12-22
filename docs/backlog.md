@@ -288,6 +288,7 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [x] Fazer o teste de fumaça da interface falhar com erro de script, não só com crash
 - [x] Tema visual da interface: Terminal de Operações; trocado pelo Campus claro em 21/12/2026 ([`guia-visual.md`](guia-visual.md))
 - [x] UX da interface: lista "Precisa de você", marcas nas abas, confirmação do que não tem volta, menu, tamanho da interface, log com filtro e leitura de valores nos gráficos
+- [x] Aparência dos LLMs: arte Planeta gerada dos dados do modelo, nas abas Modelos e Ranking ([`guia-visual.md`](guia-visual.md))
 - [ ] Dispensar sugestões e escolher o que pausa o jogo, por tipo de aviso
 - [ ] Teste de usabilidade com 3 a 5 pessoas que nunca viram o jogo, nos primeiros 20 minutos
 - [ ] Áudio e ícones da interface
@@ -390,6 +391,9 @@ Depende do épico "Compute avançado" da Fase 2: o custo, a energia e o prazo da
 
 - [x] Câmera isométrica com zoom, giro e enquadramento do campus inteiro
 - [x] Modo construção com prévia do item, rotação, custo ao vivo e desfazer
+- [x] Logo do laboratório montada pelo jogador, com a dos rivais sorteada a cada partida
+- [x] Desenho da logo por vértices: mover, criar, apagar, curvar, partes e furos
+- [ ] Levar a logo do laboratório para o letreiro e a escultura (cada símbolo precisa de uma peça no Blender)
 - [x] Definir o layout da interface sobre o mundo: janelas flutuantes, descritas em [`guia-visual.md`](guia-visual.md)
 - [x] Interface dentro do mundo 3D substituindo os painéis atuais, sem perder nenhuma função (lê o mesmo estado da simulação)
 

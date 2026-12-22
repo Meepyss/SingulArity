@@ -67,6 +67,7 @@ ui/                  Interface por cima do campus, montada em código
   vagas.gd           Escolha da área que o lab procura
   main.gd            Barra, dock, janelas, pendências, log, menu, rodada seed, fim de jogo
   etiquetas.gd       Plaquinhas presas aos lugares do campus
+  editor_logo.gd    Editor da logo do lab, na nova partida e no card Construir
   construir.gd       Card do modo construção: catálogo, prédio, marca e móvel escolhido
   miniatura.gd       Foto 3D de um móvel para o catálogo
   criacao_fundador.gd  Tela de criação do fundador
@@ -76,7 +77,7 @@ ui/                  Interface por cima do campus, montada em código
   pendencias.gd      O que pede decisão agora, lido do estado
   preferencias.gd    Tamanho da interface e tela cheia, em user://interface.cfg (fora do save)
   panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
-  widgets/           LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio e BlockBar
+  widgets/           LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio, ArteModelo (arte dos LLMs), TelaVertices (desenho da logo por vértices), LogoLab (logo dos labs) e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
   fontes/            IBM Plex Mono (licença OFL)
   theme_tokens.gd    Lê e valida os tokens
@@ -180,7 +181,7 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 - **Cada tipo de móvel atende um número de pessoas.** O efeito é a parte da equipe atendida, até 100%. Repetir um móvel só ajuda quando a equipe cresce, então variar rende mais.
 - **A equipe espera mais conforto conforme o lab cresce** (4 no começo, até 10). Conforto abaixo do esperado derruba a moral.
 - **Conquistas** (primeiro modelo, dez pessoas, primeiro milhão...) dão objetos que não se compram.
-- **Marca:** nome do lab, cor, emblema, piso e parede são de graça e sem efeito na partida.
+- **Marca:** nome do lab, logo, cor, emblema, piso e parede são de graça e sem efeito na partida.
 - **Dinheiro:** compra é investimento, como a de GPU: sai do caixa no fechamento e fica fora da DRE. A barra do topo já desconta o comprometido, e "Bens" soma o que o lab comprou. Vender devolve metade; no mesmo dia da compra, tudo.
 
 ![Card Construir na aba Marca](docs/img/construir.png)

@@ -7,26 +7,40 @@ var _estimate_box: VBoxContainer
 var _train_bar: ProgressBar
 var _train_label: Label
 var _train_detail: Label
+var _train_cover: ArteModelo
+var _spec_cover: ArteModelo
 
 
 func rebuild() -> void:
 	UIKit.clear(content)
 	_train_bar = null
+	_spec_cover = null
 	if sim == null:
 		return
 	var s := sim.state
 	if LoopSystem.is_visible(sim):
 		content.add_child(Laco.cartao(sim))
 
+	if not s.active_model().is_empty():
+		content.add_child(_no_ar(s.active_model()))
+
 	if not s.training.is_empty():
 		var tr := UIKit.card("Treino em andamento: %s" % s.training.name)
+		var topo := UIKit.hbox(16)
+		_train_cover = ArteModelo.new(ArteModelo.do_treino(sim), 96)
+		topo.add_child(_train_cover)
+		var andamento := UIKit.vbox()
+		andamento.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		andamento.alignment = BoxContainer.ALIGNMENT_CENTER
+		topo.add_child(andamento)
+		tr.add_child(topo)
 		_train_label = UIKit.label("")
-		tr.add_child(_train_label)
+		andamento.add_child(_train_label)
 		_train_bar = UIKit.progress(0, 1.0)
 		_train_bar.custom_minimum_size.x = 600
-		tr.add_child(_train_bar)
+		andamento.add_child(_train_bar)
 		_train_detail = UIKit.wrap("", 14, UIKit.TEXT)
-		tr.add_child(_train_detail)
+		andamento.add_child(_train_detail)
 		var hints := UIKit.hbox(2)
 		for term_id in ["capacidade", "seguranca", "custo_inferencia", "pf_dias"]:
 			hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
@@ -79,12 +93,28 @@ func rebuild() -> void:
 				action = UIKit.button("Pôr na API", func(): UIKit.act(sim.set_active_model(m.id)))
 			elif AuditSystem.is_uncertain(m):
 				action = Laco.botao_auditar(sim, m)
-			rows.append([m.name, m.size_name, UIKit.num(m.capability), Equipes.texto_seguranca(sim, m), UIKit.num(m.inference_cost, 2),
+			rows.append([ArteModelo.new(ArteModelo.do_modelo(sim, m), 32), m.name, m.size_name, UIKit.num(m.capability), Equipes.texto_seguranca(sim, m), UIKit.num(m.inference_cost, 2),
 				UIKit.date_br(m.trained), UIKit.label(status, 0, UIKit.GOOD if m.id == s.active_model_id else UIKit.TEXT), action])
-		list.add_child(UIKit.table(["Nome", Glossary.label("Tamanho", "parametros", 13), Glossary.label("Capacidade", "capacidade", 13),
-			Glossary.label("Segurança", "seguranca", 13), Glossary.label("Custo infer.", "custo_inferencia", 13), "Treinado em", "Status", ""], rows))
+		list.add_child(UIKit.table(["", "Nome", Glossary.label("Tamanho", "parametros", 13), Glossary.label("Capacidade", "capacidade", 13),
+			Glossary.label("Segurança", "seguranca", 13), Glossary.label("Custo infer.", "custo_inferencia", 13), "Treinado em", "Status", ""], rows, 1))
 	content.add_child(list.get_parent())
 	refresh_live()
+
+
+## O modelo que atende os clientes hoje.
+func _no_ar(m: Dictionary) -> Control:
+	var box := UIKit.card("Na API")
+	var linha := UIKit.hbox(16)
+	linha.add_child(ArteModelo.new(ArteModelo.do_modelo(sim, m), 96))
+	var texto := UIKit.vbox(6)
+	texto.alignment = BoxContainer.ALIGNMENT_CENTER
+	texto.add_child(UIKit.label(m.name, 20))
+	texto.add_child(UIKit.muted("%s parâmetros%s · treinado em %s" % [m.size_name, " · MoE" if ArteModelo.TEC_MOE in m.techs else "", UIKit.date_br(m.trained)]))
+	texto.add_child(UIKit.label("Capacidade %s · segurança %s · custo de inferência %s" % [
+		UIKit.num(m.capability), Equipes.texto_seguranca(sim, m), UIKit.num(m.inference_cost, 2)], 15))
+	linha.add_child(texto)
+	box.add_child(linha)
+	return box.get_parent()
 
 
 func _build_spec() -> Control:
@@ -99,7 +129,9 @@ func _build_spec() -> Control:
 	name_edit.text = _spec.name
 	name_edit.placeholder_text = "%s-%d" % [sim.state.company_name.left(6), sim.state.models.size() + 1]
 	name_edit.custom_minimum_size.x = 260
-	name_edit.text_changed.connect(func(t): _spec.name = t)
+	name_edit.text_changed.connect(func(t):
+		_spec.name = t
+		_atualizar_arte())
 	grid.add_child(name_edit)
 
 	grid.add_child(Glossary.label("Tamanho", "parametros"))
@@ -180,7 +212,13 @@ func _build_spec() -> Control:
 				_update_estimate())
 			tbox.add_child(cb)
 		grid.add_child(tbox)
-	box.add_child(grid)
+	# A arte fica ao lado das opções: muda na hora com o tamanho e com o MoE.
+	var opcoes := UIKit.hbox(16)
+	opcoes.add_child(grid)
+	_spec_cover = ArteModelo.new(_arte_da_spec(), 96)
+	_spec_cover.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	opcoes.add_child(_spec_cover)
+	box.add_child(opcoes)
 
 	_estimate_box = UIKit.vbox(4)
 	box.add_child(_estimate_box)
@@ -189,7 +227,18 @@ func _build_spec() -> Control:
 	return box.get_parent()
 
 
+func _arte_da_spec() -> Dictionary:
+	var nome := str(_spec.name).strip_edges()
+	return ArteModelo.da_spec(sim, _spec, nome if nome != "" else str(sim.state.models.size() + 1))
+
+
+func _atualizar_arte() -> void:
+	if _spec_cover != null and is_instance_valid(_spec_cover):
+		_spec_cover.dados = _arte_da_spec()
+
+
 func _update_estimate() -> void:
+	_atualizar_arte()
 	if _estimate_box == null or not is_instance_valid(_estimate_box):
 		return
 	UIKit.clear(_estimate_box)
@@ -234,6 +283,7 @@ func refresh_live() -> void:
 		return
 	var job := sim.state.training
 	_train_bar.value = ModelSystem.progress(job)
+	_train_cover.dados = ArteModelo.do_treino(sim)
 	var eta := ModelSystem.eta_days(sim)
 	_train_label.text = "%s parâmetros · %s do pré-treino · %s" % [job.size_name, UIKit.pct(ModelSystem.progress(job), 0),
 		"parado: sem compute de treino ou equipe" if eta < 0 else "faltam " + UIKit.days(eta)]

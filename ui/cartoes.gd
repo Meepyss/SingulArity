@@ -137,7 +137,7 @@ static func placar(caixa: VBoxContainer, sim: Simulation) -> void:
 	for t in ["", "Lab", "Capac.", "Share"]:
 		g.add_child(UIKit.muted(t, 12))
 	for l in linhas:
-		g.add_child(UIKit.label("■", 12, UIKit.lab_color(l.id)))
+		g.add_child(LogoLab.do_lab(l.id, 22))
 		var nome := UIKit.label("%dº %s" % [labs.find(l) + 1, l.nome], 14, UIKit.ACCENT if l.id == "player" else UIKit.TEXT)
 		nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nome.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

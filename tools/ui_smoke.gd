@@ -145,7 +145,7 @@ func _fail(text: String) -> void:
 func _check_menu_inicial(gs: Node) -> void:
 	if _main._barra.visible or _main._dock.visible or _main._cards.visible:
 		_fail("O menu inicial deixou a interface da partida à vista")
-	for tela in ["mundo", "carregar", "config"]:
+	for tela in ["mundo", "logo", "carregar", "config"]:
 		_main._overlay.abrir(tela)
 	_main._on_escape()
 	if _main._overlay == null or _main._overlay._lado.visible or not gs.sim.clock.paused:
@@ -159,6 +159,22 @@ func _nova_partida(gs: Node) -> void:
 	var tela := Vector2(1600, 900) / float(Preferencias.ESCALAS.max())
 	if lado.size.y > tela.y or lado.position.x + lado.size.x + menu.MARGEM > tela.x:
 		_fail("Menu: a janela do mundo não cabe na interface maior (%s, até %d)" % [lado.size, lado.position.x + lado.size.x])
+	menu.rascunho.logo.pattern = "pontos"  # com a linha da cor do padrão, a tela mais alta
+	menu.abrir("logo")
+	if lado.get_combined_minimum_size().y > tela.y:
+		_fail("Menu: o editor de logo não cabe na interface maior: %s" % lado.get_combined_minimum_size())
+	var editor: Node = lado.find_children("*", "HBoxContainer", true, false).filter(func(n): return n.has_method("sortear"))[0]
+	for chave in ["shape", "symbol"]:
+		editor._desenhar(chave)
+		if lado.get_combined_minimum_size().y > tela.y or lado.get_combined_minimum_size().x > menu.LARGURA_LADO:
+			_fail("Menu: a grade de vértices não cabe na interface maior: %s" % lado.get_combined_minimum_size())
+	# Com desenho próprio nas duas, a lista de peças ganha mais uma em cada linha.
+	for chave in ["shape", "symbol"]:
+		editor.logo = LogoSystem.with_parts(editor.logo, chave, LogoSystem.parts_of(gs.data, editor.logo, chave))
+	editor._desenhar("")
+	if lado.get_combined_minimum_size().y > tela.y:
+		_fail("Menu: o editor com desenho próprio não cabe na interface maior: %s" % lado.get_combined_minimum_size())
+	menu.voltar()
 	menu.rascunho.merge({"lab": "Órion", "seed": "7", "days": 4}, true)
 	menu._avancar.pressed.emit()
 	_main._overlay.find_children("*", "CriacaoFundador", true, false)[0]._nome.text = "Volta"
@@ -265,6 +281,13 @@ func _check_construir(sim: Simulation) -> void:
 	card._movel = ""
 	card._aba = "convivio"
 	card.pegar("aquario")
+	# Por último: a janela fechada ainda segura o clique até o fim do quadro.
+	_main._show_logo_editor()
+	var editor: Node = _main._overlay.find_children("*", "HBoxContainer", true, false).filter(func(n): return n.has_method("sortear"))[0]
+	editor.sortear()
+	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Usar esta logo")[0].pressed.emit()
+	if sim.state.lab_logos.player != editor.logo or _main._overlay != null:
+		_fail("O editor não gravou a logo do lab")
 
 
 func _click(pos: Vector2) -> void:

@@ -6,7 +6,8 @@
 			{"title": "Mesas", "text": "Cada pessoa com equipe usa uma mesa. As melhores aumentam o que ela produz."},
 			{"title": "Convívio", "text": "Conforto sobe a moral. Cada tipo atende um número de pessoas: variar vale mais do que repetir."},
 			{"title": "Trabalho", "text": "Ajudam a equipe toda a render mais, até o número de pessoas que atendem."},
-			{"title": "Conquistas", "text": "Não se compram. O lab ganha quando chega lá."}
+			{"title": "Conquistas", "text": "Não se compram. O lab ganha quando chega lá."},
+			{"title": "Marca", "text": "Nome, logo, cores e emblema não mudam nada na partida. A logo aparece sempre ao lado do nome do lab. A dos rivais é sorteada a cada partida. Em Editar vértices, você desenha a forma e o símbolo ponto a ponto."}
 		]},
 		{"id": "Painel", "points": [
 			{"title": "Para que serve", "text": "O resumo do lab: caixa, resultado, compute, modelo na API, fatia do mercado e holofote, com a evolução mês a mês."},
@@ -42,6 +43,7 @@
 			{"title": "Spec do próximo modelo", "text": "Cada escolha troca uma coisa por outra: tamanho dá capacidade mas encarece treino e inferência; orçamento maior treina melhor com retorno decrescente; alinhamento desvia compute do pré-treino para segurança."},
 			{"title": "Treino em andamento", "text": "Mais compute de treino ou uma equipe maior encurtam o prazo, até o mínimo do pré-treino (preparar dados, rodadas de teste e ajustes). Depois vem a avaliação, que revela a capacidade real."},
 			{"title": "Estimativa", "text": "Antes de lançar, dá para fazer red teaming ou anunciar o modelo. A qualidade dos dados muda capacidade e segurança; compre dados em Estratégia, na divisão Dados."},
+			{"title": "Arte do modelo", "text": "Fica sempre ao lado do nome do modelo; a logo é do lab. Cada modelo é um planeta. O tamanho são os parâmetros; oito luas são um MoE, em que só alguns especialistas respondem. A luz é o estado: a fase cresce com o treino, o anel tracejado é pronto para lançar, o aro âmbar é no ar e o planeta apagado saiu da API. A cor e o relevo são do lab. No Ranking, a arquitetura de um rival só aparece quando você tem inteligência sobre a pesquisa dele."},
 			{"title": "Laço de autoaperfeiçoamento", "text": "A partir de 2030, o modelo da casa treina o próprio sucessor. A cada geração você audita, solta ou descarta. Soltar sem auditar é mais rápido, mas a lacuna passa adiante e o modelo pode sair do controle, o que encerra a partida."}
 		]},
 		{"id": "Produtos", "points": [
