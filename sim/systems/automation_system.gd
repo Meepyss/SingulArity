@@ -216,12 +216,16 @@ static func output_mult(sim: Simulation, team: String) -> float:
 	return _mult(sim, team, level, work_of(sim, team))
 
 
-## Média entre quem espera uma pessoa conferir e os postos sozinhos.
+## Média entre quem espera uma pessoa conferir e os postos sozinhos. Posto sem
+## compute, ou que a equipe ainda não adaptou, não entra na média.
 static func _mult(sim: Simulation, team: String, level: int, work: float) -> float:
 	if work <= 0.0:
 		return 1.0
 	var speed := speed_of(sim, team, level)
-	return lerpf(amdahl(work, speed), speed, alone_share(sim, team, level))
+	var active := work / float(phase(sim, level).share)
+	var lone := alone(sim, team, level) * active
+	var seats := PeopleSystem.team(sim, team).size() + agents(sim, team, level) * active
+	return lerpf(amdahl(work, speed), speed, lone / seats if seats > 0.0 else 0.0)
 
 
 ## Quanto da fase escolhida a equipe já delegou (0 a 1).

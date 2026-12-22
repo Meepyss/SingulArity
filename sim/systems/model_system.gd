@@ -160,7 +160,9 @@ static func training_speed(sim: Simulation) -> float:
 	var agents := AutomationSystem.units(sim, "training")
 	if members.is_empty() and agents <= 0.0:
 		return 0.0
-	var eff := float(c.team_efficiency_base) + agents * float(c.team_efficiency_per_person) * float(AutomationSystem.cfg(sim).agent_skill) / 100.0
+	# Sem gente, a base também depende de quanto os agentes trabalham hoje.
+	var base := float(c.team_efficiency_base) * (AutomationSystem.delegated(sim, "training") if members.is_empty() else 1.0)
+	var eff := base + agents * float(c.team_efficiency_per_person) * float(AutomationSystem.cfg(sim).agent_skill) / 100.0
 	for e in members:
 		eff += float(c.team_efficiency_per_person) * (0.6 * e.skills.engineering + 0.4 * e.skills.data) / 100.0 * PeopleSystem.productivity(sim, e)
 	eff = minf(eff, float(c.team_efficiency_max))

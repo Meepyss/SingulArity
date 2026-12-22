@@ -103,6 +103,22 @@ func test_sem_compute_a_equipe_vazia_para() -> void:
 	assert_false(AutomationSystem.staffed(sim, "research"))
 
 
+func test_pouco_compute_rende_pouco_com_ou_sem_gente() -> void:
+	_autonoma(0, 2)
+	sim.set_autonomy("training", 4)
+	sim.add_station("training")
+	for i in 400:
+		AutomationSystem.tick_day(sim)
+	var treino := ModelSystem.training_speed(sim)
+	var pesquisa := ResearchSystem.points_per_day(sim)
+	sim.set_internal_share(AutomationSystem.compute_need(sim) * 0.01 / ComputeSystem.total_pflops(sim))
+	assert_almost_eq(AutomationSystem.coverage(sim), 0.01, 0.001)
+	assert_true(ModelSystem.training_speed(sim) < treino * 0.02, "treino vazio: %s de %s" % [ModelSystem.training_speed(sim), treino])
+	assert_true(ResearchSystem.points_per_day(sim) < pesquisa * 0.02)
+	_pessoa("research")
+	assert_true(AutomationSystem.output_mult(sim, "research") < 2.5, "a pessoa não herda a velocidade de posto parado")
+
+
 func test_estacao_comprada_no_construir_escolhe_a_equipe_autonoma() -> void:
 	_autonoma(1, 0)
 	var lugar := CampusSystem.find_spot(sim, "estacao_agentes")
