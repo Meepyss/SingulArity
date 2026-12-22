@@ -365,6 +365,7 @@ O que evitar, para não virar cópia:
 - [ ] Efeitos simulados: conforto e ambiente afetam moral; qualidade do computador afeta velocidade de pesquisa e engenharia
 - [x] Marca do lab: nome, cor, emblema, letreiro, piso e parede
 - [x] Conquistas que viram objetos do escritório
+- [x] Conquistas com aba própria, aviso, progresso e coleção que atravessa as partidas (pedido do Rodrigo, 22/12/2026)
 - [ ] Móveis e jardim do lado de fora
 - [ ] Desgaste e quebra de itens, com equipe de manutenção
 

@@ -102,7 +102,9 @@ static func efeito(def: Dictionary) -> String:
 		partes.append("%d postos de agentes" % int(def.agents))
 	if def.has("serves"):
 		partes.append("atende %d" % int(def.serves))
-	return " · ".join(partes) if not partes.is_empty() else "o básico para trabalhar"
+	if partes.is_empty():
+		return "decoração" if def.category == CampusSystem.AWARD else "o básico para trabalhar"
+	return " · ".join(partes)
 
 
 func _itens(sim: Simulation, lista: VBoxContainer) -> void:
@@ -296,7 +298,7 @@ func _ficha(sim: Simulation) -> void:
 	add_child(topo)
 	add_child(UIKit.wrap(def.description, 13))
 	if def.category == CampusSystem.AWARD:
-		add_child(UIKit.wrap("Conquistado em %s." % UIKit.date_br(sim.state.campus.awards[def.id]), 13, UIKit.TEXT))
+		add_child(UIKit.wrap("Conquistado em %s." % UIKit.date_br(sim.state.achievements[AchievementSystem.of_item(sim, def.id).id]), 13, UIKit.TEXT))
 	elif int(it.paid) > 0:
 		add_child(UIKit.wrap("Comprado em %s por %s." % [UIKit.date_br(it.bought), UIKit.money(it.paid)], 13, UIKit.TEXT))
 	if bool(def.get("seat", false)):

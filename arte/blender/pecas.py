@@ -1440,6 +1440,89 @@ def sino():
     esfera(0.05, (0, 0, 0.71), "equipamento", 6, 4)
 
 
+def trofeu_paper():
+    """Primeira página emoldurada, com título, duas colunas e um gráfico."""
+    _pedestal(0.5)
+    caixa((0.5, 0.06, 0.66), (0, 0.02, 0.88), "ouro", 0.018)
+    placa(0.4, 0.56, (0, -0.013, 0.88), "parede_topo")
+    placa(0.26, 0.04, (0, -0.016, 1.09), "equipamento")
+    for x in (-0.095, 0.095):
+        for i in range(3):
+            placa(0.15, 0.018, (x, -0.016, 1.01 - i * 0.04), "metal")
+    for i, alt in enumerate((0.06, 0.1, 0.15, 0.21)):
+        placa(0.055, alt, (-0.12 + i * 0.08, -0.016, 0.65 + alt / 2), "marca")
+
+
+def trofeu_globo():
+    _pedestal(0.5)
+    tubo([((0, 0, 0.55), 0.13), ((0, 0, 0.6), 0.05), ((0, 0, 0.68), 0.04)], "ouro", 8)
+    esfera(0.25, (0, 0, 0.95), "cristal", 12, 8)
+    anel(0.31, 0.018, (0, 0, 0.95), "ouro", Matrix.Rotation(math.pi / 2 - 0.4, 3, "X"), 16, 4)
+    for lat, lon in ((0.5, -1.2), (0.1, -1.9), (0.75, -2.1), (-0.3, -1.3), (0.2, -0.6), (-0.1, 0.6), (0.4, 2.2)):
+        r = 0.245
+        esfera(0.032, (r * math.cos(lat) * math.cos(lon), r * math.cos(lat) * math.sin(lon), 0.95 + r * math.sin(lat)), "ouro", 5, 3)
+
+
+def trofeu_foguete():
+    _pedestal(0.5)
+    tubo([((0, 0, 0.55), 0.17), ((0, 0, 0.62), 0.1), ((0, 0, 0.7), 0.06)], "marca_clara", 8)
+    tubo([((0, 0, 0.7), 0.07), ((0, 0, 0.78), 0.12), ((0, 0, 0.98), 0.135), ((0, 0, 1.16), 0.105)], "parede_topo", 10)
+    tubo([((0, 0, 1.16), 0.105), ((0, 0, 1.28), 0.055), ((0, 0, 1.36), 0)], "marca", 10)
+    tubo([((0, -0.12, 1.03), 0.055), ((0, -0.145, 1.03), 0.045), ((0, -0.145, 1.03), 0)], ["ouro", "vidro"], 8)
+    for i in range(3):
+        giro = Matrix.Rotation(math.pi / 2 + i * 2 * math.pi / 3, 3, "Z")
+        caixa((0.13, 0.03, 0.2), giro @ Vector((0.155, 0, 0.74)), "marca", 0.01, rot=giro)
+
+
+def trofeu_robo():
+    """Robô de medalha no peito, com o rosto numa tela acesa."""
+    _pedestal(0.5)
+    for x in (-0.07, 0.07):
+        caixa((0.08, 0.12, 0.12), (x, 0, 0.61), "equipamento", 0.01)
+    caixa((0.3, 0.2, 0.24), (0, 0, 0.79), "parede_topo", 0.03)
+    for x in (-0.19, 0.19):
+        caixa((0.06, 0.1, 0.2), (x, 0, 0.8), "metal", 0.015)
+    caixa((0.34, 0.24, 0.24), (0, 0, 1.05), "parede_topo", 0.04)
+    placa(0.26, 0.14, (0, -0.123, 1.05), "equipamento")
+    for x in (-0.06, 0.06):
+        placa(0.04, 0.06, (x, -0.127, 1.055), "grafico")
+    tubo([((0, 0, 1.17), 0.015), ((0, 0, 1.26), 0.015)], "metal", 5)
+    esfera(0.035, (0, 0, 1.28), "marca", 6, 4)
+    tubo([((0.06, -0.1, 0.81), 0.05), ((0.06, -0.118, 0.81), 0.05), ((0.06, -0.118, 0.81), 0)], "ouro", 8)
+
+
+def trofeu_escudo():
+    _pedestal()
+    contornos = (0.19, 0.24, "ouro", 0.045), (0.14, 0.19, "cristal", 0.07)
+    for meia, alt, cor, esp in contornos:
+        # Da ponta de cima, no sentido anti-horário para quem olha de frente.
+        perfil = [(0, alt * 1.18), (-meia, alt), (-meia, -alt * 0.15), (-meia * 0.62, -alt * 0.75), (0, -alt * 1.2),
+                  (meia * 0.62, -alt * 0.75), (meia, -alt * 0.15), (meia, alt)]
+        n = len(perfil)
+        verts = [(x, -esp, 1.05 + z) for x, z in perfil] + [(x, esp, 1.05 + z) for x, z in perfil]
+        faces = [tuple(range(n)), tuple(reversed(range(n, 2 * n)))]
+        faces += [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
+        malha(verts, faces, [cor] * len(faces), False)
+    for (x, z), (larg, giro) in {(-0.045, 1.02): (0.1, -0.785), (0.035, 1.055): (0.18, 0.95)}.items():
+        caixa((larg, 0.02, 0.035), (x, -0.078, z), "ouro", rot=Matrix.Rotation(-giro, 3, "Y"))
+    caixa((0.16, 0.1, 0.06), (0, 0, 0.78), "ouro", 0.01)
+
+
+def trofeu_garagem():
+    """A primeira casa do lab, em escala, com o portão entreaberto."""
+    _pedestal(0.5)
+    caixa((0.56, 0.5, 0.03), (0, 0, 0.565), "gramado", 0.01)
+    caixa((0.42, 0.34, 0.26), (0, 0.03, 0.71), "parede_topo", 0.01)
+    # telhado de duas águas, com a cumeeira na largura
+    verts = [(sx * 0.25, 0.03 + y, z) for sx in (-1, 1) for y, z in ((-0.23, 0.83), (0.23, 0.83), (0, 1.0))]
+    malha(verts, [(0, 2, 1), (3, 4, 5), (0, 3, 5, 2), (1, 2, 5, 4), (0, 1, 4, 3)], ["parede_topo", "parede_topo", "marca", "marca", "marca"], False)
+    placa(0.28, 0.19, (0, -0.143, 0.675), "equipamento")
+    placa(0.22, 0.05, (0, -0.146, 0.61), "grafico")
+    for i in range(3):
+        caixa((0.29, 0.02, 0.034), (0, -0.145, 0.755 - i * 0.04), "metal")
+    caixa((0.2, 0.12, 0.012), (0, -0.19, 0.583), "caminho")
+
+
 # Emblemas: cabem em 1 x 1 x 1 m, com a base em z = 0. O mesmo desenho vai no
 # letreiro e, ampliado pelo jogo, na escultura.
 
@@ -1506,7 +1589,8 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          aviso_grave, aviso_atencao, insignia_lider,
          mesa_dupla, estacao_pesquisa, estacao_agentes, mesa_supervisao, luminaria, sofa, copa, pebolim, aquario, quadro_pe, estante, mesa_reuniao,
          tapete, piso_carpete, celula_ok, celula_ruim, trofeu_equipe, trofeu_modelo, trofeu_receita, trofeu_gpu, trofeu_produto,
-         trofeu_lider, sino, emblema_nucleo, emblema_camadas, emblema_prisma, emblema_orbita, emblema_chip, emblema_broto,
+         trofeu_lider, sino, trofeu_paper, trofeu_globo, trofeu_foguete, trofeu_robo, trofeu_escudo, trofeu_garagem,
+         emblema_nucleo, emblema_camadas, emblema_prisma, emblema_orbita, emblema_chip, emblema_broto,
          letreiro, base_escultura]
 
 

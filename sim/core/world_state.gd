@@ -63,7 +63,8 @@ var training_share: float = 0.7      # fração do compute que vai para treino; 
 
 # Campus construído pelo jogador (ver CampusSystem)
 var lab_logos: Dictionary = {}        # lab id (ou "player") -> peças da logo (LogoSystem)
-var campus: Dictionary = {}           # {office, items, awards, office_paid, color, emblem, floor, wall}
+var campus: Dictionary = {}           # {office, items, office_paid, color, emblem, floor, wall}
+var achievements: Dictionary = {}     # conquista -> data em que saiu (ver AchievementSystem)
 
 # Pesquisa
 var researched: Array = []            # ids, na ordem em que foram concluídos
@@ -367,6 +368,7 @@ func _base_metrics() -> Dictionary:
 		"founder_level": founder.get("skills", {}).values().reduce(func(a, v): return a + int(v), 0),
 		"founder_focus": founder.get("focus", ""),
 		"founder_perks": founder.get("perks", []).size(),
+		"achievements": achievements.size(),
 	}
 
 
@@ -395,5 +397,5 @@ const _FIELDS := [
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
 	"datacenters", "owned_gpus", "energy", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
 	"campus", "lab_logos", "founder", "teams", "bonds", "summary",
-	"projects", "products", "internal", "projects_done", "automation", "tutorial",
+	"projects", "products", "internal", "projects_done", "automation", "tutorial", "achievements",
 ]

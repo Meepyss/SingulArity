@@ -24,6 +24,8 @@ var _fotos := {}
 
 func _initialize() -> void:
 	Preferencias.path = "user://smoke_tutorial.cfg"
+	Colecao.path = "user://tutorial_conquistas.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Colecao.path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Preferencias.path))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshots="):

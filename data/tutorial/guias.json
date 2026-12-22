@@ -6,8 +6,14 @@
 			{"title": "Mesas", "text": "Cada pessoa com equipe usa uma mesa. As melhores aumentam o que ela produz."},
 			{"title": "Convívio", "text": "Conforto sobe a moral. Cada tipo atende um número de pessoas: variar vale mais do que repetir."},
 			{"title": "Trabalho", "text": "Ajudam a equipe toda a render mais, até o número de pessoas que atendem."},
-			{"title": "Conquistas", "text": "Não se compram. O lab ganha quando chega lá."},
+			{"title": "Conquistas", "text": "Não se compram: cada objeto vem de uma conquista. A lista toda fica na aba Conquistas."},
 			{"title": "Marca", "text": "Nome, logo, cores e emblema não mudam nada na partida. A logo aparece sempre ao lado do nome do lab. A dos rivais é sorteada a cada partida. Em Editar vértices, você desenha a forma e o símbolo ponto a ponto."}
+		]},
+		{"id": "Conquistas", "points": [
+			{"title": "Partida e coleção", "text": "Cada partida começa com a lista vazia. O que você ganha também entra na sua coleção, que soma todas as partidas e aparece no menu inicial."},
+			{"title": "O que elas dão", "text": "Algumas dão um objeto para o escritório, em Construir. Nenhuma dá dinheiro: são metas para quem quiser, não o caminho certo."},
+			{"title": "Estrelas", "text": "Uma é fácil, duas é média, três é difícil. Os desafios pedem jeitos opostos de jogar, então nenhuma partida leva todas."},
+			{"title": "Quando saem", "text": "Na hora em que você cumpre a meta. As que falam de receita, mercado ou meses seguidos saem no fechamento do mês."}
 		]},
 		{"id": "Painel", "points": [
 			{"title": "Para que serve", "text": "O resumo do lab: caixa, resultado, compute, modelo na API, fatia do mercado e holofote, com a evolução mês a mês."},

@@ -183,6 +183,8 @@ São as cores do material, antes da luz: na tela o piso e o gramado aparecem mai
 
 ### Peças
 
+**Troféus** são peças de 1 x 1 m sobre `_pedestal()`, com placa dourada na frente. O que os distingue de longe é a silhueta de cima do pedestal, então cada um tem uma só forma grande. Com o ícone da aba e o contorno âmbar do aviso, eles são a cara das conquistas. Ganha-se um prêmio que fica à vista no escritório; paga-se uma peça nova por objeto, e por isso só 13 das 48 conquistas têm um.
+
 ![Vitrine das peças: postos, avatares, avisos e racks nos três estados](img/pecas-3d.png)
 
 A fonte é [`arte/blender/pecas.py`](../arte/blender/pecas.py): cada função modela uma peça e exporta um `.glb` em `assets/modelos/`. Para mudar uma peça, edite a função e rode:
@@ -209,6 +211,8 @@ godot --headless --import
 | Quadro / aviso grave / aviso de atenção | 62 / 16 / 336 |
 | Antena / guindaste / placa de terreno | 478 / 472 / 88 |
 | Chão (gramado, caminho, obra) | 2 |
+| Troféus: paper / globo / foguete | 158 / 558 / 368 |
+| Troféus: robô / escudo / garagem | 430 / 214 / 238 |
 
 - **Um material para tudo.** Cada face aponta para um quadradinho de `paleta.png`, e `peca.gdshader` troca equipe, pele, cabelo e luzes por instância. Assim todas as cópias de uma peça saem numa chamada de desenho.
 - **Membros que se mexem.** O segundo UV da malha marca braços e pernas (U = 0,125 e 0,25 pernas, 0,375 e 0,5 braços, x negativo primeiro; V = quanto a junta do meio dobra) e o shader gira cada um conforme `Pecas.Gesto`. Malha sem a marca fica parada.
