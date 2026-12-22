@@ -54,7 +54,6 @@ func _notification(what: int) -> void:
 func _habilidades(f: Dictionary) -> VBoxContainer:
 	var box := Glossary.title(UIKit.card("Habilidades"), "fundador")
 	var espera := FounderSystem.focus_wait(sim)
-	box.add_child(UIKit.wrap("A habilidade em foco vale inteira e ganha experiência todo mês. As outras valem %s." % UIKit.pct(float(FounderSystem.cfg(sim).off_focus_share), 0)))
 	var linhas := []
 	for s in sim.data.get_all("founder_skill"):
 		var id: String = s.id
@@ -88,7 +87,7 @@ func _historia(f: Dictionary) -> VBoxContainer:
 ## Uma linha por habilidade, uma coluna por nível, dois caminhos em cada.
 func _especializacoes(f: Dictionary) -> VBoxContainer:
 	var box := Glossary.title(UIKit.card("Especializações"), "especializacao_fundador")
-	box.add_child(UIKit.wrap("Cada nível abre dois caminhos, e escolher um fecha o outro para sempre. Valem com qualquer foco."))
+	box.add_child(UIKit.muted("Escolher um caminho fecha o outro para sempre.", 13))
 	var grade := GridContainer.new()
 	grade.columns = 5
 	grade.add_theme_constant_override("h_separation", 8)

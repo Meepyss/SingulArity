@@ -15,7 +15,6 @@ var _detail: VBoxContainer
 
 func _ready() -> void:
 	var head := UIKit.card("Glossário")
-	head.add_child(UIKit.wrap("Todo termo com um ? ao lado, em qualquer aba, abre aqui. Os números das fórmulas vêm do balanceamento atual da partida.", 13))
 	_search = LineEdit.new()
 	_search.placeholder_text = "Buscar termo (ex.: diluição, MoE, runway)"
 	_search.custom_minimum_size.x = 420

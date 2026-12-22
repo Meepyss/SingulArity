@@ -145,7 +145,6 @@ static func _texto_erro(id: String, pontos: float) -> String:
 ## Escolha do modelo que trabalha no lab e o compute reservado a ele.
 static func modelo_da_casa(sim: Simulation) -> VBoxContainer:
 	var caixa := Glossary.title(UIKit.card("Modelo da casa"), "modelo_da_casa")
-	caixa.add_child(UIKit.wrap("Um modelo seu pode trabalhar com as equipes, mesmo antes de ser lançado. Capacidade libera mais autonomia, segurança evita erros e um modelo barato de servir gasta menos compute. Depois, escolha a autonomia de cada equipe."))
 	var modelos := AutomationSystem.usable_models(sim)
 	modelos.sort_custom(func(a, b): return a.capability > b.capability)
 	var atual := AutomationSystem.model(sim)
@@ -212,7 +211,6 @@ static func _texto_lider(sim: Simulation, id: String, lider: Dictionary, pessoas
 ## Conflitos, com a mediação à mão, e as melhores parcerias.
 static func relacoes(sim: Simulation) -> VBoxContainer:
 	var caixa := Glossary.title(UIKit.card("Relações na equipe"), "relacoes")
-	caixa.add_child(UIKit.wrap("Quem divide equipe se aproxima ou se afasta todo mês, conforme personalidade e afinidade. Relação boa sobe a produção e a moral; conflito derruba as duas. Quando um grande parceiro vai embora, quem fica sente."))
 	var conflitos := TeamSystem.conflicts(sim)
 	var parcerias := TeamSystem.partners(sim)
 	if conflitos.is_empty() and parcerias.is_empty():

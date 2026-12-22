@@ -48,19 +48,20 @@ func rebuild() -> void:
 func _api_kpis() -> Control:
 	var s := sim.state
 	var row := UIKit.hbox(12)
-	row.add_child(Glossary.kpi(UIKit.kpi("Preço da API", UIKit.preco(s.api_price),
-		"referência do mercado: %s" % UIKit.preco(MarketSystem.reference_price(sim, sim.clock.date))), "preco_api"))
+	row.add_child(_com_grafico(Glossary.kpi(UIKit.kpi("Preço da API", UIKit.preco(s.api_price),
+		"referência do mercado: %s" % UIKit.preco(MarketSystem.reference_price(sim, sim.clock.date))), "preco_api"), MiniLinha.new(_serie("api_price"))))
 	var labs := Cartoes.ordem_placar(sim)
 	var lugar := labs.find_custom(func(l): return l.id == "player") + 1
-	row.add_child(Glossary.kpi(UIKit.kpi("Market share", UIKit.pct(s.market_share), "%dº de %d labs" % [lugar, labs.size()] if s.market_share > 0.0 else "ainda sem clientes"), "market_share"))
+	row.add_child(_com_grafico(Glossary.kpi(UIKit.kpi("Market share", UIKit.pct(s.market_share), "%dº de %d labs" % [lugar, labs.size()] if s.market_share > 0.0 else "ainda sem clientes"), "market_share"), MiniLinha.new(_serie("market_share"), 0.05)))
 	var m := s.last_market
 	var receita := float(m.get("revenue", {}).get("player", 0.0))
-	row.add_child(UIKit.kpi("Receita da API", UIKit.money_short(receita), "no último mês"))
+	row.add_child(_com_grafico(UIKit.kpi("Receita da API", UIKit.money_short(receita), "no último mês"),
+		MiniLinha.new(s.statements.map(func(l): return float(l.get("api_revenue", l.revenue))))))
 	var pedida := float(m.get("player_demand", 0.0))
 	var parte := float(m.get("player_served", 0.0)) / pedida if pedida > 0.0 else 0.0
-	row.add_child(Glossary.kpi(UIKit.kpi("Demanda atendida", UIKit.pct(parte, 0) if pedida > 0.0 else "—",
+	row.add_child(_com_grafico(Glossary.kpi(UIKit.kpi("Demanda atendida", UIKit.pct(parte, 0) if pedida > 0.0 else "—",
 		"de %s no último mês" % UIKit.tokens(pedida) if pedida > 0.0 else "ninguém pediu ainda",
-		UIKit.WARN if pedida > 0.0 and parte < 0.99 else UIKit.TEXT), "capacidade_atendimento"))
+		UIKit.WARN if pedida > 0.0 and parte < 0.99 else UIKit.TEXT), "capacidade_atendimento"), BarraMetas.new(parte, 1.0)))
 	return row
 
 
@@ -81,7 +82,6 @@ func _price_card() -> VBoxContainer:
 	_preview = UIKit.vbox(8)
 	api.add_child(_preview)
 	_update_preview()
-	_explicar(api, "preco", "Clientes escolhem entre os modelos no ar pesando capacidade, segurança e preço. Preço baixo traz volume, mas só vende o que o compute de inferência consegue servir. Eles migram aos poucos: metade da mudança acontece a cada mês. A previsão usa o mercado de hoje.")
 	return api
 
 
@@ -95,7 +95,7 @@ func _last_month_card() -> VBoxContainer:
 	for lab_id in ids:
 		var name: String = s.company_name if lab_id == "player" else sim.data.get_item("rival", lab_id).get("name", lab_id)
 		srows.append([UIKit.lab_tag(name, lab_id), UIKit.tokens(m.demand[lab_id]), UIKit.tokens(m.served[lab_id]),
-			UIKit.pct(m.shares.get(lab_id, 0.0)), UIKit.money_short(m.revenue[lab_id])])
+			_barra_com_texto(m.shares.get(lab_id, 0.0), 1.0, UIKit.pct(m.shares.get(lab_id, 0.0))), UIKit.money_short(m.revenue[lab_id])])
 	mk.add_child(UIKit.table(["Lab", "Demanda", "Atendido", "Share", "Receita"], srows))
 	mk.add_child(UIKit.muted("Potencial %s · adoção %s · preço de referência %s" % [UIKit.tokens(m.potential), UIKit.pct(m.adoption, 0), UIKit.preco(m.reference_price)], 13))
 	return mk
@@ -133,7 +133,6 @@ func _ranking_card() -> VBoxContainer:
 			rebuild())
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		board.add_child(b)
-	_explicar(board, "ranking", "Benchmarks saturam: os fáceis chegam perto de 100 e testes novos aparecem com o tempo.")
 	return board
 
 
@@ -149,12 +148,13 @@ func _spotlight_kpis() -> Control:
 	var mat := SpotlightSystem.maturity(sim)
 	var grants := int(s.statements.back().get("grants", 0)) if not s.statements.is_empty() else 0
 	var row := UIKit.hbox(12)
-	row.add_child(Glossary.kpi(UIKit.kpi("Seu holofote", UIKit.num(SpotlightSystem.value(sim), 0),
-		"cai %s no próximo mês" % UIKit.num(SpotlightSystem.next_decay(sim), 1)), "holofote"))
-	row.add_child(UIKit.kpi("Sua parte da atenção", UIKit.pct(SpotlightSystem.attention_share(sim), 0), "entre todos os labs"))
-	row.add_child(UIKit.kpi("Bolsas", UIKit.money_short(grants), "no último mês, de um bolo de %s/mês hoje" % UIKit.money_short(SpotlightSystem.grant_pool(sim, sim.clock.date))))
-	row.add_child(Glossary.kpi(UIKit.kpi("Maturidade do mercado", "%d / 100" % int(mat),
-		"%s · tamanho %s do de referência" % [SpotlightSystem.stage_name(mat), UIKit.pct(SpotlightSystem.market_mult(sim, sim.clock.date), 0)]), "maturidade_mercado"))
+	row.add_child(_com_grafico(Glossary.kpi(UIKit.kpi("Seu holofote", UIKit.num(SpotlightSystem.value(sim), 0),
+		"cai %s no próximo mês" % UIKit.num(SpotlightSystem.next_decay(sim), 1)), "holofote"), MiniLinha.new(_serie("spotlight"), 10.0)))
+	var atencao := SpotlightSystem.attention_share(sim)
+	row.add_child(_com_grafico(UIKit.kpi("Sua parte da atenção", UIKit.pct(atencao, 0), "entre todos os labs"), BarraMetas.new(atencao, 1.0)))
+	row.add_child(_com_grafico(UIKit.kpi("Bolsas", UIKit.money_short(grants), "no último mês, de um bolo de %s/mês hoje" % UIKit.money_short(SpotlightSystem.grant_pool(sim, sim.clock.date))), MiniLinha.new(_serie("grants"))))
+	row.add_child(_com_grafico(Glossary.kpi(UIKit.kpi("Maturidade do mercado", "%d / 100" % int(mat),
+		"%s · tamanho %s do de referência" % [SpotlightSystem.stage_name(mat), UIKit.pct(SpotlightSystem.market_mult(sim, sim.clock.date), 0)]), "maturidade_mercado"), BarraMetas.new(mat, 100.0)))
 	return row
 
 
@@ -165,7 +165,7 @@ func _spotlight_card() -> VBoxContainer:
 	var ids := SpotlightSystem.contenders(sim)
 	ids.sort_custom(func(a, b): return SpotlightSystem.value(sim, a) > SpotlightSystem.value(sim, b))
 	for id in ids:
-		rows.append([UIKit.lab_tag(SpotlightSystem.lab_name(sim, id), id), UIKit.num(SpotlightSystem.value(sim, id), 0), UIKit.pct(SpotlightSystem.attention_share(sim, id), 0)])
+		rows.append([UIKit.lab_tag(SpotlightSystem.lab_name(sim, id), id), UIKit.num(SpotlightSystem.value(sim, id), 0), _barra_com_texto(SpotlightSystem.attention_share(sim, id), 1.0, UIKit.pct(SpotlightSystem.attention_share(sim, id), 0))])
 	card.add_child(UIKit.table(["Lab", "Holofote", "Atenção"], rows, 0))
 	var mine := sim.state.spotlight_log.filter(func(e): return e.lab_id == SpotlightSystem.PLAYER)
 	if not mine.is_empty():
@@ -173,7 +173,6 @@ func _spotlight_card() -> VBoxContainer:
 		for i in range(mine.size() - 1, maxi(mine.size() - 5, 0) - 1, -1):
 			var e: Dictionary = mine[i]
 			card.add_child(UIKit.muted("%s · +%s · %s" % [UIKit.date_br(e.date), UIKit.num(e.amount, 1), e.source], 13))
-	_explicar(card, "holofote", "No começo quase ninguém paga por IA: quem sobrevive é quem chama atenção, porque atenção vira bolsa de pesquisa, rodada e talento. A cada marco histórico o mercado amadurece e a receita de clientes passa a mandar. O holofote cai %d%% por mês; papers, lançamentos, recordes, pesos abertos e marcos fazem ele subir." % int(100 * float(SpotlightSystem.cfg(sim).decay)))
 	return card
 
 
@@ -216,7 +215,6 @@ func _rivals_card() -> VBoxContainer:
 		rows.append([UIKit.lab_tag(r.name, r.id), arch.get("name", r.archetype), UIKit.label(status, 0, color),
 			str(int(st.get("releases", 0))), (", ".join(branches) if not branches.is_empty() else "—") if known else "?"])
 	card.add_child(UIKit.table(["Lab", "Perfil", "Situação", "Modelos", "Ramos"], rows, 4))
-	_explicar(card, "rivais", "Cada lab tem um perfil. Startups vivem de rodadas, cortam preço quando você ganha mercado e podem quebrar. Big techs têm a matriz por trás. Labs abertos publicam papers, que barateiam a sua pesquisa.")
 	return card
 
 
@@ -245,6 +243,13 @@ func _update_preview() -> void:
 		["Demanda", UIKit.tokens(p.player_demand), UIKit.tokens(p.player_demand_target)],
 		["Capacidade de inferência", UIKit.tokens(p.player_capacity), UIKit.tokens(p.player_capacity)],
 		["Receita", UIKit.money_short(p.player_revenue), UIKit.money_short(target_rev)]]))
+	# Quanto da capacidade a demanda ocupa; a marca é o limite.
+	var maior := maxf(p.player_demand_target, p.player_capacity)
+	var uso := UIKit.hbox(8)
+	uso.add_child(UIKit.label("Uso da capacidade", 14))
+	uso.add_child(BarraMetas.new(p.player_demand_target, maior * 1.05, [p.player_capacity]))
+	uso.add_child(UIKit.label(UIKit.pct(p.player_demand_target / p.player_capacity, 0) if p.player_capacity > 0.0 else "sem capacidade", 14))
+	_preview.add_child(uso)
 	if p.player_demand_target > p.player_capacity:
 		_preview.add_child(UIKit.wrap("A demanda passa da capacidade: suba o preço ou mande mais compute para inferência.", 14, UIKit.WARN))
 
@@ -253,7 +258,6 @@ func _update_preview() -> void:
 ## provisório: a interface 3D deve ler `IntelSystem.view` e `IntelSystem.history`.
 func _intel_card() -> VBoxContainer:
 	var card := Glossary.title(UIKit.card("Inteligência e relações"), "inteligencia_rivais")
-	var c: Dictionary = sim.cfg.strategy.intel
 	var rc: Dictionary = sim.cfg.strategy.relations
 	var colors := {"hostil": UIKit.BAD, "cordial": UIKit.GOOD, "neutra": UIKit.TEXT}
 	for r in RivalSystem.active_rivals(sim):
@@ -291,6 +295,4 @@ func _intel_card() -> VBoxContainer:
 			for e in hist:
 				parts.append("%s %s" % [UIKit.month_br(str(e.date).substr(0, 7)), e.text])
 			card.add_child(UIKit.muted("Recentes: " + " · ".join(parts), 12))
-	_explicar(card, "intel", "Quanto você sabe de cada rival vem da reputação científica, de quem veio de lá para a sua equipe, de analistas (%s/mês por lab) e de parcerias. Com %d você vê o caixa estimado, com %d a pesquisa, com %d o próximo lançamento e recebe um aviso antes." % [
-		UIKit.money(int(c.analysts_cost)), int(c.levels.cash), int(c.levels.research), int(c.levels.launch)])
 	return card

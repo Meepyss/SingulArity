@@ -43,9 +43,12 @@ As sete cores de lab foram escolhidas para continuar distintas entre si em visã
 - **O que pede decisão tem lugar próprio.** `Pendencias.listar(sim)` alimenta a lista "Precisa de você" e as marcas no dock e nas plaquinhas. Só entra o que o jogador resolve com uma ação, com o nome da aba onde se resolve. Fato consumado vai para o log.
 - **Aviso rápido leva o símbolo do nível,** não só a borda colorida.
 - **O que o jogador digitou não some** quando a aba se refaz no fechamento do mês (hoje: preço da API).
-- **O essencial primeiro.** Na aba: números no topo, depois a ação, depois as tabelas, e por fim a explicação, em "Como funciona" (`GamePanel._explicar`). Ela vem aberta nos 12 primeiros meses e recolhida depois; o clique do jogador vale mais que a regra. O "?" ao lado do termo continua abrindo o Glossário.
-- **Aba comprida se divide em sub-abas** (`GamePanel.subabas()`), a mais usada primeiro. Hoje: Mercado. As outras entram uma por vez.
-- **Lista longa mostra os 15 primeiros** e um botão "Ver todos". O modelo que está na API do jogador aparece sempre.
+- **O essencial primeiro.** Na aba: números no topo, depois a ação, depois as tabelas.
+- **Tela não explica, mostra.** Como o jogo funciona se aprende no tutorial e no "?", que abre o Glossário. Na tela só fica texto de estado ("Nenhum produto ainda"), de perigo e de ação sem volta. Os textos que saíram estão em `docs/textos-para-tutorial.md`.
+- **Número com forma.** KPI com histórico leva uma `MiniLinha` (24 meses, sem eixo); proporção ou meta leva uma `BarraMetas`, em que o traço é a meta e o fim escuro é o teto. Nenhum valor aparece só no desenho.
+- **Ganho e perda levam ▲▼ ou +/-,** e a cor só acompanha.
+- **Aba comprida se divide em sub-abas** (`GamePanel.subabas()`), a mais usada primeiro. Hoje: Mercado e Estratégia. As outras entram uma por vez.
+- **Lista longa mostra só os primeiros** (15 no ranking, 8 em papers) e um botão "Ver todos". O modelo que está na API do jogador aparece sempre.
 - **Três níveis:** urgente (losango vermelho), atenção (bola amarela) e sugestão (ponto, sem marca).
 - **Cor nunca sozinha.** Todo nível tem símbolo em `UIKit.LEVEL_SYMBOLS`. No log, quem carrega a cor é o símbolo; o texto fica neutro.
 - **Confirmar só o que é grave ou sem volta,** com `UIKit.confirm(título, efeito, ação, callback)`. O texto diz o que se perde e o botão nomeia a ação; nunca "Tem certeza?" com "Sim". Hoje: demitir, cancelar treino, pesos abertos, IPO, ramo que fecha outro, carregar e sair para o menu inicial.
@@ -205,7 +208,9 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 | Cor chapada sem textura no 3D | Arte barata e poucos materiais | Menos riqueza de perto; o zoom máximo precisa de limite |
 | Pendências calculadas do estado, sem guardar "lido" | Some sozinha quando resolvida e não entra no save | O jogador não consegue dispensar uma sugestão que não quer seguir |
 | Confirmação em ações sem volta | Um clique errado não custa a partida | Um clique a mais para quem já decidiu |
-| Sub-abas e explicação recolhida | Preço, demanda e receita aparecem sem rolar | Um clique a mais para ir de rivais a ranking; a escolha de abrir a explicação vale só até fechar o jogo |
+| Sub-abas | Preço, demanda e receita aparecem sem rolar | Um clique a mais para ir de rivais a ranking |
+| Telas sem explicação | Menos texto entre o jogador e o número | Quem pula o tutorial depende do "?" para entender uma regra |
+| Mini-linha sem eixo nos KPIs | Dá para ver subir ou cair sem ler | Não serve para comparar um KPI com outro: cada linha tem a sua escala |
 | Campus como tela do jogo | Um jogo só: a decisão acontece onde a coisa está | Mais custo de vídeo que painéis 2D; quem quer só números abre as abas pelo teclado |
 | Prédio que se monta sozinho | Funciona já, sem regra nova nem save | O jogador ainda não constrói nem escolhe onde ficam as coisas |
 | Caminhada em ângulo reto, sem malha de navegação | Barata e sem rebake quando o prédio cresce | Pessoas podem se atravessar; não serve para planta livre |
