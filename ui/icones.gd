@@ -19,6 +19,12 @@ const TRACOS := {
 	"avisos": "M12 3l6 9-6 9-6-9zM12 9v4",
 	"placar": "M3 20h18M5 20v-7h4v7M10 20V5h4v15M15 20v-10h4v10",
 	"log": "M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11",
+	"area_arquitetura": "M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5",
+	"area_treino": "M4 4v16h16M7 6c1 8 5 10 12 10",
+	"area_dados": "M5 6c0-4 14-4 14 0s-14 4-14 0v12c0 4 14 4 14 0V6M5 12c0 4 14 4 14 0",
+	"area_alinhamento": "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",
+	"area_eficiencia": "M13 3L5 14h6l-1 7 8-11h-6z",
+	"area_produto": "M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5",
 	"gloss": "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6",
 }
 
