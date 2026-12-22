@@ -17,6 +17,7 @@ Textos do jogo, comentários, nomes de arquivos de dados, commits e PRs são em 
 | Proposta de ritmo da Fase 2 (eras, calendário, pesquisa com áreas, ordem dos próximos PRs) | [`docs/plano-ritmo-fase2.md`](docs/plano-ritmo-fase2.md) |
 | Referência de design (Software Inc) e a tradução de cada sistema para o tema de IA | [`docs/referencia-software-inc.md`](docs/referencia-software-inc.md) |
 | Estilo visual: cores, fontes, componentes, janelas e mundo 3D | [`docs/guia-visual.md`](docs/guia-visual.md) |
+| Skills de direção de arte, interface e sensação de jogo, com a origem de cada uma | [`.claude/skills/README.md`](.claude/skills/README.md) |
 | Índice e regras de manutenção dos documentos | [`docs/README.md`](docs/README.md) |
 
 Ordem de autoridade quando houver conflito: **código e testes > `README.md` > `docs/`**. Os arquivos em `docs/` são cópias de documentos de planejamento e podem estar atrasados em relação ao código.
