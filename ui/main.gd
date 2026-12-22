@@ -51,6 +51,7 @@ var _janelas: Dictionary = {}  # nome -> Janela
 var _cards: Control   # camada dos cards; some enquanto há aba aberta
 var _abas: Control    # camada das abas
 var _etiquetas: Etiquetas
+var _tutorial: Tutorial
 var _barra: PanelContainer
 var _dock: PanelContainer
 var _dock_buttons: Dictionary = {}
@@ -82,6 +83,7 @@ var _overlay_closable := false
 var _slot: String = SaveSystem.SLOTS[0]  # onde a partida atual salva
 var _novo := {}  # rascunho da partida nova: {mundo, fundador}, para ir e voltar entre os passos
 var _resume_after := false
+var _com_tutorial := false  # a partida que vai começar pediu o tutorial
 var _clique := Vector2.INF  # onde o botão desceu, enquanto não vira arrasto
 var _arrastando := false
 var _arrumar_pendente := true
@@ -97,7 +99,9 @@ func _ready() -> void:
 	Preferencias.aplicar_tela()
 	get_viewport().size_changed.connect(func(): _arrumar_pendente = true)
 	EventBus.day_passed.connect(func(_d): _on_day())
-	EventBus.paused_changed.connect(func(_p): _refresh_top())
+	EventBus.paused_changed.connect(func(_p):
+		_refresh_top()
+		_tutorial.conferir())
 	EventBus.speed_changed.connect(func(_s): _refresh_top())
 	EventBus.game_started.connect(_on_game_started)
 	EventBus.month_closed.connect(func(_r): _mark_all_dirty())
@@ -305,6 +309,9 @@ func _build_ui() -> void:
 	for c in CARDS:
 		_janelas[c[0]].visible = c[4]
 	_marcar_dock()
+
+	_tutorial = Tutorial.new(self)
+	add_child(_tutorial)
 
 	_toast = UIKit.wrap("", 15, UIKit.TEXT)
 	_toast.visible = false
@@ -585,7 +592,7 @@ func _abrir_menu_inicial(tela: String = "") -> void:
 
 
 func _mostrar_hud(visivel: bool) -> void:
-	for c in [_barra, _dock, _cards, _abas]:
+	for c in [_barra, _dock, _cards, _abas, _tutorial]:
 		c.visible = visivel
 	if visivel:
 		_marcar_dock()
@@ -601,6 +608,7 @@ func _carregar(slot: String) -> void:
 func _comecar_partida(mundo: Dictionary, slot: String) -> void:
 	_novo.merge({"mundo": mundo, "slot": slot}, true)
 	_slot = slot
+	_com_tutorial = mundo.tutorial
 	GameState.new_game(WorldSetup.seed_of(mundo), WorldSetup.overrides(GameState.data, mundo))
 
 
@@ -637,6 +645,10 @@ func _on_escape() -> void:
 
 func _on_game_started(_loaded: bool) -> void:
 	_close_overlay()
+	if _com_tutorial:
+		_com_tutorial = false
+		Roteiro.comecar(GameState.sim)
+	_tutorial.reiniciar()
 	for p in PANELS:
 		_janelas[p[0]].visible = false
 	_janelas[PESSOA].fechar()
@@ -669,6 +681,7 @@ func open_glossary(term_id: String) -> void:
 
 func _on_day() -> void:
 	_refresh_top()
+	_tutorial.conferir()
 	_refresh_pending()
 	_atualizar_etiquetas()
 	for panel in _panels:
@@ -681,6 +694,7 @@ func _mark_all_dirty() -> void:
 		_dirty[nome] = true
 	_refresh_top()
 	_refresh_pending()
+	_tutorial.conferir()
 	if GameState.has_game():
 		campus.atualizar()
 		_atualizar_etiquetas()
@@ -909,6 +923,13 @@ func _show_menu() -> void:
 	box.add_child(load_button)
 	box.add_child(UIKit.button("Sair para o menu inicial", _guard_progress.bind("Sair para o menu inicial?", "Sair", _sair_para_o_menu),
 		"Outra partida, outro save ou fechar o jogo"))
+	var ligado := Roteiro.ligado(GameState.sim)
+	box.add_child(UIKit.button("Desligar o tutorial" if ligado else "Ligar o tutorial", func():
+		_dismiss_overlay()
+		if ligado:
+			_tutorial.desligar()
+		else:
+			_tutorial.ligar(), "Passo a passo até o primeiro modelo. Pula o que você já fez"))
 	box.add_child(HSeparator.new())
 	MenuInicial.ajustes(box, func(v):
 		_set_ui_scale(v)
@@ -938,6 +959,7 @@ func _sair_para_o_menu() -> void:
 func _show_founder() -> void:
 	var started := GameState.sim.state.is_funded()
 	var box := _open_overlay(1180, started)
+	_por_faixa(box, "fundador")
 	var tela := CriacaoFundador.new(GameState.sim, _novo.get("fundador", {}), not started)
 	tela.voltou.connect(func():
 		_novo["fundador"] = tela.rascunho()
@@ -951,10 +973,18 @@ func _show_founder() -> void:
 	box.add_child(tela)
 
 
+## O passo do tutorial, se for o desta janela.
+func _por_faixa(box: VBoxContainer, passo: String) -> void:
+	var faixa := Tutorial.faixa(GameState.sim, passo)
+	if faixa != null:
+		box.add_child(faixa)
+
+
 func _show_funding() -> void:
 	var sim := GameState.sim
 	var box := _open_overlay(900)
 	box.add_child(UIKit.heading("Rodada seed", 26))
+	_por_faixa(box, "rodada")
 	box.add_child(UIKit.wrap("Janeiro de 2017. %s tem %s no banco e uma ideia: modelos de linguagem vão mudar tudo. Escolha quem financia o começo do %s. Não há resposta certa: menos diluição significa menos dinheiro para errar." % [
 		sim.state.founder.get("name", "Você"), UIKit.money(sim.state.cash), sim.state.company_name], 15, UIKit.TEXT))
 	var row := UIKit.hbox(12)
@@ -979,6 +1009,7 @@ func _show_jobs() -> void:
 	var sim := GameState.sim
 	var box := _open_overlay(760, true)
 	box.add_child(UIKit.heading("Primeiro trabalho: contratar", 26))
+	_por_faixa(box, "vagas")
 	box.add_child(UIKit.wrap("Por enquanto o %s é só %s e uma garagem. Quem você procura primeiro?" % [
 		sim.state.company_name, sim.state.founder.get("name", "você")], 15, UIKit.TEXT))
 	box.add_child(Vagas.escolher(sim, _dismiss_overlay))
