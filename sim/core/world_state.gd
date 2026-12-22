@@ -47,6 +47,12 @@ var work_pace: String = "normal"
 var teams: Dictionary = {}            # equipe -> {name, leader, focus, focus_since}
 var bonds: Dictionary = {}            # "id|id" -> {value, chemistry, mediated}
 
+# Projetos e produtos (ver ProjectSystem)
+var projects: Array = []               # em andamento
+var products: Array = []               # prontos e lançados
+var internal: Dictionary = {}          # projeto interno -> nível
+var projects_done: int = 0             # entregas desde o começo
+
 # Compute
 var clusters: Array = []
 var training_share: float = 0.7      # fração do compute que vai para treino; o resto serve a API
@@ -150,7 +156,7 @@ func _init() -> void:
 func reset_month_acc() -> void:
 	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0, "grants": 0,
 		"events": 0, "awards": 0, "intel": 0, "incidents": 0, "infra": 0.0, "capex": 0,
-		"products": 0, "chat_revenue": 0, "enterprise_revenue": 0, "talent": 0}
+		"products": 0, "chat_revenue": 0, "enterprise_revenue": 0, "software_revenue": 0, "talent": 0}
 
 
 func is_funded() -> bool:
@@ -252,7 +258,11 @@ func _normalize_after_load() -> void:
 		_ints(k, ["months", "monthly_value", "penalty", "min_capability", "min_safety"])
 		if k.has("months_left"):
 			k.months_left = int(k.months_left)
-	for k in ["severance", "funding", "data", "legal", "grants", "events", "awards", "products", "chat_revenue", "enterprise_revenue", "talent"]:
+	for p in products:
+		_ints(p, ["version"])
+	for k in internal:
+		internal[k] = int(internal[k])
+	for k in ["severance", "funding", "data", "legal", "grants", "events", "awards", "products", "chat_revenue", "enterprise_revenue", "software_revenue", "talent"]:
 		month_acc[k] = int(month_acc.get(k, 0))
 	for k in ["salaries", "compute"]:
 		month_acc[k] = float(month_acc.get(k, 0.0))
@@ -338,7 +348,10 @@ func _base_metrics() -> Dictionary:
 		"culture": culture,
 		"stars": employees.filter(func(e): return e.get("star", false)).size(),
 		"talent_lost": talent_lost,
-		"product_revenue": int(last.get("chat_revenue", 0)) + int(last.get("enterprise_revenue", 0)),
+		"product_revenue": int(last.get("chat_revenue", 0)) + int(last.get("enterprise_revenue", 0)) + int(last.get("software_revenue", 0)),
+		"products_live": products.filter(func(p): return p.launched != "").size(),
+		"projects_active": projects.size(),
+		"projects_done": projects_done,
 		"relation_avg": _rival_avg("relation"),
 		"reputation_scars": reputation_scars.reduce(func(a, sc): return a + float(sc.amount), 0.0),
 		"founder_level": founder.get("skills", {}).values().reduce(func(a, v): return a + int(v), 0),
@@ -372,4 +385,5 @@ const _FIELDS := [
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
 	"datacenters", "owned_gpus", "energy", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
 	"campus", "founder", "teams", "bonds", "summary",
+	"projects", "products", "internal", "projects_done",
 ]

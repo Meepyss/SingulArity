@@ -1,0 +1,13 @@
+{
+	"type": "product_feature",
+	"_comentario": "Recursos de um produto. work: fração do trabalho do tipo. effects: appeal (atração), tokens (consumo por pessoa), elasticity (sensibilidade a preço), revenue (receita por pessoa), reputation (reputação pública por mês).",
+	"items": [
+		{"id": "memoria", "name": "Memória", "unlock_year": 2018, "work": 0.2, "gains": "Atrai mais gente", "pays": "30% mais tokens por pessoa", "effects": {"appeal": 0.35, "tokens": 0.3}},
+		{"id": "leve", "name": "Modo econômico", "unlock_year": 2018, "work": 0.2, "gains": "35% menos tokens por pessoa", "pays": "Atrai um pouco menos", "effects": {"appeal": -0.12, "tokens": -0.35}},
+		{"id": "gratuito", "name": "Plano gratuito", "unlock_year": 2018, "work": 0.1, "gains": "Atrai muito mais gente", "pays": "Receita por pessoa 35% menor e 20% mais tokens", "effects": {"appeal": 0.75, "revenue": -0.35, "tokens": 0.2}},
+		{"id": "protecao", "name": "Proteções extras", "unlock_year": 2018, "work": 0.25, "gains": "Reputação pública todo mês", "pays": "Atrai um pouco menos", "effects": {"appeal": -0.1, "reputation": 0.15}},
+		{"id": "integracoes", "name": "Integrações", "unlock_year": 2019, "work": 0.4, "gains": "Atrai mais gente", "pays": "40% mais trabalho", "effects": {"appeal": 0.45}},
+		{"id": "times", "name": "Plano para empresas", "unlock_year": 2020, "work": 0.35, "gains": "Clientes aceitam preço maior", "pays": "35% mais trabalho", "effects": {"elasticity": -0.45}},
+		{"id": "voz", "name": "Voz", "unlock_year": 2021, "work": 0.3, "gains": "Atrai bem mais gente", "pays": "30% mais trabalho e 40% mais tokens", "effects": {"appeal": 0.6, "tokens": 0.4}}
+	]
+}

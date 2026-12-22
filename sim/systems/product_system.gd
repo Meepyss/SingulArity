@@ -60,7 +60,7 @@ static func reserved_tokens(sim: Simulation) -> float:
 		total += float(sim.state.chat.users) * float(cfg(sim).chat_tokens_m_per_user)
 	for k in sim.state.enterprise_contracts:
 		total += float(k.tokens_m)
-	return total
+	return total + ProjectSystem.reserved_tokens(sim)
 
 
 ## Capacidade que sobra para a API depois de chat e contratos.
@@ -78,7 +78,7 @@ static func served_fraction(sim: Simulation) -> float:
 
 ## Custo fixo mensal dos produtos (entra no run rate).
 static func monthly_fixed(sim: Simulation) -> int:
-	return int(cfg(sim).chat_monthly_fixed) if sim.state.chat.get("launched", false) else 0
+	return (int(cfg(sim).chat_monthly_fixed) if sim.state.chat.get("launched", false) else 0) + ProjectSystem.monthly_fixed(sim)
 
 
 ## Fração atendida se um contrato pedindo `extra_tokens` fosse aceito agora.
@@ -327,5 +327,6 @@ static func tick_month(sim: Simulation, closed: SimDate, date: SimDate) -> void:
 	var served := served_fraction(sim)
 	_tick_chat(sim, closed, served)
 	_tick_contracts(sim, closed, served)
+	ProjectSystem.tick_products(sim, closed, served)
 	_tick_apps(sim, closed)
 	_tick_offers(sim, date)

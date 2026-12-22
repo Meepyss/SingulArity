@@ -72,7 +72,8 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 	var api_revenue := revenue
 	var chat_revenue := int(acc.get("chat_revenue", 0))
 	var enterprise_revenue := int(acc.get("enterprise_revenue", 0))
-	revenue = api_revenue + chat_revenue + enterprise_revenue
+	var software_revenue := int(acc.get("software_revenue", 0))
+	revenue = api_revenue + chat_revenue + enterprise_revenue + software_revenue
 	var grants := int(acc.get("grants", 0))
 	var awards := int(acc.get("awards", 0))
 	var contracts := ThresholdSystem.monthly_contracts(sim)
@@ -84,6 +85,7 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 		"api_revenue": api_revenue,
 		"chat_revenue": chat_revenue,
 		"enterprise_revenue": enterprise_revenue,
+		"software_revenue": software_revenue,
 		"grants": grants,
 		"awards": awards,
 		"contracts": contracts,

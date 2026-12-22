@@ -10,9 +10,9 @@ extends RefCounted
 ##   agressivo: contrata e aluga mais, aposta em modelos grandes
 
 const STYLES := {
-	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}},
-	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}},
-	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}},
+	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1},
+	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2},
+	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3},
 }
 
 ## Fundador de cada estilo: origem, pontos, ordem de foco (o próximo entra quando
@@ -60,6 +60,7 @@ func act(sim: Simulation) -> void:
 	_manage_research(sim)
 	_manage_models(sim)
 	_manage_products(sim)
+	_manage_projects(sim)
 	_manage_strategy(sim)
 	_manage_world(sim)
 	_manage_incidents(sim)
@@ -181,6 +182,8 @@ func _manage_people(sim: Simulation) -> void:
 	var s := sim.state
 	for team in style.team:
 		var want: int = style.team[team]
+		if team == "product" and sim.clock.date.year > sim.clock.start_date.year:
+			want += int(style.project_people)
 		while PeopleSystem.team(sim, team).size() < want and not s.candidates.is_empty():
 			var best: Dictionary = _best_candidate(sim, team)
 			if not _budget_ok(sim, int(best.salary)):
@@ -363,6 +366,42 @@ func _manage_products(sim: Simulation) -> void:
 	for o in sim.state.enterprise_offers.duplicate():
 		if ProductSystem.requirement_gap(sim, o) == "" and ProductSystem.reserved_tokens(sim) + float(o.tokens_m) <= capacity * float(c.bot_max_capacity_share):
 			sim.accept_enterprise(o.id)
+
+
+## Projetos: lança o que ficou pronto, cria o produto mais avançado que o modelo
+## sustenta, renova o que envelhece e, sem nada disso, melhora o lab. Usa só a
+## gente contratada a mais para o produto, e um projeto por vez.
+func _manage_projects(sim: Simulation) -> void:
+	var s := sim.state
+	var c := ProjectSystem.cfg(sim)
+	for p in s.products:
+		var t := ProjectSystem.type_of(sim, p)
+		if ProjectSystem.launch_block_reason(sim, p) == "" and s.cash > int(t.launch_cost) * int(c.bot_launch_cash_mult) and _budget_ok(sim, int(t.monthly_fixed)):
+			sim.launch_product(p.id, float(t.reference_price) * float(style.price_mult))
+	if not s.projects.is_empty():
+		return
+	var people := PeopleSystem.available(sim, "product").filter(func(e): return ProjectSystem.assign_block_reason(sim, e) == "")
+	people.sort_custom(func(a, b): return ProjectSystem.fit(sim, a) > ProjectSystem.fit(sim, b))
+	people = people.slice(0, int(style.project_people)).map(func(e): return e.id)
+	if people.is_empty():
+		return
+	var spec := {"people": people, "pace": "normal"}
+	var m := s.active_model()
+	var types := ProjectSystem.available_types(sim).filter(func(t):
+		return ProjectSystem.start_block_reason(sim, "novo", t.id) == "" and float(m.get("capability", 0.0)) >= float(t.min_capability) \
+			and s.cash > int(t.launch_cost) * int(c.bot_launch_cash_mult))
+	types.sort_custom(func(a, b): return a.min_capability > b.min_capability)
+	var full := ProductSystem.reserved_tokens(sim) > MarketSystem.player_capacity(sim, m) * float(c.bot_max_capacity_share)
+	var old := ProjectSystem.live(sim).filter(func(p): return ProjectSystem.staleness(sim, p) > 0.0)
+	if not types.is_empty() and not full:
+		spec.merge({"kind": "novo", "target": types[0].id, "features": ["memoria", "integracoes"] if sim.clock.date.year >= 2019 else ["memoria"]})
+	elif not old.is_empty():
+		old.sort_custom(func(a, b): return ProjectSystem.staleness(sim, a) > ProjectSystem.staleness(sim, b))
+		spec.merge({"kind": "versao", "target": old[0].id, "features": old[0].features})
+	else:
+		var next := ["ferramentas", "esteira", "bateria", "demo"].filter(func(id): return ProjectSystem.start_block_reason(sim, "interno", id) == "")
+		spec.merge({"kind": "interno", "target": next[0]})
+	sim.start_project(spec)
 
 
 ## Fase 2, no básico: filosofia do estilo, dados até cobrir o maior modelo

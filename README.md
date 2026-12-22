@@ -99,7 +99,8 @@ tools/               simulate.gd, ui_smoke.gd e análise em Python
 4. **Pesquisa.** Fila de prioridades na árvore. Técnicas "global" valem para todo modelo; técnicas "modelo" são escolhidas na spec e quase sempre têm custo (ex.: mistura de especialistas encarece o treino; contexto longo encarece a inferência).
 5. **Modelos.** Spec com tamanho, orçamento de compute (0,5x a 4x), fração de alinhamento (0 a 30%) e técnicas. A tela mostra a previsão de capacidade, segurança, custo de inferência e prazo antes de começar.
 6. **Mercado.** Lançar publica o modelo no leaderboard (com benchmarks) e coloca na API. O jogador define o preço por milhão de tokens e vê a previsão de demanda e receita.
-7. **Fim de jogo.** Caixa negativo por mais de 2 meses seguidos (configurável) é falência.
+7. **Produtos.** Tire gente das equipes para criar produtos com nome, recursos e preço próprios, ou melhorias para o lab. Até quatro projetos correm em paralelo.
+8. **Fim de jogo.** Caixa negativo por mais de 2 meses seguidos (configurável) é falência.
 
 O jogo acontece no campus 3D, que o jogador constrói (ver "Construir o campus"). Os candidatos esperam na recepção, a antena mostra a nuvem alugada e os datacenters aparecem em obra e depois com racks. Clique numa pessoa para contratar, trocar de equipe ou dar aumento; clique num lugar ou na plaquinha dele para abrir a aba correspondente.
 
@@ -126,7 +127,7 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 
 As regras estão em `sim/systems/campus_system.gd` e os números em `balance.json`, bloco `campus`. Save de antes desta versão ganha de graça o prédio em que a equipe cabe e uma mesa simples por pessoa.
 
-Atalhos: B constrói, Ctrl+Z desfaz a última compra do dia, espaço pausa, 1/2/3 mudam a velocidade, F1 a F12 abrem as abas, L abre o log, Esc fecha a janela aberta ou chama o menu. Câmera: arrastar ou WASD, roda do mouse, Q/E giram e C mostra o campus inteiro.
+Atalhos: B constrói, Ctrl+Z desfaz a última compra do dia, espaço pausa, 1/2/3 mudam a velocidade, F1 a F12 abrem as abas (menos o Glossário), L abre o log, Esc fecha a janela aberta ou chama o menu. Câmera: arrastar ou WASD, roda do mouse, Q/E giram e C mostra o campus inteiro.
 
 ## Como se joga (Fase 2)
 
@@ -695,7 +696,7 @@ Medido com o bot, 8 seeds e 96 meses, contra a main de antes deste épico:
 
 ### Produtos: chat, contratos enterprise, foco e apps
 
-A API era a única receita. Agora há quatro peças, todas em `ProductSystem` (`sim/systems/product_system.gd`), com números no bloco `products` de `balance.json`, focos em `data/products/focos.json` e clientes em `data/products/clientes.json`. Na interface ficam na aba Mercado (chat e contratos) e na spec do modelo (foco).
+A API era a única receita. Agora há quatro peças, todas em `ProductSystem` (`sim/systems/product_system.gd`), com números no bloco `products` de `balance.json`, focos em `data/products/focos.json` e clientes em `data/products/clientes.json`. Na interface ficam na aba Produtos (chat e contratos) e na spec do modelo (foco).
 
 - **Chat para consumidor** (a partir de 2019, modelo com capacidade 40+): lançar custa $500 mil e a operação $60 mil por mês. A fatia do público que assina segue uma logística da atratividade:
 
@@ -765,6 +766,42 @@ Medido com o bot, 36 seeds e 84 meses, contra a main com campus e fundador (medi
 | Capacidade | 106 / 112 / 125 | 105 / 114 / 126 |
 
 **Pontos de atenção:** no equilibrado, a mediana do caixa caiu 17%, mas ele varia muito entre partidas (metade central de $124 a 251 mi antes e de $100 a 256 mi depois). O foco do treino entra na capacidade e na segurança quando o treino começa, e trocar no meio só muda a velocidade. O bot sempre nomeia o mais apto e faz mediação quando pode pagar, então quem ignora as relações deve ver mais conflitos do que ele.
+
+### Projetos e produtos do lab
+
+Regras em `ProjectSystem` (`sim/systems/project_system.gd`), números no bloco `projects` de `balance.json` e conteúdo em `data/products/` (`linhas.json`, `recursos.json`, `projetos_internos.json`). Na interface, a aba Produtos reúne projetos, produtos, chat e contratos.
+
+- **Projeto:** até 4 ao mesmo tempo. Cada um tem alvo, nome, até 3 recursos, ritmo e pessoas. Quem entra sai da produção da equipe até a entrega, mas continua nela para salário, moral e relações. Líderes não entram.
+- **Trabalho por dia:** soma das aptidões ÷ 100, com expoente 0,85 pelo tamanho do grupo. A aptidão é 50% engenharia, 30% dados e 20% pesquisa. `ProjectSystem.output_of` é o único lugar que faz essa conta.
+- **Qualidade:** `25 + 0,6 × aptidão média de quem trabalhou`, mais o ritmo.
+- **Produto:** seis tipos entre 2018 e 2023, cada um com capacidade mínima. Vira assinatura mensal, usa a inferência antes da API e perde metade dos usuários por mês se o modelo não atingir o mínimo.
+- **Envelhecimento:** depois de 12 meses sem versão nova, a atração cai todo mês. A versão custa 35% do trabalho original, mais os recursos que entram.
+- **Projetos internos:** ferramentas de pesquisa, esteira de treino e bateria de testes, com três níveis permanentes; demonstração pública dá holofote e pode repetir.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Pôr alguém num projeto | Produto, versão ou melhoria permanente | O que a pessoa produziria na equipe |
+| Ritmo rápido | 25% menos trabalho | 12 pontos de qualidade |
+| Ritmo caprichado | 10 pontos de qualidade | 35% mais trabalho |
+| Mais recursos | Público, preço ou consumo melhores | Trabalho extra e a perda própria de cada recurso |
+| Versão nova | Qualidade renovada e fim do envelhecimento | Gente ocupada em algo que já existe |
+| Encerrar um produto | Compute e custo fixo de volta | A receita e 1 ponto de reputação pública |
+
+Medido com o bot, 36 seeds e 84 meses, contra a main com equipes (medianas no fim, cauteloso / equilibrado / agressivo):
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Falências em 36 partidas | 0 / 0 / 0 | 0 / 0 / 0 |
+| Caixa ($ mi) | 98 / 163 / 252 | 99 / 166 / 296 |
+| Receita de produtos no último mês, com chat e contratos ($ mi) | 2,8 / 2,7 / 4,6 | 3,1 / 4,4 / 8,4 |
+| Capacidade | 105 / 114 / 126 | 105 / 116 / 129 |
+| Moral | 63 / 67 / 72 | 63 / 67 / 71 |
+| Produtos no ar | - | 2 / 5 / 5 |
+| Projetos entregues | - | 3 / 7 / 10 |
+
+**Pontos de atenção:** o agressivo ganha mais porque tem gente sobrando para projetos, e parte da diferença vem de o bot contratar mais (18 para 21 pessoas). O caixa varia muito entre partidas, então a diferença do cauteloso e do equilibrado é ruído. A pesquisa continua em uma técnica por vez: o paralelo vale para projetos.
+
+**Save versão 16:** saves antigos abrem sem projetos nem produtos próprios.
 
 ### Pessoas avançado: disputa de talentos, estrelas e cultura
 

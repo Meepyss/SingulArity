@@ -53,7 +53,8 @@ Ao fim desta fase dá para jogar uma partida completa: captar dinheiro, contrata
 - [x] Moral básica, afetada por salário e carga de trabalho
 - [x] Alocar pessoas em equipes de pesquisa, treino ou produto
 - [x] Equipes com nome, líder e foco; relações, desejos, histórias e aprendizado das pessoas
-- [ ] Várias equipes da mesma função, cada uma num projeto
+- [x] Projetos em paralelo: grupos tirados das equipes para criar produtos, versões novas ou melhorias do lab
+- [ ] Várias equipes da mesma função, cada uma com líder e foco próprios
 
 ### Compute
 

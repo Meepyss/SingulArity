@@ -65,7 +65,7 @@ static func perk_active(sim: Simulation, person: Dictionary) -> bool:
 	var p := perk_of(sim, person)
 	if p.is_empty():
 		return false
-	return str(p.team) == "" or str(p.team) == str(person.team)
+	return str(p.team) == "" or (str(p.team) == str(person.team) and person.get("project", "") == "")
 
 
 ## Soma dos efeitos das habilidades ativas. Cada habilidade conta uma vez só:
@@ -110,16 +110,16 @@ static func culture_name(sim: Simulation) -> String:
 	return "mover rápido e quebrar coisas"
 
 
-## Modificadores somados de estrelas e cultura. Multiplicadores (velocidade,
+## Modificadores somados de estrelas, cultura e projetos internos. Multiplicadores (velocidade,
 ## talento) vêm como fator; segurança vem em pontos.
 static func modifier(sim: Simulation, key: String) -> float:
 	var c := cfg(sim)
 	var axis := culture_axis(sim)
 	match key:
 		"research_speed", "training_speed":
-			return (1.0 + perk_total(sim, key)) * (1.0 - axis * float(c.culture_speed_swing))
+			return (1.0 + perk_total(sim, key)) * (1.0 + ProjectSystem.bonus(sim, key)) * (1.0 - axis * float(c.culture_speed_swing))
 		"safety":
-			return perk_total(sim, "safety") + axis * float(c.culture_safety_points)
+			return perk_total(sim, "safety") + ProjectSystem.bonus(sim, "safety") + axis * float(c.culture_safety_points)
 		"talent":
 			return 1.0 + perk_total(sim, "talent")
 	return 0.0

@@ -20,7 +20,10 @@ static func pessoa(caixa: VBoxContainer, sim: Simulation, id: String, abrir: Cal
 		return false
 	caixa.add_child(UIKit.wrap(("★ " if e.star else "") + str(e.name), 16, UIKit.TEXT))
 	var papel := "Candidato do mês" if candidato else ("%s: %s" % ["Lidera" if TeamSystem.is_leader(sim, e) else "Equipe", TeamSystem.team_name(sim, e.team)])
-	caixa.add_child(UIKit.muted("%s · %s" % [papel, PeopleSystem.SKILL_NAMES[e.specialty]], 13))
+	var projeto := sim.state.find_by_id(sim.state.projects, str(e.get("project", "")))
+	if not projeto.is_empty():
+		papel += " · no projeto %s" % projeto.name
+	caixa.add_child(UIKit.wrap("%s · %s" % [papel, PeopleSystem.SKILL_NAMES[e.specialty]], 13))
 	var talento := TalentSystem.perk_of(sim, e)
 	if not talento.is_empty():
 		caixa.add_child(UIKit.wrap("%s: %s" % [talento.name, talento.description], 13))

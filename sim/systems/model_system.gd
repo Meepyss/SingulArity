@@ -69,7 +69,7 @@ static func estimate(sim: Simulation, spec: Dictionary) -> Dictionary:
 	if tpf * speed > 0.0:
 		compute_days = int(ceilf(scores.compute_pflop_days / (tpf * speed)))
 		eta = maxi(compute_days, floor_days)
-	if PeopleSystem.team(sim, "training").is_empty():
+	if PeopleSystem.available(sim, "training").is_empty():
 		errors.append("Coloque pelo menos uma pessoa na equipe de treino.")
 	if tpf <= 0.0:
 		errors.append("Sem compute de treino: alugue GPUs e ajuste a divisão treino/inferência.")
@@ -109,7 +109,7 @@ static func scores_for(sim: Simulation, size: Dictionary, budget_mult: float, al
 ## habilidade média) e habilidade média de segurança.
 static func team_quality(sim: Simulation) -> Dictionary:
 	var c: Dictionary = sim.cfg.training
-	var members := PeopleSystem.team(sim, "training")
+	var members := PeopleSystem.available(sim, "training")
 	if members.is_empty():
 		return {"capability": float(c.team_quality_min), "safety_skill": 0.0}
 	var skill := 0.0
@@ -154,7 +154,7 @@ static func stage_name(m: Dictionary) -> String:
 
 static func training_speed(sim: Simulation) -> float:
 	var c: Dictionary = sim.cfg.training
-	var members := PeopleSystem.team(sim, "training")
+	var members := PeopleSystem.available(sim, "training")
 	if members.is_empty():
 		return 0.0
 	var eff := float(c.team_efficiency_base)

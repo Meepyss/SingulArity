@@ -129,6 +129,8 @@ static func assign(sim: Simulation, employee_id: String, team: String) -> String
 	if not team in TEAMS:
 		return "Equipe inválida."
 	e.team = team
+	if team == "":
+		e["project"] = ""
 	return ""
 
 
@@ -162,6 +164,11 @@ static func productivity(sim: Simulation, person: Dictionary) -> float:
 
 static func team(sim: Simulation, team_id: String) -> Array:
 	return sim.state.employees.filter(func(e): return e.team == team_id)
+
+
+## Quem está de fato no trabalho da equipe, fora quem foi para um projeto.
+static func available(sim: Simulation, team_id: String) -> Array:
+	return sim.state.employees.filter(func(e): return e.team == team_id and e.get("project", "") == "")
 
 
 static func total_salaries(sim: Simulation) -> int:
