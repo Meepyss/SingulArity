@@ -1,8 +1,8 @@
 extends Node
 ## Telemetria da partida (autoload "Telemetry").
 ##
-## Abre um CSV novo a cada partida iniciada ou carregada e grava uma linha a
-## cada mês fechado. Arquivos ficam em user://telemetry (no Linux:
+## Grava uma linha a cada mês fechado. O CSV nasce no primeiro mês: abrir o menu
+## inicial, que mostra o último save ao fundo, não pode deixar arquivo vazio. Arquivos ficam em user://telemetry (no Linux:
 ## ~/.local/share/godot/app_userdata/SingulArity/telemetry). O botão "Abrir pasta
 ## da telemetria" na tela de debug abre esse caminho.
 
@@ -12,6 +12,8 @@ const TELEMETRY_DIR := "user://telemetry"
 var enabled: bool = true
 
 var writer := TelemetryWriter.new()
+var _from_save := false
+var _failed := false
 
 
 func _ready() -> void:
@@ -21,11 +23,14 @@ func _ready() -> void:
 
 func _on_game_started(loaded: bool) -> void:
 	writer.close()
-	if not enabled:
-		return
+	_from_save = loaded
+	_failed = false
+
+
+func _open() -> void:
 	var seed_value := GameState.sim.rng.master_seed
 	var run_id := TelemetryWriter.default_run_id(seed_value)
-	if loaded:
+	if _from_save:
 		run_id += "_load"
 	# Duas partidas no mesmo segundo (ex.: novo jogo e carregar logo depois)
 	# não podem sobrescrever o mesmo arquivo.
@@ -38,14 +43,19 @@ func _on_game_started(loaded: bool) -> void:
 		"run_id": run_id,
 		"seed": seed_value,
 		"game_version": Simulation.game_version(),
-		"from_save": loaded,
+		"from_save": _from_save,
 	}
 	var err := writer.open(TELEMETRY_DIR.path_join(run_id + ".csv"), meta)
-	if err != OK:
+	_failed = err != OK
+	if _failed:
 		push_warning("Telemetria desligada: não deu para criar o arquivo (%s)" % error_string(err))
 
 
 func _on_month_closed(row: Dictionary) -> void:
+	if not enabled or _failed:
+		return
+	if not writer.is_open():
+		_open()
 	writer.write_row(row)
 
 

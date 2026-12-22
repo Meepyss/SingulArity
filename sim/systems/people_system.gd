@@ -18,9 +18,29 @@ static func cfg(sim: Simulation) -> Dictionary:
 
 # --- Candidatos -------------------------------------------------------------
 
+## Abre as vagas do lab ou troca a área pedida ("" = qualquer uma). A partida
+## começa sem vaga e sem candidato: é a primeira decisão do jogador. Na abertura
+## os candidatos chegam na hora; depois, a troca vale na próxima leva, senão
+## daria para sortear a lista até vir uma estrela.
+static func open_jobs(sim: Simulation, area: String) -> String:
+	if area != "" and not area in SKILLS:
+		return "Área inválida."
+	var first := sim.state.jobs.is_empty()
+	sim.state.jobs = {"area": area, "since": sim.clock.date.to_iso() if first else str(sim.state.jobs.since)}
+	if first:
+		refresh_candidates(sim)
+	return ""
+
+
+static func jobs_open(sim: Simulation) -> bool:
+	return not sim.state.jobs.is_empty()
+
+
 static func refresh_candidates(sim: Simulation) -> void:
 	var s := sim.state
 	s.candidates.clear()
+	if s.jobs.is_empty():
+		return
 	for i in int(cfg(sim).candidate_pool_size):
 		s.candidates.append(generate_candidate(sim))
 
@@ -33,6 +53,10 @@ static func generate_candidate(sim: Simulation) -> Dictionary:
 	var traits := sim.data.get_all("trait")
 
 	var specialty: String = SKILLS[rng.randi_range(0, SKILLS.size() - 1)]
+	# Só sorteia de novo com uma área pedida: sem ela, a seed repete a lista de sempre.
+	var wanted := str(sim.state.jobs.get("area", ""))
+	if wanted != "" and rng.randf() < float(cfg(sim).job_area_share):
+		specialty = wanted
 	var star := rng.randf() < float(cfg(sim).star_chance) * talent_mult(sim)
 	var skills := {}
 	for k in SKILLS:

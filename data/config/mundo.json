@@ -1,0 +1,31 @@
+{
+	"type": "config",
+	"id": "world_setup",
+	"values": {
+		"rivals_min": 2,
+		"default_difficulty": "normal",
+		"difficulties": [
+			{
+				"id": "leve",
+				"name": "Leve",
+				"gain": "Mais dinheiro no começo, mercado 50% maior e mais dois meses no vermelho antes da falência.",
+				"cost": "Errar custa pouco, então as escolhas pesam menos.",
+				"overrides": {"start_cash": 1500000, "market.base_tokens_m": 1500000, "bankruptcy.grace_months": 4}
+			},
+			{
+				"id": "normal",
+				"name": "Normal",
+				"gain": "O equilíbrio para o qual o jogo foi ajustado.",
+				"cost": "Dois meses seguidos no vermelho ainda têm volta; o terceiro é falência.",
+				"overrides": {}
+			},
+			{
+				"id": "dura",
+				"name": "Dura",
+				"gain": "Cada contratação e cada modelo contam.",
+				"cost": "Menos dinheiro no começo, mercado 55% menor, salários mais altos e só um mês no vermelho.",
+				"overrides": {"start_cash": 250000, "market.base_tokens_m": 450000, "people.salary_per_skill_point": 230, "bankruptcy.grace_months": 1}
+			}
+		]
+	}
+}

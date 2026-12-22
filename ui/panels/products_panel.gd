@@ -5,6 +5,8 @@ extends GamePanel
 ## Largura do botão ou do motivo que impede aceitar um contrato: o texto quebra
 ## em linhas em vez de alargar a aba.
 const LARGURA_MOTIVO := 120.0
+## Nome comprido de cliente termina em reticências; inteiro, só na dica.
+const LARGURA_CLIENTE := 210.0
 
 ## Projeto que o jogador está montando. Fica aqui porque a aba se refaz a cada
 ## ação e no fechamento do mês.
@@ -327,7 +329,12 @@ func _enterprise_card() -> VBoxContainer:
 				"Com este contrato, chat e contratos teriam %s do compute que pedem. Abaixo de %s, contratos caem com multa." % [
 				UIKit.pct(after, 0), UIKit.pct(float(ProductSystem.cfg(sim).enterprise_min_served), 0)]) if gap == "" else UIKit.wrap(gap, 13)
 			act.custom_minimum_size.x = LARGURA_MOTIVO
-			rows.append([o.name, "%d / %d" % [int(o.min_capability), int(o.min_safety)], str(sim.data.get_item("model_focus", str(o.get("focus", ""))).get("name", "—")),
+			var cliente := UIKit.label(o.name)
+			cliente.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			cliente.custom_minimum_size.x = LARGURA_CLIENTE
+			cliente.tooltip_text = o.name
+			cliente.mouse_filter = MOUSE_FILTER_PASS
+			rows.append([cliente, "%d / %d" % [int(o.min_capability), int(o.min_safety)], str(sim.data.get_item("model_focus", str(o.get("focus", ""))).get("name", "—")),
 				UIKit.money_short(o.monthly_value), "%d meses" % int(o.months), UIKit.money_short(o.penalty),
 				UIKit.label("%s · %s" % [UIKit.tokens(float(o.tokens_m)), UIKit.pct(after, 0)], 0, UIKit.BAD if risk else UIKit.TEXT), UIKit.date_br(o.expires), act,
 				UIKit.button("Recusar", func(): UIKit.act(sim.decline_enterprise(o.id)))])

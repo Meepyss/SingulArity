@@ -22,6 +22,10 @@ func rebuild() -> void:
 		return
 	var s := sim.state
 
+	# Sem equipe, quem contratar vem antes de tudo.
+	if s.employees.is_empty():
+		content.add_child(_candidates_card().get_parent())
+
 	var top := Glossary.title(UIKit.card("Ritmo de trabalho"), "ritmo")
 	top.add_child(UIKit.wrap("Crunch rende mais agora e derruba a moral. Tranquilo protege a moral e rende menos. A moral baixa reduz a produtividade e faz gente pedir demissão."))
 	var paces: Dictionary = sim.cfg.people.work_paces
@@ -30,7 +34,8 @@ func rebuild() -> void:
 	for id in paces:
 		if id == s.work_pace:
 			sel = items.size()
-		items.append(["%s (produtividade %s, moral %+d)" % [paces[id].name, UIKit.pct(paces[id].productivity, 0), int(paces[id].morale)], id])
+		items.append(["%s (das %s às %s, produtividade %s, moral %+d)" % [paces[id].name, UIKit.hour(paces[id].start_hour), UIKit.hour(paces[id].end_hour),
+			UIKit.pct(paces[id].productivity, 0), int(paces[id].morale)], id])
 	top.add_child(UIKit.option(items, sel, func(id): UIKit.act(sim.set_work_pace(id))))
 	content.add_child(top.get_parent())
 
@@ -59,15 +64,27 @@ func rebuild() -> void:
 		team.add_child(UIKit.table(["Nome", Glossary.label("Área", "area_pesquisa", 13), "Pesq.", "Eng.", "Dados", "Seg.", "Personalidade", Glossary.label("Moral", "moral", 13), "Salário", Glossary.label("Equipe", "equipes", 13), "", ""], rows))
 	content.add_child(team.get_parent())
 
-	var cand := UIKit.card("Candidatos do mês")
+	if not s.employees.is_empty():
+		content.add_child(_candidates_card().get_parent())
+	content.add_child(_hunt_card().get_parent())
+
+
+func _candidates_card() -> VBoxContainer:
+	var s := sim.state
+	if not PeopleSystem.jobs_open(sim):
+		var closed := Glossary.title(UIKit.card("Abra as vagas do lab"), "vagas")
+		closed.add_child(UIKit.wrap(Vagas.explicacao(sim)))
+		closed.add_child(Vagas.escolher(sim))
+		return closed
+	var cand := Glossary.title(UIKit.card("Candidatos do mês"), "vagas")
+	cand.add_child(Vagas.trocar(sim))
 	cand.add_child(UIKit.wrap("A lista muda todo mês. Estrelas (★) são raras. O salário pedido varia com a personalidade."))
 	cand.add_child(Glossary.label("De onde vêm as estrelas", "talento_estrela", 13))
 	var crows := []
 	for c in s.candidates:
 		crows.append(_person_row(c, false))
 	cand.add_child(UIKit.table(["Nome", Glossary.label("Área", "area_pesquisa", 13), "Pesq.", "Eng.", "Dados", "Seg.", "Personalidade", "Mercado", "Pede", "Contratar para", "", ""], crows))
-	content.add_child(cand.get_parent())
-	content.add_child(_hunt_card().get_parent())
+	return cand
 
 
 ## Propostas de rivais para gente da equipe.

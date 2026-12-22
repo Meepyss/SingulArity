@@ -456,6 +456,12 @@ static func days(n: int) -> String:
 	return "%d dia" % n if n == 1 else "%d dias" % n
 
 
+## 9.5 -> "9h30".
+static func hour(value: float) -> String:
+	var minutes := roundi(fmod(value, 1.0) * 60.0)
+	return "%dh" % int(value) if minutes == 0 else "%dh%02d" % [int(value), minutes]
+
+
 ## "2017-03-01" -> "01/03/2017"
 static func date_br(iso: String) -> String:
 	var p := iso.split("-")

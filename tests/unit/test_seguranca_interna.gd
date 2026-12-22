@@ -170,7 +170,7 @@ func test_rivais_automatizam_no_ritmo_do_arquetipo() -> void:
 
 func test_save_antigo_ganha_a_equipe() -> void:
 	var d := SaveSystem.serialize(sim)
-	d.save_version = 17
+	d.save_version = 19
 	d.sim.state.teams.erase("safety")
 	for k in ["gap", "audit", "last_incident"]:
 		d.sim.state.automation.erase(k)

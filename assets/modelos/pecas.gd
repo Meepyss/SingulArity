@@ -10,11 +10,13 @@ const PASTA := "res://assets/modelos/"
 ## vídeo integrado; confira com prototipos/mundo3d/bench.gd --pecas=1.
 const LIMITES := {
 	"mesa": 350, "cadeira": 300, "rack": 300,
-	"avatar_em_pe": 650, "avatar_sentado": 650,
-	"cabelo_curto": 200, "cabelo_coque": 200, "cabelo_longo": 200,
-	"cabelo_raspado": 200, "cabelo_cacheado": 700, "cabelo_rabo": 220,
-	"roupa_blazer": 150, "roupa_moletom": 250, "roupa_colete": 320, "barba": 100,
-	"acess_oculos": 220, "acess_fone": 320, "acess_cachecol": 150,
+	"avatar_em_pe": 1325, "avatar_sentado": 1325,
+	"rosto_redondo": 800, "rosto_oval": 800, "rosto_quadrado": 800, "rosto_fino": 800,
+	"cabelo_curto": 450, "cabelo_coque": 475, "cabelo_longo": 450, "cabelo_raspado": 350,
+	"cabelo_cacheado": 750, "cabelo_rabo": 450, "cabelo_topete": 450, "cabelo_franja": 450,
+	"roupa_blazer": 300, "roupa_moletom": 320, "roupa_colete": 320, "barba": 200,
+	"acess_oculos": 220, "acess_fone": 320, "acess_cachecol": 180,
+	"refeicao": 150, "caneca": 150,
 	"planta": 350, "arvore": 450, "quadro": 100,
 	"parede": 50, "parede_baixa": 50, "parede_janela": 50, "coluna": 50, "coluna_baixa": 50,
 	"piso_escritorio": 4, "piso_datacenter": 4, "chao_gramado": 2, "chao_caminho": 2, "chao_obra": 2,
@@ -27,16 +29,41 @@ const LIMITES := {
 	"emblema_nucleo": 500, "emblema_camadas": 500, "emblema_prisma": 500, "emblema_orbita": 500, "emblema_chip": 500, "emblema_broto": 500,
 	"letreiro": 150, "base_escultura": 100, "celula_ok": 2, "celula_ruim": 2,
 }
-const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo"]
+const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo", "cabelo_raspado", "cabelo_cacheado", "cabelo_rabo", "cabelo_topete", "cabelo_franja"]
+const ROSTOS := ["rosto_redondo", "rosto_oval", "rosto_quadrado", "rosto_fino"]
+const UM_DE_OCULOS_A_CADA := 5
 const EQUIPES := {"research": 0, "training": 1, "product": 2, "": 3, "safety": 8}
 enum Luz { APAGADA, LIGADA, FALHA }
+## O que o corpo está fazendo; o shader mexe braços e pernas (ver peca.gdshader).
+enum Gesto { PARADO, ANDAR, CANECA, DIGITAR, COMER, JOGAR }
 
 static var _malhas := {}
 
 
 ## Camadas do fundador sobre o avatar comum, na mesma posição dele.
 static func do_fundador(look: Dictionary) -> Array:
-	return [look.cabelo, look.barba, look.roupa, look.acessorio].filter(func(n): return n != "")
+	return [look.rosto, look.cabelo, look.barba, look.roupa, look.acessorio].filter(func(n): return n != "")
+
+
+## Rosto, cabelo e óculos de alguém da equipe. Saem do id: a mesma pessoa tem
+## sempre a mesma cara, sem gastar sorteio da partida nem espaço no save.
+static func da_equipe(id: String) -> Array:
+	var h := _embaralhar(id)
+	var r := [ROSTOS[h / 128 % ROSTOS.size()], CABELOS[h % CABELOS.size()]]
+	if h / 512 % UM_DE_OCULOS_A_CADA == 0:
+		r.append("acess_oculos")
+	return r
+
+
+## Os ids são sequenciais e o hash de texto de vizinhos quase não muda: sem a
+## segunda passada, quem chega junto sai com a mesma pele e o mesmo cabelo.
+static func _embaralhar(id: String) -> int:
+	return hash(hash(id))
+
+
+static func cor_da_equipe(id: String, equipe: String) -> Color:
+	var h := _embaralhar(id)
+	return variacao(EQUIPES[equipe], h / 8 % 4, h / 32 % 4)
 
 
 ## Roupa e cabelo do fundador têm cores próprias, fora das cores de equipe.
@@ -62,6 +89,23 @@ static func pintar(marca: Color, parede: Color) -> void:
 	m.set_shader_parameter("parede", parede)
 
 
+## Relógio dos gestos e lâmpadas do escritório, iguais para todas as peças.
+static func ambiente(tempo: float, sala: Rect2, lampadas: float) -> void:
+	var m: ShaderMaterial = load(PASTA + "peca.tres")
+	m.set_shader_parameter("tempo", tempo)
+	m.set_shader_parameter("sala", Vector4(sala.position.x, sala.position.y, sala.end.x, sala.end.y))
+	m.set_shader_parameter("lampadas", lampadas)
+
+
+## Cor da pessoa com o gesto dela. `fase` (0 a 1) tira todo mundo do mesmo passo.
+static func com_gesto(cor: Color, gesto: Gesto, fase: float) -> Color:
+	return Color(cor.r, cor.g, cor.b, gesto + clampf(fase, 0.0, 0.99))
+
+
+static func existe(nome: String) -> bool:
+	return ResourceLoader.exists(PASTA + nome + ".glb")
+
+
 ## Dados por instância lidos pelo shader.
 static func variacao(equipe: int = 3, pele: int = 0, cabelo: int = 0, luz: Luz = Luz.LIGADA) -> Color:
 	return Color(equipe, pele, cabelo, luz)
@@ -81,4 +125,8 @@ static func varias(nome: String, onde: Array, dados: Array = []) -> MultiMeshIns
 	var no := MultiMeshInstance3D.new()
 	no.name = nome
 	no.multimesh = mm
+	# A sombra do nariz caía na boca e parecia bigode. A da cabeça sai de um miolo
+	# simples dentro do corpo, que também custa bem menos triângulos.
+	if nome in ROSTOS:
+		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return no

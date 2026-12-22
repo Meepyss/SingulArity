@@ -273,7 +273,8 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Comprar ações de rivais e adquirir labs
 - [ ] Futuro especulativo depois de 2030, com tecnologias fictícias
 - [ ] Finais múltiplos: dominância de mercado, AGI segura, código aberto vencedor, falência, intervenção do governo
-- [ ] Configuração de partida: ano inicial, dificuldade, seed, número de rivais
+- [x] Menu inicial e configuração de partida: dificuldade, seed, número de rivais, dias por mês
+- [ ] Ano inicial diferente de 2017 (pede rivais, técnicas e mercado com histórico pronto)
 - [ ] Cenários com objetivos próprios
 - [x] Glossário no jogo: termos em JSON, tooltips com "?" nas abas e aba Glossário com busca e fórmulas
 - [ ] "Por que esse número?": decomposição das fórmulas nos painéis (capacidade, demanda, valuation, runway)
@@ -367,7 +368,8 @@ O que evitar, para não virar cópia:
 ### Colaboradores no mundo
 
 - [ ] Avatares com animações básicas (andar, sentar, digitar, reunião)
-- [ ] Pathfinding com `NavigationServer3D` entre mesa, copa e salas de reunião
+- [x] Pessoas andando entre mesa, copa, sofá, sala de reunião e rua (com `AStarGrid2D`, que se refaz de graça a cada móvel; não precisou de `NavigationServer3D`)
+- [x] Ciclo de dia e noite, com jornada de trabalho e número de dias do campus por mês configurável
 - [x] Indicador visual de estado sobre o avatar (moral baixa e sem equipe; crunch ainda não tem sinal)
 - [x] Clicar no avatar abre o card do colaborador
 

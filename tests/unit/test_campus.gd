@@ -8,6 +8,7 @@ func before_each() -> void:
 	var data := DataRegistry.new()
 	data.load_dir("res://data")
 	sim = Simulation.create_new(data, 7)
+	sim.open_jobs()
 	sim.accept_funding(data.get_all("funding_offer")[0].id)
 
 

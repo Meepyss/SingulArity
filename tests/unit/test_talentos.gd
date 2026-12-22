@@ -10,6 +10,7 @@ func before_each() -> void:
 	data = DataRegistry.new()
 	data.load_dir("res://data")
 	sim = Simulation.create_new(data, 13)
+	sim.open_jobs()
 	sim.state.cash = 50000000
 	sim.clock.date = SimDate.new(2021, 1, 1)
 	RivalSystem.ensure_all(sim)

@@ -115,7 +115,7 @@ func _rivals_card() -> VBoxContainer:
 	var card := UIKit.card("Labs rivais")
 	card.add_child(UIKit.wrap("Cada lab tem um perfil. Startups vivem de rodadas, cortam preço quando você ganha mercado e podem quebrar. Big techs têm a matriz por trás. Labs abertos publicam papers, que barateiam a sua pesquisa."))
 	var rows := []
-	for r in sim.data.get_all("rival"):
+	for r in RivalSystem.in_game(sim):
 		var arch := RivalSystem.archetype(sim, r)
 		var st: Dictionary = sim.state.rivals.get(r.id, {})
 		var status := ""

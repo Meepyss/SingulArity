@@ -41,7 +41,7 @@ python tools/analysis/analisar_telemetria.py telemetry_out
 
 ```
 sim/                 Simulação (sem dependência de cena)
-  core/              SimDate, SimClock, SeededRng, WorldState, Simulation
+  core/              SimDate, SimClock, SeededRng, WorldState, WorldSetup, Simulation
   systems/           Regras: pessoas, compute, pesquisa, modelos, mercado, rivais,
                      finanças, campus construído, fundador... (funções estáticas)
   ai/                AutoPlayer: bot que joga pelas mesmas ações da interface
@@ -54,8 +54,12 @@ assets/modelos/       Peças 3D em glTF, paleta, shader e catálogo (Pecas)
 mundo3d/             O campus 3D, que é a tela do jogo (só lê a simulação)
   planta_campus.gd   O que fica onde, calculado do estado; testável sem cena
   campus.gd          Desenha a planta, move as pessoas e resolve cliques
+  rotina.gd          Agenda de cada pessoa: chegada, pausas, refeição e saída
+  ceu.gd             Sol, lua e luz ambiente conforme a hora
   camera_campus.gd   Câmera: andar, aproximar, girar e enquadrar
 ui/                  Interface por cima do campus, montada em código
+  menu_inicial.gd    Menu de abertura: continuar, nova partida (mundo), carregar, configurações
+  vagas.gd           Escolha da área que o lab procura
   main.gd            Barra, dock, janelas, pendências, log, menu, rodada seed, fim de jogo
   etiquetas.gd       Plaquinhas presas aos lugares do campus
   construir.gd       Card do modo construção: catálogo, prédio, marca e móvel escolhido
@@ -65,7 +69,7 @@ ui/                  Interface por cima do campus, montada em código
   cartoes.gd         Cards da pessoa clicada e do placar dos labs
   janela.gd          Janela flutuante; icones.gd tem os ícones
   pendencias.gd      O que pede decisão agora, lido do estado
-  preferencias.gd    Tamanho da interface, em user://interface.cfg (fora do save)
+  preferencias.gd    Tamanho da interface e tela cheia, em user://interface.cfg (fora do save)
   panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
   widgets/           LineChart (gráfico de linhas), TechTreeView (árvore) e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
@@ -94,8 +98,10 @@ tools/               simulate.gd, ui_smoke.gd e análise em Python
 
 ## Como se joga (Fase 1)
 
+O jogo abre no menu inicial. **Nova partida** pede as configurações do mundo e depois o fundador (ver "Menu inicial e começo da partida").
+
 1. **Rodada seed.** Três propostas, nenhuma dominante: anjos (pouco dinheiro, pouca diluição), aceleradora (créditos de nuvem) e fundo de VC (muito dinheiro, 25% da empresa).
-2. **Pessoas.** Candidatos com quatro habilidades (pesquisa, engenharia, dados, segurança), salário e personalidade. Cada pessoa vai para uma equipe: pesquisa (gera pontos), treino (acelera e melhora modelos) ou produto (atrai clientes e serve mais tokens por GPU). Moral depende de salário comparado ao mercado, ritmo de trabalho e personalidade; moral baixa reduz produtividade e faz gente pedir demissão.
+2. **Pessoas.** O lab começa só com o fundador, e montar a equipe é o primeiro trabalho: abra as vagas para os candidatos aparecerem. Candidatos com quatro habilidades (pesquisa, engenharia, dados, segurança), salário e personalidade. Cada pessoa vai para uma equipe: pesquisa (gera pontos), treino (acelera e melhora modelos) ou produto (atrai clientes e serve mais tokens por GPU). Moral depende de salário comparado ao mercado, ritmo de trabalho e personalidade; moral baixa reduz produtividade e faz gente pedir demissão.
 3. **Compute.** GPUs alugadas na nuvem, cobradas por dia de uso. Um controle divide o compute entre treino e inferência.
 4. **Pesquisa.** Fila de prioridades na árvore. Técnicas "global" valem para todo modelo; técnicas "modelo" são escolhidas na spec e quase sempre têm custo (ex.: mistura de especialistas encarece o treino; contexto longo encarece a inferência).
 5. **Modelos.** Spec com tamanho, orçamento de compute (0,5x a 4x), fração de alinhamento (0 a 30%) e técnicas. A tela mostra a previsão de capacidade, segurança, custo de inferência e prazo antes de começar.
@@ -104,6 +110,41 @@ tools/               simulate.gd, ui_smoke.gd e análise em Python
 8. **Fim de jogo.** Caixa negativo por mais de 2 meses seguidos (configurável) é falência.
 
 O jogo acontece no campus 3D, que o jogador constrói (ver "Construir o campus"). Os candidatos esperam na recepção, a antena mostra a nuvem alugada e os datacenters aparecem em obra e depois com racks. Clique numa pessoa para contratar, trocar de equipe ou dar aumento; clique num lugar ou na plaquinha dele para abrir a aba correspondente.
+
+### Menu inicial e começo da partida
+
+| Configuração do mundo | Ganha | Paga |
+|---|---|---|
+| Dificuldade Leve | $1,5 mi no começo, mercado 50% maior, 4 meses de tolerância no vermelho | Errar custa pouco, as escolhas pesam menos |
+| Dificuldade Dura | Cada contratação e cada modelo contam | $250 mil no começo, mercado 55% menor, salários maiores, 1 mês de tolerância |
+| Menos labs rivais (2 a 6) | Mais mercado para você | Menos papers que barateiam a pesquisa e menos gente para o headhunter buscar |
+| Mais dias por mês (1 a 10, padrão 3) | Mais tempo para decidir | Partida mais longa; custos e prazos não mudam |
+
+Também dá para escolher o nome do lab, a seed e em qual dos três espaços a partida salva. As escolhas viram `overrides` do balance (`WorldSetup`), que já vão no save. As opções ficam em `data/config/mundo.json`.
+
+| Vagas | Ganha | Paga |
+|---|---|---|
+| Qualquer área | Lista variada | Nenhuma área em destaque |
+| Uma área só | Cerca de metade dos candidatos é dela (contra um quarto) | Menos opções nas outras |
+
+Na abertura das vagas os candidatos chegam na hora, mesmo com o relógio parado. Depois, trocar de área só vale para a lista do mês seguinte: se valesse na hora, daria para sortear até vir uma estrela.
+
+Medido com o bot, 24 seeds e 60 meses (sobreviventes e caixa mediano, cauteloso / equilibrado / agressivo):
+
+| | Sobreviventes | Caixa mediano |
+|---|---|---|
+| Antes, com candidatos na abertura | 24 / 24 / 24 | $88 mi / $118 mi / $297 mi |
+| Normal, com o bot abrindo as vagas | 24 / 24 / 24 | $80 mi / $125 mi / $291 mi |
+| Leve | 24 / 24 / 24 | $113 mi / $126 mi / $480 mi |
+| Dura | 24 / 24 / 24 | $37 mi / $84 mi / $130 mi |
+
+Pontos de atenção:
+
+- O bot abre as vagas no primeiro dia, então os números não medem o jogador que demora a contratar.
+- Desde o ajuste de fim de jogo o bot não quebra nem na Dura. Ela aperta o caixa (fica com 45% a 67% do Normal, conforme o estilo), mas falta uma partida de verdade para dizer se está difícil.
+- Ano inicial diferente de 2017 não entrou: rivais, técnicas e inflação partem da data de início e precisariam de um histórico pronto.
+
+**Save versão 19:** saves antigos abrem com as vagas já abertas para qualquer área.
 
 ### Construir o campus
 
@@ -169,9 +210,25 @@ Toda a regra do jogo mora em classes `RefCounted` dentro de `sim/core`. A classe
 
 ### Tempo
 
-- Calendário gregoriano real, começando em janeiro de 2017. Velocidades em dias de jogo por segundo: 1, 3 e 10 (configurável em `data/config/balance.json`).
+- Calendário gregoriano real, começando em janeiro de 2017. É o único tempo que a simulação enxerga: um `day_passed` por dia do mês.
+- **Dia do campus.** Por cima do calendário, cada mês tem `clock.visible_days_per_month` dias visíveis (3 por padrão, de 1 a 10), com manhã, tarde e noite. A hora (`SimClock.hour()`) é calculada da fração do mês que já passou, então não existe um segundo relógio para sair de sincronia nem para salvar.
+- Um dia do campus dura `clock.day_seconds` (120 s) em 1x. `clock_speeds` (1, 4 e 20) divide essa duração: 30 s em 2x, 6 s em 3x. Com 3 dias por mês, o mês leva 6 min, 90 s ou 18 s. A noite (20h às 8h) ocupa só 25% do dia.
+- A partida começa e o mês fecha às 8h.
 - `month_passed` é emitido no dia 1 do mês novo; a `Simulation` então roda o tick mensal e emite `month_closed` com as métricas do mês que acabou.
 - Se um frame travar, o relógio avança no máximo 31 dias e descarta o resto, em vez de tentar recuperar o atraso de uma vez.
+
+**Por que o dia visível não muda a simulação:** o número de dias por mês muda a duração da partida, e não a dificuldade. O bot, a telemetria e o balanceamento seguem iguais.
+**Custo:** um dia do campus cobre cerca de dez dias do calendário. Um prazo de "7 dias" acaba antes do anoitecer, e a pesquisa anda também à noite, com o escritório vazio.
+
+### Rotina das pessoas
+
+`Rotina.agenda()` monta o dia de cada pessoa a partir do id dela e do dia: chegada, duas pausas, almoço em turnos e saída (em crunch, também jantar). A jornada é a do ritmo de trabalho (`people.work_paces`: `start_hour` e `end_hour`). O `Campus` leva a pessoa até a mesa, um móvel, a mesa de um colega ou a rua.
+
+- É só apresentação: não produz, não custa e não entra no save.
+- Copa, sofá e mesa de reunião servem refeição. Sem vaga livre, a pessoa almoça fora.
+- Quando o caminho tomaria mais da metade da atividade, a pessoa aparece direto no lugar. Em 3x quase tudo é assim; em 1x todo mundo anda.
+- Braços e pernas mexem no `peca.gdshader`, pela marca de membro no segundo UV da malha. MultiMesh não aceita esqueleto.
+- As lâmpadas acendem à noite só enquanto houver alguém dentro. São cor somada no shader, sem luz extra para a placa de vídeo.
 
 ### Dados em JSON
 
@@ -229,7 +286,7 @@ Passar o mouse mostra o resumo; clicar no "?" abre o verbete completo na aba Glo
 
 ### Save
 
-- JSON com `save_version`, `game_version` e data. Fica em `user://saves/<slot>.json`.
+- JSON com `save_version`, `game_version` e data. Fica em `user://saves/<slot>.json`, com três espaços (`slot1` a `slot3`). `SaveSystem.peek` lê o resumo que o menu mostra.
 - Gravação atômica: escreve num `.tmp` e só depois troca. O save anterior vira `.bak`.
 - Ao mudar o formato, suba `SaveSystem.CURRENT_SAVE_VERSION` e adicione o passo em `_migrate_step()`. Saves de versão mais nova que a suportada são recusados com mensagem clara.
 - Um teste garante que salvar no meio e continuar (com o bot jogando) dá o mesmo resultado que nunca ter salvo: textos, inteiros e decisões idênticos, floats iguais até 1e-9.
@@ -904,18 +961,18 @@ Medido com o bot até dezembro de 2030, 12 seeds por estilo (cauteloso / equilib
 
 | Medida | Antes | Depois |
 |---|---|---|
-| Partidas que chegam a dezembro de 2030 | 58% / 67% / 67% | 42% / 92% / 92% |
-| Caixa final, mediana ($ bi) | 0,7 / 16,2 / 35,8 | 0,5 / 26,2 / 48,7 |
-| Receita do último mês, mediana ($ mi) | 18 / 543 / 709 | 9 / 832 / 1.297 |
-| Incidentes por partida, média | 0,3 / 2,3 / 1,4 | 0,3 / 3,3 / 6,3 |
-| Lacuna do lab em janeiro de 2029, mediana | - | 0 / 0 / 30 |
+| Partidas que chegam a dezembro de 2030 | 58% / 67% / 75% | 42% / 83% / 92% |
+| Caixa final, mediana ($ bi) | 0,6 / 15,8 / 42,6 | 0,6 / 21,6 / 53,5 |
+| Receita do último mês, mediana ($ mi) | 21 / 480 / 1.134 | 9 / 965 / 1.291 |
+| Incidentes por partida, média | 0,3 / 1,9 / 1,5 | 0,3 / 3,2 / 6,1 |
+| Lacuna do lab em janeiro de 2029, mediana | - | 0 / 0 / 29 |
 
 **Pontos de atenção:**
 - Não conferir ainda compensa em dinheiro: o agressivo tem quatro vezes mais incidentes e mesmo assim termina mais rico. A crise que pode encerrar a partida vem com o laço de autoaperfeiçoamento.
 - O cauteloso, que não passa do copiloto, piorou: os rivais automatizam e ele não. Com 12 seeds, a diferença de 7 para 5 partidas pode ser acaso.
 - As diferenças de sobrevivência entre os estilos vêm de poucas partidas; servem para achar problema, não para afinar número.
 
-**Save versão 18:** saves antigos abrem com a equipe de Segurança vazia e sem lacuna.
+**Save versão 20:** saves antigos abrem com a equipe de Segurança vazia e sem lacuna.
 
 ### Pessoas avançado: disputa de talentos, estrelas e cultura
 
@@ -960,7 +1017,7 @@ Toda partida nova começa criando quem fundou o lab. Regras em `FounderSystem` (
 
 ![Tela de criação do fundador](docs/img/fundador-criacao.png)
 
-- **Aparência:** pele, cabelo, cor do cabelo, roupa, cor da roupa, barba e acessório. Não muda a partida e pode ser trocada quando quiser. O fundador tem mesa própria na recepção do campus; clicar nele abre a aba.
+- **Aparência:** rosto, pele, cabelo, cor do cabelo, roupa, cor da roupa, barba e acessório. Não muda a partida e pode ser trocada quando quiser. O fundador tem mesa própria na recepção do campus; clicar nele abre a aba.
 - **Origem:** define as habilidades iniciais, o caixa e uma reputação. São cinco: academia, big tech, startups, política pública e garagem.
 - **Habilidades (0 a 10):** pesquisa, engenharia, negócios, liderança e comunicação. Na criação há 5 pontos para distribuir (9 na garagem), até o nível 6.
 - **Foco:** a habilidade em foco vale inteira e as outras valem 40%. Só o foco rende experiência todo mês. Trocar exige 3 meses de intervalo.
@@ -1000,7 +1057,7 @@ Origens comparadas com o bot equilibrado, 24 seeds, antes de juntar com o campus
 
 `tools/simulate.gd` aceita `--fundador=startups` (ou outra origem) para comparar e `--fundador=nenhum` para desligar. Sem fundador, os efeitos são neutros: as 24 partidas do bot saem idênticas às da versão anterior. Colunas novas na telemetria: `founder_level` (soma dos níveis), `founder_focus` e `founder_perks`.
 
-**Save versão 14:** saves antigos seguem sem fundador, e o jogador cria um na aba Fundador quando quiser.
+**Save versão 14:** saves antigos seguem sem fundador, e o jogador cria um na aba Fundador quando quiser. **Versão 18:** quem já tinha fundador fica com o rosto redondo e pode trocar.
 
 ### Interface
 

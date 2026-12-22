@@ -30,3 +30,16 @@ static func gravar(chave: String, valor: Variant) -> void:
 static func escala() -> float:
 	var v: Variant = ler("escala", 1.0)
 	return float(v) if v is float and ESCALAS.has(v) else 1.0
+
+
+static func tela_cheia() -> bool:
+	return ler("tela_cheia", false) == true
+
+
+static func aplicar_tela() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var modo := DisplayServer.WINDOW_MODE_FULLSCREEN if tela_cheia() else DisplayServer.WINDOW_MODE_WINDOWED
+	# Sem isto, sair da tela cheia desfaria uma janela maximizada pelo jogador.
+	if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != tela_cheia():
+		DisplayServer.window_set_mode(modo)

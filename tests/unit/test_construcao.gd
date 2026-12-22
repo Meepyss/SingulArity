@@ -9,6 +9,7 @@ func before_each() -> void:
 	data = DataRegistry.new()
 	data.load_dir("res://data")
 	sim = Simulation.create_new(data, 7)
+	sim.open_jobs()
 	sim.accept_funding("fundo_vc")
 
 

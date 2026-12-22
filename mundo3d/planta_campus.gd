@@ -15,6 +15,17 @@ const RUA := 2.4
 const FUNDADOR := "fundador"  # chave da pessoa que o jogador criou
 const CANTO_FUNDADOR := Vector2(2.4, 2.5)  # mesa do fundador, à esquerda da recepção
 const VAGA := 1.1         # distância entre pessoas em pé
+const ESQUINA := 12.0     # a que distância da porta quem vai embora some
+## Como as pessoas usam cada peça: [posição, giro, sentado, gesto, come, prato],
+## no espaço da peça, com a frente em z maior. Peça fora da lista: a pessoa para
+## na frente dela e olha.
+const USOS := {
+	"copa": [[Vector3(-0.6, 0, 0.75), 180.0, false, Pecas.Gesto.CANECA, true, Vector3.INF], [Vector3(0, 0, 0.75), 180.0, false, Pecas.Gesto.CANECA, true, Vector3.INF],
+		[Vector3(0.6, 0, 0.75), 180.0, false, Pecas.Gesto.CANECA, true, Vector3.INF]],
+	"sofa": [[Vector3(-0.37, 0.04, 0.1), 0.0, true, Pecas.Gesto.COMER, true, Vector3(-0.37, 0.62, 0.38)], [Vector3(0.37, 0.04, 0.1), 0.0, true, Pecas.Gesto.COMER, true, Vector3(0.37, 0.62, 0.38)]],
+	"pebolim": [[Vector3(-1.0, 0, 0.17), 90.0, false, Pecas.Gesto.JOGAR, false, Vector3.INF], [Vector3(1.0, 0, -0.17), -90.0, false, Pecas.Gesto.JOGAR, false, Vector3.INF]],
+}
+const CADEIRAS_REUNIAO := 6
 const ESCALA_ESCULTURA := 1.5
 ## Vagas de rack por tipo de datacenter, em [colunas, fileiras]. O número é
 ## visual: a lotação (kW usados / kW do prédio) diz quantas vagas aparecem cheias.
@@ -28,6 +39,8 @@ const VAGAS_RACK := {"sala_servidores": [6, 2], "datacenter_pequeno": [9, 4], "c
 ##   zonas:   [{id, painel, area (Rect2 no chão), ancora}]
 ##   moveis:  [{id, area (Rect2), pecas: [[peça, índice]]}]
 ##   grade:   AStarGrid2D do escritório, com os móveis como obstáculo
+##   vagas:   [{lugar, giro, sentado, gesto, come, prato}] onde dá para usar um móvel;
+##            `come` = serve para a refeição, `prato` = onde ela fica (INF = na mão)
 ## `giro` é o ângulo da câmera em graus: as paredes viradas para ela ficam baixas.
 static func montar(sim: Simulation, giro: float = 45.0) -> Dictionary:
 	var p := {"pecas": {}, "pessoas": {}, "zonas": [], "moveis": []}
@@ -53,9 +66,11 @@ static func _escritorio(sim: Simulation, p: Dictionary, giro: float) -> void:
 	p.grade.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	p.grade.update()
 	_sala(p, p.escritorio, CampusSystem.style_of(sim, "floor").piece, giro, int(p.corredor - 0.5), true)
-	p.descanso = []
+	p.vagas = []
 	for it in sim.state.campus.items:
 		_movel(sim, p, it)
+	# Vaga em pé tapada por outro móvel ou pela parede não serve.
+	p.vagas = p.vagas.filter(func(v): return v.sentado or livre_em(p, v.lugar))
 	_fundador(sim, p)
 	_recepcao(sim, p, giro)
 	_letreiro(sim, p, Vector3(largura / 2.0 - 1.4, 0, fundo + 0.75))
@@ -97,7 +112,10 @@ static func _movel(sim: Simulation, p: Dictionary, it: Dictionary) -> void:
 	var base := Transform3D(Basis(Vector3.UP, rot * PI / 2.0), Vector3(centro.x, 0.01, centro.y))
 	if not bool(def.get("seat", false)):
 		p.grade.fill_solid_region(area)
-		p.descanso.append(base * Vector3(0, 0, int(def.depth) / 2.0 + 0.4))
+		for uso in _usos(def):
+			var prato: Vector3 = uso[5]
+			p.vagas.append({"lugar": base * uso[0], "giro": rot * 90.0 + uso[1], "sentado": uso[2], "gesto": uso[3], "come": uso[4],
+				"prato": base * prato if prato != Vector3.INF else prato})
 		return
 	# Do espaço da mesa, só o tampo é obstáculo: na cadeira dá para passar, mas
 	# é melhor dar a volta.
@@ -111,7 +129,29 @@ static func _movel(sim: Simulation, p: Dictionary, it: Dictionary) -> void:
 	var e := sim.state.find_by_id(sim.state.employees, it.person)
 	if not e.is_empty():
 		p.pessoas[e.id] = {"lugar": base * Vector3(0, 0, ASSENTO_Z), "giro": rot * 90.0 + 180.0, "sentado": true,
-			"equipe": e.team, "candidato": false, "aviso": aviso_de(sim, e), "posto": "%s@%s" % [it.id, area.position]}
+			"equipe": e.team, "candidato": false, "aviso": aviso_de(sim, e), "posto": "%s@%s" % [it.id, area.position], "tela": indices[0]}
+
+
+static func _usos(def: Dictionary) -> Array:
+	if USOS.has(def.piece):
+		return USOS[def.piece]
+	var r := []
+	if def.piece == "mesa_reuniao":
+		for k in CADEIRAS_REUNIAO:
+			# Mesmas contas das cadeiras em pecas.py, com o y do Blender virando -z.
+			var a := TAU * (k + 0.5) / CADEIRAS_REUNIAO
+			var c := Vector3(cos(a) * 1.16, 0.02, -sin(a) * 1.02)
+			r.append([c, rad_to_deg(atan2(-c.x, -c.z)), true, Pecas.Gesto.COMER, true, Vector3(c.x * 0.6, 0.735, c.z * 0.52)])
+		return r
+	for i in int(def.width):
+		r.append([Vector3(i + 0.5 - int(def.width) / 2.0, 0, int(def.depth) / 2.0 + 0.4), 180.0, false, Pecas.Gesto.PARADO, false, Vector3.INF])
+	return r
+
+
+## Dá para ficar em pé neste ponto do escritório?
+static func livre_em(p: Dictionary, ponto: Vector3) -> bool:
+	var c := Vector2i(floori(ponto.x), floori(ponto.z))
+	return p.grade.region.has_point(c) and not p.grade.is_point_solid(c)
 
 
 ## Frente do prédio: candidatos do mês e quem está sem equipe ou sem mesa.
@@ -131,7 +171,6 @@ static func _recepcao(sim: Simulation, p: Dictionary, giro: float) -> void:
 		var n: int = gente.size() - 1 - i
 		_em_pe(sim, p, gente[i], Vector3(livre.position.x + (n % por_fila) * passo, 0.01, livre.end.y - n / por_fila * passo),
 			sim.state.candidates.has(gente[i]))
-	p.descanso.append(Vector3(p.corredor, 0.01, z0 + 0.5))
 
 
 ## Nome e emblema na calçada, virados para quem chega.
@@ -150,10 +189,11 @@ static func _fundador(sim: Simulation, p: Dictionary) -> void:
 	var mesa := Vector3(canto.get_center().x, 0.01, canto.position.y + 1.3)
 	var assento := mesa + Vector3(0, 0, MESA_Z - ASSENTO_Z)
 	_por(p, "mesa", mesa, 180.0, Pecas.variacao(3, 0, 0, Pecas.Luz.LIGADA))
+	var tela := ["mesa", p.pecas["mesa"].onde.size() - 1]
 	_por(p, "cadeira", assento)
 	p.grade.fill_solid_region(Rect2i(floori(canto.position.x), floori(mesa.z), ceili(canto.size.x), 1))
 	p.pessoas[FUNDADOR] = {"lugar": assento, "giro": 0.0, "sentado": true, "equipe": "",
-		"candidato": false, "aviso": "", "posto": FUNDADOR}
+		"candidato": false, "aviso": "", "posto": FUNDADOR, "tela": tela}
 
 
 static func _em_pe(sim: Simulation, p: Dictionary, e: Dictionary, lugar: Vector3, candidato: bool) -> void:

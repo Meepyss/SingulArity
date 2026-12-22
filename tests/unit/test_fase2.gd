@@ -9,6 +9,7 @@ func before_each() -> void:
 	data = DataRegistry.new()
 	data.load_dir("res://data")
 	sim = Simulation.create_new(data, 11)
+	sim.open_jobs()
 
 
 func _new_sim(overrides: Dictionary) -> Simulation:
@@ -308,6 +309,7 @@ func test_rodada_tem_requisitos_e_propostas_reproduziveis() -> void:
 	for o in offers:
 		assert_true(o.dilution > 0.1 and o.dilution < 0.3, str(o.dilution))
 	var other := Simulation.create_new(data, 11)
+	other.open_jobs()
 	_ready_for_round(other)
 	other.open_funding_round()
 	assert_eq(other.state.round_offers, offers, "mesma seed, mesmas propostas")

@@ -5,7 +5,7 @@ extends HBoxContainer
 
 signal mudou(look: Dictionary)
 
-const TITULOS := {"pele": "Pele", "cabelo": "Cabelo", "cor_cabelo": "Cor do cabelo", "barba": "Barba",
+const TITULOS := {"rosto": "Rosto", "pele": "Pele", "cabelo": "Cabelo", "cor_cabelo": "Cor do cabelo", "barba": "Barba",
 	"roupa": "Roupa", "cor_roupa": "Cor da roupa", "acessorio": "Acessório"}
 const LARGURA_ESCOLHAS := 236.0
 

@@ -9,15 +9,19 @@ extends Node3D
 signal clicou(pessoa: String, zona: Dictionary)
 signal clicou_movel(id: String)
 
-const PASSO := 1.6                 # metros por segundo, na velocidade 1x
-const RITMO := [1.0, 1.7, 2.6]     # as pessoas apressam com o relógio, sem acompanhar os dias
-const FOLGA := 4.0                 # segundos que alguém fica no quadro ou na planta
+const PASSO := 2.0                 # metros por segundo, na velocidade 1x
+const RITMO := [1.0, 2.0, 2.6]     # as pessoas apressam com o relógio, sem acompanhar os dias
+const PRESSA := 0.5                # caminho que comeria mais que isto da atividade vira salto
+const PASSADA := 1.25              # metros por ciclo de duas pernas
+const LUZ_SUAVE := 1.5             # quão depressa as lâmpadas acendem e apagam
+const CONVERSA := 0.35             # parte das pausas que é na mesa de um colega
 const ALTURA_AVISO := 2.0
 const ALTURA_CABECA := 1.75
 const RAIO_CLIQUE := 0.6
 const SURGIR := 0.35              # segundos do salto de um móvel recém-colocado
 const LETREIRO_LARGURA := 2.9     # metros que o nome pode ocupar
-const FORA := Vector3(0, -50, 0)   # esconde uma cópia sem refazer o MultiMesh
+const PROPS := ["caneca", "refeicao"]  # o que a pessoa segura ou come
+const FORA := Vector3(0, -50, 0)   # esconde um aviso ou móvel sem refazer o MultiMesh
 
 var camera: CameraCampus
 var planta := {}
@@ -30,6 +34,7 @@ var _pecas: Node3D
 var _gente_no: Node3D
 var _gente := {}                   # id -> estado de movimento
 var _malhas := {}                  # peça -> MultiMesh das pessoas
+var _donos := {}                   # peça -> quem ocupa cada cópia à vista, em ordem
 var _avisos: Array = []            # [{id, peca, indice}]
 var _malhas_pecas := {}            # peça -> MultiMesh do que é fixo
 var _surgindo := {}                # id do móvel -> segundos que faltam
@@ -37,12 +42,15 @@ var _letreiro: Label3D
 var _previa := {}                  # {item_id, rot, movendo, x, z, erro}
 var _previa_no: Node3D
 var _assinatura := ""
-var _sorteio := RandomNumberGenerator.new()  # só enfeite: não usa o RNG da partida
-var _ate_passeio := 3.0
+var _ceu: Ceu
+var _tempo := 0.0                  # segundos de gesto; para na pausa
+var _lampadas := 0.0
+var _agora := -1.0                 # tempo visível do quadro anterior
 
 
 func _ready() -> void:
-	_ambiente()
+	_ceu = Ceu.new()
+	add_child(_ceu)
 	_pecas = Node3D.new()
 	add_child(_pecas)
 	_gente_no = Node3D.new()
@@ -61,25 +69,6 @@ func _ready() -> void:
 	camera.girou.connect(atualizar)
 
 
-func _ambiente() -> void:
-	var we := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("93ad72")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("c9d6ea")
-	env.ambient_light_energy = 0.34
-	we.environment = env
-	add_child(we)
-	var sol := DirectionalLight3D.new()
-	sol.light_color = Color("fff1d6")
-	sol.light_energy = 0.5
-	sol.shadow_enabled = true
-	sol.directional_shadow_max_distance = 180.0
-	sol.rotation_degrees = Vector3(-52, 25, 0)
-	add_child(sol)
-
-
 # --- Estado -----------------------------------------------------------------------
 
 ## Partida nova ou carregada: todo mundo já aparece no lugar.
@@ -90,7 +79,9 @@ func reiniciar() -> void:
 	_assinatura = ""
 	selecionada = ""
 	apontada = ""
+	_agora = -1.0
 	atualizar()
+	_iluminar(-1.0)
 
 
 ## Refaz o que mudou no estado. Barato quando nada mudou.
@@ -112,6 +103,8 @@ func atualizar() -> void:
 			var no := Pecas.varias(nome, planta.pecas[nome].onde, planta.pecas[nome].dados)
 			_pecas.add_child(no)
 			_malhas_pecas[nome] = no.multimesh
+		for id in _gente:
+			_gente[id].tela = -1  # as mesas voltaram acesas: confere de novo
 	if not primeira:
 		for m in planta.moveis:
 			if antes.get(m.id) != m.area:
@@ -143,39 +136,185 @@ func _atualizar_gente(primeira: bool) -> void:
 	for id in _gente.keys():
 		if not planta.pessoas.has(id):
 			_gente.erase(id)
-	var fila := 0.0  # quem chega junto entra um atrás do outro
 	for id in planta.pessoas:
 		var novo: Dictionary = planta.pessoas[id]
 		var g: Dictionary = _gente.get(id, {})
 		if g.is_empty():
-			# Candidato aparece na recepção; contratado sem passar por lá entra pela porta.
-			var no_lugar: bool = primeira or novo.candidato
-			g = {"pos": novo.lugar if no_lugar else planta.porta + Vector3(0, 0, fila), "giro": novo.giro, "rota": [], "volta": 0.0}
+			# Quem ainda não estava no campus vem da rua.
+			g = {"id": id, "pos": _esquina(id), "giro": 0.0, "rota": [], "fazer": Rotina.CASA, "alvo": {}, "longe": true, "andou": 0.0, "tela": -1}
 			_gente[id] = g
-			if not no_lugar:
-				fila += 0.9
-				g.rota = _rota(g.pos, novo.lugar)
-		elif g.info.posto == novo.posto:
+		elif g.info.posto == novo.posto and g.fazer == Rotina.TRABALHO and g.info.lugar != novo.lugar:
 			# O prédio cresceu ou a fila andou: a pessoa vai junto, sem caminhada.
-			if g.info.lugar != novo.lugar:
-				g.merge({"pos": novo.lugar, "giro": novo.giro, "rota": [], "volta": 0.0}, true)
-		else:
-			g.rota = _rota(g.pos, novo.lugar)
-			g.volta = 0.0
+			g.merge({"pos": novo.lugar, "giro": novo.giro, "rota": [], "alvo": novo}, true)
 		g.info = novo
+		g.agenda = []  # contratação, ritmo de trabalho e móveis mudam o dia
 	_montar_gente()
+	_seguir_agendas(primeira)
+	for id in _gente:
+		_posicionar(_gente[id])
 
 
-## Caminho pelo grid, desviando dos móveis. Se o jogador fechou a passagem, a
-## pessoa vai até onde dá e segue reto: ninguém fica preso.
+# --- Rotina -----------------------------------------------------------------------
+
+## Confere quem precisa mudar de atividade nesta hora. `direto` põe todo mundo já
+## no lugar, sem caminhada: partida aberta agora.
+func _seguir_agendas(direto: bool = false) -> void:
+	var relogio := GameState.sim.clock
+	var tempo := relogio.visible_time()
+	var dia := int(tempo)
+	var hora := relogio.hour()
+	for id in _gente:
+		var g: Dictionary = _gente[id]
+		if g.agenda.is_empty() or g.dia != dia:
+			g.dia = dia
+			g.agenda = Rotina.agenda(id, dia, Rotina.jornada(GameState.sim), g.info.candidato, _vagas_abriram_hoje())
+			g.ate = -1.0
+		if hora < g.ate and not direto:
+			continue
+		var a := Rotina.agora(g.agenda, hora)
+		g.ate = a.ate
+		if a.fazer == g.fazer and _alvo_vale(g):
+			continue
+		g.fazer = a.fazer
+		g.alvo = _alvo(g)
+		if g.longe and g.alvo.has("rua"):
+			continue
+		var rota := _rota(g.pos, g.alvo.lugar)
+		var resta := relogio.seconds_between(hora, minf(a.ate, relogio.day_start + SimClock.HOURS))
+		if direto or (not relogio.paused and _demora(g.pos, rota) > resta * PRESSA):
+			_chegar(g)
+		else:
+			g.rota = rota
+			g.longe = false
+	_agora = tempo
+
+
+func _vagas_abriram_hoje() -> bool:
+	var c := GameState.sim.clock
+	var quando := SimDate.from_iso(str(GameState.sim.state.jobs.get("since", "")))
+	if quando == null or c.date.months_since(quando) != 0:
+		return false
+	return (quando.day - 1) * c.visible_days / SimDate.days_in_month(quando.year, quando.month) + 1 == c.visible_day()
+
+
+func _alvo_vale(g: Dictionary) -> bool:
+	match g.fazer:
+		Rotina.TRABALHO:
+			return g.alvo.get("lugar") == g.info.lugar
+		Rotina.CASA:
+			return g.alvo.has("rua")
+	return g.alvo.has("rua") or g.alvo.has("colega") or planta.vagas.has(g.alvo)
+
+
+## Para onde a pessoa vai fazer o que a agenda manda.
+func _alvo(g: Dictionary) -> Dictionary:
+	if g.fazer == Rotina.TRABALHO:
+		return g.info
+	var rua := {"lugar": _esquina(g.id), "giro": 0.0, "sentado": false, "gesto": Pecas.Gesto.PARADO, "rua": true}
+	if g.fazer == Rotina.CASA:
+		return rua
+	var comer: bool = g.fazer == Rotina.REFEICAO
+	var h := hash([g.id, g.dia, g.fazer, int(g.ate)])
+	if not comer and h % 100 < CONVERSA * 100.0:
+		var mesa := _mesa_de_colega(g, h)
+		if not mesa.is_empty():
+			return mesa
+	var ocupadas := {}
+	for outro in _gente.values():
+		if outro != g and outro.alvo.has("prato"):
+			ocupadas[outro.alvo.lugar] = true
+	var livres: Array = planta.vagas.filter(func(v): return (v.come or not comer) and not ocupadas.has(v.lugar))
+	if not livres.is_empty():
+		return livres[h / 100 % livres.size()]
+	# Sem onde comer no campus, almoça fora. Sem o que fazer na pausa, fica na mesa.
+	return rua if comer else g.info
+
+
+## Ao lado de alguém que está na mesa, virado para a pessoa.
+func _mesa_de_colega(g: Dictionary, h: int) -> Dictionary:
+	var sentados := _gente.values().filter(func(o): return o != g and o.info.sentado and o.fazer == Rotina.TRABALHO and o.rota.is_empty() and not o.longe)
+	if sentados.is_empty():
+		return {}
+	var o: Dictionary = sentados[h / 100 % sentados.size()]
+	for lado in [Vector3(0.85, 0, -0.1), Vector3(-0.85, 0, -0.1)]:
+		var onde: Vector3 = o.info.lugar + Basis(Vector3.UP, deg_to_rad(o.info.giro)) * lado
+		var visita := _gente.values().any(func(v): return v != g and v.alvo.get("lugar") == onde)
+		if PlantaCampus.livre_em(planta, onde) and not visita:
+			var d: Vector3 = o.info.lugar - onde
+			return {"lugar": onde, "giro": rad_to_deg(atan2(d.x, d.z)), "sentado": false, "gesto": Pecas.Gesto.PARADO, "colega": o.id}
+	return {}
+
+
+## Ponto da calçada em que a pessoa some de vista, sempre do mesmo lado.
+func _esquina(id: String) -> Vector3:
+	var h := hash(id)
+	return planta.porta + Vector3((PlantaCampus.ESQUINA + h / 2 % 5) * (1.0 if h % 2 == 0 else -1.0), 0, 0.5 + h / 16 % 3 * 0.5)
+
+
+func _chegar(g: Dictionary) -> void:
+	g.rota = []
+	g.pos = g.alvo.lugar
+	g.giro = g.alvo.giro
+	g.longe = g.alvo.has("rua")
+
+
+func _demora(de: Vector3, rota: Array) -> float:
+	var total := 0.0
+	for ponto in rota:
+		total += de.distance_to(ponto)
+		de = ponto
+	return total / _velocidade()
+
+
+func _velocidade() -> float:
+	return PASSO * RITMO[clampi(GameState.sim.clock.speed_index, 0, RITMO.size() - 1)]
+
+
+## O que a pessoa está fazendo, para a plaquinha com o nome. "" se não há o que dizer.
+func fazendo(id: String) -> String:
+	var g: Dictionary = _gente.get(id, {})
+	if g.is_empty() or g.info.candidato:
+		return ""
+	if g.alvo.has("colega") and _gente.has(g.alvo.colega):
+		return "conversando com colega"
+	if g.fazer == Rotina.TRABALHO and not g.rota.is_empty():
+		return "indo para a mesa" if g.info.sentado else ""
+	if g.fazer == Rotina.TRABALHO and not g.info.sentado:
+		return ""
+	if g.fazer == Rotina.REFEICAO and GameState.sim.clock.hour() > 17.0:
+		return "jantando"
+	if g.fazer == Rotina.REFEICAO and g.alvo.has("rua"):
+		return "saindo para almoçar"
+	return Rotina.FRASES[g.fazer]
+
+
+## Caminho até um ponto. Entre a rua e o escritório, passa pela porta.
 func _rota(de: Vector3, ate: Vector3) -> Array:
+	var dentro_de := _dentro(de)
+	var dentro_ate := _dentro(ate)
+	if dentro_de and dentro_ate:
+		return _pelo_grid(de, ate)
+	if dentro_ate:
+		return [planta.porta] + _pelo_grid(planta.porta, ate)
+	if dentro_de:
+		return _pelo_grid(de, planta.porta) + [ate]
+	return [ate]
+
+
+func _dentro(p: Vector3) -> bool:
+	return planta.escritorio.has_point(Vector2(p.x, p.z))
+
+
+## Desvia dos móveis. Se o jogador fechou a passagem, a pessoa vai até onde dá e
+## segue reto: ninguém fica preso.
+func _pelo_grid(de: Vector3, ate: Vector3) -> Array:
 	var grade: AStarGrid2D = planta.grade
 	var r := []
 	for c in grade.get_id_path(_celula(de), _celula(ate), true):
-		r.append(Vector3(c.x + 0.5, ate.y, c.y + 0.5))
-	if not r.is_empty() and grade.region.has_point(Vector2i(floori(de.x), floori(de.z))):
+		r.append(Vector3(c.x + 0.5, 0.01, c.y + 0.5))
+	if not r.is_empty() and _dentro(de):
 		r.pop_front()
-	if not r.is_empty():
+	if not r.is_empty() and _dentro(ate):
 		r.pop_back()
 	r.append(ate)
 	return r
@@ -191,29 +330,31 @@ func _celula(p: Vector3) -> Vector2i:
 func _montar_gente() -> void:
 	_limpar(_gente_no)
 	_malhas.clear()
+	_donos.clear()
 	_avisos.clear()
 	var dados := {}
 	for id in _gente:
 		var g: Dictionary = _gente[id]
-		var h := hash(id)
-		# Camadas sobre o avatar: só o cabelo, ou o visual que o jogador montou.
-		g.camadas = [Pecas.CABELOS[h % 3]]
-		var cor := Pecas.variacao(Pecas.EQUIPES[g.info.equipe], h / 3 % 4, h / 12 % 4)
+		# Camadas sobre o corpo: rosto, cabelo e o que mais a pessoa usa.
+		g.camadas = Pecas.da_equipe(id)
+		var cor := Pecas.cor_da_equipe(id, g.info.equipe)
 		if id == PlantaCampus.FUNDADOR:
 			var look: Dictionary = GameState.sim.state.founder.look
 			g.camadas = Pecas.do_fundador(look)
 			cor = Pecas.cor_fundador(look)
-		g.indices = {}
-		for peca in ["avatar_em_pe", "avatar_sentado"] + g.camadas:
-			g.indices[peca] = _reservar(dados, peca, cor)
+		g.cor = cor
+		g.copias = {}
+		for peca in ["avatar_em_pe", "avatar_sentado"] + g.camadas + PROPS.filter(Pecas.existe):
+			_reservar(dados, peca, cor)
 		if g.info.aviso != "":
 			_avisos.append({"id": id, "peca": g.info.aviso, "indice": _reservar(dados, g.info.aviso, cor)})
 	for peca in dados:
 		var no := Pecas.varias(peca, dados[peca].map(func(_c): return Transform3D(Basis(), FORA)), dados[peca])
 		_gente_no.add_child(no)
 		_malhas[peca] = no.multimesh
-	for id in _gente:
-		_posicionar(_gente[id])
+		_donos[peca] = []
+		if not peca.begins_with("aviso") and peca != "insignia_lider":
+			no.multimesh.visible_instance_count = 0
 
 
 func _reservar(dados: Dictionary, peca: String, cor: Color) -> int:
@@ -223,15 +364,71 @@ func _reservar(dados: Dictionary, peca: String, cor: Color) -> int:
 	return dados[peca].size() - 1
 
 
+## Põe o corpo, as camadas e o que a pessoa segura no lugar, com o gesto certo.
 func _posicionar(g: Dictionary) -> void:
-	var sentado: bool = g.info.sentado and g.rota.is_empty() and g.volta <= 0.0
-	var pulo := absf(sin(g.pos.x * 5.0 + g.pos.z * 5.0)) * 0.05 if not g.rota.is_empty() else 0.0
+	var andando: bool = not g.rota.is_empty()
+	var sentado: bool = not andando and not g.longe and g.alvo.get("sentado", false)
+	var gesto := Pecas.Gesto.PARADO
+	var fase: float = hash(g.id) % 100 / 100.0
+	if andando:
+		gesto = Pecas.Gesto.ANDAR
+		fase = fmod(g.andou / PASSADA, 1.0)
+	elif g.fazer == Rotina.TRABALHO or not g.alvo.has("gesto"):
+		gesto = Pecas.Gesto.DIGITAR if sentado else Pecas.Gesto.PARADO
+	else:
+		gesto = g.alvo.gesto
+	var pulo := absf(sin(fase * TAU)) * -0.02 if andando else 0.0
 	var t := Transform3D(Basis(Vector3.UP, deg_to_rad(g.giro)), g.pos + Vector3(0, pulo, 0))
-	var longe := Transform3D(Basis(), FORA)
-	_malhas["avatar_em_pe"].set_instance_transform(g.indices["avatar_em_pe"], longe if sentado else t)
-	_malhas["avatar_sentado"].set_instance_transform(g.indices["avatar_sentado"], t if sentado else longe)
+	var dados := Pecas.com_gesto(g.cor, gesto, fase)
+	var aqui: bool = not g.longe
+	_mostrar(g, "avatar_em_pe", aqui and not sentado, t, dados)
+	_mostrar(g, "avatar_sentado", aqui and sentado, t, dados)
 	for peca in g.camadas:
-		_malhas[peca].set_instance_transform(g.indices[peca], t.translated(Vector3(0, 0.03 if sentado else 0.0, 0)))
+		_mostrar(g, peca, aqui, t.translated_local(Vector3(0, 0.03 if sentado else 0.0, 0)), g.cor)
+	if _malhas.has("caneca"):
+		_mostrar(g, "caneca", aqui and gesto == Pecas.Gesto.CANECA, t, dados)
+	if _malhas.has("refeicao"):
+		var come: bool = sentado and g.fazer == Rotina.REFEICAO and g.alvo.has("prato")
+		_mostrar(g, "refeicao", come, Transform3D(t.basis, g.alvo.prato) if come else t, g.cor)
+	_acender_tela(g, sentado and g.fazer == Rotina.TRABALHO)
+
+
+## Põe à vista, move ou tira a cópia de uma peça que é desta pessoa. As cópias à
+## vista ficam no começo do MultiMesh e só elas são desenhadas: a pose que a
+## pessoa não está usando não custa nada.
+func _mostrar(g: Dictionary, peca: String, visivel: bool, t: Transform3D, dados: Color) -> void:
+	var malha: MultiMesh = _malhas[peca]
+	var donos: Array = _donos[peca]
+	if visivel:
+		if not g.copias.has(peca):
+			g.copias[peca] = {"indice": donos.size()}
+			donos.append(g)
+			malha.visible_instance_count = donos.size()
+		g.copias[peca].merge({"t": t, "dados": dados}, true)
+		_gravar(malha, g.copias[peca])
+	elif g.copias.has(peca):
+		# A última cópia ocupa o buraco.
+		var indice: int = g.copias[peca].indice
+		g.copias.erase(peca)
+		var ultimo: Dictionary = donos.pop_back()
+		if ultimo.id != g.id:
+			donos[indice] = ultimo
+			ultimo.copias[peca].indice = indice
+			_gravar(malha, ultimo.copias[peca])
+		malha.visible_instance_count = donos.size()
+
+
+func _gravar(malha: MultiMesh, copia: Dictionary) -> void:
+	malha.set_instance_transform(copia.indice, copia.t)
+	malha.set_instance_custom_data(copia.indice, copia.dados)
+
+
+## A tela da mesa fica acesa só com a pessoa sentada nela.
+func _acender_tela(g: Dictionary, acesa: bool) -> void:
+	if not g.info.has("tela") or g.tela == int(acesa):
+		return
+	g.tela = int(acesa)
+	_malhas_pecas[g.info.tela[0]].set_instance_custom_data(g.info.tela[1], Pecas.variacao(3, 0, 0, Pecas.Luz.LIGADA if acesa else Pecas.Luz.APAGADA))
 
 
 func _process(delta: float) -> void:
@@ -239,34 +436,34 @@ func _process(delta: float) -> void:
 		return
 	# Com o relógio parado, quem já saiu do lugar termina o caminho: contratar na
 	# pausa precisa mostrar a pessoa indo para a mesa.
-	var parado := GameClock.is_paused()
-	var tempo: float = delta * (1.0 if parado else RITMO[clampi(GameState.sim.clock.speed_index, 0, RITMO.size() - 1)])
+	if GameState.sim.clock.visible_time() != _agora:
+		_seguir_agendas()
+	if not GameClock.is_paused():
+		_tempo += delta
+	var falta := _velocidade() * delta
 	for id in _gente:
-		_mover(_gente[id], tempo)
-	if not parado:
-		_ate_passeio -= tempo
-		if _ate_passeio <= 0.0:
-			_ate_passeio = _sorteio.randf_range(1.5, 5.0)
-			_passear()
+		_mover(_gente[id], falta)
+	_iluminar(delta)
 	# Aviso com tamanho constante na tela e de frente para a câmera.
 	var frente := Basis(Vector3.UP, camera.camera.global_rotation.y)
 	var escala := camera.camera.size / 17.0
 	for a in _avisos:
-		var pos: Vector3 = _gente[a.id].pos + Vector3(0, ALTURA_AVISO + 0.25 * (escala - 1.0), 0)
+		var g: Dictionary = _gente[a.id]
+		var pos: Vector3 = FORA if g.longe else g.pos + Vector3(0, ALTURA_AVISO + 0.25 * (escala - 1.0), 0)
 		_malhas[a.peca].set_instance_transform(a.indice, Transform3D(frente.scaled(Vector3.ONE * escala), pos))
 	_animar_moveis(delta)
 	_atualizar_previa()
 	_apontar()
 
 
-func _mover(g: Dictionary, tempo: float) -> void:
+func _mover(g: Dictionary, falta: float) -> void:
 	if g.rota.is_empty():
-		if g.volta > 0.0:
-			g.volta -= tempo
-			if g.volta <= 0.0:
-				g.rota = _rota(g.pos, g.info.lugar)
+		# Chegou por salto ou mudou de atividade parado: falta mostrar.
+		if g.get("mostrado") != [g.pos, g.fazer, g.longe]:
+			g.mostrado = [g.pos, g.fazer, g.longe]
+			_posicionar(g)
 		return
-	var falta := PASSO * tempo
+	g.andou += falta
 	while falta > 0.0 and not g.rota.is_empty():
 		var d: Vector3 = g.rota[0] - g.pos
 		if d.length() <= falta:
@@ -276,21 +473,20 @@ func _mover(g: Dictionary, tempo: float) -> void:
 			g.pos += d.normalized() * falta
 			g.giro = rad_to_deg(atan2(d.x, d.z))
 			falta = 0.0
-	if g.rota.is_empty() and g.pos.is_equal_approx(g.info.lugar):
-		g.giro = g.info.giro
+	if g.rota.is_empty():
+		_chegar(g)
 	_posicionar(g)
 
 
-## De vez em quando alguém levanta, vai até um móvel (café, sofá, quadro) e volta.
-func _passear() -> void:
-	var sentados := _gente.values().filter(func(g): return g.info.sentado and g.rota.is_empty() and g.volta <= 0.0)
-	var fora: int = _gente.values().filter(func(g): return g.info.sentado).size() - sentados.size()
-	if planta.descanso.is_empty() or sentados.size() < 2 or fora > sentados.size() / 8:
-		return
-	var g: Dictionary = sentados[_sorteio.randi() % sentados.size()]
-	var destino: Vector3 = planta.descanso[_sorteio.randi() % planta.descanso.size()]
-	g.rota = _rota(g.pos, destino)
-	g.volta = FOLGA
+## Céu conforme a hora, e lâmpadas acesas à noite enquanto houver alguém dentro.
+## delta < 0 vai direto, sem transição.
+func _iluminar(delta: float) -> void:
+	var relogio := GameState.sim.clock
+	_ceu.atualizar(relogio.hour(), relogio.day_seconds / relogio.speeds[relogio.speed_index], delta)
+	var alguem: bool = _gente.values().any(func(g): return not g.longe and _dentro(g.pos))
+	var alvo := _ceu.noite if alguem else 0.0
+	_lampadas = alvo if delta < 0.0 else lerpf(_lampadas, alvo, minf(1.0, delta * LUZ_SUAVE))
+	Pecas.ambiente(_tempo, planta.escritorio.grow(0.05), _lampadas)  # pega a face de dentro das paredes
 
 
 # --- Construção -------------------------------------------------------------------
@@ -396,6 +592,8 @@ func pessoa_em(tela: Vector2) -> String:
 	var melhor := ""
 	var menor := maxf(16.0, RAIO_CLIQUE * camera.pixels_por_metro())
 	for id in _gente:
+		if _gente[id].longe:
+			continue
 		var d := camera.na_tela(_gente[id].pos + Vector3(0, 0.8, 0)).distance_to(tela)
 		if d < menor:
 			menor = d
@@ -445,9 +643,9 @@ func clicar(tela: Vector2) -> void:
 		clicou.emit("", z)
 
 
-## Onde fica, na tela, o topo da cabeça de alguém. INF se a pessoa saiu.
+## Onde fica, na tela, o topo da cabeça de alguém. INF se a pessoa não está no campus.
 func cabeca_na_tela(id: String) -> Vector2:
-	return camera.na_tela(_gente[id].pos + Vector3(0, ALTURA_CABECA, 0)) if _gente.has(id) else Vector2.INF
+	return camera.na_tela(_gente[id].pos + Vector3(0, ALTURA_CABECA, 0)) if _gente.has(id) and not _gente[id].longe else Vector2.INF
 
 
 func enquadrar(livre: Rect2) -> void:
