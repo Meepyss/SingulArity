@@ -10,6 +10,8 @@ func rebuild() -> void:
 	if not sim.state.pending_incidents.is_empty():
 		content.add_child(_incidents_card())
 	content.add_child(_pending_card())
+	if LoopSystem.pact_active(sim):
+		content.add_child(Laco.pacto(sim))
 	var row := UIKit.hbox(12)
 	row.add_child(_era_card())
 	row.add_child(_climate_card())
@@ -64,7 +66,13 @@ func _choice_text(c: Dictionary, event_id: String) -> String:
 	if c.has("chance"):
 		parts.append("chance de dar certo %d%%" % int(roundf(100 * WorldSystem.choice_chance(sim, c, event_id))))
 		parts.append("se der certo: %s" % _effects_text(c.get("effects", {})))
-		parts.append("se não der: %s" % _effects_text(c.get("fail_effects", {})))
+		var falha: Dictionary = c.get("fail_effects", {})
+		if bool(c.get("fail_end", false)):
+			parts.append("se falhar: a partida acaba")
+		elif c.has("fail_next"):
+			parts.append("se falhar: a crise piora" + (", " + _effects_text(falha) if not falha.is_empty() else ""))
+		else:
+			parts.append("se não der: %s" % _effects_text(falha))
 	else:
 		parts.append(_effects_text(c.get("effects", {})))
 	return " · ".join(parts)
@@ -192,6 +200,8 @@ func _incidents_card() -> Control:
 				extra.append("autonomia das equipes volta a %s" % AutomationSystem.phase(sim, int(r.max_autonomy)).name)
 			if r.has("gap_cut"):
 				extra.append("lacuna do lab %s menor" % UIKit.pct(float(r.gap_cut), 0))
+			if bool(r.get("stop_loop", false)):
+				extra.append("laço desligado")
 			var text := _choice_text(r, "")
 			if not extra.is_empty():
 				text += " · " + " · ".join(extra)

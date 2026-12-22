@@ -160,7 +160,7 @@ Decisão de 22/12/2026: a automação vai até o fim, com risco de perder o cont
 - [x] Fim de jogo que se sustenta até 2030: GPUs novas, mercado que desacelera, metas do board proporcionais e bot que não paga compute parado
 - [x] Equipe mista, com a equipe de Segurança que audita os modelos, lacuna de segurança, incidentes internos e rivais que automatizam
 - [x] Equipe autônoma, visível no campus: estações de agentes, equipe sem ninguém e mesa de supervisão
-- [ ] Laço de autoaperfeiçoamento e finais: lançar sem auditar pode encerrar a partida
+- [x] Laço de autoaperfeiçoamento e finais: lançar sem auditar pode encerrar a partida
 
 ### Fundador
 
@@ -272,7 +272,8 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 
 - [ ] Comprar ações de rivais e adquirir labs
 - [ ] Futuro especulativo depois de 2030, com tecnologias fictícias
-- [ ] Finais múltiplos: dominância de mercado, AGI segura, código aberto vencedor, falência, intervenção do governo
+- [x] Finais: AGI segura, AGI na corrida, intervenção do governo, falência e afastamento pelo board
+- [ ] Finais que faltam: dominância de mercado e código aberto vencedor
 - [x] Menu inicial e configuração de partida: dificuldade, seed, número de rivais, dias por mês
 - [ ] Ano inicial diferente de 2017 (pede rivais, técnicas e mercado com histórico pronto)
 - [ ] Cenários com objetivos próprios

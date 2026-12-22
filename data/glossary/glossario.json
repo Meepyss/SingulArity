@@ -321,6 +321,26 @@
       "related": ["lacuna_seguranca", "revisao"], "tab": "Modelos"
     },
     {
+      "id": "laco", "term": "Laço de autoaperfeiçoamento", "category": "modelos", "aliases": ["geração", "refino", "autoaperfeiçoamento"],
+      "short": "O modelo da casa treina o próprio sucessor, geração após geração. Você decide se cada uma pode sair.",
+      "long": "Cada geração ganha menos capacidade que a anterior e pede {cfg:loop.compute_growth} vezes o compute dela. A lacuna de segurança passa adiante e cresce. Auditar mostra a segurança real e corrige metade do problema. Soltar sem auditar é mais rápido, mas um modelo inseguro pode sair do controle e encerrar a partida.",
+      "gains": "Capacidade que nenhum pré-treino alcança", "pays": "A vaga de treino, cada vez mais compute e o risco de perder o controle",
+      "related": ["lacuna_seguranca", "auditoria", "autonomia", "agi"], "tab": "Modelos"
+    },
+    {
+      "id": "agi", "term": "AGI", "category": "modelos", "aliases": ["final", "inteligência geral"],
+      "short": "Modelo capaz de qualquer trabalho intelectual. No jogo, uma geração do laço com capacidade {cfg:loop.agi_capability}. Anunciar encerra a partida.",
+      "long": "Com a segurança auditada em {cfg:loop.agi_safety} ou mais, o final é AGI segura. Sem isso, o anúncio é uma aposta: a chance de acabar bem é a segurança real do modelo, que ninguém mediu.",
+      "related": ["laco", "auditoria", "capacidade"], "tab": "Modelos"
+    },
+    {
+      "id": "pacto_ritmo", "term": "Pacto de ritmo", "category": "estrategia", "aliases": ["pacto"],
+      "short": "Acordo entre labs que limita a autonomia dos modelos por dois anos e proíbe o laço.",
+      "long": "Rivais que cumprem lançam mais devagar. Alguns trapaceiam em segredo. Quando um é descoberto, dá para sair sem perder reputação.",
+      "gains": "Confiança do governo e do público, e rivais mais lentos", "pays": "Autonomia limitada, laço parado e pressão do board",
+      "related": ["autonomia", "laco"], "tab": "Mundo"
+    },
+    {
       "id": "modelo_da_casa", "term": "Modelo da casa", "category": "pessoas",
       "short": "O modelo do lab que trabalha com as suas equipes. Pode ser um que você ainda não lançou.",
       "long": "Capacidade libera fases de autonomia e aumenta a velocidade. Segurança reduz os erros que passam pela revisão. Custo de inferência define quanto compute ele gasta. O foco em código rende mais no treino; o foco em agentes, da equipe mista em diante.",
