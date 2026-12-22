@@ -1,7 +1,7 @@
-class_name CapaModelo
+class_name ArteModelo
 extends Control
-## Capa de um LLM: um planeta desenhado a partir dos dados do modelo. Ninguém
-## escolhe nem guarda o desenho; o mesmo modelo dá sempre a mesma capa.
+## Arte de um LLM: um planeta desenhado a partir dos dados do modelo. Ninguém
+## escolhe nem guarda o desenho; o mesmo modelo dá sempre a mesma arte.
 ##
 ##   raio        parâmetros, em escala logarítmica
 ##   luas        MoE: oito especialistas, três acesos por vez
@@ -20,7 +20,7 @@ const FORA := "fora"
 const NOMES := {PREVIA: "prévia do próximo treino", TREINO: "em treino", AVALIACAO: "em testes", PRONTO: "pronto para lançar", NA_API: "na API", FORA: "fora da API"}
 
 const TEC_MOE := "mixture_of_experts"
-## Abaixo desta altura o número não caberia nos 12 px mínimos de texto: a capa
+## Abaixo desta altura o número não caberia nos 12 px mínimos de texto: a arte
 ## vira só o planeta e a faixa do lab, e o nome fica por conta da tela.
 const ALTURA_COM_NUMERO := 72
 const PASSOS_DE_TREINO := 20
@@ -35,7 +35,7 @@ var dados: Dictionary:
 
 
 func _init(p_dados: Dictionary, altura: int) -> void:
-	custom_minimum_size = Vector2(roundi(altura * 52.0 / 60.0) if altura >= ALTURA_COM_NUMERO else altura, altura)
+	custom_minimum_size = Vector2(roundi(altura * 52.0 / 60.0), altura)
 	size_flags_horizontal = SIZE_SHRINK_BEGIN
 	size_flags_vertical = SIZE_SHRINK_CENTER
 	mouse_filter = MOUSE_FILTER_PASS
@@ -103,7 +103,7 @@ static func _dados(sim: Simulation, lab: String, nome: String, size_name: String
 
 static func descricao(d: Dictionary) -> String:
 	var arq := "arquitetura desconhecida" if not d.sabe_moe else ("MoE" if d.moe else "arquitetura densa")
-	return "%s: %s parâmetros · %s · %s" % [d.nome, d.tamanho, arq, NOMES[d.estado]]
+	return "Modelo %s: %s parâmetros · %s · %s" % [d.nome, d.tamanho, arq, NOMES[d.estado]]
 
 
 ## O que vai na faixa: a versão no fim do nome ou, sem ela, a inicial.
@@ -122,7 +122,7 @@ static func textura(d: Dictionary, grande: bool, altura: int) -> Texture2D:
 	if not _cache.has(chave):
 		var img := Image.new()
 		# O dobro de pontos: continua nítido com a interface em 125%.
-		img.load_svg_from_string(corpo, altura * 2.0 / (60.0 if grande else 48.0))
+		img.load_svg_from_string(corpo, altura * 2.0 / 60.0)
 		_cache[chave] = ImageTexture.create_from_image(img)
 	return _cache[chave]
 
@@ -134,13 +134,13 @@ static func svg(d: Dictionary, grande: bool) -> String:
 	var faixa := lab.lerp(c.off, 0.5) if fora else lab
 	# Cor de lab é escura, para se ler no papel; sobre o céu ela sobe um pouco.
 	var solo := lab.lerp(c.off, 0.6) if fora else lab.lerp(Color.WHITE, clampf(0.45 - lab.get_luminance(), 0.1, 0.35))
-	var larg := 52.0 if grande else 48.0
-	var alt := 60.0 if grande else 48.0
-	var faixa_y := 44.0 if grande else 42.0
+	var larg := 52.0
+	var alt := 60.0
+	var faixa_y := 44.0
 	var x := larg / 2.0
 	var y := faixa_y / 2.0
 	var decadas := clampf(log(float(d.params_b) / 0.1) / log(10.0), 0.0, 4.0)
-	var b := "<clipPath id='capa'><rect width='%s' height='%s' rx='%s'/></clipPath><g clip-path='url(#capa)'>" % [larg, alt, 5 if grande else 6]
+	var b := "<clipPath id='arte'><rect width='%s' height='%s' rx='%s'/></clipPath><g clip-path='url(#arte)'>" % [larg, alt, 5]
 	b += "<rect width='%s' height='%s' fill='%s'/>" % [larg, alt, _hex(c.sky)]
 	if grande:
 		b += _estrelas(d.nome, larg, faixa_y)

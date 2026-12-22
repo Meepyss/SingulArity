@@ -298,7 +298,7 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			var auto22: Dictionary = d.get("sim", {}).get("state", {}).get("automation", {})
 			auto22.merge({"loop": {"on": false, "waiting": "", "blind": 0}, "pact": {}})
 		23:
-			# Ícones dos labs: todos são sorteados no IconSystem.ensure_state.
+			# Logos dos labs: todos são sorteados no LogoSystem.ensure_state.
 			pass
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)

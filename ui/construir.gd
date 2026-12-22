@@ -236,13 +236,13 @@ func _marca(sim: Simulation, lista: VBoxContainer) -> void:
 	linha.add_child(nome)
 	linha.add_child(UIKit.button("Mudar", func(): UIKit.act(GameState.sim.rename_lab(nome.text)), "Nome do lab: letreiro, placar e manchetes"))
 	lista.add_child(linha)
-	var icone := UIKit.hbox(10)
-	icone.add_child(IconeLab.do_lab("player", 56))
-	var editar := UIKit.button("Editar ícone", func(): EditorIcone.abridor.call(), "Forma, símbolo, padrão e cores")
+	var logo := UIKit.hbox(10)
+	logo.add_child(LogoLab.do_lab("player", 56))
+	var editar := UIKit.button("Editar logo", func(): EditorLogo.abridor.call(), "Forma, símbolo, padrão e cores")
 	editar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	editar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icone.add_child(editar)
-	lista.add_child(icone)
+	logo.add_child(editar)
+	lista.add_child(logo)
 	for grupo in [["color", "Cor"], ["emblem", "Emblema"], ["floor", "Piso"], ["wall", "Parede"]]:
 		lista.add_child(UIKit.muted("%s: %s" % [grupo[1], CampusSystem.style_of(sim, grupo[0]).name], 12))
 		var opcoes := HFlowContainer.new()

@@ -1,6 +1,6 @@
 {
 	"type": "config",
-	"id": "lab_icon",
+	"id": "lab_logo",
 	"values": {
 		"min_contrast": 2.0,
 		"shape": [
