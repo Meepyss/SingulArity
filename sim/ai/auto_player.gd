@@ -10,9 +10,9 @@ extends RefCounted
 ##   agressivo: contrata e aluga mais, aposta em modelos grandes
 
 const STYLES := {
-	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false},
-	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false},
-	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true},
+	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}},
+	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}},
+	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}},
 }
 
 ## Fundador de cada estilo: origem, pontos, ordem de foco (o próximo entra quando
@@ -53,6 +53,7 @@ func act(sim: Simulation) -> void:
 		sim.accept_funding(style.funding)
 	_manage_founder(sim)
 	_manage_people(sim)
+	_manage_teams(sim)
 	_manage_campus(sim)
 	_manage_talent(sim)
 	_manage_compute(sim)
@@ -133,6 +134,24 @@ func _manage_campus(sim: Simulation) -> void:
 		if not spot.is_empty():
 			sim.buy_item(def.id, spot.x, spot.z, spot.rot)
 			return
+
+
+## Equipes: líder quando há gente bastante, o foco do estilo e mediação para
+## quem está em conflito.
+func _manage_teams(sim: Simulation) -> void:
+	for id in TeamSystem.IDS:
+		var members := PeopleSystem.team(sim, id)
+		if members.size() >= int(TeamSystem.cfg(sim).bot_leader_from) and TeamSystem.leader_of(sim, id).is_empty():
+			var best: Dictionary = members[0]
+			for e in members:
+				if int(e.leadership) > int(best.leadership):
+					best = e
+			sim.set_team_leader(id, best.id)
+		if style.team_focus.has(id):
+			sim.set_team_focus(id, style.team_focus[id])
+	for pair in TeamSystem.conflicts(sim):
+		if TeamSystem.mediate_cost(sim, pair.a, pair.b) <= sim.state.cash * float(CampusSystem.cfg(sim).bot_item_cash_share):
+			sim.mediate(pair.a.id, pair.b.id)
 
 
 ## Disputa de talentos: cobre a proposta se o aumento cabe no orçamento; o

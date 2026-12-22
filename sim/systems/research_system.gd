@@ -211,6 +211,7 @@ static func success_chance(sim: Simulation, tech_id: String) -> float:
 	var chance := 1.0 - risk_of(sim, tech_id) + float(c.success_per_level_above) * above \
 		+ float(c.success_fit_bonus) * area_fit(sim, area) \
 		+ float(c.retry_bonus) * int(sim.state.research_attempts.get(tech_id, 0)) \
+		+ TeamSystem.focus_effect(sim, "research", "success") \
 		+ FounderSystem.bonus(sim, "research_success")
 	return clampf(chance, float(c.success_min), float(c.success_max))
 
@@ -218,7 +219,8 @@ static func success_chance(sim: Simulation, tech_id: String) -> float:
 ## Chance de descoberta quando dá certo.
 static func breakthrough_chance(sim: Simulation, tech_id: String) -> float:
 	var c := rcfg(sim)
-	return clampf(float(c.breakthrough_base) + float(c.breakthrough_fit_bonus) * area_fit(sim, area_of(sim, tech_id)), 0.0, 1.0)
+	return clampf(float(c.breakthrough_base) + float(c.breakthrough_fit_bonus) * area_fit(sim, area_of(sim, tech_id)) \
+		+ TeamSystem.focus_effect(sim, "research", "breakthrough"), 0.0, 1.0)
 
 
 static func tick_day(sim: Simulation) -> void:

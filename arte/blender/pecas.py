@@ -652,6 +652,17 @@ def aviso_atencao():
     contorno(esfera(0.17, c, "aviso_atencao", 12, 8), 1.32, c)
 
 
+def insignia_lider():
+    """Duas divisas, como em uniforme: lê de longe e não parece aviso."""
+    for z in (-0.13, 0.1):
+        verts = [(x, y, z + dz) for y in (-0.05, 0.05)
+                 for x, dz in ((-0.24, -0.12), (0, 0.06), (0.24, -0.12), (0.24, 0.02), (0, 0.2), (-0.24, 0.02))]
+        faces = [(0, 1, 4, 5), (1, 2, 3, 4), (11, 10, 7, 6), (10, 9, 8, 7)]
+        faces += [(i, i + 6, (i + 1) % 6 + 6, (i + 1) % 6) for i in range(6)]
+        ob = malha(verts, faces, "marca", suave=False)
+        contorno(ob, 1.18, (0, 0, z + 0.04))
+
+
 # --- Móveis e marca do lab ----------------------------------------------------
 # O tamanho no grid de cada móvel está em data/campus/itens.json.
 
@@ -957,7 +968,7 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado, cabelo_curto, cabelo
          acess_oculos, acess_fone, acess_cachecol, planta, arvore,
          parede, parede_baixa, parede_janela, coluna, coluna_baixa, quadro, piso_escritorio, piso_datacenter,
          chao_gramado, chao_caminho, chao_obra, antena, guindaste, placa_terreno,
-         aviso_grave, aviso_atencao,
+         aviso_grave, aviso_atencao, insignia_lider,
          mesa_dupla, estacao_pesquisa, luminaria, sofa, copa, pebolim, aquario, quadro_pe, estante, mesa_reuniao,
          tapete, piso_carpete, celula_ok, celula_ruim, trofeu_equipe, trofeu_modelo, trofeu_receita, trofeu_gpu,
          trofeu_lider, sino, emblema_nucleo, emblema_camadas, emblema_prisma, emblema_orbita, emblema_chip, emblema_broto,

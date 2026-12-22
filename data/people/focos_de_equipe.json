@@ -1,0 +1,16 @@
+{
+	"type": "team_focus",
+	"_comentario": "Foco de cada equipe. team vazio = vale para todas. Efeitos: output (produção), growth (aprendizado), morale (pontos), success e breakthrough (pesquisa), capability e safety (treino), appeal e capacity (produto).",
+	"items": [
+		{"id": "padrao", "name": "Sem foco", "team": "", "gains": "Nenhum bônus", "pays": "Nenhum custo", "effects": {}},
+		{"id": "formacao", "name": "Formação", "team": "", "gains": "Todos aprendem três vezes mais rápido", "pays": "Produção 15% menor, e gente melhor pede salário maior", "effects": {"output": -0.15, "growth": 2.0, "morale": 2}},
+		{"id": "corrida", "name": "Corrida", "team": "research", "gains": "Produção 12% maior", "pays": "Cada pesquisa tem 8 pontos a menos de chance de dar certo; moral cai", "effects": {"output": 0.12, "success": -0.08, "morale": -3}},
+		{"id": "metodo", "name": "Método", "team": "research", "gains": "10 pontos a mais de chance de dar certo", "pays": "Produção 8% menor", "effects": {"output": -0.08, "success": 0.1}},
+		{"id": "fronteira", "name": "Fronteira", "team": "research", "gains": "8 pontos a mais de chance de descoberta; moral sobe", "pays": "Produção 10% menor", "effects": {"output": -0.1, "breakthrough": 0.08, "morale": 2}},
+		{"id": "prazo", "name": "Prazo", "team": "training", "gains": "Produção 15% maior: treinos terminam antes", "pays": "Capacidade 2% menor e 5 pontos a menos de segurança da equipe", "effects": {"output": 0.15, "capability": -0.02, "safety": -5, "morale": -2}},
+		{"id": "excelencia", "name": "Excelência", "team": "training", "gains": "Capacidade 2% maior", "pays": "Produção 15% menor", "effects": {"output": -0.15, "capability": 0.02}},
+		{"id": "seguranca", "name": "Segurança", "team": "training", "gains": "20 pontos a mais de segurança da equipe", "pays": "Produção 10% menor", "effects": {"output": -0.1, "safety": 20}},
+		{"id": "crescimento", "name": "Crescimento", "team": "product", "gains": "A equipe atrai 25% mais clientes", "pays": "Otimização de tokens por GPU 40% menor", "effects": {"appeal": 0.25, "capacity": -0.4}},
+		{"id": "eficiencia", "name": "Eficiência", "team": "product", "gains": "Otimização de tokens por GPU 40% maior", "pays": "A equipe atrai 20% menos clientes", "effects": {"appeal": -0.2, "capacity": 0.4}}
+	]
+}

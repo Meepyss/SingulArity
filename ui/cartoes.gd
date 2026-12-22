@@ -19,7 +19,7 @@ static func pessoa(caixa: VBoxContainer, sim: Simulation, id: String, abrir: Cal
 	if e.is_empty():
 		return false
 	caixa.add_child(UIKit.wrap(("★ " if e.star else "") + str(e.name), 16, UIKit.TEXT))
-	var papel := "Candidato do mês" if candidato else "Equipe: %s" % PeopleSystem.TEAM_NAMES[e.team]
+	var papel := "Candidato do mês" if candidato else ("%s: %s" % ["Lidera" if TeamSystem.is_leader(sim, e) else "Equipe", TeamSystem.team_name(sim, e.team)])
 	caixa.add_child(UIKit.muted("%s · %s" % [papel, PeopleSystem.SKILL_NAMES[e.specialty]], 13))
 	var talento := TalentSystem.perk_of(sim, e)
 	if not talento.is_empty():
@@ -34,6 +34,7 @@ static func pessoa(caixa: VBoxContainer, sim: Simulation, id: String, abrir: Cal
 	var jeito := PeopleSystem.get_trait(sim, e)
 	if not jeito.is_empty():
 		caixa.add_child(UIKit.wrap("%s: %s" % [jeito.name, jeito.get("description", "")], 13))
+	Equipes.perfil(caixa, sim, e, candidato)
 	var mercado := PeopleSystem.market_salary(sim, e)
 	caixa.add_child(UIKit.wrap("%s %s/mês · mercado %s" % ["Pede" if candidato else "Recebe", UIKit.money(e.salary), UIKit.money(mercado)], 13,
 		UIKit.WARN if not candidato and e.salary < mercado * 0.95 else UIKit.TEXT))

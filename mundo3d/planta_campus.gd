@@ -160,11 +160,16 @@ static func _em_pe(sim: Simulation, p: Dictionary, e: Dictionary, lugar: Vector3
 		"aviso": "" if candidato else aviso_de(sim, e), "posto": "candidato" if candidato else "livre"}
 
 
-## Aviso sobre a cabeça: risco de pedir demissão, gente parada ou sem mesa.
+## Aviso sobre a cabeça: risco de pedir demissão, gente parada, sem mesa ou em
+## conflito. Sem aviso, quem lidera mostra a insígnia.
 static func aviso_de(sim: Simulation, e: Dictionary) -> String:
 	if float(e.morale) < float(sim.cfg.people.morale_quit_threshold):
 		return "aviso_grave"
-	return "aviso_atencao" if e.team == "" or CampusSystem.desk_of(sim, e.id).is_empty() else ""
+	var relacoes := TeamSystem.bonds_of(sim, e)
+	var briga: bool = not relacoes.is_empty() and relacoes[-1].value <= float(TeamSystem.cfg(sim).bond_conflict)
+	if e.team == "" or briga or CampusSystem.desk_of(sim, e.id).is_empty():
+		return "aviso_atencao"
+	return "insignia_lider" if TeamSystem.is_leader(sim, e) else ""
 
 
 # --- Compute ----------------------------------------------------------------------

@@ -71,6 +71,7 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 | Mesas | Monitor aceso é mesa ocupada; a roupa diz a equipe |
 | Células verdes ou vermelhas | Onde o móvel que está na mão cabe ou não |
 | Gente em pé na recepção | Candidatos do mês (na frente) e quem está sem equipe ou sem mesa (com aviso amarelo) |
+| Duas divisas na cor do lab sobre a cabeça | Líder da equipe. Dá lugar ao aviso amarelo, que também marca quem está em conflito |
 | Mesa na recepção, ao lado da fila | O fundador, com a aparência que o jogador escolheu; clicar abre a aba Fundador |
 | Losango vermelho | Moral abaixo do ponto em que a pessoa pode pedir demissão |
 | Antena | GPUs alugadas na nuvem |

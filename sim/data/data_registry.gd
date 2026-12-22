@@ -72,6 +72,20 @@ const SCHEMAS := {
 		"depth": TYPE_FLOAT,
 		"price": TYPE_FLOAT,
 	},
+	"team_focus": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"team": TYPE_STRING,
+		"gains": TYPE_STRING,
+		"pays": TYPE_STRING,
+		"effects": TYPE_DICTIONARY,
+	},
+	"wish": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"check": TYPE_STRING,
+		"value": TYPE_FLOAT,
+	},
 	"star_perk": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -629,6 +643,16 @@ func _validate_strategy_references() -> void:
 ## Checa referências entre itens depois de tudo carregado: pré-requisitos de
 ## tecnologia que não existem e ciclos na árvore (A exige B que exige A).
 func validate_references() -> void:
+	# Afinidade vale nos dois sentidos: se só um lado declara, a relação mudaria
+	# conforme a ordem em que as duas pessoas entraram na equipe.
+	var traits: Dictionary = _items.get("trait", {})
+	for id in traits:
+		for list in ["gets_along", "clashes"]:
+			for other in traits[id].get(list, []):
+				if not traits.has(other):
+					errors.append("personalidade \"%s\": \"%s\" não existe" % [id, other])
+				elif not id in traits[other].get(list, []):
+					errors.append("personalidade \"%s\": falta \"%s\" em %s" % [other, id, list])
 	var techs: Dictionary = _items.get("tech", {})
 	for id in techs:
 		for req in techs[id]["requires"]:

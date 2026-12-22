@@ -157,6 +157,12 @@ func _check_construir(sim: Simulation) -> void:
 	var card: Control = _main._construir  # sem o tipo: ele puxaria os autoloads cedo demais
 	var antes: int = sim.state.campus.items.size()
 	_main.abrir(_main.CONSTRUIR)
+	# Editar o nome do lab não pode prender o card na aba Marca.
+	card._trocar_aba("marca")
+	card.find_children("*", "LineEdit", true, false)[0].grab_focus()
+	card._trocar_aba("mesa")
+	if not card.find_children("*", "LineEdit", true, false).filter(func(n): return not n.is_queued_for_deletion()).is_empty():
+		_fail("Construir: a aba Marca continuou aberta com o nome em edição")
 	for a in card.ABAS:
 		card._trocar_aba(a[0])
 		_main._arrumar()

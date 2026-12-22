@@ -1,10 +1,10 @@
 {
 	"type": "trait",
 	"items": [
-		{"id": "ambicioso", "name": "Ambicioso", "description": "Rende mais, mas se importa muito com salário.", "productivity": 1.15, "salary_sensitivity": 1.6, "salary_ask": 1.15, "pace_tolerance": 1.0, "morale_base": 0},
-		{"id": "leal", "name": "Leal", "description": "Moral estável, aceita salário abaixo do mercado.", "productivity": 1.0, "salary_sensitivity": 0.5, "salary_ask": 0.95, "pace_tolerance": 1.0, "morale_base": 8},
-		{"id": "perfeccionista", "name": "Perfeccionista", "description": "Trabalho de alta qualidade, sofre com crunch.", "productivity": 0.95, "salary_sensitivity": 1.0, "salary_ask": 1.0, "pace_tolerance": 1.8, "morale_base": 0, "quality_bonus": 0.05},
-		{"id": "resiliente", "name": "Resiliente", "description": "Aguenta ritmo pesado sem perder moral.", "productivity": 1.0, "salary_sensitivity": 1.0, "salary_ask": 1.0, "pace_tolerance": 0.4, "morale_base": 0},
-		{"id": "curioso", "name": "Curioso", "description": "Pesquisa mais rápido, se entedia sem equipe.", "productivity": 1.05, "salary_sensitivity": 0.8, "salary_ask": 1.0, "pace_tolerance": 1.0, "morale_base": 3, "research_bonus": 0.2}
+		{"id": "ambicioso", "name": "Ambicioso", "description": "Rende mais, mas se importa muito com salário.", "productivity": 1.15, "salary_sensitivity": 1.6, "salary_ask": 1.15, "pace_tolerance": 1.0, "morale_base": 0, "gets_along": ["curioso", "resiliente"], "clashes": ["ambicioso", "leal"]},
+		{"id": "leal", "name": "Leal", "description": "Moral estável, aceita salário abaixo do mercado.", "productivity": 1.0, "salary_sensitivity": 0.5, "salary_ask": 0.95, "pace_tolerance": 1.0, "morale_base": 8, "gets_along": ["leal", "resiliente"], "clashes": ["ambicioso"]},
+		{"id": "perfeccionista", "name": "Perfeccionista", "description": "Trabalho de alta qualidade, sofre com crunch.", "productivity": 0.95, "salary_sensitivity": 1.0, "salary_ask": 1.0, "pace_tolerance": 1.8, "morale_base": 0, "quality_bonus": 0.05, "gets_along": ["curioso"], "clashes": ["resiliente", "perfeccionista"]},
+		{"id": "resiliente", "name": "Resiliente", "description": "Aguenta ritmo pesado sem perder moral.", "productivity": 1.0, "salary_sensitivity": 1.0, "salary_ask": 1.0, "pace_tolerance": 0.4, "morale_base": 0, "gets_along": ["leal", "ambicioso"], "clashes": ["perfeccionista"]},
+		{"id": "curioso", "name": "Curioso", "description": "Pesquisa mais rápido, se entedia sem equipe.", "productivity": 1.05, "salary_sensitivity": 0.8, "salary_ask": 1.0, "pace_tolerance": 1.0, "morale_base": 3, "research_bonus": 0.2, "gets_along": ["ambicioso", "perfeccionista"], "clashes": []}
 	]
 }

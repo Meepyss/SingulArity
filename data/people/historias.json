@@ -1,0 +1,39 @@
+{
+	"type": "config",
+	"id": "stories",
+	"_comentario": "Uma frase por pessoa, sem efeito nas regras: serve para lembrar quem é quem.",
+	"values": {
+		"lines": [
+			"Cria abelhas na varanda e dá mel de presente no fim do ano.",
+			"Aprendeu a programar numa lan house.",
+			"Largou a faculdade de música para estudar matemática.",
+			"Escreve todos os cálculos à mão antes de abrir o computador.",
+			"Joga xadrez por correspondência com três desconhecidos.",
+			"Já consertou um satélite por telefone, ou é o que conta.",
+			"Tem um caderno só de ideias que não deram certo.",
+			"Corre dez quilômetros antes do expediente.",
+			"Coleciona teclados e troca de um para outro toda semana.",
+			"Deu aula em escola pública por oito anos.",
+			"Veio da meteorologia e desconfia de toda previsão.",
+			"Faz pão de fermentação natural e fala dele nas reuniões.",
+			"Traduz poesia nas horas vagas.",
+			"Cresceu num barco e enjoa em terra firme.",
+			"Restaura rádios antigos.",
+			"Só trabalha com fones, quase sempre sem música.",
+			"Dá nome a todos os servidores.",
+			"Ganhou uma olimpíada de física e quase nunca menciona.",
+			"Mantém uma planta viva na mesa há onze anos.",
+			"Pinta aquarelas dos gráficos de treino.",
+			"Era chef de cozinha até os trinta.",
+			"Lê o manual inteiro antes de ligar qualquer coisa.",
+			"Participa de um coral aos domingos.",
+			"Aposta café em cada experimento, e costuma perder.",
+			"Monta quebra-cabeças de cinco mil peças sem olhar a caixa.",
+			"Escreveu um livro de ficção científica que vendeu quarenta cópias.",
+			"Atravessou o país de bicicleta para pensar numa prova.",
+			"Guarda todos os crachás que já teve.",
+			"Explica redes neurais usando futebol.",
+			"Adotou cinco gatos, todos com nome de teorema."
+		]
+	}
+}
