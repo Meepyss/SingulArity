@@ -51,7 +51,7 @@ func test_trocar_de_area_nao_sorteia_a_lista_de_novo() -> void:
 func test_save_antigo_continua_com_vagas_abertas() -> void:
 	sim.open_jobs()
 	var d: Dictionary = JSON.parse_string(SaveSystem.to_text(sim))
-	d.save_version = 17
+	d.save_version = 18
 	d.sim.state.erase("jobs")
 	var r := SaveSystem.load_from_text(JSON.stringify(d), data)
 	assert_true(r.ok, r.error)

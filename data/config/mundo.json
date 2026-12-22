@@ -2,8 +2,6 @@
 	"type": "config",
 	"id": "world_setup",
 	"values": {
-		"days_min": 1,
-		"days_max": 10,
 		"rivals_min": 2,
 		"default_difficulty": "normal",
 		"difficulties": [
@@ -25,8 +23,8 @@
 				"id": "dura",
 				"name": "Dura",
 				"gain": "Cada contratação e cada modelo contam.",
-				"cost": "Menos dinheiro no começo, mercado 35% menor, salários mais altos e só um mês no vermelho.",
-				"overrides": {"start_cash": 250000, "market.base_tokens_m": 650000, "people.salary_per_skill_point": 190, "bankruptcy.grace_months": 1}
+				"cost": "Menos dinheiro no começo, mercado 55% menor, salários mais altos e só um mês no vermelho.",
+				"overrides": {"start_cash": 250000, "market.base_tokens_m": 450000, "people.salary_per_skill_point": 230, "bankruptcy.grace_months": 1}
 			}
 		]
 	}

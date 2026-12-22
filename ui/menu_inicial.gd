@@ -153,8 +153,8 @@ func _mundo(caixa: VBoxContainer) -> void:
 	_linha(caixa, "Labs rivais", _escolha(range(int(WorldSetup.cfg(_data).rivals_min), WorldSetup.max_rivals(_data) + 1).map(func(n): return [str(n), n]), "rivals"),
 		"Menos rivais deixam mais mercado para você, e também menos papers para aproveitar e menos gente para buscar. Alguns só abrem depois de 2017.")
 
-	_linha(caixa, "Dias por mês", _escolha(range(int(WorldSetup.cfg(_data).days_min), int(WorldSetup.cfg(_data).days_max) + 1).map(func(n): return [str(n), n]), "days"),
-		"Quantos dias de trabalho você vê até o mês fechar. Mais dias dão mais tempo para decidir e deixam a partida mais longa. Custos e prazos não mudam.")
+	_linha(caixa, "Dias por mês", _escolha(WorldSetup.days_options(_data).map(func(n): return [str(n), n]), "days"),
+		"Dias de trabalho até o mês fechar. Assim, um mês dura %s minutos em 1x. Mais dias dão mais tempo para decidir e uma partida mais longa. Custos e prazos não mudam." % UIKit.num(WorldSetup.month_minutes(_data, rascunho.days), 0))
 
 	var semente := LineEdit.new()
 	semente.text = rascunho.seed

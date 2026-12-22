@@ -50,6 +50,30 @@ COLUNAS, LINHAS = 8, len(PALETA)
 UV = {nome: ((c + 0.5) / COLUNAS, 1.0 - (l + 0.5) / LINHAS)
       for l, linha in enumerate(PALETA) for c, (nome, _) in enumerate(linha)}
 
+# Tons da mesma cor, sem gastar quadradinho: o shader lê em que terço do
+# quadradinho a face aponta. "roupa:sombra" acompanha a cor da equipe,
+# "pele:corado" e "pele:rubor" o tom de pele.
+TONS = {"": (0.5, 0.5), "sombra": (0.17, 0.5), "corado": (0.83, 0.5), "rubor": (0.83, 0.17)}
+
+
+def uv_de(cor):
+    nome, _, tom = cor.partition(":")
+    (u, v), (du, dv) = UV[nome], TONS[tom]
+    return (u + (du - 0.5) / COLUNAS, v - (dv - 0.5) / LINHAS)
+
+
+# Tons da mesma cor, sem gastar quadradinho: o shader lê em que terço do
+# quadradinho a face aponta. "roupa:sombra" acompanha a cor da equipe,
+# "pele:corado", "pele:rubor" e "pele:boca" o tom de pele.
+TONS = {"": (0.5, 0.5), "sombra": (0.17, 0.5), "corado": (0.83, 0.5), "rubor": (0.83, 0.17), "boca": (0.83, 0.83)}
+
+
+def uv_de(cor):
+    nome, _, tom = cor.partition(":")
+    (u, v), (du, dv) = UV[nome], TONS[tom]
+    return (u + (du - 0.5) / COLUNAS, v - (dv - 0.5) / LINHAS)
+
+
 partes = []
 prontas = []
 material = None
@@ -89,7 +113,7 @@ def malha(verts, faces, cores, suave=True, chanfro=0.0):
     for poli, cor in zip(me.polygons, cores):
         poli.use_smooth = suave
         for i in poli.loop_indices:
-            uv.data[i].uv = UV[cor]
+            uv.data[i].uv = uv_de(cor)
     me.materials.append(material)
     if hasattr(me, "use_auto_smooth"):  # saiu no Blender 4.1
         me.use_auto_smooth = True
@@ -289,117 +313,104 @@ def rack():
             caixa((0.01, 0.5, 0.1), (x * 0.461, 0.05, z), "servidor", sem=("x-" if x > 0 else "x+",))
 
 
-CABECA = 1.27
+# --- Pessoas -----------------------------------------------------------------
+# Corpo, rosto e cabelo são peças separadas, todas na mesma posição: o rosto e o
+# cabelo servem nas duas poses, e o jogo só sobe tudo um pouco quando a pessoa senta.
+#
+# Os membros levam uma marca no segundo mapa UV (UV2 no Godot), para o shader
+# girar braços e pernas sem esqueleto, que MultiMesh não aceita:
+#   U = membro (0 é tronco e cabeça; os outros estão em MEMBRO)
+#   V = dobra no sentido do Godot: 0 antes do cotovelo ou joelho, 1 depois dele
+# Convenção no Blender: "esquerda" é x negativo. Medidas em metros, em pé.
 
 
-def _tronco(z0):
-    """Do quadril ao pescoço, com crachá. z0 é a altura do quadril."""
-    tubo([((0, 0, z0), 0), ((0, 0, z0), 0.2), ((0, 0, z0 + 0.07), 0.235), ((0, 0, z0 + 0.35), 0.2),
-          ((0, 0, z0 + 0.54), 0.15), ((0, 0, z0 + 0.62), 0.07), ((0, 0, z0 + 0.68), 0.065)],
-         ["roupa"] * 5 + ["pele"], 10, (1, 0.8))
-    esfera(0.23, (0, 0, z0 + 0.86), "pele", 12, 8, (1, 0.96, 1))
-    caixa((0.085, 0.02, 0.11), (0.09, -0.175, z0 + 0.32), "parede_topo", sem=("y+",))
+# --- Pessoas -----------------------------------------------------------------
+# Corpo, rosto e cabelo são peças separadas, todas na mesma posição: o rosto e o
+# cabelo servem nas duas poses, e o jogo só sobe tudo um pouco quando a pessoa senta.
+#
+# Os membros levam uma marca no segundo mapa UV (UV2 no Godot), para o shader
+# girar braços e pernas sem esqueleto, que MultiMesh não aceita:
+#   U = membro (0 é tronco e cabeça; os outros estão em MEMBRO)
+#   V = dobra no sentido do Godot: 0 antes do cotovelo ou joelho, 1 depois dele
+# Convenção no Blender: "esquerda" é x negativo. Medidas em metros, em pé.
+
+CABECA = 1.27        # centro da cabeça
+CRANIO = 0.23        # raio do crânio, igual em todos os rostos: todo cabelo serve em todos
+Q = CABECA - 0.86    # base do tronco
+QUADRIL, JOELHO = 0.5, 0.27
+OMBRO, COTOVELO = 0.93, 0.745
+OMBRO_X, QUADRIL_X = 0.2, 0.095
+SENTADO = 0.03       # quanto o tronco sobe na pose sentada
+MEMBRO = {"perna": {-1: 0.125, 1: 0.25}, "braco": {-1: 0.375, 1: 0.5}}
 
 
-def _braco(lado, pontos):
-    """Ombro, cotovelo e pulso; a mão continua o tubo."""
-    ombro, cotovelo, pulso = (Vector((lado * x, y, z)) for x, y, z in pontos)
-    d = (pulso - cotovelo).normalized()
-    tubo([(ombro + Vector((0, 0, 0.05)), 0), (ombro, 0.07), (cotovelo, 0.062), (pulso, 0.055),
-          (pulso + d * 0.05, 0.055), (pulso + d * 0.1, 0)], ["roupa"] * 3 + ["pele"] * 2, 7)
+def membro(ob, tipo, lado, dobras):
+    """Marca uma parte como membro. `dobras` tem o V de cada vértice, ou um número para todos."""
+    uv = ob.data.uv_layers.new(name="Membro")
+    for poli in ob.data.polygons:
+        for i in poli.loop_indices:
+            v = dobras if isinstance(dobras, (int, float)) else dobras[ob.data.loops[i].vertex_index]
+            uv.data[i].uv = (MEMBRO[tipo][lado], 1.0 - v)  # o glTF inverte o V
+    return ob
 
 
-def avatar_em_pe():
-    for x in (-0.1, 0.1):
-        tubo([((x, 0, 0.08), 0.075), ((x, 0, 0.46), 0.095)], "calca", 7)
-        caixa((0.14, 0.24, 0.1), (x, -0.035, 0.05), "equipamento", 0.03)
-    _tronco(CABECA - 0.86)
-    for lado in (-1, 1):
-        _braco(lado, ((0.175, 0, 0.93), (0.27, 0.01, 0.74), (0.285, -0.04, 0.57)))
-
-
-def avatar_sentado():
-    """Origem no centro da cadeira; as mãos chegam ao teclado da mesa."""
-    for x in (-0.11, 0.11):
-        tubo([((x, 0.05, 0.5), 0), ((x, 0.02, 0.5), 0.1), ((x, -0.3, 0.49), 0.09), ((x, -0.37, 0.43), 0.08),
-              ((x, -0.37, 0.08), 0.07)], "calca", 7)
-        caixa((0.14, 0.24, 0.1), (x, -0.41, 0.05), "equipamento", 0.03)
-    _tronco(CABECA - 0.86 + 0.03)
-    for lado in (-1, 1):
-        _braco(lado, ((0.175, 0, 0.96), (0.27, -0.13, 0.78), (0.17, -0.38, 0.77)))
-
-
-def _calota(nuca, testa, volume=0.25):
-    """Cabelo: calota que desce até `nuca` atrás e até `testa` na frente (graus)."""
-    lados, aneis = 12, 5
-    c = Vector((0, 0, CABECA))
-    verts = [c + Vector((0, 0, volume * 1.02))]
-    for i in range(1, aneis + 2):
+def aneis(secoes, cores, lados=10, fecha=(False, False)):
+    """Pele sobre seções elípticas: [(centro, raio x, raio y)], horizontais e de baixo para cima."""
+    if isinstance(cores, str):
+        cores = [cores] * (len(secoes) - 1)
+    verts, faces, fc = [], [], []
+    for c, rx, ry in secoes:
         for k in range(lados):
-            t = math.tau * k / lados
-            frente = (1 - math.sin(t)) / 2  # 1 na testa (-Y), 0 na nuca
-            fim = math.radians(nuca + (testa - nuca) * frente ** 1.5)
-            fi = fim * min(i, aneis) / aneis
-            r = volume if i <= aneis else 0.215  # o último anel entra na cabeça
-            verts.append(c + Vector((math.sin(fi) * math.cos(t), math.sin(fi) * math.sin(t) * 0.98, math.cos(fi))) * r)
-    faces = [(0, 1 + k, 1 + (k + 1) % lados) for k in range(lados)]
-    for i in range(aneis):
-        a = 1 + i * lados
+            t = math.tau * (k + 0.5) / lados
+            verts.append(Vector(c) + Vector((math.cos(t) * rx, math.sin(t) * ry, 0)))
+    for i in range(len(secoes) - 1):
         for k in range(lados):
             j = (k + 1) % lados
-            faces.append((a + k, a + lados + k, a + lados + j, a + j))
-    return malha(verts, faces, "cabelo")
+            faces.append((i * lados + k, i * lados + j, (i + 1) * lados + j, (i + 1) * lados + k))
+            fc.append(cores[i])
+    if fecha[0]:
+        faces.append(tuple(reversed(range(lados))))
+        fc.append(cores[0])
+    if fecha[1]:
+        faces.append(tuple(range(len(verts) - lados, len(verts))))
+        fc.append(cores[-1])
+    return malha(verts, faces, fc)
 
 
-def cabelo_curto():
-    _calota(112, 62)
+# Silhueta do tronco: (altura acima de Q, meia largura, meia profundidade, avanço em y).
+TRONCO = [(0.045, 0.166, 0.124, 0.0), (0.07, 0.172, 0.13, 0.0), (0.2, 0.158, 0.122, -0.004), (0.36, 0.176, 0.13, -0.008),
+          (0.46, 0.196, 0.124, 0.0), (0.525, 0.188, 0.104, 0.006), (0.56, 0.135, 0.09, 0.008), (0.58, 0.09, 0.08, 0.008)]
 
 
-def cabelo_coque():
-    _calota(108, 58)
-    esfera(0.1, (0, 0.13, CABECA + 0.25), "cabelo", 8, 5)
+def _silhueta(z):
+    """Meia largura, meia profundidade e avanço do tronco na altura z acima de Q."""
+    z = min(max(z, TRONCO[0][0]), TRONCO[-1][0])
+    for a, b in zip(TRONCO, TRONCO[1:]):
+        if z <= b[0]:
+            f = (z - a[0]) / (b[0] - a[0])
+            return [a[i] + (b[i] - a[i]) * f for i in (1, 2, 3)]
 
 
-def cabelo_longo():
-    _calota(120, 60, 0.255)
-    tubo([((0, 0.09, CABECA + 0.02), 0.2), ((0, 0.13, CABECA - 0.18), 0.19), ((0, 0.14, CABECA - 0.38), 0.14),
-          ((0, 0.14, CABECA - 0.4), 0)], "cabelo", 10, (1.1, 0.6))
+def _peito(x, z, folga):
+    """Ponto na frente do tronco. z acima de Q."""
+    rx, ry, cy = _silhueta(z)
+    return (x, cy - ry * math.sqrt(max(1 - (x / rx) ** 2, 0.0)) - folga, Q + z)
 
 
-# Fundador: camadas sobre o avatar comum, na mesma posição dele, como o cabelo.
-# Servem nas duas poses: o jogo só sobe tudo um pouco quando a pessoa senta.
-
-def cabelo_raspado():
-    _calota(104, 56, 0.236)
+def _frente(pontos, cor, folga=0.012):
+    """Recorte colado na frente do tronco. pontos = [(x, altura acima de Q)], anti-horário visto de frente."""
+    return malha([_peito(x, z, folga) for x, z in pontos], [tuple(range(len(pontos)))], cor, False)
 
 
-def cabelo_cacheado():
-    """Volume feito de bolas: lê como cacho sem precisar de textura."""
-    _calota(112, 60, 0.26)
-    for i in range(8):  # coroa em volta, aberta no rosto
-        a = math.radians(-25 + i * 230 / 7)
-        esfera(0.105, (math.cos(a) * 0.225, math.sin(a) * 0.215, CABECA + 0.06 + 0.03 * (i % 2)), "cabelo", 6, 4)
-    for x, y in ((-0.13, -0.09), (0.0, -0.13), (0.13, -0.09), (-0.09, 0.1), (0.09, 0.1)):
-        esfera(0.11, (x, y, CABECA + 0.215), "cabelo", 6, 4)
-
-
-def cabelo_rabo():
-    _calota(106, 58)
-    tubo([((0, 0.2, CABECA + 0.13), 0), ((0, 0.23, CABECA + 0.13), 0.05), ((0, 0.33, CABECA + 0.08), 0.085),
-          ((0, 0.36, CABECA - 0.12), 0.075), ((0, 0.31, CABECA - 0.34), 0)], "cabelo", 8)
-
-
-Q = CABECA - 0.86  # altura do quadril do avatar em pé
-
-
-def _casca(perfil, cor, abertura, lados=14, folga=0.012):
-    """Roupa por cima do tronco, aberta na frente. perfil = [(altura, raio)]; abertura em graus."""
+def _casca(perfil, cor, abertura, lados=14):
+    """Roupa por cima do tronco, aberta na frente. perfil = [(altura acima de Q, folga)]; abertura em graus."""
     verts, faces = [], []
     meio = math.radians(abertura) / 2
-    for z, r in perfil:
+    for z, folga in perfil:
+        rx, ry, cy = _silhueta(z)
         for k in range(lados + 1):
             t = -math.pi / 2 + meio + (math.tau - 2 * meio) * k / lados
-            verts.append((math.cos(t) * (r + folga), math.sin(t) * (r * 0.8 + folga), z))
+            verts.append((math.cos(t) * (rx + folga), cy + math.sin(t) * (ry + folga), Q + z))
     n = lados + 1
     for i in range(len(perfil) - 1):
         for k in range(lados):
@@ -407,89 +418,526 @@ def _casca(perfil, cor, abertura, lados=14, folga=0.012):
     return malha(verts, faces, cor)
 
 
-def _frente(pontos, cor, folga=0.0):
-    """Recorte colado na frente do tronco. pontos = [(x, altura)] em sentido anti-horário visto de frente."""
-    def fundo(x, z):
-        trechos = [(Q + 0.07, 0.235), (Q + 0.35, 0.2), (Q + 0.54, 0.15), (Q + 0.62, 0.07)]
-        r = trechos[-1][1]
-        for (z0, r0), (z1, r1) in zip(trechos, trechos[1:]):
-            if z <= z1:
-                r = r0 + (r1 - r0) * max(0.0, z - z0) / (z1 - z0)
-                break
-        return -0.8 * math.sqrt(max(r * r - x * x, 0.0)) - 0.012 - folga
-    return malha([(x, fundo(x, z), z) for x, z in pontos], [tuple(range(len(pontos)))], cor, False)
+def _tronco(sobe=0.0):
+    """Camisa com barra e gola, pescoço, cós da calça e crachá no cordão."""
+    antes = len(partes)
+    aneis([((0, y, Q + z), rx, ry) for z, rx, ry, y in TRONCO], ["roupa:sombra"] + ["roupa"] * (len(TRONCO) - 2), 12)
+    aneis([((0, 0, Q + 0.01), 0.1, 0.09), ((0, 0, Q + 0.03), 0.152, 0.112), ((0, 0, Q + 0.075), 0.158, 0.118)], "calca", 12, (True, False))
+    # Miolo escondido dentro do rosto: é ele que faz a sombra da cabeça (ver Pecas.varias).
+    esfera(CRANIO - 0.03, (0, 0.01, CABECA), "pele", 8, 5)
+    aneis([((0, 0.012, Q + 0.55), 0.066, 0.064), ((0, 0.012, Q + 0.7), 0.062, 0.062)], "pele", 9)
+    aneis([((0, 0.008, Q + 0.565), 0.098, 0.088), ((0, 0.008, Q + 0.61), 0.086, 0.08), ((0, 0.012, Q + 0.6), 0.054, 0.054)], "roupa:sombra", 12)
+    for lado in (-1, 1):
+        trilho = [(0.012, 0.34), (0.026, 0.4), (0.04, 0.46), (0.056, 0.525), (0.064, 0.57)]
+        verts = [_peito(lado * (x + dx), z, 0.009) for x, z in trilho for dx in (0, 0.015)]
+        faces = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2)[::lado] for i in range(len(trilho) - 1)]
+        malha(verts, faces, "marca", False)
+    c = Vector(_peito(0, 0.29, 0.012))
+    caixa((0.078, 0.012, 0.105), c, "parede_topo", sem=("y+",))
+    placa(0.034, 0.04, c + Vector((-0.015, -0.0075, 0.012)), "estofado")
+    placa(0.056, 0.01, c + Vector((0, -0.0075, -0.03)), "marca")
+    for ob in partes[antes:]:
+        for v in ob.data.vertices:
+            v.co.z += sobe
 
+
+def _mao(pulso, d, lado, marca, lados=7):
+    """Palma, dedos juntos e polegar para a frente do corpo."""
+    pulso, d = Vector(pulso), Vector(d).normalized()
+    dentro = Vector((-lado, 0, 0))
+    dentro = (dentro - d * dentro.dot(d)).normalized()  # normal da palma
+    frente = d.cross(dentro) * lado                     # para onde o polegar aponta
+    verts, faces = [], []
+    cortes = [(-0.012, 0.03, 0.03, 0), (0.022, 0.036, 0.024, 0), (0.055, 0.04, 0.022, 0.004), (0.088, 0.032, 0.018, 0.012), (0.108, 0.016, 0.01, 0.018)]
+    for ao_longo, larg, esp, curva in cortes:
+        c = pulso + d * ao_longo + dentro * curva
+        for k in range(lados):
+            t = math.tau * k / lados
+            verts.append(c + frente * math.cos(t) * larg + dentro * math.sin(t) * esp)
+    for i in range(len(cortes) - 1):
+        for k in range(lados):
+            j = (k + 1) % lados
+            faces.append((i * lados + k, i * lados + j, (i + 1) * lados + j, (i + 1) * lados + k))
+    faces.append(tuple(range(len(verts) - lados, len(verts))))
+    if (verts[1] - verts[0]).cross(verts[lados] - verts[0]).dot(verts[0] - pulso) < 0:
+        faces = [tuple(reversed(f)) for f in faces]
+    membro(malha(verts, faces, "pele"), "braco", lado, marca)
+    base = pulso + d * 0.022 + frente * 0.028
+    membro(tubo([(base, 0.015), (base + frente * 0.022 + d * 0.026 + dentro * 0.006, 0.014),
+                 (base + frente * 0.024 + d * 0.05 + dentro * 0.012, 0)], "pele", 5), "braco", lado, marca)
+
+
+def _braco(lado, ombro, cotovelo, pulso):
+    """Manga fechada no ombro, para girar sem abrir buraco, com punho e mão."""
+    ombro, cotovelo, pulso = (Vector((lado * p[0], p[1], p[2])) for p in (ombro, cotovelo, pulso))
+    a, b = (cotovelo - ombro).normalized(), (pulso - cotovelo).normalized()
+    pontos = [(ombro - a * 0.036, 0), (ombro - a * 0.026, 0.036), (ombro + a * 0.012, 0.059), (ombro.lerp(cotovelo, 0.45), 0.058),
+              (cotovelo - a * 0.03, 0.052), (cotovelo, 0.052), (cotovelo + b * 0.03, 0.05), (pulso - b * 0.03, 0.044),
+              (pulso - b * 0.03, 0.049), (pulso, 0.048), (pulso - b * 0.004, 0.028)]
+    dobra = [0, 0, 0, 0, 0.1, 0.5, 0.9, 1, 1, 1, 1]
+    lados = 8
+    ob = tubo(pontos, ["roupa"] * 7 + ["roupa:sombra"] * 3, lados)
+    v = [0] + [dobra[i] for i in range(1, len(pontos)) for _ in range(lados)]
+    membro(ob, "braco", lado, v)
+    _mao(pulso, b, lado, 1.0)
+
+
+def _sapato(x, y, lado, marca):
+    """Tênis com sola clara. (x, y) é o tornozelo; o bico aponta para -Y, um pouco aberto."""
+    cortes = [(0.062, 0.03, 0.055), (0.045, 0.048, 0.085), (-0.02, 0.054, 0.092), (-0.085, 0.058, 0.068), (-0.135, 0.052, 0.054), (-0.157, 0.036, 0.042)]
+    r = Matrix.Rotation(lado * 0.14, 3, "Z")
+    verts, faces, cores = [], [], []
+    for yy, larg, alt in cortes:
+        for px, pz in ((-1.06, 0), (-1.06, 0.024), (-1, 0.026), (-0.62, alt), (0.62, alt), (1, 0.026), (1.06, 0.024), (1.06, 0)):
+            verts.append(r @ Vector((px * larg, yy, pz)) + Vector((x, y, 0)))
+    n = 8
+    tom = ["parede_topo", "parede_topo"] + ["equipamento"] * 3 + ["parede_topo"] * 2
+    for i in range(len(cortes) - 1):
+        for k in range(n - 1):
+            faces.append((i * n + k, (i + 1) * n + k, (i + 1) * n + k + 1, i * n + k + 1))
+            cores.append(tom[k])
+    for base, ordem in ((0, 1), (len(verts) - n, -1)):
+        faces += [tuple(base + k for k in q)[::ordem] for q in ((0, 1, 6, 7), (2, 3, 4, 5))]
+        cores += ["parede_topo", "equipamento"]
+    membro(malha(verts, faces, cores), "perna", lado, marca)
+
+
+def avatar_em_pe():
+    lados = 8
+    for lado in (-1, 1):
+        x = lado * QUADRIL_X
+        # Quadril em cúpula: a perna gira para a frente e para trás dentro do tronco.
+        pontos = [((x * 0.9, 0, QUADRIL + 0.05), 0), ((x * 0.92, 0, QUADRIL + 0.03), 0.05), ((x * 0.95, 0, QUADRIL - 0.02), 0.076),
+                  ((x, 0, JOELHO + 0.1), 0.07), ((x, 0, JOELHO + 0.03), 0.062), ((x, -0.002, JOELHO), 0.062), ((x, 0, JOELHO - 0.03), 0.06),
+                  ((x, 0.004, 0.105), 0.056), ((x, 0.004, 0.105), 0.061), ((x, 0.004, 0.07), 0.061), ((x, 0.004, 0.075), 0.04)]
+        dobra = [0, 0, 0, 0, 0.1, 0.5, 0.9, 1, 1, 1, 1]
+        membro(tubo(pontos, ["calca"] * 7 + ["calca:sombra"] * 3, lados), "perna", lado,
+               [0] + [dobra[i] for i in range(1, len(pontos)) for _ in range(lados)])
+        _sapato(x, 0.01, lado, 1.0)
+        _braco(lado, (OMBRO_X, 0.004, OMBRO), (OMBRO_X + 0.022, 0.012, COTOVELO), (OMBRO_X + 0.03, -0.016, 0.585))
+    _tronco()
+
+
+def avatar_sentado():
+    """Origem no centro da cadeira; as mãos chegam ao teclado da mesa."""
+    for lado in (-1, 1):
+        x = lado * QUADRIL_X
+        tubo([((x, 0.09, 0.5), 0), ((x, 0.08, 0.5), 0.05), ((x, 0.02, 0.488), 0.074), ((x, -0.27, 0.49), 0.066), ((x * 1.04, -0.335, 0.48), 0.066),
+              ((x * 1.05, -0.355, 0.42), 0.062), ((x * 1.05, -0.36, 0.11), 0.054), ((x * 1.05, -0.36, 0.11), 0.06),
+              ((x * 1.05, -0.36, 0.072), 0.06), ((x * 1.05, -0.36, 0.076), 0.04)], ["calca"] * 6 + ["calca:sombra"] * 3, 8)
+        _sapato(x * 1.05, -0.355, lado, 0.0)
+        _braco(lado, (OMBRO_X, 0.0, OMBRO + SENTADO), (OMBRO_X + 0.045, -0.115, COTOVELO + 0.06), (0.15, -0.345, 0.79))
+    _tronco(SENTADO)
+    # No sentado a perna não se mexe: tira a marca dos sapatos.
+    for ob in partes:
+        uv = ob.data.uv_layers.get("Membro")
+        if uv and uv.data[0].uv[0] in MEMBRO["perna"].values():
+            for d in uv.data:
+                d.uv = (0.0, 1.0)
+
+
+# --- Rosto -------------------------------------------------------------------
+
+def _sino(x, z, cx, cz, lx, lz):
+    return math.exp(-(((x - cx) / lx) ** 2 + ((z - cz) / lz) ** 2))
+
+
+def _cabeca_ponto(d, f):
+    """Superfície do rosto na direção d. Da testa para cima é igual em todos os rostos."""
+    p = Vector((d.x, d.y * 0.96, d.z)) * CRANIO
+    baixo = max(0.0, -d.z)
+    p.x *= 1 - f["afina"] * baixo ** f["quadro"]
+    p.y *= 1 - 0.16 * baixo ** 2
+    p.z *= 1 + f["queixo"] * baixo ** 2
+    if d.y < 0:
+        frente = min(1.0, -d.y * 2.5)
+        x, z = d.x * CRANIO, d.z * CRANIO
+        ax = abs(x)
+        fundo = 0.0
+        fundo += f["bochecha"] * _sino(ax, z, 0.1, -0.075, 0.05, 0.045)
+        fundo -= 0.012 * _sino(ax, z, 0.08, -0.008, 0.05, 0.036)               # órbitas
+        fundo += 0.006 * _sino(ax, z, 0.075, 0.05, 0.07, 0.018)                # sobrancelha
+        fundo += f["nariz"] * 0.45 * _sino(ax, z, 0, -0.02, 0.016, 0.035)      # ponte do nariz
+        fundo += f["nariz"] * _sino(ax, z, 0, -0.055, f["nariz_larg"], 0.018)  # ponta
+        fundo += f["nariz"] * 0.35 * _sino(ax, z, 0.019, -0.06, 0.012, 0.012)  # asas
+        fundo += 0.007 * _sino(ax, z, 0, -0.12, 0.045, 0.02)                  # boca
+        fundo -= 0.006 * _sino(ax, z, 0, -0.148, 0.04, 0.01)
+        fundo += 0.012 * _sino(ax, z, 0, -0.175, 0.045, 0.03)                  # queixo
+        p.y -= fundo * frente
+    return p + Vector((0, 0, CABECA))
+
+
+def _direcao(lon, lat):
+    """lon em graus a partir da frente, para x positivo; lat em graus acima do centro."""
+    a, b = math.radians(lon), math.radians(lat)
+    return Vector((math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b), math.sin(b)))
+
+
+def _esculpir(funcao, cor, alvo, colunas=72, linhas=48):
+    """Esculpe em malha densa, reduz a `alvo` triângulos e guarda as normais da densa:
+    o rosto parece liso com uma fração do custo."""
+    verts = [funcao(Vector((0, 0, -1)))]
+    for i in range(1, linhas):
+        for k in range(colunas):
+            verts.append(funcao(_direcao(360 * k / colunas, -90 + 180 * i / linhas)))
+    verts.append(funcao(Vector((0, 0, 1))))
+    topo = len(verts) - 1
+    faces = []
+    for k in range(colunas):
+        j = (k + 1) % colunas
+        faces.append((0, 1 + j, 1 + k))
+        for i in range(linhas - 2):
+            a = 1 + i * colunas
+            faces.append((a + k, a + j, a + colunas + j, a + colunas + k))
+        faces.append((topo - colunas + k, topo - colunas + j, topo))
+    denso = malha(verts, faces, cor)
+    partes.remove(denso)
+    leve = malha(verts, faces, cor)
+    d = leve.modifiers.new("reduz", "DECIMATE")
+    d.ratio = alvo / (2 * colunas * (linhas - 1))
+    d.use_symmetry = True
+    d.symmetry_axis = "X"
+    t = leve.modifiers.new("normais", "DATA_TRANSFER")
+    t.object = denso
+    t.use_loop_data = True
+    t.data_types_loops = {"CUSTOM_NORMAL"}
+    t.loop_mapping = "POLYINTERP_NEAREST"
+    return leve
+
+
+def _no_rosto(f, x, z, folga):
+    """Ponto da frente do rosto em (x, z acima do centro da cabeça)."""
+    d = Vector((x, 0, z)) / CRANIO
+    for _ in range(12):
+        d.y = -math.sqrt(max(0.0, 1 - d.x ** 2 - d.z ** 2))
+        p = _cabeca_ponto(d, f)
+        d.x += (x - p.x) / CRANIO
+        d.z += (z + CABECA - p.z) / CRANIO
+    return p + Vector((0, -folga, 0))
+
+
+def _tira(f, pontos, cor, folga, espessura=0.0):
+    """Fita colada no rosto. pontos = [(x, z, meia largura)]; com espessura ganha volume."""
+    verts, faces = [], []
+    passo = 3 if espessura else 2
+    for i, (x, z, l) in enumerate(pontos):
+        a, b = pontos[max(i - 1, 0)], pontos[min(i + 1, len(pontos) - 1)]
+        d = Vector((b[0] - a[0], b[1] - a[1])).normalized()
+        n = Vector((-d.y, d.x))
+        verts.append(_no_rosto(f, x - n.x * l, z - n.y * l, folga))
+        if espessura:
+            verts.append(_no_rosto(f, x, z, folga + espessura))
+        verts.append(_no_rosto(f, x + n.x * l, z + n.y * l, folga))
+    for i in range(len(pontos) - 1):
+        for k in range(passo - 1):
+            faces.append((i * passo + k, (i + 1) * passo + k, (i + 1) * passo + k + 1, i * passo + k + 1))
+    return malha(verts, faces, cor)
+
+
+def _olho(f, lado):
+    """Globo raso com íris, brilho e pálpebra, encaixado na órbita."""
+    lx, lz = f["olho"]
+    c = Vector((lado * 0.083, _no_rosto(f, 0.083, -0.012, 0).y, CABECA - 0.012))
+    vira = Matrix.Rotation(lado * 0.3, 3, "Z")  # acompanha a curva do rosto
+
+    def ponto(x, z, avanco):
+        """x e z de -1 a 1 dentro do olho."""
+        return c + vira @ Vector((x * lx, 0.006 - 0.02 * math.sqrt(max(0.0, 1 - min(1.0, x * x + z * z) * 0.95)) - avanco, z * lz))
+
+    def disco(cx, cz, rx, rz, cor, avanco, n, meio=False):
+        verts = [ponto(cx, cz, avanco)]
+        for r in ((0.6, 1.0) if meio else (1.0,)):
+            verts += [ponto(cx + math.cos(math.tau * k / n) * rx * r, cz + math.sin(math.tau * k / n) * rz * r, avanco) for k in range(n)]
+        faces = [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)]
+        if meio:
+            faces += [(1 + k, 1 + n + k, 1 + n + (k + 1) % n, 1 + (k + 1) % n) for k in range(n)]
+        return malha(verts, faces, cor)
+
+    disco(0, 0, 1, 1, "parede_topo", 0.0, 12, True)
+    prop = lz / lx
+    olhar = -lado * 0.08
+    disco(olhar, -0.02, 0.8 * prop, 0.8, "equipamento", 0.003, 10)
+    disco(olhar + 0.2, 0.3, 0.24 * prop, 0.24, "parede_topo", 0.0055, 5)
+    # Pálpebra de cima: um arco grosso que dá o contorno do olho.
+    verts, faces, n = [], [], 7
+    for k in range(n):
+        a = math.radians(188 - 196 * k / (n - 1))
+        x, z = math.cos(a), math.sin(a)
+        verts += [ponto(x * 0.96, z * 0.86, 0.004), ponto(x * 1.12, z * 1.16, -0.001)]
+    for k in range(n - 1):
+        faces.append((2 * k, 2 * k + 2, 2 * k + 3, 2 * k + 1))
+    malha(verts, faces, "equipamento")
+
+
+def _rosto(**f):
+    _esculpir(lambda d: _cabeca_ponto(d, f), "pele", 460)
+    for lado in (-1, 1):
+        _olho(f, lado)
+        g, z = f["sobrancelha"], f["sobrancelha_z"]
+        arco = f["arco"]
+        _tira(f, [(lado * 0.04, z + arco * 0.45, g * 0.8), (lado * 0.068, z + arco, g), (lado * 0.1, z + arco * 0.85, g * 0.85),
+                  (lado * 0.13, z - 0.006, g * 0.3)], "cabelo", 0.002, 0.007)
+        esfera(0.047, (lado * (CRANIO - 0.002), 0.012, CABECA - 0.022), "pele", 7, 5, (0.42, 0.72, 1))
+        esfera(0.026, (lado * (CRANIO + 0.012), 0.002, CABECA - 0.02), "pele:rubor", 5, 3, (0.42, 0.72, 1))
+        # Bochecha corada, bem de leve.
+        malha([_no_rosto(f, lado * 0.118 + math.cos(math.tau * k / 8) * 0.024, -0.07 + math.sin(math.tau * k / 8) * 0.014, 0.004) for k in range(8)],
+              [tuple(range(8))], "pele:rubor")
+    # Boca: linha de sorriso com o lábio de baixo.
+    m, s, zb = f["boca"], f["sorriso"], -0.12
+    pts = [-1, -0.6, 0, 0.6, 1]
+    _tira(f, [(m * u, zb + s * u * u - 0.004, 0.0075 * (1.05 - u * u)) for u in pts], "pele:corado", 0.0025)
+    _tira(f, [(m * 1.05 * u, zb + s * u * u + 0.003, 0.0025 * (1.2 - 0.6 * u * u)) for u in pts], "pele:boca", 0.0035)
+
+
+def rosto_redondo():
+    _rosto(afina=0.1, quadro=1.6, queixo=-0.02, bochecha=0.014, nariz=0.03, nariz_larg=0.023, olho=(0.034, 0.038),
+           sobrancelha=0.009, sobrancelha_z=0.052, arco=0.012, boca=0.04, sorriso=0.012)
+
+
+def rosto_oval():
+    _rosto(afina=0.24, quadro=1.5, queixo=0.05, bochecha=0.009, nariz=0.032, nariz_larg=0.019, olho=(0.036, 0.034),
+           sobrancelha=0.0075, sobrancelha_z=0.05, arco=0.016, boca=0.036, sorriso=0.009)
+
+
+def rosto_quadrado():
+    _rosto(afina=0.16, quadro=4.0, queixo=0.05, bochecha=0.004, nariz=0.037, nariz_larg=0.026, olho=(0.033, 0.029),
+           sobrancelha=0.0125, sobrancelha_z=0.043, arco=0.006, boca=0.046, sorriso=0.005)
+
+
+def rosto_fino():
+    _rosto(afina=0.34, quadro=1.25, queixo=0.1, bochecha=0.005, nariz=0.039, nariz_larg=0.017, olho=(0.035, 0.03),
+           sobrancelha=0.0085, sobrancelha_z=0.047, arco=0.012, boca=0.034, sorriso=0.007)
+
+
+# --- Cabelo ------------------------------------------------------------------
+
+def _calota(linha, volume, cor="cabelo", lados=20, aneis=6):
+    """Cabelo sobre o crânio. `linha(lon)` diz até que latitude ele desce e `volume(lon, lat)`
+    a altura do fio, em metros; lon 0 é a testa e 180 a nuca."""
+    c = Vector((0, 0, CABECA))
+    achata = Vector((1, 0.97, 1))
+    verts = [c + Vector((0, 0, CRANIO + volume(0, 90)))]
+    lons = [((360 * k / lados + 180) % 360) - 180 for k in range(lados)]
+    for i in range(1, aneis + 2):
+        for lon in lons:
+            fim = linha(lon)
+            lat = 90 - (90 - fim) * min(i, aneis) / aneis
+            r = CRANIO + volume(lon, lat) if i <= aneis else CRANIO - 0.015  # o último anel entra na cabeça
+            if i == aneis:
+                r = CRANIO + max(volume(lon, lat) * 0.7, 0.006)
+            verts.append(c + _direcao(lon, lat) * r * achata)
+    faces = [(0, 1 + k, 1 + (k + 1) % lados) for k in range(lados)]
+    for i in range(aneis):
+        a = 1 + i * lados
+        for k in range(lados):
+            j = (k + 1) % lados
+            faces.append((a + k, a + lados + k, a + lados + j, a + j))
+    return malha(verts, faces, cor)
+
+
+def _contorno_cabelo(testa, lado, nuca):
+    """Linha do cabelo: testa, costeleta na frente da orelha e nuca (latitudes)."""
+    pontos = [(0, testa), (38, testa - 3), (58, lado + 14), (72, lado), (95, lado + 12), (120, nuca + 6), (180, nuca)]
+
+    def linha(lon):
+        a = abs(lon)
+        for (a0, v0), (a1, v1) in zip(pontos, pontos[1:]):
+            if a <= a1:
+                return v0 + (v1 - v0) * (a - a0) / (a1 - a0)
+        return nuca
+    return linha
+
+
+def cabelo_raspado():
+    _calota(_contorno_cabelo(36, -6, -26), lambda lon, lat: 0.011, lados=22, aneis=7)
+
+
+def cabelo_curto():
+    """Repartido de lado, com a franja jogada."""
+    base = _contorno_cabelo(33, -8, -26)
+
+    def volume(lon, lat):
+        topo = max(0.0, math.sin(math.radians(lat)))
+        onda = 0.007 * math.cos(math.radians(lon * 5 + lat * 2)) * (1 - topo)
+        frente = max(0.0, math.cos(math.radians(lon - 25)))
+        return 0.016 + 0.03 * topo + 0.022 * frente * topo ** 0.5 + onda
+    _calota(lambda lon: base(lon) + (9 * math.sin(math.radians(-lon * 2.2)) if abs(lon) < 60 else 0), volume, lados=24)
+
+
+def cabelo_topete():
+    """Laterais baixas e topete alto, em mechas para trás."""
+    _calota(_contorno_cabelo(36, -6, -24), lambda lon, lat: 0.013, lados=20, aneis=5)
+    for x, alto, larg in ((-0.1, 0.045, 0.062), (-0.035, 0.07, 0.068), (0.035, 0.075, 0.068), (0.1, 0.05, 0.062)):
+        z = CABECA + math.sqrt(CRANIO ** 2 - x * x)
+        tubo([((x * 1.05, -0.165, z - 0.075), 0), ((x * 1.05, -0.18, z - 0.03), larg * 0.65), ((x, -0.125, z + alto * 0.55), larg),
+              ((x * 0.9, -0.01, z + alto * 0.35), larg), ((x * 0.8, 0.1, z - 0.045), larg * 0.8), ((x * 0.7, 0.18, z - 0.12), 0)], "cabelo", 7, (1, 0.8))
+
+
+def cabelo_cacheado():
+    """Volume feito de bolas: lê como cacho sem precisar de textura."""
+    _calota(_contorno_cabelo(38, 0, -22), lambda lon, lat: 0.03, lados=14, aneis=4)
+    n = 0
+    for lat, quantos, raio, desvio in ((8, 7, 0.078, 0), (40, 7, 0.086, 0.5), (72, 3, 0.095, 0)):
+        for i in range(quantos):
+            abre = 62 if lat < 20 else 0  # livre na frente do rosto
+            lon = abre + (360 - 2 * abre) * (i + (0.0 if abre else desvio)) / (quantos - (1 if abre else 0))
+            r = raio * (1 + 0.1 * math.sin(n * 2.4))
+            esfera(r, Vector((0, 0.01, CABECA)) + _direcao(lon, lat + 4 * math.sin(n * 1.7)) * (CRANIO + 0.012), "cabelo", 6, 4)
+            n += 1
+
+
+def _puxado(lon, lat):
+    """Cabelo preso: sulcos finos correndo para trás."""
+    return 0.014 + 0.005 * math.cos(math.radians(lon * 9)) * max(0.0, math.cos(math.radians(lat)))
+
+
+def cabelo_coque():
+    _calota(_contorno_cabelo(35, -4, -24), _puxado, lados=24)
+    c = Vector((0, 0.12, CABECA + 0.235))
+    esfera(0.092, c, "cabelo", 10, 6, (1, 1, 0.88))
+    tubo([(c + Vector((0, -0.028, -0.07)), 0.066), (c + Vector((0, -0.02, -0.045)), 0.075), (c + Vector((0, -0.012, -0.03)), 0.062)], "marca", 9)
+    tubo([(c + Vector((-0.06, -0.01, 0.05)), 0), (c + Vector((0, -0.05, 0.068)), 0.03), (c + Vector((0.075, 0.0, 0.03)), 0)], "cabelo", 5)
+
+
+def cabelo_rabo():
+    _calota(_contorno_cabelo(35, -4, -24), _puxado, lados=24)
+    tubo([((0, 0.2, CABECA + 0.13), 0.036), ((0, 0.235, CABECA + 0.145), 0.042), ((0, 0.25, CABECA + 0.145), 0.03)], "marca", 8)
+    tubo([((0, 0.23, CABECA + 0.14), 0.03), ((0, 0.285, CABECA + 0.13), 0.062), ((0, 0.335, CABECA + 0.04), 0.075), ((0, 0.34, CABECA - 0.08), 0.066),
+          ((0, 0.31, CABECA - 0.2), 0.048), ((0, 0.335, CABECA - 0.3), 0)], "cabelo", 8, (1.05, 0.85))
+
+
+def _solto(linha, volume, abre, base, pontas, lados=26, aneis=5):
+    """Cabelo solto numa malha só: a calota continua para baixo até z = base, aberta `abre`
+    graus para cada lado do rosto. `pontas` estreita (< 1) ou abre (> 1) a barra."""
+    calota = _calota(linha, volume, lados=lados, aneis=aneis)
+    partes.remove(calota)
+    verts = [v.co.copy() for v in calota.data.vertices][:-lados]  # sem o anel que entra na cabeça
+    faces = [tuple(p.vertices) for p in calota.data.polygons][:-lados]
+    ultimo = len(verts) - lados
+    lons = [((360 * k / lados + 180) % 360) - 180 for k in range(lados)]
+    alturas = [CABECA - 0.1, (CABECA + base) / 2 - 0.04, base]
+    raios = [1.03, 1.0, pontas]
+    for i, (z, f) in enumerate(zip(alturas + [base + 0.01, CABECA - 0.02], raios + [pontas * 0.86, 0.9])):
+        for k, lon in enumerate(lons):
+            d = _direcao(lon, 0)
+            if abs(lon) <= abre:  # na frente do rosto, só vira para dentro da cabeça
+                verts.append(Vector((0, 0, CABECA)) + (verts[ultimo + k] - Vector((0, 0, CABECA))) * 0.93)
+                continue
+            mecha = math.cos(k * math.pi) * (0.005 if i in (1, 2) else 0)
+            r_ = (CRANIO + 0.034 + mecha) * f
+            verts.append(Vector((d.x * r_, d.y * r_ * 0.95 + 0.012, z + (2.6 * mecha if i == 2 else 0))))
+    for i in range(5):
+        a = ultimo + i * lados
+        for k in range(lados):
+            j = (k + 1) % lados
+            if i and abs(lons[k]) <= abre and abs(lons[j]) <= abre:
+                continue
+            faces.append((a + k, a + lados + k, a + lados + j, a + j))
+    bpy.data.objects.remove(calota)
+    return malha(verts, faces, "cabelo")
+
+
+def cabelo_longo():
+    """Repartido no meio, solto até as costas."""
+    base = _contorno_cabelo(30, 2, 2)
+    _solto(lambda lon: base(lon) + max(0.0, 14 - abs(lon) * 0.7),
+           lambda lon, lat: 0.034 - 0.014 * math.exp(-(lon / 14) ** 2) * (lat < 89), 62, CABECA - 0.36, 0.84)
+
+
+def cabelo_franja():
+    """Chanel com franja reta."""
+    _solto(lambda lon: 17 if abs(lon) < 52 else 2, lambda lon, lat: 0.034 + 0.003 * math.cos(math.radians(lon * 13)), 56, CABECA - 0.2, 0.96)
+
+
+# --- Camadas de roupa, barba e acessórios --------------------------------------
+# Servem nas duas poses, na mesma posição do avatar, como o cabelo.
 
 def roupa_blazer():
-    """Camisa clara no decote, gravata e lapelas; a manga é a do avatar."""
-    _frente([(0, Q + 0.2), (0.075, Q + 0.42), (0.06, Q + 0.57), (-0.06, Q + 0.57), (-0.075, Q + 0.42)], "parede_topo", 0.016)
-    _frente([(0, Q + 0.23), (0.028, Q + 0.32), (0.013, Q + 0.52), (-0.013, Q + 0.52), (-0.028, Q + 0.32)], "equipamento", 0.024)
+    """Camisa clara no decote, gravata, lapelas e barra; a manga é a do avatar."""
+    _casca([(0.0, 0.022), (0.07, 0.02), (0.2, 0.016), (0.36, 0.016), (0.46, 0.014), (0.53, 0.014), (0.585, 0.012)], "roupa", 24, 16)
+    _frente([(0, 0.21), (0.046, 0.36), (0.046, 0.46), (0.045, 0.575), (-0.045, 0.575), (-0.046, 0.46), (-0.046, 0.36)], "parede_topo", 0.03)
+    _frente([(0, 0.215), (0.024, 0.27), (0.014, 0.4), (0.011, 0.53), (0.02, 0.565), (-0.02, 0.565), (-0.011, 0.53), (-0.014, 0.4), (-0.024, 0.27)], "marca", 0.036)
     for lado in (-1, 1):
-        pts = [(0, Q + 0.18), (lado * 0.135, Q + 0.41), (lado * 0.1, Q + 0.46), (lado * 0.075, Q + 0.57), (lado * 0.062, Q + 0.42)]
-        _frente(pts if lado > 0 else pts[::-1], "roupa", 0.034)
+        for pts, cor, folga in (([(0, 0.03), (lado * 0.05, 0.02), (lado * 0.06, 0.24), (0, 0.24)], "roupa", 0.024),
+                                ([(0, 0.18), (lado * 0.05, 0.24), (lado * 0.105, 0.4), (lado * 0.08, 0.425), (lado * 0.092, 0.45), (lado * 0.07, 0.565),
+                                  (lado * 0.045, 0.565), (lado * 0.052, 0.4)], "roupa:sombra", 0.04)):
+            _frente(pts if lado > 0 else pts[::-1], cor, folga)
     for z in (0.09, 0.15):
-        esfera(0.012, (0.02, -0.2, Q + z), "equipamento", 5, 3)
-    tubo([((0, 0.02, Q + 0.55), 0.1), ((0, 0.01, Q + 0.63), 0.085)], "roupa", 10, (1, 0.9))
+        esfera(0.011, _peito(0.012, z, 0.027), "equipamento", 5, 3)
 
 
 def roupa_moletom():
-    """Capuz nas costas, bolso e cordões."""
-    tubo([((0, 0.02, Q + 0.5), 0.15), ((0, 0.03, Q + 0.57), 0.155), ((0, 0.02, Q + 0.62), 0.12), ((0, 0.02, Q + 0.57), 0.08)],
-         "roupa", 12, (1, 0.9))
-    esfera(0.14, (0, 0.13, Q + 0.5), "roupa", 9, 6, (1.05, 0.7, 0.85))
-    _frente([(-0.13, Q + 0.09), (0.13, Q + 0.09), (0.09, Q + 0.22), (-0.09, Q + 0.22)], "estofado", 0.012)
-    for x in (-0.05, 0.05):
-        caixa((0.014, 0.014, 0.16), (x, -0.155, Q + 0.42), "parede_topo", rot=Matrix.Rotation(-0.25, 3, "X"))
+    """Capuz nas costas, bolso canguru, barra e cordões."""
+    _casca([(0.04, -0.008), (0.045, 0.014), (0.085, 0.014), (0.092, -0.008)], "roupa:sombra", 0, 14)
+    tubo([((0, 0.03, Q + 0.52), 0.12), ((0, 0.03, Q + 0.57), 0.142), ((0, 0.026, Q + 0.63), 0.13), ((0, 0.02, Q + 0.625), 0.1), ((0, 0.015, Q + 0.58), 0.08)],
+         ["roupa", "roupa", "roupa:sombra", "roupa:sombra"], 12, (1, 0.9))
+    esfera(0.125, (0, 0.125, Q + 0.5), "roupa", 9, 6, (1.0, 0.6, 0.95))
+    _frente([(-0.1, 0.09), (0.1, 0.09), (0.105, 0.13), (0.07, 0.21), (-0.07, 0.21), (-0.105, 0.13)], "roupa:sombra", 0.014)
+    for lado in (-1, 1):
+        a, b = Vector(_peito(lado * 0.04, 0.55, 0.02)), Vector(_peito(lado * 0.045, 0.4, 0.014))
+        tubo([(b, 0.009), (b + Vector((0, 0, 0.025)), 0.006), (a, 0.006)], "parede_topo", 4)
 
 
 def roupa_colete():
     """Colete acolchoado aberto, por cima da camiseta."""
-    gomos = [(Q + 0.05, 0.235), (Q + 0.1, 0.262), (Q + 0.16, 0.245), (Q + 0.22, 0.25), (Q + 0.28, 0.222),
-             (Q + 0.34, 0.226), (Q + 0.4, 0.2), (Q + 0.46, 0.196), (Q + 0.52, 0.17), (Q + 0.58, 0.12), (Q + 0.64, 0.115)]
-    _casca(gomos, "equipamento", 62)
+    gomos = [(0.03, 0.012), (0.07, 0.034), (0.13, 0.018), (0.19, 0.036), (0.25, 0.018), (0.31, 0.034), (0.37, 0.018), (0.43, 0.03), (0.49, 0.016),
+             (0.55, 0.024), (0.575, 0.03)]
+    _casca(gomos, "equipamento", 58, 14)
+
+
+ROSTO_BARBA = dict(afina=0.14, quadro=3.0, queixo=0.1, bochecha=0.01, nariz=0.0, nariz_larg=0.02)
 
 
 def barba():
-    """Meia calota na parte de baixo do rosto, com a boca livre."""
-    c = Vector((0, 0, CABECA))
-    lados, aneis, r = 10, 4, 0.242
-    verts = []
-    for i in range(aneis + 1):
+    """Barba cheia com bigode, folgada o bastante para servir nos quatro rostos."""
+    f = ROSTO_BARBA
+    verts, faces = [], []
+    lados, linhas = 16, 5
+    for i in range(linhas + 1):
         for k in range(lados + 1):
-            t = math.radians(-172 + 164 * k / lados)
-            meio = math.sin(math.pi * k / lados)
-            alto = 88 + 20 * meio  # sobe na costeleta, desce no meio
-            fi = math.radians(alto + (150 - alto) * i / aneis)
-            verts.append(c + Vector((math.sin(fi) * math.cos(t), math.sin(fi) * math.sin(t) * 0.97, math.cos(fi))) * r)
+            u = -1 + 2 * k / lados  # -1 e 1 são as costeletas
+            lon = 88 * u
+            alto = -36 + 34 * abs(u) ** 1.6
+            if abs(u) < 0.3:  # abre em volta da boca
+                alto = -37
+            lat = alto + (-74 - alto) * i / linhas
+            p = _cabeca_ponto(_direcao(lon, lat), f)
+            c = Vector((0, 0, CABECA))
+            cheio = -0.012 if i in (0, linhas) else 0.014
+            verts.append(c + (p - c) * (1 + cheio / CRANIO))
     n = lados + 1
-    malha(verts, [(i * n + k, (i + 1) * n + k, (i + 1) * n + k + 1, i * n + k + 1) for i in range(aneis) for k in range(lados)], "cabelo")
+    malha(verts, [(i * n + k, (i + 1) * n + k, (i + 1) * n + k + 1, i * n + k + 1) for i in range(linhas) for k in range(lados)], "cabelo")
+    for lado in (-1, 1):
+        _tira(f, [(lado * 0.002, -0.088, 0.009), (lado * 0.03, -0.09, 0.011), (lado * 0.058, -0.104, 0.007), (lado * 0.07, -0.125, 0.002)],
+              "cabelo", 0.004, 0.012)
 
 
-def _aro(centro, raio, cor, lados=10, grosso=0.012):
+def _aro(centro, raio, cor, lados=12, grosso=0.0075, giro=0.0):
     c = Vector(centro)
-    anel = [c + Vector((math.cos(math.tau * k / lados) * raio, 0, math.sin(math.tau * k / lados) * raio)) for k in range(lados)]
+    r = Matrix.Rotation(giro, 3, "Z")
+    verts, faces = [], []
     for k in range(lados):
-        a, b = anel[k], anel[(k + 1) % lados]
-        d = (a + b) / 2 - c
-        ang = math.atan2(d.z, d.x)
-        caixa(((b - a).length * 0.32, 0.016, (b - a).length * 1.08), (a + b) / 2, cor, sem=("z-", "z+", "y+"),
-              rot=Matrix.Rotation(-ang, 3, "Y"))
+        d = Vector((math.cos(math.tau * k / lados), 0, math.sin(math.tau * k / lados)))
+        verts += [c + r @ (d * (raio - grosso)), c + r @ (d * raio + Vector((0, -grosso, 0))), c + r @ (d * (raio + grosso))]
+    for k in range(lados):
+        j = (k + 1) % lados
+        for i in (0, 1):
+            faces.append((3 * k + i, 3 * k + i + 1, 3 * j + i + 1, 3 * j + i))
+    return malha(verts, faces, cor)
 
 
 def acess_oculos():
-    for x in (-0.085, 0.085):
-        _aro((x, -0.222, CABECA + 0.01), 0.062, "equipamento")
-        malha([(x + math.cos(math.tau * k / 10) * 0.056, -0.222, CABECA + 0.01 + math.sin(math.tau * k / 10) * 0.056) for k in range(10)],
-              [tuple(range(10))], "vidro", False)
-    caixa((0.05, 0.014, 0.014), (0, -0.23, CABECA + 0.02), "equipamento")
-    for x in (-1, 1):
-        for (x0, y0), (x1, y1) in (((0.145, -0.222), (0.205, -0.15)), ((0.205, -0.15), (0.24, 0.0))):
-            a, b = Vector((x * x0, y0, CABECA + 0.02)), Vector((x * x1, y1, CABECA + 0.02))
-            tubo([(a, 0.009), (b, 0.009)], "equipamento", 4)
+    """Só a armação: a lente esconderia os olhos."""
+    y, z = -0.242, CABECA - 0.01
+    for lado in (-1, 1):
+        _aro((lado * 0.083, y + 0.006, z), 0.056, "equipamento", giro=lado * 0.2)
+        a, b, c = Vector((lado * 0.137, y + 0.018, z + 0.012)), Vector((lado * 0.215, -0.13, z + 0.012)), Vector((lado * 0.238, 0.005, z + 0.008))
+        tubo([(a, 0.007), (b, 0.007), (c, 0.007)], "equipamento", 4)
+    tubo([((-0.03, y - 0.004, z + 0.012), 0.007), ((0, y - 0.01, z + 0.018), 0.007), ((0.03, y - 0.004, z + 0.012), 0.007)], "equipamento", 4)
 
 
 def acess_fone():
-    pts = [Vector((math.cos(math.radians(a)) * 0.275, 0, CABECA + 0.02 + math.sin(math.radians(a)) * 0.285)) for a in range(0, 181, 20)]
+    pts = [Vector((math.cos(math.radians(a)) * 0.275, 0, CABECA + 0.02 + math.sin(math.radians(a)) * 0.29)) for a in range(0, 181, 20)]
     tubo([(p, 0.02) for p in pts], "equipamento", 6)
     for x in (-1, 1):
         esfera(0.085, (x * 0.262, 0, CABECA), "equipamento", 8, 5, (0.5, 1, 1))
@@ -497,9 +945,36 @@ def acess_fone():
 
 
 def acess_cachecol():
-    tubo([((0, 0, Q + 0.52), 0.13), ((0, 0, Q + 0.55), 0.175), ((0, 0, Q + 0.62), 0.17), ((0, 0, Q + 0.66), 0.1)], "vaso", 12, (1, 0.9))
-    caixa((0.09, 0.03, 0.3), (0.07, -0.185, Q + 0.41), "vaso", 0.01, rot=Matrix.Rotation(-0.17, 3, "X"))
-    caixa((0.09, 0.012, 0.03), (0.07, -0.222, Q + 0.29), "parede_topo", rot=Matrix.Rotation(-0.17, 3, "X"))
+    tubo([((0, 0.01, Q + 0.52), 0.1), ((0, 0.005, Q + 0.55), 0.142), ((0, 0.005, Q + 0.6), 0.146), ((0, 0.01, Q + 0.65), 0.12), ((0, 0.01, Q + 0.63), 0.08)],
+         ["vaso", "vaso", "vaso", "vaso:sombra"], 12, (1, 0.95))
+    giro = Matrix.Rotation(0.03, 3, "X")
+    caixa((0.085, 0.03, 0.3), (0.065, -0.15, Q + 0.42), "vaso", 0.01, rot=giro)
+    for i in range(3):
+        caixa((0.02, 0.02, 0.035), (0.037 + i * 0.028, -0.156, Q + 0.255), "parede_topo", sem=("y+", "z+"), rot=giro)
+
+
+# --- Comida --------------------------------------------------------------------
+
+def refeicao():
+    """Marmita aberta com arroz, salada e um garfo ao lado. Origem na base."""
+    caixa((0.26, 0.18, 0.05), (0, 0, 0.025), "marca", sem=("z-", "z+"))
+    tampo(0.25, 0.17, (0, 0, 0.036), "parede_topo")
+    esfera(0.055, (-0.062, 0, 0.032), "parede_topo", 7, 4, (1, 1.2, 0.6))
+    for x, y, cor in ((0.03, 0.035, "copa"), (0.075, 0.03, "copa_clara")):
+        esfera(0.034, (x, y, 0.044), cor, 5, 3, (1, 1, 0.7))
+    caixa((0.09, 0.045, 0.024), (0.055, -0.035, 0.048), "tronco", sem=("z-",))
+    caixa((0.012, 0.15, 0.006), (0.16, -0.01, 0.004), "metal", sem=("z-",))
+    caixa((0.028, 0.045, 0.006), (0.16, 0.08, 0.004), "metal", sem=("z-",))
+
+
+def caneca():
+    """Já na mão direita do avatar em pé (x negativo), com a marca desse braço: gira junto
+    com ele no shader. Fica de pé quando o antebraço aponta para a frente."""
+    c = Vector((-(OMBRO_X + 0.03) + 0.052, -0.022, 0.52))
+    cima = Vector((0, -1, 0))
+    membro(tubo([(c - cima * 0.045, 0), (c - cima * 0.045, 0.034), (c + cima * 0.045, 0.038), (c + cima * 0.045, 0.031), (c + cima * 0.03, 0.03), (c + cima * 0.03, 0)],
+                ["marca", "marca", "marca", "marca_clara", "terra"], 9), "braco", -1, 1.0)
+    membro(tubo([(c + Vector((x, y, 0)), 0.007) for x, y in ((-0.033, -0.026), (-0.06, -0.018), (-0.06, 0.016), (-0.032, 0.024))], "marca", 4), "braco", -1, 1.0)
 
 
 def planta():
@@ -974,9 +1449,10 @@ def base_escultura():
     caixa((1.3, 1.3, 0.24), (0, 0, 0.28), "parede_topo", 0.03)
 
 
-PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado, cabelo_curto, cabelo_coque, cabelo_longo,
-         cabelo_raspado, cabelo_cacheado, cabelo_rabo, roupa_blazer, roupa_moletom, roupa_colete, barba,
-         acess_oculos, acess_fone, acess_cachecol, planta, arvore,
+PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
+         rosto_redondo, rosto_oval, rosto_quadrado, rosto_fino,
+         cabelo_curto, cabelo_coque, cabelo_longo, cabelo_raspado, cabelo_cacheado, cabelo_rabo, cabelo_topete, cabelo_franja, roupa_blazer, roupa_moletom, roupa_colete, barba,
+         acess_oculos, acess_fone, acess_cachecol, refeicao, caneca, planta, arvore,
          parede, parede_baixa, parede_janela, coluna, coluna_baixa, quadro, piso_escritorio, piso_datacenter,
          chao_gramado, chao_caminho, chao_obra, antena, guindaste, placa_terreno,
          aviso_grave, aviso_atencao, insignia_lider,

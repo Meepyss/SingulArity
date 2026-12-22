@@ -79,6 +79,9 @@ func _process(_delta: float) -> bool:
 		gs.sim.month_closed.connect(bot.on_month_closed.bind(gs.sim))
 		gs.sim.advance_months(int(OS.get_environment("UI_SMOKE_MONTHS")) if OS.get_environment("UI_SMOKE_MONTHS") != "" else 30)
 		gs.sim.month_closed.disconnect(bot.on_month_closed)
+		# O mês fecha às 8h, com o escritório vazio: vai para as 11h, em expediente.
+		gs.sim.clock._accumulator = gs.sim.clock.fraction_at(11.0) / gs.sim.clock.visible_days * 31.0
+		_main.campus.reiniciar()
 		_main._close_overlay()
 	if _frames == 32:
 		_check_campus(gs.sim)
@@ -169,7 +172,7 @@ func _criar_fundador(sim: Simulation) -> void:
 	if not tela._criar.disabled:
 		_fail("Dá para começar sem nome e com pontos sobrando")
 	tela._nome.text = "Teste"
-	tela._visual.definir({"pele": 1, "cabelo": "cabelo_rabo", "cor_cabelo": 4, "barba": "", "roupa": "roupa_colete", "cor_roupa": 3, "acessorio": "acess_oculos"})
+	tela._visual.definir({"rosto": "rosto_oval", "pele": 1, "cabelo": "cabelo_rabo", "cor_cabelo": 4, "barba": "", "roupa": "roupa_colete", "cor_roupa": 3, "acessorio": "acess_oculos"})
 	for i in 2:
 		tela._mexer("pesquisa", 1)
 	for i in 3:

@@ -26,6 +26,16 @@ static func max_rivals(data: DataRegistry) -> int:
 	return data.get_all("rival").size()
 
 
+static func days_options(data: DataRegistry) -> Array:
+	var c: Dictionary = data.get_config("balance").clock
+	return range(int(c.visible_days_min), int(c.visible_days_max) + 1)
+
+
+## Minutos reais de um mês na velocidade 1x.
+static func month_minutes(data: DataRegistry, days: int) -> float:
+	return days * float(data.get_config("balance").clock.day_seconds) / 60.0
+
+
 static func difficulty(data: DataRegistry, id: String) -> Dictionary:
 	for d in cfg(data).difficulties:
 		if d.id == id:
@@ -45,8 +55,8 @@ static func error(data: DataRegistry, draft: Dictionary) -> String:
 		return "Escolha uma dificuldade."
 	if int(draft.rivals) < int(cfg(data).rivals_min) or int(draft.rivals) > max_rivals(data):
 		return "Escolha de %d a %d labs rivais." % [int(cfg(data).rivals_min), max_rivals(data)]
-	if int(draft.days) < int(cfg(data).days_min) or int(draft.days) > int(cfg(data).days_max):
-		return "O mês pode ter de %d a %d dias." % [int(cfg(data).days_min), int(cfg(data).days_max)]
+	if not int(draft.days) in days_options(data):
+		return "O mês pode ter de %d a %d dias." % [days_options(data)[0], days_options(data)[-1]]
 	var text := str(draft.seed).strip_edges()
 	if text != "" and (not text.is_valid_int() or text.to_int() < 0 or text.to_int() > SeededRng.MAX_SEED):
 		return "A seed é um número de 0 a %d." % SeededRng.MAX_SEED

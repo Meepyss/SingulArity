@@ -37,7 +37,7 @@ func test_dados_do_fundador_sao_validos() -> void:
 func test_toda_opcao_de_aparencia_tem_peca() -> void:
 	var opcoes := data.get_config("founder_look")
 	assert_eq(opcoes.size(), FounderSystem.LOOK_KEYS.size())
-	for chave in ["cabelo", "barba", "roupa", "acessorio"]:
+	for chave in ["rosto", "cabelo", "barba", "roupa", "acessorio"]:
 		for o in opcoes[chave]:
 			assert_true(o.id == "" or Pecas.LIMITES.has(o.id), "%s sem peça" % o.id)
 	# A amostra de cor da tela tem que ser a cor que a peça usa.
@@ -167,6 +167,18 @@ func test_save_guarda_o_fundador() -> void:
 	var volta: Simulation = SaveSystem.load_from_text(SaveSystem.to_text(sim), data).sim
 	assert_eq(volta.state.founder, sim.state.founder)
 	assert_eq(typeof(volta.state.founder.look.cor_roupa), TYPE_INT)
+
+
+func test_save_sem_rosto_ganha_o_primeiro() -> void:
+	sim.create_founder(_spec())
+	var antigo := SaveSystem.serialize(sim)
+	antigo.save_version = 17
+	antigo.sim.state.founder.look.erase("rosto")
+	var res := SaveSystem.migrate(antigo)
+	assert_true(res.ok, res.error)
+	var look: Dictionary = res.data.sim.state.founder.look
+	assert_eq(FounderSystem.look_error(sim, look), "")
+	assert_eq(look.rosto, "rosto_redondo")
 
 
 func test_save_antigo_abre_sem_fundador_e_pode_criar() -> void:
