@@ -88,7 +88,7 @@ A imagem usa as peças definitivas do Blender no renderer Compatibility, montada
 
 ### Princípios
 
-1. **Mundo e interface são claros.** O campus fica de dia o tempo todo e os painéis entram por cima com fundo opaco. Quem separa os dois é a cor (creme e branco sobre verde), a borda e a sombra; por isso card, janela e plaquinha sempre têm sombra.
+1. **Mundo e interface são claros.** O campus tem manhã, tarde e uma noite curta (25% do dia), mas a luz de referência é a do meio-dia, e os painéis entram por cima com fundo opaco. Quem separa os dois é a cor (creme e branco sobre verde), a borda e a sombra; por isso card, janela e plaquinha sempre têm sombra.
 2. **O escritório é madeira, o datacenter é concreto.** O chão diz onde se está; os racks escuros são o maior bloco preto da cena e puxam o olho para o que o lab tem de mais caro.
 3. **Âmbar é luz de máquina ligada.** Tela acesa, LED, faixa de corredor. Mesa sem ninguém fica com a tela apagada.
 4. **Cor saturada só em quem importa.** Roupa da equipe, avisos e LEDs. Madeira, parede, concreto e gramado ficam em tons médios.
