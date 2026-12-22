@@ -285,7 +285,7 @@ func _openness_card() -> Control:
 			vetoable_button("Liberar pesos", "release_weights", func(o): return sim.release_weights(m.id, o),
 				"Não tem volta: qualquer um baixa %s, e a receita da API dele cai para %d%%." % [m.name, int(100 * float(c.weights_revenue_mult))], true)
 		var seguro := float(m.safety) >= float(c.weights_safe_threshold)
-		rows.append([m.name, UIKit.num(m.capability, 0), UIKit.num(m.safety, 0),
+		rows.append([m.name, UIKit.num(m.capability, 0), Equipes.texto_seguranca(sim, m, 0),
 			UIKit.label("✓ neutro" if seguro else "● reage mal", 13, UIKit.MUTED if seguro else UIKit.WARN), action])
 	if rows.is_empty():
 		weights.add_child(UIKit.muted("Nenhum modelo lançado."))

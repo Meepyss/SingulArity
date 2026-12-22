@@ -33,6 +33,8 @@ static func conteudo(sim: Simulation, zona: String) -> Dictionary:
 			return _treino(sim)
 		"produto":
 			return _produto(sim)
+		"seguranca":
+			return _seguranca(sim)
 		"equipe":
 			return _equipe(sim)
 		"nuvem":
@@ -94,6 +96,15 @@ static func _equipe(sim: Simulation) -> Dictionary:
 		return _placa("Equipe", "Só você", candidatos)
 	var moral: float = gente.reduce(func(soma, e): return soma + float(e.morale), 0.0) / gente.size()
 	return _placa("Equipe", "%d %s · moral %d" % [gente.size(), "pessoa" if gente.size() == 1 else "pessoas", int(moral)], candidatos)
+
+
+static func _seguranca(sim: Simulation) -> Dictionary:
+	var a := AuditSystem.current_audit(sim)
+	if not a.is_empty():
+		return _placa("Segurança", "Auditoria: %s" % sim.state.get_model(str(a.model_id)).get("name", "modelo"), _dias(AuditSystem.audit_days(sim)), float(a.done) / float(a.needed))
+	if AuditSystem.need(sim) <= 0.0:
+		return _placa("Segurança", "Nada para revisar")
+	return _placa("Segurança", "Revisa %s do trabalho" % UIKit.pct(AuditSystem.coverage(sim), 0))
 
 
 static func _datacenter(sim: Simulation, id: String) -> Dictionary:
@@ -193,7 +204,7 @@ func posicionar(campus: Campus, livre: Rect2, ocupados: Array) -> void:
 	for z in zonas:
 		var no: Control = _placas[z.id].no
 		var ponto := campus.camera.na_tela(z.ancora)
-		var lateral: bool = z.id in ["pesquisa", "treino", "produto", "equipe"]
+		var lateral: bool = z.id in ["pesquisa", "treino", "produto", "seguranca", "equipe"]
 		var r := Rect2(ponto - Vector2(no.size.x + 4.0 if lateral else no.size.x / 2.0, no.size.y), no.size)
 		for outra in postas:
 			if r.grow(3.0).intersects(outra):

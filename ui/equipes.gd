@@ -18,7 +18,7 @@ static func cor_relacao(valor: float) -> Color:
 	return UIKit.GOOD if valor >= 15.0 else (UIKit.TEXT if valor > -15.0 else (UIKit.WARN if valor > -35.0 else UIKit.BAD))
 
 
-## As três equipes lado a lado.
+## As equipes lado a lado.
 static func fichas(sim: Simulation) -> Control:
 	var linha := UIKit.hbox(12)
 	for id in TeamSystem.IDS:
@@ -68,11 +68,13 @@ static func _ficha(sim: Simulation, id: String) -> VBoxContainer:
 	if foco.get("id", "") != TeamSystem.DEFAULT_FOCUS:
 		caixa.add_child(UIKit.wrap("Ganha: %s." % foco.gains, 12, UIKit.GOOD))
 		caixa.add_child(UIKit.wrap("Paga: %s." % foco.pays, 12, UIKit.WARN))
-	if AutomationSystem.is_visible(sim):
+	if id == "safety":
+		_revisao(sim, caixa)
+	elif AutomationSystem.is_visible(sim):
 		_autonomia(sim, id, caixa)
 	if not gente.is_empty():
 		var media: float = gente.reduce(func(soma, e): return soma + float(e.get("teamwork", 1.0)), 0.0) / gente.size()
-		caixa.add_child(UIKit.label("Trabalho em equipe: %s" % _sinal(media - 1.0), 14, UIKit.GOOD if media >= 1.0 else UIKit.WARN))
+		caixa.add_child(UIKit.wrap("Trabalho em equipe: %s" % _sinal(media - 1.0), 14, UIKit.GOOD if media >= 1.0 else UIKit.WARN))
 	return caixa
 
 
@@ -90,8 +92,9 @@ static func _autonomia(sim: Simulation, id: String, caixa: VBoxContainer) -> voi
 			continue
 		var p := AutomationSystem.phase(sim, opcoes[i][1])
 		var previsto := AutomationSystem.forecast(sim, id, opcoes[i][1])
-		troca.set_item_tooltip(i, "%s\nGanha: produção %sx.\nPaga: %s PFLOPS de compute interno, %s, e as pessoas aprendem %d%% menos." % [
-			p.description, UIKit.num(previsto.mult, 2), UIKit.num(previsto.need), _texto_erro(id, previsto.error), int(roundf(-float(p.learning) * 100.0))])
+		troca.set_item_tooltip(i, "%s\nGanha: produção %sx.\nPaga: %s PFLOPS de compute interno, %s, e as pessoas aprendem %d%% menos.%s" % [
+			p.description, UIKit.num(previsto.mult, 2), UIKit.num(previsto.need), _texto_erro(id, previsto.error), int(roundf(-float(p.learning) * 100.0)),
+			"\nSem revisão da equipe de Segurança, o lab deixa de saber o quanto os próprios modelos são seguros." if float(p.gap) > 0.0 else ""])
 	caixa.add_child(Glossary.label("Autonomia", "autonomia", 13))
 	caixa.add_child(_larga(troca))
 	if nivel == 0:
@@ -104,6 +107,34 @@ static func _autonomia(sim: Simulation, id: String, caixa: VBoxContainer) -> voi
 	caixa.add_child(UIKit.wrap("Paga: %s." % _texto_erro(id, AutomationSystem.error_points(sim, id)), 12, UIKit.WARN))
 	if feito < AutomationSystem.target_work(sim, id) - 0.005:
 		caixa.add_child(UIKit.wrap("A equipe ainda está se adaptando: vai até %s." % UIKit.pct(AutomationSystem.target_work(sim, id), 0), 12))
+
+
+## O que a equipe de Segurança dá conta de revisar e a auditoria em andamento.
+static func _revisao(sim: Simulation, caixa: VBoxContainer) -> void:
+	caixa.add_child(Glossary.label("Revisão", "revisao", 13))
+	var pedido := AuditSystem.need(sim)
+	if PeopleSystem.available(sim, "safety").is_empty():
+		caixa.add_child(UIKit.wrap("Ninguém confere o trabalho dos modelos." if pedido > 0.0 else "Confere o trabalho dos modelos, audita e melhora o red teaming.", 12, UIKit.WARN if pedido > 0.0 else UIKit.MUTED))
+		return
+	if pedido > 0.0:
+		var cobre := AuditSystem.coverage(sim)
+		caixa.add_child(UIKit.wrap("Confere %s do trabalho dos modelos." % UIKit.pct(cobre, 0), 12, UIKit.GOOD if cobre >= 1.0 else UIKit.WARN))
+		if AuditSystem.at_risk(sim):
+			var muda := AuditSystem.gap_change(sim)
+			caixa.add_child(UIKit.wrap("A lacuna de segurança do lab está crescendo." if muda > 0.0 else "A lacuna de segurança do lab não cresce.", 12, UIKit.WARN if muda > 0.0 else UIKit.GOOD))
+	else:
+		caixa.add_child(UIKit.wrap("Nenhum trabalho de modelo para conferir.", 12))
+	caixa.add_child(UIKit.wrap("Red teaming rende %s a mais." % UIKit.pct(AuditSystem.red_team_mult(sim) - 1.0, 0), 12, UIKit.GOOD))
+	var a := AuditSystem.current_audit(sim)
+	if not a.is_empty():
+		caixa.add_child(UIKit.wrap("Audita %s: faltam %s." % [sim.state.get_model(str(a.model_id)).get("name", "um modelo"), UIKit.days(AuditSystem.audit_days(sim))], 12))
+
+
+## Segurança como o jogador a conhece: um número, ou uma faixa se há trabalho
+## de modelos que ninguém conferiu.
+static func texto_seguranca(sim: Simulation, m: Dictionary, casas: int = 1) -> String:
+	var faixa := AuditSystem.safety_range(sim, m)
+	return UIKit.num(faixa[1], casas) if faixa[0] == faixa[1] else "%s a %s" % [UIKit.num(faixa[0], 0), UIKit.num(faixa[1], 0)]
 
 
 static func _texto_erro(id: String, pontos: float) -> String:
@@ -119,8 +150,8 @@ static func modelo_da_casa(sim: Simulation) -> VBoxContainer:
 	modelos.sort_custom(func(a, b): return a.capability > b.capability)
 	var atual := AutomationSystem.model(sim)
 	var opcoes := [["Nenhum", ""]]
-	opcoes.append_array(modelos.map(func(m): return ["%s%s · capacidade %d · segurança %d · custo de inferência %s" % [
-		m.name, "" if m.launched else " (não lançado)", int(m.capability), int(m.safety), UIKit.num(float(m.inference_cost))], m.id]))
+	opcoes.append_array(modelos.map(func(m): return ["%s%s · capacidade %d · segurança %s · custo de inferência %s" % [
+		m.name, "" if m.launched else " (não lançado)", int(m.capability), texto_seguranca(sim, m, 0), UIKit.num(float(m.inference_cost))], m.id]))
 	caixa.add_child(UIKit.option(opcoes, modelos.find(atual) + 1 if not atual.is_empty() else 0, func(id): UIKit.act(sim.set_house_model(id))))
 	var pedido := AutomationSystem.compute_need(sim)
 	if pedido <= 0.0:

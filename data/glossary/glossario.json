@@ -286,12 +286,32 @@
       "related": ["pontos_pesquisa", "pf_dias", "demanda"], "tab": "Pessoas"
     },
     {
-      "id": "autonomia", "term": "Autonomia da equipe", "category": "pessoas", "aliases": ["copiloto", "estagiário", "automação"],
-      "short": "Quanto do trabalho da equipe o modelo da casa assume: nada, copiloto (25%) ou estagiário (50%).",
+      "id": "autonomia", "term": "Autonomia da equipe", "category": "pessoas", "aliases": ["copiloto", "estagiário", "equipe mista", "automação"],
+      "short": "Quanto do trabalho da equipe o modelo da casa assume: nada, copiloto (25%), estagiário (50%) ou equipe mista (75%).",
       "long": "A parte que continua com as pessoas limita a equipe inteira. Se o modelo faz metade do trabalho, a equipe nunca passa de 2x, por mais rápido que ele seja. A adaptação leva alguns meses; perder compute ou trocar por um modelo pior tem efeito na hora.",
       "formula": "Produção = 1 ÷ ((1 − parte do modelo) + parte do modelo ÷ velocidade)",
       "gains": "Mais produção com a mesma equipe", "pays": "Compute interno, erros que passam pela revisão e menos aprendizado",
-      "related": ["modelo_da_casa", "compute_interno", "equipes"], "tab": "Pessoas"
+      "related": ["modelo_da_casa", "compute_interno", "revisao", "equipes"], "tab": "Pessoas"
+    },
+    {
+      "id": "revisao", "term": "Revisão dos modelos", "category": "pessoas", "aliases": ["equipe de segurança"],
+      "short": "Quanto do trabalho dos modelos a equipe de Segurança confere. O pedido cresce com a autonomia e o tamanho das equipes.",
+      "long": "Revisão completa corta metade dos erros dos modelos e a maior parte dos incidentes internos. Na equipe mista, o que ninguém confere aumenta a lacuna de segurança do lab. A habilidade de segurança das pessoas é a que mais conta.",
+      "gains": "Menos erros, menos incidentes e red teaming mais forte", "pays": "Salários de quem não pesquisa, não treina nem cria produtos",
+      "related": ["autonomia", "lacuna_seguranca", "auditoria"], "tab": "Pessoas"
+    },
+    {
+      "id": "lacuna_seguranca", "term": "Lacuna de segurança", "category": "modelos", "aliases": ["segurança real"],
+      "short": "Diferença entre a segurança que os testes medem e a que o modelo tem de verdade.",
+      "long": "Nasce do trabalho de modelos que ninguém conferiu e passa em parte para a geração seguinte. A tela mostra uma faixa, como 60 a 75. O mercado olha a nota medida, mas os incidentes seguem a real.",
+      "related": ["revisao", "auditoria", "seguranca", "incidente"], "tab": "Modelos"
+    },
+    {
+      "id": "auditoria", "term": "Auditoria", "category": "modelos",
+      "short": "A equipe de Segurança investiga um modelo e descobre a segurança real dele.",
+      "long": "Só faz falta em modelos com a segurança em faixa. Mais gente na equipe termina antes.",
+      "gains": "Segurança conhecida e metade da lacuna corrigida", "pays": "Metade da revisão enquanto dura, e uma nota pública que pode cair",
+      "related": ["lacuna_seguranca", "revisao"], "tab": "Modelos"
     },
     {
       "id": "modelo_da_casa", "term": "Modelo da casa", "category": "pessoas",

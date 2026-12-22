@@ -121,6 +121,7 @@ A imagem usa as peças definitivas do Blender no renderer Compatibility, montada
 | Tela, LED normal | `#ffb000` | Igual a `colors.accent` |
 | LED saudável, LED com falha | `#8be36b`, `#ff6a4d` | Iguais a `good` e `bad` |
 | Pesquisa, Treino, Produto | `#7a5be0`, `#d9568f`, `#1f97a8` | Roupa; nenhuma repete cor de estado |
+| Segurança | `#ece7dc` | Roupa clara, como jaleco: separa por luminosidade, sem gastar outra cor saturada |
 | Sem equipe | `#8a8474` | Neutro, de propósito |
 | Roupa do fundador | `#39424a`, `#2f4a7a`, `#7d3045`, `#d8ccb0` | Fora das cores de equipe, para não parecer funcionário |
 

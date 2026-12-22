@@ -8,7 +8,7 @@ const AREAS := [
 	["research", "Pesquisa", "Rende na equipe de Pesquisa, que destrava técnicas."],
 	["engineering", "Engenharia", "Rende em Treino e Produto."],
 	["data", "Dados", "Ajuda um pouco em todas as equipes."],
-	["safety", "Segurança", "Deixa os modelos mais seguros na equipe de Treino."],
+	["safety", "Segurança", "Confere o trabalho dos modelos na equipe de Segurança e deixa os do Treino mais seguros."],
 ]
 
 

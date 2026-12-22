@@ -118,6 +118,8 @@ const SCHEMAS := {
 		"error": TYPE_FLOAT,
 		"learning": TYPE_FLOAT,
 		"morale": TYPE_FLOAT,
+		"review": TYPE_FLOAT,
+		"gap": TYPE_FLOAT,
 		"description": TYPE_STRING,
 	},
 	"team_focus": {
@@ -236,6 +238,8 @@ const SCHEMAS := {
 		"launch_budget_boost": TYPE_FLOAT,
 		"paper_chance": TYPE_FLOAT,
 		"open_weights": TYPE_BOOL,
+		"automation_lag_months": TYPE_FLOAT,
+		"automation_review": TYPE_FLOAT,
 		"branch_preferences": TYPE_ARRAY,
 	},
 	"milestone": {
@@ -405,7 +409,7 @@ const VETOABLE_ACTIONS := ["release_weights", "publish_paper", "change_philosoph
 const ERA_METRICS := ["models_launched", "capability", "papers", "techs_researched", "market_share", "spotlight",
 	"area_level", "safety", "milestones_won", "rep_public", "rep_scientific", "rep_government", "annual_revenue"]
 const WORLD_EFFECTS := ["cash", "spotlight", "public", "scientific", "government", "board_pressure"]
-const WORLD_CHANCE_AXES := ["public", "scientific", "government", "model_safety"]
+const WORLD_CHANCE_AXES := ["public", "scientific", "government", "model_safety", "review"]
 const WORLD_REQUIRES := ["researched", "launched_model"]
 const HYPE_KINDS := ["hype", "inverno"]
 const TECH_EFFECTS := ["capability", "safety", "inference", "train_cost", "training_speed"]
@@ -416,7 +420,7 @@ const HEADLINE_KINDS := ["launch", "record", "paper", "open_weights", "milestone
 	"event_fail", "threshold_gain", "threshold_loss", "rival_bankrupt", "philosophy", "rival_launch",
 	"rival_record", "rival_paper", "partnership", "incident", "rival_incident"]
 const CAMPUS_CATEGORIES := ["mesa", "convivio", "trabalho", "marca", "conquista"]
-const INCIDENT_SOURCES := ["api", "open_weights"]
+const INCIDENT_SOURCES := ["api", "open_weights", "internal"]
 
 var errors: Array[String] = []
 var warnings: Array[String] = []
@@ -609,7 +613,7 @@ func _check_world_event(item: Dictionary, source: String) -> void:
 
 
 ## Respostas a incidentes seguem o formato das escolhas do calendário, mais
-## `offline_months` e `safety_patch`; o custo é opcional.
+## `offline_months`, `safety_patch`, `max_autonomy` e `gap_cut`; o custo é opcional.
 func _check_incident(item: Dictionary, source: String) -> void:
 	_check_value(item.source, INCIDENT_SOURCES, source, "source")
 	_check_keys(item.effects, WORLD_EFFECTS, source, "efeito")

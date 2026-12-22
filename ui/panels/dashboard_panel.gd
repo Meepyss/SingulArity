@@ -124,7 +124,7 @@ func refresh_live() -> void:
 		_divisao()))
 	var m := s.active_model()
 	_kpi_row.add_child(UIKit.kpi("Modelo na API", m.get("name", "nenhum"),
-		"capacidade %s · segurança %s" % [UIKit.num(m.capability), UIKit.num(m.safety)] if not m.is_empty() else "treine e lance um modelo"))
+		"capacidade %s · segurança %s" % [UIKit.num(m.capability), Equipes.texto_seguranca(sim, m)] if not m.is_empty() else "treine e lance um modelo"))
 	_kpi_row.add_child(UIKit.kpi("Market share", UIKit.pct(s.market_share), _share_delta()))
 	var mat := SpotlightSystem.maturity(sim)
 	_kpi_row.add_child(Glossary.kpi(UIKit.kpi("Holofote", UIKit.num(SpotlightSystem.value(sim), 0),

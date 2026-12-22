@@ -23,8 +23,14 @@ extends RefCounted
 ##   seguros e produtos perdem qualidade.
 ## - Quem delega aprende menos.
 ##
+## A lacuna de segurança e a revisão ficam em AuditSystem.
+##
 ## Por quê: contratar era o único jeito de crescer. Agora o próprio modelo é
 ## uma ferramenta do lab, e guardar o melhor para uso interno é uma escolha.
+
+## Equipes que podem ter autonomia. A de Segurança fica de fora: é ela que
+## confere o trabalho dos modelos.
+const TEAMS := ["research", "training", "product"]
 
 
 static func cfg(sim: Simulation) -> Dictionary:
@@ -33,8 +39,8 @@ static func cfg(sim: Simulation) -> Dictionary:
 
 static func ensure_state(sim: Simulation) -> void:
 	var a := sim.state.automation
-	a.merge({"model_id": "", "compute_share": 0.0, "seen": 0, "teams": {}})
-	for id in TeamSystem.IDS:
+	a.merge({"model_id": "", "compute_share": 0.0, "seen": 0, "teams": {}, "gap": 0.0, "audit": {}, "last_incident": ""})
+	for id in TEAMS:
 		if not a.teams.has(id):
 			a.teams[id] = {"level": 0, "work": 0.0}
 
@@ -62,7 +68,7 @@ static func is_visible(sim: Simulation) -> bool:
 
 
 static func level_of(sim: Simulation, team: String) -> int:
-	return int(sim.state.automation.teams[team].level)
+	return int(sim.state.automation.teams.get(team, {}).get("level", 0))
 
 
 ## Capacidade que o modelo da casa precisa para a fase nesta equipe. Código se
@@ -111,14 +117,14 @@ static func set_model(sim: Simulation, model_id: String) -> String:
 		return "Só um modelo já avaliado pode trabalhar no lab."
 	var a := sim.state.automation
 	a.model_id = model_id
-	for team in TeamSystem.IDS:
+	for team in TEAMS:
 		a.teams[team].level = mini(level_of(sim, team), max_level(sim, team))
 	_settle(sim)
 	return ""
 
 
 static func set_level(sim: Simulation, team: String, level: int) -> String:
-	if not team in TeamSystem.IDS:
+	if not team in TEAMS:
 		return "Equipe inválida."
 	var why := level_block_reason(sim, team, level)
 	if why != "":
@@ -146,7 +152,7 @@ static func team_need(sim: Simulation, team: String, level: int) -> float:
 
 
 static func compute_need(sim: Simulation) -> float:
-	return TeamSystem.IDS.reduce(func(acc, team): return acc + team_need(sim, team, level_of(sim, team)), 0.0)
+	return TEAMS.reduce(func(acc, team): return acc + team_need(sim, team, level_of(sim, team)), 0.0)
 
 
 ## Fatia que cobre todo o pedido, no passo do controle da interface.
@@ -196,19 +202,25 @@ static func output_mult(sim: Simulation, team: String) -> float:
 	return amdahl(work, speed_of(sim, team, level_of(sim, team))) if work > 0.0 else 1.0
 
 
+## Quanto da fase escolhida a equipe já delegou (0 a 1).
+static func delegated(sim: Simulation, team: String) -> float:
+	var p := phase(sim, level_of(sim, team))
+	return work_of(sim, team) / float(p.share) if not p.is_empty() else 0.0
+
+
 ## Pontos perdidos por erros do modelo que passam pela revisão.
 static func error_points(sim: Simulation, team: String) -> float:
 	var p := phase(sim, level_of(sim, team))
 	var work := work_of(sim, team)
 	if p.is_empty() or work <= 0.0:
 		return 0.0
-	return float(p.error) * work / float(p.share) * (1.0 - float(model(sim).safety) / 100.0)
+	return float(p.error) * delegated(sim, team) * (1.0 - AuditSystem.real_safety(model(sim)) / 100.0) * AuditSystem.error_mult(sim)
 
 
 ## Variação do aprendizado e da moral, na proporção do que já foi delegado.
 static func side_effect(sim: Simulation, team: String, key: String) -> float:
 	var p := phase(sim, level_of(sim, team))
-	return float(p[key]) * work_of(sim, team) / float(p.share) if not p.is_empty() else 0.0
+	return float(p[key]) * delegated(sim, team) if not p.is_empty() else 0.0
 
 
 ## Produção e erros que a equipe teria já adaptada: {mult, need, error}.
@@ -217,19 +229,19 @@ static func forecast(sim: Simulation, team: String, level: int) -> Dictionary:
 	if p.is_empty() or model(sim).is_empty():
 		return {"mult": 1.0, "need": 0.0, "error": 0.0}
 	return {"mult": amdahl(float(p.share), speed_of(sim, team, level)), "need": team_need(sim, team, level),
-		"error": float(p.error) * (1.0 - float(model(sim).safety) / 100.0)}
+		"error": float(p.error) * (1.0 - AuditSystem.safety_range(sim, model(sim))[0] / 100.0) * AuditSystem.error_mult(sim)}
 
 
 # --- Tempo ------------------------------------------------------------------------
 
 ## O que baixou vale na hora; o que subiu espera a adaptação do dia.
 static func _settle(sim: Simulation) -> void:
-	for team in TeamSystem.IDS:
+	for team in TEAMS:
 		sim.state.automation.teams[team].work = work_of(sim, team)
 
 
 static func tick_day(sim: Simulation) -> void:
-	for team in TeamSystem.IDS:
+	for team in TEAMS:
 		var target := target_work(sim, team)
 		var step := float(cfg(sim).adapt_per_month) / 30.0
 		sim.state.automation.teams[team].work = minf(target, float(sim.state.automation.teams[team].work) + step)
@@ -239,7 +251,7 @@ static func tick_day(sim: Simulation) -> void:
 static func tick_month(sim: Simulation) -> void:
 	var best := 0
 	for m in usable_models(sim):
-		for team in TeamSystem.IDS:
+		for team in TEAMS:
 			best = maxi(best, max_level(sim, team, m))
 	if best <= int(sim.state.automation.seen):
 		return

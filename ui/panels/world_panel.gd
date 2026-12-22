@@ -188,6 +188,10 @@ func _incidents_card() -> Control:
 				extra.append("API fora do ar por %d mês(es)" % int(r.offline_months))
 			if float(r.get("safety_patch", 0.0)) > 0.0:
 				extra.append("+%s de segurança no modelo" % UIKit.num(float(r.safety_patch), 0))
+			if r.has("max_autonomy"):
+				extra.append("autonomia das equipes volta a %s" % AutomationSystem.phase(sim, int(r.max_autonomy)).name)
+			if r.has("gap_cut"):
+				extra.append("lacuna do lab %s menor" % UIKit.pct(float(r.gap_cut), 0))
 			var text := _choice_text(r, "")
 			if not extra.is_empty():
 				text += " · " + " · ".join(extra)

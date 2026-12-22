@@ -191,7 +191,14 @@ static func choice_chance(sim: Simulation, choice: Dictionary, event_id: String 
 	var bonus := ThresholdSystem.event_chance_bonus(sim, event_id) if event_id != "" else 0.0
 	var ch: Dictionary = choice.chance
 	var axis := str(ch.axis)
-	var value := float(sim.state.active_model().get("safety", 0.0)) if axis == "model_safety" else ReputationSystem.value(sim, axis)
+	var value := 0.0
+	match axis:
+		"model_safety":
+			value = float(sim.state.active_model().get("safety", 0.0))
+		"review":
+			value = 100.0 * AuditSystem.coverage(sim)
+		_:
+			value = ReputationSystem.value(sim, axis)
 	return clampf(float(ch.base) + float(ch.per_point) * value + bonus, float(cfg(sim).chance_min), float(cfg(sim).chance_max))
 
 
