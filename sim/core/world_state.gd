@@ -151,6 +151,7 @@ var spotlight: Dictionary = {}        # lab id -> holofote (0 a 100)
 var spotlight_log: Array = []         # últimos ganhos de holofote: {date, lab_id, source, amount}
 var milestones: Dictionary = {}       # marco id -> {lab_id, date}
 var auto_pause: bool = true           # pausa o relógio em marcos que pedem decisão
+var tutorial: String = ""             # passo do tutorial guiado (ver Roteiro); "" = desligado
 
 
 func _init() -> void:
@@ -392,5 +393,5 @@ const _FIELDS := [
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
 	"datacenters", "owned_gpus", "energy", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
 	"campus", "founder", "teams", "bonds", "summary",
-	"projects", "products", "internal", "projects_done", "automation",
+	"projects", "products", "internal", "projects_done", "automation", "tutorial",
 ]

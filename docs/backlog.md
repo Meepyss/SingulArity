@@ -278,7 +278,8 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Cenários com objetivos próprios
 - [x] Glossário no jogo: termos em JSON, tooltips com "?" nas abas e aba Glossário com busca e fórmulas
 - [ ] "Por que esse número?": decomposição das fórmulas nos painéis (capacidade, demanda, valuation, runway)
-- [ ] Tutorial e metas progressivas que destravam sistemas aos poucos
+- [x] Tutorial guiado até o primeiro modelo lançado, e guia de cada aba no "?" do título
+- [ ] Metas progressivas que destravam sistemas aos poucos
 - [ ] Suporte a mods carregando os arquivos de dados de uma pasta externa (o carregamento com override já existe)
 - [ ] Rodada de balanceamento guiada pela telemetria, incluindo o caixa das rodadas de investimento, que hoje está alto para a economia
 - [ ] Bot de teste mais esperto, que prevê lançamentos rivais e não aluga compute até o limite de queima

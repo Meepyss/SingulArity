@@ -459,6 +459,9 @@ func resolve_world_event(key: String, choice_id: String) -> String:
 func set_auto_pause(value: bool) -> void:
 	state.auto_pause = value
 
+func set_tutorial(step_id: String) -> void:
+	state.tutorial = step_id
+
 func set_active_model(model_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else ModelSystem.set_active(self, model_id))
 

@@ -1,0 +1,98 @@
+{
+	"type": "tab_guide",
+	"items": [
+		{"id": "Construir", "points": [
+			{"title": "Prédio", "text": "Mudar custa à vista e o aluguel sobe para sempre: não dá para voltar a um lugar menor. Os móveis vão junto."},
+			{"title": "Mesas", "text": "Cada pessoa com equipe usa uma mesa. As melhores aumentam o que ela produz."},
+			{"title": "Convívio", "text": "Conforto sobe a moral. Cada tipo atende um número de pessoas: variar vale mais do que repetir."},
+			{"title": "Trabalho", "text": "Ajudam a equipe toda a render mais, até o número de pessoas que atendem."},
+			{"title": "Conquistas", "text": "Não se compram. O lab ganha quando chega lá."}
+		]},
+		{"id": "Painel", "points": [
+			{"title": "Para que serve", "text": "O resumo do lab: caixa, resultado, compute, modelo na API, fatia do mercado e holofote, com a evolução mês a mês."},
+			{"title": "Calendário", "text": "Os próximos marcos em ordem de data: fechamento do mês, fim de treino e de pesquisa, técnicas novas e decisões do mundo."}
+		]},
+		{"id": "Mundo", "points": [
+			{"title": "Decisões do calendário", "text": "Os eventos do ano aparecem aqui no mês deles. Quem não decide até o fechamento do mês seguinte fica com a escolha padrão."},
+			{"title": "Clima do mercado", "text": "Hype aumenta a demanda e os valuations, inverno derruba os dois. Sem nenhum deles, vale só a maturidade do mercado."},
+			{"title": "Imprensa", "text": "Lançamentos, papers, marcos e eventos viram manchete."}
+		]},
+		{"id": "Pessoas", "points": [
+			{"title": "Abrir as vagas", "text": "Pedir uma área traz mais gente dela e deixa menos opções nas outras. Chegam {cfg:people.candidate_pool_size} candidatos por mês e nada disso custa dinheiro: você só paga quem contratar."},
+			{"title": "Ritmo de trabalho", "text": "Crunch rende mais agora e derruba a moral. Tranquilo protege a moral e rende menos. A moral baixa reduz a produtividade e faz gente pedir demissão."},
+			{"title": "Equipe", "text": "Pesquisa gera pontos para a árvore. Treino acelera e melhora os modelos. Produto melhora a API (atrai clientes e serve mais tokens por GPU)."},
+			{"title": "Candidatos do mês", "text": "A lista muda todo mês. Estrelas (★) são raras. O salário pedido varia com a personalidade."},
+			{"title": "Rivais querendo levar sua gente", "text": "Cobrir iguala o salário à proposta e sobe a moral. Liberar perde a pessoa na hora. Sem resposta até o prazo, ela decide sozinha: quanto maior a proposta e menor a moral, mais chance de ir."},
+			{"title": "Cultura da empresa", "text": "Vai de velocidade (0) a segurança (100) e anda com as decisões: red teaming e alinhamento puxam para segurança; crunch, lançar inseguro e minimizar incidentes puxam para velocidade. A filosofia puxa devagar para o lado dela."},
+			{"title": "Headhunter", "text": "Traz um candidato de um rival, com boa chance de ser estrela, pedindo mais que o mercado. A taxa sai na hora. O rival atrasa o próximo lançamento e a relação piora."},
+			{"title": "Modelo da casa", "text": "Um modelo seu pode trabalhar com as equipes, mesmo antes de ser lançado. Capacidade libera mais autonomia, segurança evita erros e um modelo barato de servir gasta menos compute. Depois, escolha a autonomia de cada equipe."},
+			{"title": "Relações na equipe", "text": "Quem divide equipe se aproxima ou se afasta todo mês, conforme personalidade e afinidade. Relação boa sobe a produção e a moral; conflito derruba as duas. Quando um grande parceiro vai embora, quem fica sente."}
+		]},
+		{"id": "Compute", "points": [
+			{"title": "Divisão do compute", "text": "Treino usa compute para terminar modelos mais rápido. Inferência serve a API: sem ela, um modelo lançado não atende ninguém. A mudança vale na hora."},
+			{"title": "Ofertas de nuvem", "text": "Cobrança por dia de uso. Gerações novas destravam com o tempo e custam menos por PFLOPS."},
+			{"title": "Datacenter próprio", "text": "Construir custa à vista e leva meses. Pronto, você compra GPUs (preço de {cfg:infra.purchase_months} meses de aluguel) e paga só energia e manutenção. O hardware fica preso à geração comprada e deprecia em {cfg:infra.depreciation_years} anos."}
+		]},
+		{"id": "Pesquisa", "points": [
+			{"title": "Pesquisa", "text": "Clique numa técnica para colocá-la na fila (os pré-requisitos entram junto). Clicar de novo leva ao topo. Técnicas \"global\" valem para todo modelo; técnicas \"modelo\" são escolhidas na spec de cada treino e quase sempre têm um custo."},
+			{"title": "Áreas de pesquisa", "text": "Cada técnica concluída dá experiência à área dela. Técnicas de nível N pedem a área no nível N-1, então especializar abre técnicas profundas e deixa as outras áreas para trás. Pesquisadores da área rendem mais e aumentam a chance de sucesso; uma estrela da área conta como um nível a mais."}
+		]},
+		{"id": "Modelos", "points": [
+			{"title": "Spec do próximo modelo", "text": "Cada escolha troca uma coisa por outra: tamanho dá capacidade mas encarece treino e inferência; orçamento maior treina melhor com retorno decrescente; alinhamento desvia compute do pré-treino para segurança."},
+			{"title": "Treino em andamento", "text": "Mais compute de treino ou uma equipe maior encurtam o prazo, até o mínimo do pré-treino (preparar dados, rodadas de teste e ajustes). Depois vem a avaliação, que revela a capacidade real."},
+			{"title": "Estimativa", "text": "Antes de lançar, dá para fazer red teaming ou anunciar o modelo. A qualidade dos dados muda capacidade e segurança; compre dados em Estratégia, na divisão Dados."}
+		]},
+		{"id": "Produtos", "points": [
+			{"title": "Projetos em andamento", "text": "Quem entra num projeto deixa de produzir na equipe até a entrega. Gente a mais ajuda cada vez menos."},
+			{"title": "Seus produtos", "text": "O primeiro que faz sentido é o tradutor, a partir de 2018. Cada produto vira uma assinatura mensal e usa o compute de inferência antes da API."},
+			{"title": "Chat para consumidor", "text": "Assinatura mensal para o público. Os usuários vêm com capacidade acima dos rivais, holofote e reputação pública, e cada um consome compute de inferência antes da API. Sem compute para todos, parte cancela."},
+			{"title": "Contratos enterprise e apps", "text": "Clientes grandes pagam todo mês, mas exigem capacidade, segurança e às vezes um foco de modelo. Se o modelo na API deixar de cumprir, sair do ar ou faltar compute, o contrato cai com multa e reputação."},
+			{"title": "Apps sobre a sua API", "text": "Mais share e preço menor atraem desenvolvedores; cada app deixa a API mais atraente."}
+		]},
+		{"id": "Mercado/api", "points": [
+			{"title": "Preço da API", "text": "Clientes escolhem entre os modelos no ar pesando capacidade, segurança e preço. Preço baixo traz volume, mas só vende o que o compute de inferência consegue servir. Eles migram aos poucos: metade da mudança acontece a cada mês. A previsão usa o mercado de hoje."}
+		]},
+		{"id": "Mercado/ranking", "points": [
+			{"title": "Ranking", "text": "Benchmarks saturam: os fáceis chegam perto de 100 e testes novos aparecem com o tempo."}
+		]},
+		{"id": "Mercado/holofote", "points": [
+			{"title": "Holofote", "text": "No começo quase ninguém paga por IA: quem sobrevive é quem chama atenção, porque atenção vira bolsa de pesquisa, rodada e talento. A cada marco histórico o mercado amadurece e a receita de clientes passa a mandar. O holofote cai {pct:strategy.spotlight.decay} por mês; papers, lançamentos, recordes, pesos abertos e marcos fazem ele subir."}
+		]},
+		{"id": "Mercado/rivais", "points": [
+			{"title": "Labs rivais", "text": "Cada lab tem um perfil. Startups vivem de rodadas, cortam preço quando você ganha mercado e podem quebrar. Big techs têm a matriz por trás. Labs abertos publicam papers, que barateiam a sua pesquisa."},
+			{"title": "Inteligência e relações", "text": "Quanto você sabe de cada rival vem da reputação científica, de quem veio de lá para a sua equipe, de analistas ({cfg:strategy.intel.analysts_cost}/mês por lab) e de parcerias. Com {cfg:strategy.intel.levels.cash} você vê o caixa estimado, com {cfg:strategy.intel.levels.research} a pesquisa, com {cfg:strategy.intel.levels.launch} o próximo lançamento e recebe um aviso antes."}
+		]},
+		{"id": "Finanças", "points": [
+			{"title": "DRE", "text": "Regime de competência simplificado: salários e compute são cobrados por dia de uso; o escritório é fixo. Aportes não são receita: aparecem abaixo do resultado, porque mexem no caixa e não no lucro. Créditos de nuvem reduzem a linha de compute."},
+			{"title": "Capital", "text": "Rodadas, board e IPO ficam na aba Investidores."}
+		]},
+		{"id": "Estratégia/identidade", "points": [
+			{"title": "Identidade do lab", "text": "Cada filosofia ganha de um lado e paga do outro. Passe o mouse num card para ler a descrição."},
+			{"title": "Ramos exclusivos", "text": "O primeiro ponto de pesquisa numa técnica de um ramo escolhe o ramo. O rival fica mais caro ou fechado de vez."},
+			{"title": "Escolher a filosofia", "text": "Sem filosofia não há bônus nem restrição. A primeira escolha é de graça; trocar depois custa reputação nos três eixos e moral da equipe."}
+		]},
+		{"id": "Estratégia/reputacao", "points": [
+			{"title": "Reputação", "text": "Todo mês cada eixo anda um pouco em direção a 50. Ganhar fica mais difícil perto do topo, e perdas grandes deixam cicatriz: o fim escuro da barra é o que o teto não deixa alcançar, e ele cura devagar."}
+		]},
+		{"id": "Estratégia/abertura", "points": [
+			{"title": "Papers e pesos", "text": "Publicar dá reputação científica e atrai talento, mas os rivais passam a usar a técnica em {cfg:strategy.openness.paper_rival_lag_months} meses. Liberar pesos cria ecossistema e reputação, mas a receita da API daquele modelo cai para {pct:strategy.openness.weights_revenue_mult}."}
+		]},
+		{"id": "Estratégia/dados", "points": [
+			{"title": "Para que servem", "text": "Quantidade e qualidade dos dados mudam a capacidade e a segurança do próximo modelo. Quanto maior o modelo, mais dados ele pede."},
+			{"title": "Não se gastam", "text": "O estoque vale para todos os modelos: treinar não consome dados. A decisão é quanto comprar e de onde."},
+			{"title": "De onde comprar", "text": "Coleta da web é barata e farta, mas de qualidade baixa e com risco de processo a partir de 2020. Licença é cara, limitada por mês e segura. Dados sintéticos são baratos, mas pedem um modelo seu já lançado e bom."}
+		]},
+		{"id": "Investidores", "points": [
+			{"title": "Rodadas", "text": "Dinheiro agora em troca de parte da empresa, metas e, às vezes, vetos. Recusar é sempre uma opção: crescer só com receita mantém o controle."},
+			{"title": "Board", "text": "Meta cumprida alivia a pressão; prazo perdido aumenta. Ignorar um veto também."},
+			{"title": "IPO", "text": "Opcional. Vende uma parte da empresa na bolsa e levanta caixa grande, mas o mercado passa a cobrar crescimento todo trimestre."}
+		]},
+		{"id": "Fundador", "points": [
+			{"title": "Habilidades", "text": "A habilidade em foco vale inteira e ganha experiência todo mês. As outras valem {pct:founder.off_focus_share}."},
+			{"title": "Especializações", "text": "Cada nível abre dois caminhos, e escolher um fecha o outro para sempre. Valem com qualquer foco."}
+		]},
+		{"id": "Glossário", "points": [
+			{"title": "Glossário", "text": "Todo termo com um ? ao lado, em qualquer aba, abre aqui. Os números das fórmulas vêm do balanceamento atual da partida."}
+		]}
+	]
+}

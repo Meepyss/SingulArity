@@ -33,6 +33,7 @@ var _avancar: Button
 func _init(data: DataRegistry, p_rascunho: Dictionary = {}, p_slot: String = "", p_tela: String = "") -> void:
 	_data = data
 	rascunho = p_rascunho if not p_rascunho.is_empty() else WorldSetup.default_draft(data)
+	rascunho.get_or_add("tutorial", Tutorial.padrao())
 	for s in SaveSystem.SLOTS:
 		_saves[s] = SaveSystem.peek(SaveSystem.slot_path(s))
 	slot = p_slot if p_slot != "" else _slot_livre()
@@ -155,6 +156,8 @@ func _mundo(caixa: VBoxContainer) -> void:
 
 	_linha(caixa, "Dias por mês", _escolha(WorldSetup.days_options(_data).map(func(n): return [str(n), n]), "days"),
 		"Dias de trabalho até o mês fechar. Assim, um mês dura %s minutos em 1x. Mais dias dão mais tempo para decidir e uma partida mais longa. Custos e prazos não mudam." % UIKit.num(WorldSetup.month_minutes(_data, rascunho.days), 0))
+
+	_linha(caixa, "Tutorial", _escolha([["Com tutorial", true], ["Sem tutorial", false]], "tutorial"))
 
 	var semente := LineEdit.new()
 	semente.text = rascunho.seed

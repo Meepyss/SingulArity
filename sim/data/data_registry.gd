@@ -362,6 +362,18 @@ const SCHEMAS := {
 		"category": TYPE_STRING,
 		"short": TYPE_STRING,
 	},
+	"tutorial_step": {
+		"id": TYPE_STRING,
+		"order": TYPE_FLOAT,
+		"name": TYPE_STRING,
+		"text": TYPE_STRING,
+		"goal": TYPE_STRING,
+		"targets": TYPE_ARRAY,
+	},
+	"tab_guide": {
+		"id": TYPE_STRING,
+		"points": TYPE_ARRAY,
+	},
 }
 
 ## Campos opcionais: só checa o tipo quando o campo existe.
@@ -389,6 +401,7 @@ const OPTIONAL := {
 	"board_goal": {"recurring": TYPE_BOOL},
 	"glossary_term": {"long": TYPE_STRING, "formula": TYPE_STRING, "gains": TYPE_STRING, "pays": TYPE_STRING,
 		"aliases": TYPE_ARRAY, "related": TYPE_ARRAY, "tab": TYPE_STRING, "tech": TYPE_STRING},
+	"tutorial_step": {"needs": TYPE_ARRAY, "pause": TYPE_BOOL},
 }
 
 ## Listas fechadas da Fase 2. Mesma ideia de TECH_EFFECTS: um nome fora da

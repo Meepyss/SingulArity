@@ -48,6 +48,14 @@ func _init(nome: String, icone: String, redimensiona: bool = false) -> void:
 		caixa.add_child(alca)
 
 
+## Botão "?" na barra de título.
+func com_ajuda(acao: Callable) -> void:
+	var b := UIKit.button("?", acao, "Como esta janela funciona")
+	b.focus_mode = Control.FOCUS_NONE
+	_barra.add_child(b)
+	_barra.move_child(b, -2)
+
+
 ## Linhas de monitor antigo, uma imagem de 1 x 4 px repetida. Só nas janelas: o
 ## mundo fica limpo.
 func _linhas_de_tela() -> Control:
