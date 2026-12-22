@@ -25,12 +25,11 @@ const REQUIRED := {
 	"levels": ["info", "success", "warning", "error", "rival"],
 	"tech": ["done", "researching", "available", "locked_prereq", "locked_year", "locked_branch", "locked_area",
 		"link", "link_done"],
-	"cover": ["sky", "star", "light", "off"],
 	"fonts": ["body", "heading", "number"],
 	"shape": ["radius_card", "radius_control", "chamfer", "block_bars", "scanlines", "uppercase_headings",
 		"heading_spacing", "font_scale", "title_rule"],
 }
-const COLOR_SECTIONS := ["colors", "labs", "levels", "tech", "cover"]
+const COLOR_SECTIONS := ["colors", "labs", "levels", "tech"]
 
 
 ## Ids dos temas, com o padrão primeiro.
