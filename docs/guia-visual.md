@@ -57,6 +57,26 @@ As sete cores de lab foram escolhidas para continuar distintas entre si em visã
 - **Texto de 12 px no mínimo** na base de 1600 x 900 (cerca de 14 px em 1080p), e o jogador aumenta para 110% ou 125%.
 - **Aba não passa de 1200 px de conteúdo,** nem com a partida cheia. O CI confere com 30 e 84 meses.
 
+### Capa dos modelos
+
+![Aba Modelos com as capas](img/capa-modelos.png)
+
+Escolhida pelo Rodrigo em 22/12/2026 entre seis direções (rosto, símbolo, ondas, disco, cartucho e planeta). Cada LLM é um planeta que `CapaModelo` desenha em SVG a partir dos dados: nada é guardado no save, e o mesmo modelo dá sempre a mesma capa.
+
+| No desenho | O que mostra |
+| --- | --- |
+| Raio do planeta (ou da órbita) | Parâmetros, em escala logarítmica |
+| Oito luas, três acesas | MoE |
+| Fase | Progresso do treino |
+| Anel tracejado / aro âmbar / apagado | Pronto para lançar / na API / fora da API |
+| Cor da faixa e relevo | Lab. O relevo existe para quem não distingue as cores |
+| Número na faixa | Versão, tirada do fim do nome |
+
+- **Não entrega segredo.** A capa não reage à segurança real, que é trabalho da auditoria. MoE de rival só aparece com inteligência no nível de pesquisa; antes disso o planeta sai sem luas e a dica diz "arquitetura desconhecida".
+- **Dois tamanhos.** A partir de 72 px de altura leva número e estrelas. Abaixo disso o número não chegaria aos 12 px mínimos, então ela vira só planeta e faixa, sempre com o nome ao lado.
+- **Céu escuro de propósito,** nos dois temas: a luz precisa de fundo para se ler. As cores estão em `cover`, no JSON do tema.
+- **Lab novo** precisa de cor em `labs` e de um relevo em `CapaModelo._superficie`; o teste cobra.
+
 ## O jogo na tela: campus com janelas flutuantes
 
 Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janelas flutuantes e prancheta clara). No mesmo dia ele pediu para juntar interface e mundo 3D num jogo só: o campus é a tela do jogo, e as abas viraram janelas sobre ele.
@@ -219,6 +239,7 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 | Caminhada em ângulo reto, sem malha de navegação | Barata e sem rebake quando o prédio cresce | Pessoas podem se atravessar; não serve para planta livre |
 | Janelas flutuantes, não painéis fixos | O campus aparece inteiro enquanto se joga | Um painel aberto cobre o centro da cena, e o jogador gerencia janelas |
 | Todo objeto modelado no Blender | Identidade própria e controle de forma, cor e peso | Mais trabalho por peça que usar kit pronto |
+| Capa gerada dos dados, não ilustrada | Todo modelo, seu ou de rival, já nasce com capa que informa | Modelos parecidos do mesmo lab têm capas parecidas; a versão e o nome é que separam |
 | Interface clara sobre mundo claro | Jogo e painéis parecem uma coisa só | Menos separação que o escuro, compensada com sombra; cansa mais em sala escura; cores de estado e de lab precisam ser mais fechadas |
 | Campus com jardim e cantos arredondados | Identidade própria do lugar, bom para crescer em vários prédios | Mais modelos e mais triângulos que uma maquete de caixas |
 | Rosto com traços nas pessoas | Dá para reconhecer cada um de perto e o retrato do fundador tem expressão | A pessoa em uso passa de cerca de 700 para 2.500 triângulos, e a expressão é fixa: não muda com a moral |

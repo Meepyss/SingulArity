@@ -34,6 +34,8 @@ static var LAB_COLORS: Dictionary = {}
 static var LEVEL_COLORS: Dictionary = {}
 ## Estados da árvore de tecnologia, mais "link" e "link_done" (linhas).
 static var TECH_COLORS: Dictionary = {}
+## Capas dos modelos (CapaModelo).
+static var COVER_COLORS: Dictionary = {}
 
 ## Distância do topo do card até a borda, metade da altura do título.
 const TITLE_DROP := 10
@@ -72,6 +74,7 @@ static func apply_tokens(id: String) -> bool:
 	LAB_COLORS = _to_colors(t.labs)
 	LEVEL_COLORS = _to_colors(t.levels)
 	TECH_COLORS = _to_colors(t.tech)
+	COVER_COLORS = _to_colors(t.cover)
 	BG = _colors.bg
 	CARD = _colors.card
 	CARD_HOVER = _colors.card_hover

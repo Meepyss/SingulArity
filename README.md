@@ -76,7 +76,7 @@ ui/                  Interface por cima do campus, montada em código
   pendencias.gd      O que pede decisão agora, lido do estado
   preferencias.gd    Tamanho da interface e tela cheia, em user://interface.cfg (fora do save)
   panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
-  widgets/           LineChart (gráfico de linhas), TechTreeView (árvore) e BlockBar
+  widgets/           LineChart (gráfico de linhas), TechTreeView (árvore), CapaModelo (capa dos LLMs) e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
   fontes/            IBM Plex Mono (licença OFL)
   theme_tokens.gd    Lê e valida os tokens

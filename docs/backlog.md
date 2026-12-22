@@ -288,6 +288,7 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [x] Fazer o teste de fumaça da interface falhar com erro de script, não só com crash
 - [x] Tema visual da interface: Terminal de Operações; trocado pelo Campus claro em 21/12/2026 ([`guia-visual.md`](guia-visual.md))
 - [x] UX da interface: lista "Precisa de você", marcas nas abas, confirmação do que não tem volta, menu, tamanho da interface, log com filtro e leitura de valores nos gráficos
+- [x] Aparência dos LLMs: capa Planeta gerada dos dados do modelo, nas abas Modelos e Ranking ([`guia-visual.md`](guia-visual.md))
 - [ ] Dispensar sugestões e escolher o que pausa o jogo, por tipo de aviso
 - [ ] Teste de usabilidade com 3 a 5 pessoas que nunca viram o jogo, nos primeiros 20 minutos
 - [ ] Áudio e ícones da interface
