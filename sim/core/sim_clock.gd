@@ -159,11 +159,12 @@ func to_dict() -> Dictionary:
 		"date": date.to_iso(),
 		"start_date": start_date.to_iso(),
 		"speed_index": speed_index,
-		"day_fraction": _accumulator,
 	}
 
 
 ## O relógio carregado sempre começa pausado: o jogador decide quando seguir.
+## A fração do dia do calendário não vai para o save: a hora do campus volta ao
+## começo daquele dia. Com 3 dias por mês, recua até cerca de 1h30 (5h à noite).
 static func from_dict(d: Dictionary, p_speeds: Array = []) -> SimClock:
 	var start := SimDate.from_iso(str(d.get("start_date", "")))
 	var current := SimDate.from_iso(str(d.get("date", "")))
@@ -171,6 +172,5 @@ static func from_dict(d: Dictionary, p_speeds: Array = []) -> SimClock:
 		return null
 	var clock := SimClock.new(start, p_speeds)
 	clock.date = current
-	clock._accumulator = clampf(float(d.get("day_fraction", 0.0)), 0.0, 0.999)
 	clock.speed_index = clampi(int(d.get("speed_index", 0)), 0, clock.speeds.size() - 1)
 	return clock

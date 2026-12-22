@@ -101,12 +101,15 @@ func test_hora_vai_da_manha_a_madrugada() -> void:
 	assert_true(clock.seconds_between(20.0, 32.0) < clock.seconds_between(8.0, 20.0))
 
 
-func test_salvar_guarda_a_hora() -> void:
+func test_carregar_volta_ao_comeco_do_dia_do_calendario() -> void:
 	clock.set_paused(false)
-	clock.update(5.5)
+	clock.update(5.0)
+	var hora := clock.hour()
+	clock.update(0.5)
 	var copy := SimClock.from_dict(clock.to_dict(), [1.0, 3.0, 10.0])
 	copy.visible_days = 1
-	assert_true(is_equal_approx(copy.hour(), clock.hour()))
+	assert_true(copy.date.equals(clock.date))
+	assert_true(is_equal_approx(copy.hour(), hora))
 
 
 func after_each() -> void:
