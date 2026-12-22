@@ -174,7 +174,7 @@ static func poach_chance(sim: Simulation, person: Dictionary) -> float:
 	var market := float(PeopleSystem.market_salary(sim, person))
 	var underpaid := maxf(0.0, market / maxf(float(person.salary), 1.0) - 1.0)
 	var resist := float(perk_of(sim, person).get("effects", {}).get("poach_resist", 0.0)) if perk_active(sim, person) else 0.0
-	return clampf(float(c.poach_base_chance) * (1.0 + float(c.poach_underpaid_weight) * underpaid) * (1.0 - resist), 0.0, float(c.poach_max_chance))
+	return clampf(float(c.poach_base_chance) * (1.0 + float(c.poach_underpaid_weight) * underpaid) * (1.0 - resist) * (1.0 - FounderSystem.bonus(sim, "poach_resist")), 0.0, float(c.poach_max_chance))
 
 
 static func _poach_month(sim: Simulation) -> void:

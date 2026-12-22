@@ -111,6 +111,7 @@ func _on_month_passed(date: SimDate) -> void:
 	TeamSystem.tick_month(self)
 	PeopleSystem.tick_month(self)
 	TalentSystem.tick_month(self)
+	FounderSystem.tick_month(self)
 	RivalSystem.tick_month(self, date)
 	IntelSystem.tick_month(self)
 	ReputationSystem.tick_month(self)
@@ -254,6 +255,18 @@ func _done(err: String) -> String:
 func _blocked() -> String:
 	return "A partida acabou." if state.is_game_over() else ""
 
+
+func create_founder(spec: Dictionary) -> String:
+	return _done(_blocked() if _blocked() != "" else FounderSystem.create(self, spec))
+
+func set_founder_look(look: Dictionary) -> String:
+	return _done(_blocked() if _blocked() != "" else FounderSystem.set_look(self, look))
+
+func set_founder_focus(skill_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else FounderSystem.set_focus(self, skill_id))
+
+func choose_founder_perk(perk_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else FounderSystem.choose_perk(self, perk_id))
 
 func accept_funding(offer_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else FinanceSystem.accept_funding(self, offer_id))

@@ -15,13 +15,24 @@ const STYLES := {
 	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}},
 }
 
+## Fundador de cada estilo: origem, pontos, ordem de foco (o próximo entra quando
+## o anterior chega ao máximo) e especializações preferidas.
+const FOUNDERS := {
+	"cauteloso": {"origin": "academia", "points": {"pesquisa": 1, "engenharia": 2, "negocios": 2}, "focus": ["pesquisa", "engenharia", "negocios"], "perks": ["faro", "referencia", "cuidado", "consultivo"]},
+	"equilibrado": {"origin": "big_tech", "points": {"pesquisa": 2, "engenharia": 1, "negocios": 2}, "focus": ["engenharia", "negocios", "pesquisa"], "perks": ["gargalos", "infra_enxuta", "consultivo", "board_na_mao"]},
+	"agressivo": {"origin": "startups", "points": {"engenharia": 3, "negocios": 2}, "focus": ["negocios", "engenharia", "comunicacao"], "perks": ["negociacao", "maquina_vendas", "gargalos", "sem_rede", "rodada_show"]},
+}
+
 var style: Dictionary
+## Vazio = sem fundador (para medir o efeito dele).
+var founder: Dictionary
 var style_name: String
 
 
 func _init(p_style: String = "equilibrado") -> void:
 	style_name = p_style if STYLES.has(p_style) else "equilibrado"
 	style = STYLES[style_name]
+	founder = FOUNDERS[style_name]
 
 
 ## Para ligar direto no sinal month_closed: sim.month_closed.connect(bot.on_month_closed.bind(sim)).
@@ -35,7 +46,12 @@ func act(sim: Simulation) -> void:
 		return
 	var s := sim.state
 	if not s.is_funded():
+		if not founder.is_empty():
+			var spec := founder.duplicate(true)
+			spec.merge({"name": "Fundador", "look": FounderSystem.default_look(sim), "focus": founder.focus[0]}, true)
+			sim.create_founder(spec)
 		sim.accept_funding(style.funding)
+	_manage_founder(sim)
 	_manage_people(sim)
 	_manage_teams(sim)
 	_manage_campus(sim)
@@ -47,6 +63,22 @@ func act(sim: Simulation) -> void:
 	_manage_strategy(sim)
 	_manage_world(sim)
 	_manage_incidents(sim)
+
+
+## Especialização: a preferida do estilo; sem preferência, a primeira aberta.
+func _manage_founder(sim: Simulation) -> void:
+	if not FounderSystem.exists(sim):
+		return
+	var open := FounderSystem.open_perks(sim).map(func(p): return p.id)
+	while not open.is_empty():
+		var wanted: Array = open.filter(func(id): return id in founder.get("perks", []))
+		sim.choose_founder_perk(wanted[0] if not wanted.is_empty() else open[0])
+		open = FounderSystem.open_perks(sim).map(func(p): return p.id)
+	for id in founder.get("focus", []):
+		if not FounderSystem.at_max(sim, id):
+			if sim.state.founder.focus != id and FounderSystem.focus_wait(sim) == 0:
+				sim.set_founder_focus(id)
+			break
 
 
 ## Incidentes: a primeira resposta possível que caiba no orçamento (a lista

@@ -51,13 +51,13 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 
 ![O jogo: campus com plaquinhas, cards e dock](img/jogo-campus.png)
 
-- **O mundo ocupa a tela inteira.** Em cima, a barra de estado (data, caixa, runway, share, velocidade). Embaixo, o dock com as onze abas e os três cards.
+- **O mundo ocupa a tela inteira.** Em cima, a barra de estado (data, caixa, runway, share, velocidade). Embaixo, o dock com as doze abas e os três cards.
 - **Informação mora onde acontece.** Cada lugar tem uma plaquinha com o número que importa (`Etiquetas.conteudo`): pesquisa atual, treino, modelo no ar, equipe, nuvem, datacenter. Clicar nela ou no lugar abre a aba. Informação nova que tem lugar no mundo entra na plaquinha, não num card.
 - **Pessoa se resolve no mundo.** Clicar em alguém abre um card com contratar, trocar de equipe e dar aumento (`Cartoes.pessoa`). Demitir fica só na aba Pessoas, de propósito.
 - **Card** (316 px) fica num canto: "Precisa de você", Placar, Log e Pessoa. O dock mostra e esconde os três primeiros.
 - **Aba** abre no centro (até 1264 x 760), uma por vez. Enquanto há aba aberta, cards e plaquinhas saem da frente.
 - **Janela** tem fundo opaco, borda de 1 px, sombra e título em âmbar com ícone. Arrasta pelo título e nunca sai da área entre as barras. Só aba muda de tamanho.
-- **Teclado:** F1 a F11 abrem as abas, L abre o log, Esc fecha a janela aberta e, sem nenhuma, chama o menu.
+- **Teclado:** F1 a F12 abrem as abas, L abre o log, Esc fecha a janela aberta e, sem nenhuma, chama o menu.
 - **Ícones** são traços de 1,8 px em grade de 24, sempre com o nome embaixo no dock.
 
 ### Como o campus é montado
@@ -72,6 +72,7 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 | Células verdes ou vermelhas | Onde o móvel que está na mão cabe ou não |
 | Gente em pé na recepção | Candidatos do mês (na frente) e quem está sem equipe ou sem mesa (com aviso amarelo) |
 | Duas divisas na cor do lab sobre a cabeça | Líder da equipe. Dá lugar ao aviso amarelo, que também marca quem está em conflito |
+| Mesa na recepção, ao lado da fila | O fundador, com a aparência que o jogador escolheu; clicar abre a aba Fundador |
 | Losango vermelho | Moral abaixo do ponto em que a pessoa pode pedir demissão |
 | Antena | GPUs alugadas na nuvem |
 | Placa, guindaste, prédio com racks | Terreno livre, obra e datacenter pronto. Racks seguem a energia em uso, não a contagem de GPUs |
@@ -109,6 +110,7 @@ A imagem usa as peças definitivas do Blender no renderer Compatibility, montada
 | LED saudável, LED com falha | `#8be36b`, `#ff6a4d` | Iguais a `good` e `bad` |
 | Pesquisa, Treino, Produto | `#7a5be0`, `#d9568f`, `#1f97a8` | Roupa; nenhuma repete cor de estado |
 | Sem equipe | `#8a8474` | Neutro, de propósito |
+| Roupa do fundador | `#39424a`, `#2f4a7a`, `#7d3045`, `#d8ccb0` | Fora das cores de equipe, para não parecer funcionário |
 
 São as cores do material, antes da luz: na tela o piso e o gramado aparecem mais claros.
 
@@ -138,6 +140,9 @@ godot --headless --import
 | --- | ---: |
 | Avatar em pé / sentado | 516 / 586 |
 | Cabelo curto / coque / longo | 132 / 196 / 182 |
+| Cabelo raspado / cacheado / rabo | 132 / 600 / 180 |
+| Blazer / moletom / colete | 72 / 188 / 280 |
+| Barba / óculos / fone / cachecol | 80 / 180 / 308 / 128 |
 | Mesa com computador / cadeira | 280 / 248 |
 | Rack | 260 |
 | Árvore / planta | 420 / 346 |
@@ -147,7 +152,8 @@ godot --headless --import
 | Chão (gramado, caminho, obra) | 2 |
 
 - **Um material para tudo.** Cada face aponta para um quadradinho de `paleta.png`, e `peca.gdshader` troca equipe, pele, cabelo e luzes por instância. Assim todas as cópias de uma peça saem numa chamada de desenho.
-- **No código**, use `Pecas.varias("rack", posicoes, dados)`, com `Pecas.variacao(equipe, pele, cabelo, luz)` para cada cópia. O cabelo é uma peça à parte, na mesma posição do avatar.
+- **No código**, use `Pecas.varias("rack", posicoes, dados)`, com `Pecas.variacao(equipe, pele, cabelo, luz)` para cada cópia. O cabelo é uma peça à parte, na mesma posição do avatar. Roupa, barba e acessório do fundador seguem a mesma regra (`Pecas.do_fundador`).
+- **Uma peça só:** `--so=barba,acess_fone` no fim do comando exporta só as citadas.
 - **Limites** por peça ficam em `Pecas.LIMITES`, e `test_pecas.gd` cobra. São estimativa: falta medir numa GPU real.
 - **Cor nova** entra na `PALETA` do script. A ordem das linhas 2 a 5 é lida pelo shader.
 - **LOD automático desligado** na importação: ele deformava avisos e cabelos de longe, e as peças já são leves.

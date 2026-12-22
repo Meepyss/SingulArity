@@ -151,6 +151,15 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 - [ ] Rivais com equipe nomeada (hoje quem sai do seu lab some no rival, sem efeito na força dele)
 - [ ] Eventos de cultura (manifesto interno, saída em grupo de pesquisadores de segurança)
 
+### Fundador
+
+- [x] Criação do fundador: nome, aparência e origem, com peças modeladas no Blender
+- [x] Cinco habilidades com efeito na partida, foco único e experiência por ação
+- [x] Especializações que se excluem nos níveis 4 e 8
+- [x] Fundador no campus, com mesa própria, e aba Fundador
+- [ ] Eventos do mundo que mudam conforme a origem e as especializações
+- [ ] Vida do fundador: cansaço, sucessão e saída forçada pelo board
+
 ### Rivais com personalidade
 
 - [x] IA de decisão por arquétipo (big tech, startup agressiva, lab de pesquisa aberto, lab de segurança)

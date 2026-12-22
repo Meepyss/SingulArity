@@ -1,0 +1,10 @@
+{
+	"type": "founder_origin",
+	"items": [
+		{"id": "academia", "name": "Academia", "description": "Anos de laboratório universitário, muitos papers e pouca noção de planilha.", "skills": {"pesquisa": 4, "engenharia": 2, "negocios": 0, "lideranca": 1, "comunicacao": 1}, "cash": -100000, "reputation": {"scientific": 8}},
+		{"id": "big_tech", "name": "Big tech", "description": "Cuidou de sistemas gigantes numa empresa gigante e saiu com ações no bolso.", "skills": {"pesquisa": 1, "engenharia": 4, "negocios": 1, "lideranca": 2, "comunicacao": 0}, "cash": 150000, "reputation": {"public": -6}},
+		{"id": "startups", "name": "Startups", "description": "Já abriu, vendeu e quebrou empresa. Sabe captar e sabe demitir.", "skills": {"pesquisa": 0, "engenharia": 1, "negocios": 4, "lideranca": 1, "comunicacao": 2}, "cash": 50000, "reputation": {"scientific": -8}},
+		{"id": "politica_publica", "name": "Política pública", "description": "Escreveu as primeiras regras de IA do país. Conhece quem decide.", "skills": {"pesquisa": 1, "engenharia": 0, "negocios": 1, "lideranca": 2, "comunicacao": 4}, "cash": -50000, "reputation": {"government": 8}},
+		{"id": "garagem", "name": "Garagem", "description": "Aprendeu sozinho, sem diploma e sem contatos. Escolhe no que quer ser bom.", "skills": {"pesquisa": 1, "engenharia": 1, "negocios": 1, "lideranca": 1, "comunicacao": 1}, "extra_points": 4, "cash": -150000, "reputation": {}}
+	]
+}

@@ -7,11 +7,12 @@ peca.gdshader troca roupa, pele, cabelo e luzes por instância. É isso que deix
 200 avatares ou 2.000 racks caberem em uma chamada de desenho por tipo.
 
 Uso, na raiz do repositório:
-    blender -b --factory-startup --python-exit-code 1 -P arte/blender/pecas.py -- assets/modelos [pecas.blend]
+    blender -b --factory-startup --python-exit-code 1 -P arte/blender/pecas.py -- assets/modelos [pecas.blend] [--so=mesa,rack]
 O segundo argumento é opcional e salva um .blend com tudo lado a lado, para olhar.
+`--so` exporta só as peças citadas, sem reescrever os outros .glb.
 
 Convenções: 1 unidade = 1 m, origem no chão, frente da peça em -Y (vira +Z no
-Godot). Testado no Blender 4.0.
+Godot). Testado no Blender 4.0 e 5.3.
 """
 import math
 import os
@@ -23,7 +24,8 @@ from mathutils import Matrix, Vector
 # --- Paleta ------------------------------------------------------------------
 # Linhas 0 e 1: cor fixa. Linha 2: trocada por instância (aqui vai um exemplo,
 # para a peça aparecer colorida fora do jogo). Linhas 3 e 4: opções da troca.
-# Linha 5: cor fixa que não recebe luz. Linha 6: cor fixa do terreno.
+# Linha 5: cor fixa que não recebe luz e, no fim, mais opções de cabelo. Linha 6: cor fixa do
+# terreno e, no fim, as roupas do fundador.
 # Linha 7: cores que o jogador escolhe (marca e parede), marcador do modo
 # construção (sem luz) e materiais dos móveis. O shader depende desta ordem.
 PALETA = [
@@ -38,9 +40,9 @@ PALETA = [
     [("cabelo_1", "2a2019"), ("cabelo_2", "6b4526"), ("cabelo_3", "c9a15a"), ("cabelo_4", "8c8578"),
      ("luz_tela", "ffb000"), ("luz_ok", "8be36b"), ("luz_falha", "ff6a4d"), ("luz_apagada", "1b201e")],
     [("aviso_grave", "ff6a4d"), ("aviso_atencao", "ffe066"), ("contorno", "2c3230"), ("grafico", "ffb000"),
-     ("livre_1", "ff00ff"), ("livre_2", "ff00ff"), ("livre_3", "ff00ff"), ("livre_4", "ff00ff")],
+     ("cabelo_5", "a8482a"), ("cabelo_6", "3f74b5"), ("cabelo_7", "d983a6"), ("cabelo_8", "ece7dc")],
     [("gramado", "93ad72"), ("caminho", "d9cfb8"), ("terra_obra", "b08f6a"), ("obra", "d9784f"),
-     ("livre_5", "ff00ff"), ("livre_6", "ff00ff"), ("livre_7", "ff00ff"), ("livre_8", "ff00ff")],
+     ("fundador_1", "39424a"), ("fundador_2", "2f4a7a"), ("fundador_3", "7d3045"), ("fundador_4", "d8ccb0")],
     [("marca", "e8960c"), ("parede_pintada", "e6e0d2"), ("celula_ok", "8be36b"), ("celula_ruim", "ff6a4d"),
      ("ouro", "d9a62e"), ("cristal", "bfe3ee"), ("feltro", "4f9a72"), ("marca_clara", "f0b95e")],
 ]
@@ -362,6 +364,142 @@ def cabelo_longo():
     _calota(120, 60, 0.255)
     tubo([((0, 0.09, CABECA + 0.02), 0.2), ((0, 0.13, CABECA - 0.18), 0.19), ((0, 0.14, CABECA - 0.38), 0.14),
           ((0, 0.14, CABECA - 0.4), 0)], "cabelo", 10, (1.1, 0.6))
+
+
+# Fundador: camadas sobre o avatar comum, na mesma posição dele, como o cabelo.
+# Servem nas duas poses: o jogo só sobe tudo um pouco quando a pessoa senta.
+
+def cabelo_raspado():
+    _calota(104, 56, 0.236)
+
+
+def cabelo_cacheado():
+    """Volume feito de bolas: lê como cacho sem precisar de textura."""
+    _calota(112, 60, 0.26)
+    for i in range(8):  # coroa em volta, aberta no rosto
+        a = math.radians(-25 + i * 230 / 7)
+        esfera(0.105, (math.cos(a) * 0.225, math.sin(a) * 0.215, CABECA + 0.06 + 0.03 * (i % 2)), "cabelo", 6, 4)
+    for x, y in ((-0.13, -0.09), (0.0, -0.13), (0.13, -0.09), (-0.09, 0.1), (0.09, 0.1)):
+        esfera(0.11, (x, y, CABECA + 0.215), "cabelo", 6, 4)
+
+
+def cabelo_rabo():
+    _calota(106, 58)
+    tubo([((0, 0.2, CABECA + 0.13), 0), ((0, 0.23, CABECA + 0.13), 0.05), ((0, 0.33, CABECA + 0.08), 0.085),
+          ((0, 0.36, CABECA - 0.12), 0.075), ((0, 0.31, CABECA - 0.34), 0)], "cabelo", 8)
+
+
+Q = CABECA - 0.86  # altura do quadril do avatar em pé
+
+
+def _casca(perfil, cor, abertura, lados=14, folga=0.012):
+    """Roupa por cima do tronco, aberta na frente. perfil = [(altura, raio)]; abertura em graus."""
+    verts, faces = [], []
+    meio = math.radians(abertura) / 2
+    for z, r in perfil:
+        for k in range(lados + 1):
+            t = -math.pi / 2 + meio + (math.tau - 2 * meio) * k / lados
+            verts.append((math.cos(t) * (r + folga), math.sin(t) * (r * 0.8 + folga), z))
+    n = lados + 1
+    for i in range(len(perfil) - 1):
+        for k in range(lados):
+            faces.append((i * n + k, i * n + k + 1, (i + 1) * n + k + 1, (i + 1) * n + k))
+    return malha(verts, faces, cor)
+
+
+def _frente(pontos, cor, folga=0.0):
+    """Recorte colado na frente do tronco. pontos = [(x, altura)] em sentido anti-horário visto de frente."""
+    def fundo(x, z):
+        trechos = [(Q + 0.07, 0.235), (Q + 0.35, 0.2), (Q + 0.54, 0.15), (Q + 0.62, 0.07)]
+        r = trechos[-1][1]
+        for (z0, r0), (z1, r1) in zip(trechos, trechos[1:]):
+            if z <= z1:
+                r = r0 + (r1 - r0) * max(0.0, z - z0) / (z1 - z0)
+                break
+        return -0.8 * math.sqrt(max(r * r - x * x, 0.0)) - 0.012 - folga
+    return malha([(x, fundo(x, z), z) for x, z in pontos], [tuple(range(len(pontos)))], cor, False)
+
+
+def roupa_blazer():
+    """Camisa clara no decote, gravata e lapelas; a manga é a do avatar."""
+    _frente([(0, Q + 0.2), (0.075, Q + 0.42), (0.06, Q + 0.57), (-0.06, Q + 0.57), (-0.075, Q + 0.42)], "parede_topo", 0.016)
+    _frente([(0, Q + 0.23), (0.028, Q + 0.32), (0.013, Q + 0.52), (-0.013, Q + 0.52), (-0.028, Q + 0.32)], "equipamento", 0.024)
+    for lado in (-1, 1):
+        pts = [(0, Q + 0.18), (lado * 0.135, Q + 0.41), (lado * 0.1, Q + 0.46), (lado * 0.075, Q + 0.57), (lado * 0.062, Q + 0.42)]
+        _frente(pts if lado > 0 else pts[::-1], "roupa", 0.034)
+    for z in (0.09, 0.15):
+        esfera(0.012, (0.02, -0.2, Q + z), "equipamento", 5, 3)
+    tubo([((0, 0.02, Q + 0.55), 0.1), ((0, 0.01, Q + 0.63), 0.085)], "roupa", 10, (1, 0.9))
+
+
+def roupa_moletom():
+    """Capuz nas costas, bolso e cordões."""
+    tubo([((0, 0.02, Q + 0.5), 0.15), ((0, 0.03, Q + 0.57), 0.155), ((0, 0.02, Q + 0.62), 0.12), ((0, 0.02, Q + 0.57), 0.08)],
+         "roupa", 12, (1, 0.9))
+    esfera(0.14, (0, 0.13, Q + 0.5), "roupa", 9, 6, (1.05, 0.7, 0.85))
+    _frente([(-0.13, Q + 0.09), (0.13, Q + 0.09), (0.09, Q + 0.22), (-0.09, Q + 0.22)], "estofado", 0.012)
+    for x in (-0.05, 0.05):
+        caixa((0.014, 0.014, 0.16), (x, -0.155, Q + 0.42), "parede_topo", rot=Matrix.Rotation(-0.25, 3, "X"))
+
+
+def roupa_colete():
+    """Colete acolchoado aberto, por cima da camiseta."""
+    gomos = [(Q + 0.05, 0.235), (Q + 0.1, 0.262), (Q + 0.16, 0.245), (Q + 0.22, 0.25), (Q + 0.28, 0.222),
+             (Q + 0.34, 0.226), (Q + 0.4, 0.2), (Q + 0.46, 0.196), (Q + 0.52, 0.17), (Q + 0.58, 0.12), (Q + 0.64, 0.115)]
+    _casca(gomos, "equipamento", 62)
+
+
+def barba():
+    """Meia calota na parte de baixo do rosto, com a boca livre."""
+    c = Vector((0, 0, CABECA))
+    lados, aneis, r = 10, 4, 0.242
+    verts = []
+    for i in range(aneis + 1):
+        for k in range(lados + 1):
+            t = math.radians(-172 + 164 * k / lados)
+            meio = math.sin(math.pi * k / lados)
+            alto = 88 + 20 * meio  # sobe na costeleta, desce no meio
+            fi = math.radians(alto + (150 - alto) * i / aneis)
+            verts.append(c + Vector((math.sin(fi) * math.cos(t), math.sin(fi) * math.sin(t) * 0.97, math.cos(fi))) * r)
+    n = lados + 1
+    malha(verts, [(i * n + k, (i + 1) * n + k, (i + 1) * n + k + 1, i * n + k + 1) for i in range(aneis) for k in range(lados)], "cabelo")
+
+
+def _aro(centro, raio, cor, lados=10, grosso=0.012):
+    c = Vector(centro)
+    anel = [c + Vector((math.cos(math.tau * k / lados) * raio, 0, math.sin(math.tau * k / lados) * raio)) for k in range(lados)]
+    for k in range(lados):
+        a, b = anel[k], anel[(k + 1) % lados]
+        d = (a + b) / 2 - c
+        ang = math.atan2(d.z, d.x)
+        caixa(((b - a).length * 0.32, 0.016, (b - a).length * 1.08), (a + b) / 2, cor, sem=("z-", "z+", "y+"),
+              rot=Matrix.Rotation(-ang, 3, "Y"))
+
+
+def acess_oculos():
+    for x in (-0.085, 0.085):
+        _aro((x, -0.222, CABECA + 0.01), 0.062, "equipamento")
+        malha([(x + math.cos(math.tau * k / 10) * 0.056, -0.222, CABECA + 0.01 + math.sin(math.tau * k / 10) * 0.056) for k in range(10)],
+              [tuple(range(10))], "vidro", False)
+    caixa((0.05, 0.014, 0.014), (0, -0.23, CABECA + 0.02), "equipamento")
+    for x in (-1, 1):
+        for (x0, y0), (x1, y1) in (((0.145, -0.222), (0.205, -0.15)), ((0.205, -0.15), (0.24, 0.0))):
+            a, b = Vector((x * x0, y0, CABECA + 0.02)), Vector((x * x1, y1, CABECA + 0.02))
+            tubo([(a, 0.009), (b, 0.009)], "equipamento", 4)
+
+
+def acess_fone():
+    pts = [Vector((math.cos(math.radians(a)) * 0.275, 0, CABECA + 0.02 + math.sin(math.radians(a)) * 0.285)) for a in range(0, 181, 20)]
+    tubo([(p, 0.02) for p in pts], "equipamento", 6)
+    for x in (-1, 1):
+        esfera(0.085, (x * 0.262, 0, CABECA), "equipamento", 8, 5, (0.5, 1, 1))
+        esfera(0.055, (x * 0.29, 0, CABECA), "vaso", 6, 4, (0.45, 1, 1))
+
+
+def acess_cachecol():
+    tubo([((0, 0, Q + 0.52), 0.13), ((0, 0, Q + 0.55), 0.175), ((0, 0, Q + 0.62), 0.17), ((0, 0, Q + 0.66), 0.1)], "vaso", 12, (1, 0.9))
+    caixa((0.09, 0.03, 0.3), (0.07, -0.185, Q + 0.41), "vaso", 0.01, rot=Matrix.Rotation(-0.17, 3, "X"))
+    caixa((0.09, 0.012, 0.03), (0.07, -0.222, Q + 0.29), "parede_topo", rot=Matrix.Rotation(-0.17, 3, "X"))
 
 
 def planta():
@@ -825,7 +963,9 @@ def base_escultura():
     caixa((1.3, 1.3, 0.24), (0, 0, 0.28), "parede_topo", 0.03)
 
 
-PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado, cabelo_curto, cabelo_coque, cabelo_longo, planta, arvore,
+PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado, cabelo_curto, cabelo_coque, cabelo_longo,
+         cabelo_raspado, cabelo_cacheado, cabelo_rabo, roupa_blazer, roupa_moletom, roupa_colete, barba,
+         acess_oculos, acess_fone, acess_cachecol, planta, arvore,
          parede, parede_baixa, parede_janela, coluna, coluna_baixa, quadro, piso_escritorio, piso_datacenter,
          chao_gramado, chao_caminho, chao_obra, antena, guindaste, placa_terreno,
          aviso_grave, aviso_atencao, insignia_lider,
@@ -838,10 +978,14 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado, cabelo_curto, cabelo
 def main():
     global material
     args = sys.argv[sys.argv.index("--") + 1:]
+    so = [a[5:].split(",") for a in args if a.startswith("--so=")]
+    args = [a for a in args if not a.startswith("--so=")]
     pasta = os.path.abspath(args[0])
     bpy.ops.wm.read_factory_settings(use_empty=True)
     material = criar_material(pasta)
     for peca in PECAS:
+        if so and peca.__name__ not in so[0]:
+            continue
         peca()
         terminar(peca.__name__, pasta)
     if len(args) > 1:

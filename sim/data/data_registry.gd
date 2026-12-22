@@ -93,6 +93,29 @@ const SCHEMAS := {
 		"team": TYPE_STRING,
 		"effects": TYPE_DICTIONARY,
 	},
+	"founder_origin": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"skills": TYPE_DICTIONARY,
+		"cash": TYPE_FLOAT,
+		"reputation": TYPE_DICTIONARY,
+	},
+	"founder_skill": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"agenda": TYPE_STRING,
+		"description": TYPE_STRING,
+		"effects": TYPE_DICTIONARY,
+	},
+	"founder_perk": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"skill": TYPE_STRING,
+		"level": TYPE_FLOAT,
+		"description": TYPE_STRING,
+		"effects": TYPE_DICTIONARY,
+	},
 	"model_focus": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -649,6 +672,9 @@ func validate_references() -> void:
 			errors.append("tech \"%s\": \"tier\" deve ser de 1 a 5" % id)
 	_validate_strategy_references()
 	_validate_glossary_references()
+	for perk in get_all("founder_perk"):
+		if get_item("founder_skill", perk.skill).is_empty():
+			errors.append("founder_perk \"%s\": habilidade \"%s\" não existe" % [perk.id, perk.skill])
 	var focuses: Dictionary = _items.get("model_focus", {})
 	for cl in _items.get("enterprise_client", {}).values():
 		if str(cl.get("focus", "")) != "" and not focuses.is_empty() and not focuses.has(str(cl.focus)):

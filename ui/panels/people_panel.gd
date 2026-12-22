@@ -2,6 +2,14 @@ extends GamePanel
 ## Pessoas: candidatos, equipe, equipes de trabalho, salário e ritmo.
 
 
+var _fichas: Control
+
+
+func refresh_live() -> void:
+	if sim != null and is_instance_valid(_fichas):
+		Equipes.atualizar_prazos(sim, _fichas)
+
+
 func rebuild() -> void:
 	# Fechar o mês não pode apagar o nome de equipe que está sendo digitado.
 	var foco := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
@@ -26,7 +34,8 @@ func rebuild() -> void:
 
 	if not s.poach_offers.is_empty():
 		content.add_child(_poach_card().get_parent())
-	content.add_child(Equipes.fichas(sim))
+	_fichas = Equipes.fichas(sim)
+	content.add_child(_fichas)
 	content.add_child(Equipes.relacoes(sim).get_parent())
 	content.add_child(_culture_card().get_parent())
 

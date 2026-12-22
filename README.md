@@ -26,6 +26,7 @@ godot --headless -s tests/run_tests.gd -- --filter=rng
 godot --headless -s tools/simulate.gd -- --seed-range=1-50 --months=96
 godot --headless -s tools/simulate.gd -- --seeds=7 --bot=agressivo --leaderboard
 godot --headless -s tools/simulate.gd -- --seeds=7 --set=market.growth_per_year:3
+godot --headless -s tools/simulate.gd -- --seed-range=1-8 --months=96 --fundador=startups
 
 # Fumaça da interface (abre todas as abas); com janela, salva screenshots
 godot --headless -s tools/ui_smoke.gd
@@ -42,7 +43,7 @@ python tools/analysis/analisar_telemetria.py telemetry_out
 sim/                 Simulação (sem dependência de cena)
   core/              SimDate, SimClock, SeededRng, WorldState, Simulation
   systems/           Regras: pessoas, compute, pesquisa, modelos, mercado, rivais,
-                     finanças, campus construído... (funções estáticas)
+                     finanças, campus construído, fundador... (funções estáticas)
   ai/                AutoPlayer: bot que joga pelas mesmas ações da interface
   data/              DataRegistry: carrega e valida os JSON de data/
   save/              SaveSystem: save em JSON com versão e migrações
@@ -59,6 +60,8 @@ ui/                  Interface por cima do campus, montada em código
   etiquetas.gd       Plaquinhas presas aos lugares do campus
   construir.gd       Card do modo construção: catálogo, prédio, marca e móvel escolhido
   miniatura.gd       Foto 3D de um móvel para o catálogo
+  criacao_fundador.gd  Tela de criação do fundador
+  visual_fundador.gd   Escolhas de aparência com retrato 3D
   cartoes.gd         Cards da pessoa clicada e do placar dos labs
   janela.gd          Janela flutuante; icones.gd tem os ícones
   pendencias.gd      O que pede decisão agora, lido do estado
@@ -73,6 +76,7 @@ ui/                  Interface por cima do campus, montada em código
 data/                Conteúdo do jogo em JSON
   config/            balance.json (todos os números de balanceamento) e nomes
   techs/             Árvore de tecnologia (20 técnicas, 2017 a 2024)
+  founder/           Origens, habilidades, especializações e aparência do fundador
   campus/            Prédios, móveis, conquistas e opções de marca do lab
   compute/           Ofertas de GPU na nuvem, por geração
   models/            Tamanhos de modelo (100M a 1T)
@@ -122,7 +126,7 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 
 As regras estão em `sim/systems/campus_system.gd` e os números em `balance.json`, bloco `campus`. Save de antes desta versão ganha de graça o prédio em que a equipe cabe e uma mesa simples por pessoa.
 
-Atalhos: B constrói, Ctrl+Z desfaz a última compra do dia, espaço pausa, 1/2/3 mudam a velocidade, F1 a F11 abrem as abas, L abre o log, Esc fecha a janela aberta ou chama o menu. Câmera: arrastar ou WASD, roda do mouse, Q/E giram e C mostra o campus inteiro.
+Atalhos: B constrói, Ctrl+Z desfaz a última compra do dia, espaço pausa, 1/2/3 mudam a velocidade, F1 a F12 abrem as abas, L abre o log, Esc fecha a janela aberta ou chama o menu. Câmera: arrastar ou WASD, roda do mouse, Q/E giram e C mostra o campus inteiro.
 
 ## Como se joga (Fase 2)
 
@@ -751,16 +755,16 @@ Regras em `TeamSystem` (`sim/systems/team_system.gd`), números no bloco `teams`
 | Separar os dois | Fim do conflito, de graça | Alguém fora da equipe em que rende mais |
 | Formação | Aprendizado três vezes mais rápido | 15% da produção, salários maiores e mais propostas de rivais |
 
-Medido com o bot, 12 seeds e 84 meses, contra a main com o campus construído (medianas no fim, cauteloso / equilibrado / agressivo):
+Medido com o bot, 36 seeds e 84 meses, contra a main com campus e fundador (medianas no fim, cauteloso / equilibrado / agressivo):
 
 | Medida | Antes | Depois |
 |---|---|---|
-| Falências | 0 / 0 / 0 | 0 / 0 / 0 |
-| Caixa ($ mi) | 94 / 179 / 243 | 83 / 183 / 251 |
-| Moral | 57 / 61 / 68 | 67 / 65 / 70 |
-| Capacidade | 99 / 109 / 124 | 100 / 113 / 126 |
+| Falências em 36 partidas | 0 / 0 / 1 | 0 / 0 / 0 |
+| Caixa ($ mi) | 91 / 197 / 239 | 98 / 163 / 252 |
+| Moral | 61 / 63 / 68 | 63 / 67 / 72 |
+| Capacidade | 106 / 112 / 125 | 105 / 114 / 126 |
 
-**Pontos de atenção:** o foco do treino entra na capacidade e na segurança quando o treino começa, e trocar no meio só muda a velocidade. O bot sempre nomeia o mais apto e faz mediação quando pode pagar, então quem ignora as relações deve ver mais conflitos do que ele.
+**Pontos de atenção:** no equilibrado, a mediana do caixa caiu 17%, mas ele varia muito entre partidas (metade central de $124 a 251 mi antes e de $100 a 256 mi depois). O foco do treino entra na capacidade e na segurança quando o treino começa, e trocar no meio só muda a velocidade. O bot sempre nomeia o mais apto e faz mediação quando pode pagar, então quem ignora as relações deve ver mais conflitos do que ele.
 
 ### Pessoas avançado: disputa de talentos, estrelas e cultura
 
@@ -798,6 +802,54 @@ Medido com o bot, 8 seeds e 96 meses, contra a main com produtos:
 - O equilibrado perdeu uma partida por afastamento pelo board, não por falência. As perdas ficam na faixa do ruído entre seeds.
 
 **Save versão 12:** saves antigos começam com cultura 50, sem propostas de rivais, e estrelas antigas ganham uma habilidade única.
+
+### Fundador: aparência, origem e skills
+
+Toda partida nova começa criando quem fundou o lab. Regras em `FounderSystem` (`sim/systems/founder_system.gd`), números no bloco `founder` de `balance.json` e conteúdo em `data/founder/`. Na partida, tudo fica na aba **Fundador** (F12).
+
+![Tela de criação do fundador](docs/img/fundador-criacao.png)
+
+- **Aparência:** pele, cabelo, cor do cabelo, roupa, cor da roupa, barba e acessório. Não muda a partida e pode ser trocada quando quiser. O fundador tem mesa própria na recepção do campus; clicar nele abre a aba.
+- **Origem:** define as habilidades iniciais, o caixa e uma reputação. São cinco: academia, big tech, startups, política pública e garagem.
+- **Habilidades (0 a 10):** pesquisa, engenharia, negócios, liderança e comunicação. Na criação há 5 pontos para distribuir (9 na garagem), até o nível 6.
+- **Foco:** a habilidade em foco vale inteira e as outras valem 40%. Só o foco rende experiência todo mês. Trocar exige 3 meses de intervalo.
+- **Experiência por fazer:** publicar, concluir técnica, lançar modelo, fechar rodada, assinar contrato e contratar também treinam a habilidade ligada a cada ação.
+- **Especializações:** nos níveis 4 e 8 cada habilidade abre dois caminhos, e escolher um fecha o outro até o fim da partida. São 20 no total e valem com qualquer foco.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Academia | Pesquisa 4, +8 de reputação científica | -$100 mil, negócios em 0 |
+| Big tech | Engenharia 4, +$150 mil | -6 de reputação pública, comunicação em 0 |
+| Startups | Negócios 4, +$50 mil | -8 de reputação científica, pesquisa em 0 |
+| Política pública | Comunicação 4, +8 de reputação com governos | -$50 mil, engenharia em 0 |
+| Garagem | 4 pontos livres a mais | -$150 mil, nenhuma habilidade alta de saída |
+| Manter um foco só | Chega antes ao nível 8 e à segunda especialização | As outras quatro áreas valem 40% e quase não evoluem |
+| Trocar de foco | Responde ao momento do lab | 3 meses preso à escolha nova |
+| Especialização com custo (ex.: Treino sem rede) | Efeito maior (+20% de velocidade de treino) | Perda permanente (-4 de segurança) |
+
+**Por que assim:** o fundador só está num lugar por vez. Sem foco e sem caminhos que se excluem, ele viraria uma lista de bônus que todo mundo pega igual.
+
+Medido com o bot, 8 seeds e 96 meses, contra a versão com o campus construído. Cada estilo joga com uma origem diferente:
+
+| Medida (cauteloso / equilibrado / agressivo) | Sem fundador | Com fundador |
+|---|---|---|
+| Sobreviventes de 8 | 8 / 5 / 8 | 8 / 6 / 6 |
+| Caixa no fim, média ($ mi) | 10,5 / 25,9 / 23,7 | 8,5 / 19,2 / 39,6 |
+| Receita acumulada, média ($ mi) | 335 / 563 / 1.001 | 391 / 610 / 982 |
+| Capacidade no fim, média | 111 / 118 / 133 | 111 / 117 / 129 |
+
+O agressivo foi repetido com 24 seeds por causa da queda de 8 para 6: ficou em 21 sem fundador e 19 com, dentro do ruído.
+
+Origens comparadas com o bot equilibrado, 24 seeds, antes de juntar com o campus construído: startups 19 sobreviventes, big tech 17, academia 16, política pública 14, garagem 13, sem fundador 14.
+
+**Pontos de atenção:**
+- Startups sobrevivia em 24 de 24 na primeira versão, porque "Board na mão" cortava 25% da pressão do board, que é o que mais derruba o bot. O corte caiu para 10% e os bônus de receita diminuíram. A origem segue um pouco à frente.
+- O bot não troca de foco conforme a situação. O valor de trocar na hora certa só aparece com gente jogando.
+- As diferenças entre as origens ficam quase todas dentro do ruído de 24 seeds (cerca de 2,4 partidas de desvio).
+
+`tools/simulate.gd` aceita `--fundador=startups` (ou outra origem) para comparar e `--fundador=nenhum` para desligar. Sem fundador, os efeitos são neutros: as 24 partidas do bot saem idênticas às da versão anterior. Colunas novas na telemetria: `founder_level` (soma dos níveis), `founder_focus` e `founder_perks`.
+
+**Save versão 14:** saves antigos seguem sem fundador, e o jogador cria um na aba Fundador quando quiser.
 
 ### Interface
 

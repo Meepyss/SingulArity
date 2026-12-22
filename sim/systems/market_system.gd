@@ -109,7 +109,7 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 		revenue[o.lab_id] = sv * o.price
 		if o.lab_id == PLAYER:
 			# Pesos abertos: muita gente roda o modelo por conta própria.
-			revenue[o.lab_id] *= OpennessSystem.revenue_mult(sim, o.model) * IdentitySystem.modifier(sim, "revenue")
+			revenue[o.lab_id] *= OpennessSystem.revenue_mult(sim, o.model) * IdentitySystem.modifier(sim, "revenue") * FounderSystem.mult(sim, "revenue")
 		total_served += sv
 	var shares := {}
 	for lab_id in served:

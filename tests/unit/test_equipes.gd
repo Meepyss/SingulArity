@@ -77,6 +77,21 @@ func test_foco_so_da_equipe_certa_e_fica_preso() -> void:
 	assert_eq(sim.set_team_focus("training", "excelencia"), "")
 
 
+func test_seletor_de_foco_destrava_no_dia_certo() -> void:
+	sim.set_team_focus("training", "prazo")
+	var fichas := Equipes.fichas(sim)
+	var seletor: OptionButton = fichas.find_children("*", "OptionButton", true, false).filter(func(o): return o.get_meta("equipe", "") == "training")[0]
+	assert_true(seletor.disabled)
+	for i in 59:
+		sim.clock.advance_day()
+	Equipes.atualizar_prazos(sim, fichas)
+	assert_true(seletor.disabled)
+	sim.clock.advance_day()
+	Equipes.atualizar_prazos(sim, fichas)
+	assert_false(seletor.disabled)
+	fichas.free()
+
+
 func test_todo_foco_ganha_e_paga() -> void:
 	for f in data.get_all("team_focus"):
 		if f.id == TeamSystem.DEFAULT_FOCUS:

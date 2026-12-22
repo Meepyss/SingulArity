@@ -61,9 +61,8 @@ static func _ficha(sim: Simulation, id: String) -> VBoxContainer:
 	var troca := UIKit.option(focos.map(func(f): return [f.name, f.id]), focos.find(foco), func(f): UIKit.act(sim.set_team_focus(id, f)))
 	for i in focos.size():
 		troca.set_item_tooltip(i, "Ganha: %s\nPaga: %s" % [focos[i].gains, focos[i].pays])
-	var espera := TeamSystem.focus_wait(sim, id)
-	troca.disabled = espera > 0
-	troca.tooltip_text = "Dá para trocar de novo em %s." % UIKit.days(espera) if espera > 0 else "Depois de trocar, o foco fica preso por %s." % UIKit.days(int(TeamSystem.cfg(sim).focus_lock_days))
+	troca.set_meta("equipe", id)
+	_prazo_do_foco(sim, troca)
 	caixa.add_child(Glossary.label("Foco", "foco_equipe", 13))
 	caixa.add_child(_larga(troca))
 	if foco.get("id", "") != TeamSystem.DEFAULT_FOCUS:
@@ -73,6 +72,20 @@ static func _ficha(sim: Simulation, id: String) -> VBoxContainer:
 		var media: float = gente.reduce(func(soma, e): return soma + float(e.get("teamwork", 1.0)), 0.0) / gente.size()
 		caixa.add_child(UIKit.label("Trabalho em equipe: %s" % _sinal(media - 1.0), 14, UIKit.GOOD if media >= 1.0 else UIKit.WARN))
 	return caixa
+
+
+## Todo dia: o prazo do foco anda sem refazer a aba, que apagaria um nome sendo
+## digitado.
+static func atualizar_prazos(sim: Simulation, fichas_no: Node) -> void:
+	for o in fichas_no.find_children("*", "OptionButton", true, false):
+		if o.has_meta("equipe"):
+			_prazo_do_foco(sim, o)
+
+
+static func _prazo_do_foco(sim: Simulation, troca: OptionButton) -> void:
+	var espera := TeamSystem.focus_wait(sim, troca.get_meta("equipe"))
+	troca.disabled = espera > 0
+	troca.tooltip_text = "Dá para trocar de novo em %s." % UIKit.days(espera) if espera > 0 else "Depois de trocar, o foco fica preso por %s." % UIKit.days(int(TeamSystem.cfg(sim).focus_lock_days))
 
 
 static func _larga(o: OptionButton) -> OptionButton:
