@@ -200,7 +200,7 @@ func test_save_antigo_ganha_equipes() -> void:
 		save.sim.state.employees[0].erase(key)
 	var r := SaveSystem.load_from_text(JSON.stringify(save), data)
 	assert_true(r.ok, r.error)
-	assert_eq(r.sim.state.teams.size(), 3)
+	assert_eq(r.sim.state.teams.size(), TeamSystem.IDS.size())
 	assert_true(r.sim.state.employees[0].leadership >= 10)
 
 

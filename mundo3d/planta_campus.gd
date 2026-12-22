@@ -8,8 +8,7 @@ extends RefCounted
 ## hardware comprado. 1 unidade = 1 m; o escritório começa na origem, e a célula
 ## (x, z) do grid vai de x a x+1 e de z a z+1.
 
-const EQUIPES := ["research", "training", "product"]
-const ZONAS := {"research": ["pesquisa", "Pesquisa"], "training": ["treino", "Modelos"], "product": ["produto", "Produtos"]}
+const ZONAS := {"research": ["pesquisa", "Pesquisa"], "training": ["treino", "Modelos"], "product": ["produto", "Produtos"], "safety": ["seguranca", "Pessoas"]}
 const MESA_Z := -0.45     # do centro do espaço da mesa até o tampo
 const ASSENTO_Z := 0.27   # do centro do espaço da mesa até a cadeira
 const RUA := 2.4
@@ -62,9 +61,11 @@ static func _escritorio(sim: Simulation, p: Dictionary, giro: float) -> void:
 	_letreiro(sim, p, Vector3(largura / 2.0 - 1.4, 0, fundo + 0.75))
 	# As equipes dividem o prédio: a plaquinha de cada uma fica na parede do lado.
 	var livre := float(CampusSystem.build_area(sim).size.y)
-	for i in EQUIPES.size():
-		var faixa := Rect2(0, livre * i / EQUIPES.size(), largura, livre / EQUIPES.size())
-		p.zonas.append(_zona(ZONAS[EQUIPES[i]][0], ZONAS[EQUIPES[i]][1], Rect2(faixa.position, Vector2.ZERO), _ancora_lateral(faixa, giro)))
+	# A de Segurança só aparece depois que alguém entra nela.
+	var equipes := TeamSystem.IDS.filter(func(id): return id != "safety" or not PeopleSystem.team(sim, id).is_empty())
+	for i in equipes.size():
+		var faixa := Rect2(0, livre * i / equipes.size(), largura, livre / equipes.size())
+		p.zonas.append(_zona(ZONAS[equipes[i]][0], ZONAS[equipes[i]][1], Rect2(faixa.position, Vector2.ZERO), _ancora_lateral(faixa, giro)))
 
 
 ## Peças de um móvel, já no lugar. A frente aponta para z maior com rot = 0.

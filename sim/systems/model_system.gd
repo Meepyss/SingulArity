@@ -186,6 +186,7 @@ static func start_training(sim: Simulation, spec: Dictionary) -> String:
 		"focus": est.focus,
 		"capability": est.capability,
 		"safety": est.safety,
+		"gap": AuditSystem.gap_for_new_model(sim),
 		"inference_cost": est.inference_cost,
 		"compute_needed": est.compute_pflop_days,
 		"compute_done": 0.0,
@@ -222,6 +223,7 @@ static func tick_day(sim: Simulation) -> void:
 		"size_name": job.size_name,
 		"capability": job.capability,
 		"safety": job.safety,
+		"gap": float(job.get("gap", 0.0)),
 		"inference_cost": job.inference_cost,
 		"techs": job.techs,
 		"focus": str(job.get("focus", ProductSystem.FOCUS_DEFAULT)),
@@ -269,8 +271,9 @@ static func _tick_stages(sim: Simulation) -> void:
 				var verdict := "acima" if factor >= 1.0 else "abaixo"
 				sim.notify("Avaliação de %s concluída: capacidade %s, %s da prevista (%s). Pronto para red teaming, anúncio ou lançamento." % [
 					m.name, Simulation.fmt(m.capability), verdict, Simulation.fmt(float(m.get("expected_capability", m.capability)))], "success", true)
+				AuditSystem.on_evaluated(sim, m)
 			"red_teaming":
-				var gain := float(c.red_team_safety) * pow(float(c.red_team_decay), int(m.red_team_rounds) - 1)
+				var gain := float(c.red_team_safety) * pow(float(c.red_team_decay), int(m.red_team_rounds) - 1) * AuditSystem.red_team_mult(sim)
 				m.safety = snappedf(minf(100.0, float(m.safety) + gain), 0.1)
 				m.stage = "pronto"
 				sim.notify("Red teaming de %s concluído: segurança %s (+%s)." % [m.name, Simulation.fmt(m.safety), Simulation.fmt(gain)], "success", true)
@@ -281,7 +284,7 @@ static func next_red_team_gain(sim: Simulation, m: Dictionary) -> float:
 	var c: Dictionary = sim.cfg.training
 	if int(m.get("red_team_rounds", 0)) >= int(c.red_team_max):
 		return 0.0
-	return float(c.red_team_safety) * pow(float(c.red_team_decay), int(m.get("red_team_rounds", 0)))
+	return float(c.red_team_safety) * pow(float(c.red_team_decay), int(m.get("red_team_rounds", 0))) * AuditSystem.red_team_mult(sim)
 
 
 static func red_team(sim: Simulation, model_id: String) -> String:

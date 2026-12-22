@@ -62,6 +62,8 @@ static func _new_state(rival: Dictionary) -> Dictionary:
 		"partner_until": "",
 		"warned_release": "",
 		"last_incident": "",
+		"autonomy": 0,
+		"gap": 0.0,
 	}
 
 
@@ -127,6 +129,7 @@ static func tick_month(sim: Simulation, date: SimDate) -> void:
 		if not st.alive:
 			continue
 		_react_price(sim, r, st, date)
+		_automate(sim, r, st, date)
 		var due := SimDate.from_iso(st.next_release)
 		if due == null or date.months_since(due) < 0:
 			continue
@@ -172,6 +175,28 @@ static func _can_try_raise(sim: Simulation, st: Dictionary, date: SimDate) -> bo
 		return true
 	var last := SimDate.from_iso(st.last_raise)
 	return last == null or date.months_since(last) >= int(cfg(sim).raise_interval_months)
+
+
+# --- Automação --------------------------------------------------------------
+
+## Rivais passam o trabalho aos modelos no ritmo do arquétipo: a fase chega
+## `automation_lag_months` depois da técnica dela, se o modelo no ar tiver a
+## capacidade. Ganham capacidade, e o que não revisam vira lacuna.
+static func _automate(sim: Simulation, rival: Dictionary, st: Dictionary, date: SimDate) -> void:
+	var arch := archetype(sim, rival)
+	var own := latest_entry(sim, rival.id)
+	if own.is_empty():
+		return
+	for p in AutomationSystem.phases(sim):
+		var since := SimDate.new(int(sim.data.get_item("tech", p.tech).unlock_year), 1, 1)
+		if int(p.level) == int(st.autonomy) + 1 and date.months_since(since) >= int(arch.automation_lag_months) and float(own.capability) >= float(p.min_capability):
+			st.autonomy = int(p.level)
+			IntelSystem.log_event(sim, rival.id, "Equipes na fase %s" % p.name)
+			if float(p.gap) > 0.0:
+				sim.notify("%s entregou a maior parte do trabalho das equipes aos próprios modelos." % rival.name, "rival")
+			break
+	var opened := float(AutomationSystem.phase(sim, int(st.autonomy)).get("gap", 0.0))
+	st.gap = minf(float(st.gap) + opened * (1.0 - float(arch.automation_review)) * (1.0 - AuditSystem.real_safety(own) / 100.0), float(AuditSystem.cfg(sim).gap_max))
 
 
 # --- Preço ------------------------------------------------------------------
@@ -220,7 +245,7 @@ static func release(sim: Simulation, rival: Dictionary, st: Dictionary, date: Si
 	sizes.sort_custom(func(a, b): return a.params_b < b.params_b)
 	var idx := clampi(sizes.size() - 1 + int(rival.size_offset), 0, sizes.size() - 1)
 	var techs := techs_for(sim, rival, st, date)
-	var team_mult := float(rival.team_quality) * rng.randf_range(0.95, 1.05)
+	var team_mult := float(rival.team_quality) * rng.randf_range(0.95, 1.05) * (1.0 + int(st.autonomy) * float(cfg(sim).automation_capability))
 	var budget := float(rival.budget_mult) * float(st.budget_boost)
 	var cost_per := pflop_day_cost(sim, date)
 	var size: Dictionary = sizes[idx]
@@ -249,6 +274,7 @@ static func release(sim: Simulation, rival: Dictionary, st: Dictionary, date: Si
 	var price := snappedf(base_price(sim, rival, date), 0.01)
 	var previous_best := SpotlightSystem.best_capability(sim)
 	MarketSystem.publish(sim, model, rival.name, price)
+	sim.state.leaderboard.back().gap = float(st.gap)
 	SpotlightSystem.on_launch(sim, rival.id, model, previous_best)
 	SpotlightSystem.check_milestones(sim, rival.id, model)
 	st.price = price

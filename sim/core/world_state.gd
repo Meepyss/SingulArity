@@ -241,7 +241,7 @@ func _normalize_after_load() -> void:
 	for it in campus.get("items", []):
 		_ints(it, ["x", "z", "rot", "paid"])
 	for r in rivals.values():
-		_ints(r, ["releases", "cash", "months_negative"])
+		_ints(r, ["releases", "cash", "months_negative", "autonomy"])
 	for row in statements:
 		for k in row:
 			if k != "month":

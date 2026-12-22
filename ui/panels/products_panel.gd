@@ -331,7 +331,7 @@ func _enterprise_card() -> VBoxContainer:
 				UIKit.money_short(o.monthly_value), "%d meses" % int(o.months), UIKit.money_short(o.penalty),
 				UIKit.label("%s · %s" % [UIKit.tokens(float(o.tokens_m)), UIKit.pct(after, 0)], 0, UIKit.BAD if risk else UIKit.TEXT), UIKit.date_br(o.expires), act,
 				UIKit.button("Recusar", func(): UIKit.act(sim.decline_enterprise(o.id)))])
-		box.add_child(UIKit.table(["Proposta", "Cap. / seg.", "Foco", "Por mês", "Prazo", "Multa", "Consumo · atendido depois", "Vale até", "", ""], rows))
+		box.add_child(UIKit.table(["Proposta", "Cap. / seg.", "Foco", "Por mês", "Prazo", "Multa", "Consumo · atende", "Vale até", "", ""], rows))
 	if not s.enterprise_contracts.is_empty():
 		var rows := []
 		for k in s.enterprise_contracts:

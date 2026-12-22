@@ -46,6 +46,8 @@ static func _add(out: Array, nivel: String, painel: String, texto: String, detal
 static func _automacao(sim: Simulation, out: Array) -> void:
 	if AutomationSystem.coverage(sim) < 0.95:
 		_add(out, ATENCAO, "Compute", "Modelo da casa sem compute", "Ele só faz %s do que as equipes pediram. Reserve mais compute interno ou baixe a autonomia." % UIKit.pct(AutomationSystem.coverage(sim), 0))
+	if AuditSystem.at_risk(sim) and AuditSystem.coverage(sim) < 1.0:
+		_add(out, ATENCAO, "Pessoas", "Modelos trabalhando sem revisão", "A Segurança confere %s do que eles fazem. Reforce a equipe ou baixe a autonomia." % UIKit.pct(AuditSystem.coverage(sim), 0))
 
 
 ## Projeto sem gente não anda; produto pronto não rende nada até sair.

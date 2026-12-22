@@ -38,11 +38,11 @@ func _liberar() -> void:
 ## Lab já adaptado: uma pessoa por equipe, modelo da casa e compute de sobra.
 func _automatizar(nivel: int, extra: Dictionary = {}) -> Dictionary:
 	_liberar()
-	for t in TeamSystem.IDS:
+	for t in AutomationSystem.TEAMS:
 		_pessoa(t)
 	var m := _modelo(140.0, extra)
 	assert_eq(sim.set_house_model(m.id), "")
-	for t in TeamSystem.IDS:
+	for t in AutomationSystem.TEAMS:
 		assert_eq(sim.set_autonomy(t, nivel), "")
 	assert_eq(sim.set_internal_share(0.5), "")
 	_dias(200)
@@ -56,7 +56,7 @@ func _dias(n: int) -> void:
 
 func test_dados_validos() -> void:
 	assert_eq(data.errors, [])
-	assert_eq(AutomationSystem.phases(sim).map(func(p): return int(p.level)), [1, 2])
+	assert_eq(AutomationSystem.phases(sim).map(func(p): return int(p.level)), [1, 2, 3])
 
 
 func test_lei_de_amdahl() -> void:

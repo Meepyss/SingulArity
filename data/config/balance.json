@@ -56,6 +56,27 @@
 			"bot_tech_value": 6
 		},
 
+		"audit": {
+			"power_per_person": 1.5,
+			"culture_swing": 0.2,
+			"error_cut": 0.5,
+			"min_danger": 0.4,
+			"inherit": 0.5,
+			"gap_max": 40,
+			"gap_fix": 0.5,
+			"range_step": 5,
+			"suspicious_gap": 8,
+			"red_team_bonus": 0.5,
+			"audit_work": 3,
+			"audit_share": 0.5,
+			"audit_fix": 0.5,
+			"replaced_from_level": 3,
+			"replaced_morale": 5,
+			"replaced_effects": {"public": -2, "government": -1},
+			"internal_chance": 0.06,
+			"incident_cut": 0.7
+		},
+
 		"projects": {
 			"max_active": 4,
 			"crowd_exponent": 0.85,

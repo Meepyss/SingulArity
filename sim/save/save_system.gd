@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 17
+const CURRENT_SAVE_VERSION := 18
 const SAVE_DIR := "user://saves"
 
 
@@ -234,6 +234,11 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			var st16: Dictionary = d.get("sim", {}).get("state", {})
 			if not st16.has("automation"):
 				st16["automation"] = {}
+		17:
+			# Equipe de Segurança: ninguém nela, nenhuma lacuna e nenhuma auditoria.
+			# A equipe entra no TeamSystem.ensure_state e modelo sem `gap` vale zero.
+			var auto17: Dictionary = d.get("sim", {}).get("state", {}).get("automation", {})
+			auto17.merge({"gap": 0.0, "audit": {}, "last_incident": ""})
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

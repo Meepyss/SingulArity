@@ -70,8 +70,11 @@ static func _fundador(caixa: VBoxContainer, sim: Simulation, abrir: Callable) ->
 
 static func _contratar(caixa: VBoxContainer, id: String) -> void:
 	caixa.add_child(UIKit.muted("Contratar para", 13))
-	var linha := UIKit.hbox(6)
-	for equipe in PlantaCampus.EQUIPES:
+	var linha := GridContainer.new()
+	linha.columns = 2
+	linha.add_theme_constant_override("h_separation", 6)
+	linha.add_theme_constant_override("v_separation", 6)
+	for equipe in TeamSystem.IDS:
 		var b := UIKit.button(PeopleSystem.TEAM_NAMES[equipe], func(): UIKit.act(GameState.sim.hire(id, equipe)))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_child(b)

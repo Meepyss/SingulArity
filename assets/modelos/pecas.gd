@@ -28,7 +28,7 @@ const LIMITES := {
 	"letreiro": 150, "base_escultura": 100, "celula_ok": 2, "celula_ruim": 2,
 }
 const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo"]
-const EQUIPES := {"research": 0, "training": 1, "product": 2, "": 3}
+const EQUIPES := {"research": 0, "training": 1, "product": 2, "": 3, "safety": 8}
 enum Luz { APAGADA, LIGADA, FALHA }
 
 static var _malhas := {}

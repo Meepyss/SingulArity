@@ -10,9 +10,9 @@ extends RefCounted
 ##   agressivo: contrata e aluga mais, aposta em modelos grandes
 
 const STYLES := {
-	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1, "max_autonomy": 1},
-	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 2},
-	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3, "max_autonomy": 2},
+	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1, "max_autonomy": 1, "review": 1.0},
+	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 3, "review": 1.0},
+	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3, "max_autonomy": 3, "review": 0.0},
 }
 
 ## Fundador de cada estilo: origem, pontos, ordem de foco (o próximo entra quando
@@ -217,6 +217,7 @@ func _manage_people(sim: Simulation) -> void:
 			if not _budget_ok(sim, int(best.salary)):
 				break
 			sim.hire(best.id, team)
+	_manage_review(sim)
 	# Aumento para quem está desmotivado por salário.
 	for e in s.employees:
 		if e.morale < 45:
@@ -232,6 +233,16 @@ func _manage_people(sim: Simulation) -> void:
 		sim.fire(priciest.id)
 
 
+## Contrata para a Segurança até ela conferir a parte do estilo. O agressivo
+## não confere nada, para medir o que isso custa.
+func _manage_review(sim: Simulation) -> void:
+	var goal := AuditSystem.need(sim) * float(style.review)
+	while AuditSystem.power(sim) < goal and not sim.state.candidates.is_empty():
+		var best := _best_candidate(sim, "safety")
+		if not _budget_ok(sim, int(best.salary)) or sim.hire(best.id, "safety") != "":
+			break
+
+
 ## A pesquisa cresce com a receita: um lab maior que não investe em técnicas
 ## fica para trás dos rivais.
 func _research_size(sim: Simulation, base: int) -> int:
@@ -242,7 +253,7 @@ func _research_size(sim: Simulation, base: int) -> int:
 
 
 func _best_candidate(sim: Simulation, team: String) -> Dictionary:
-	var key: String = {"research": "research", "training": "engineering", "product": "engineering"}[team]
+	var key: String = {"research": "research", "training": "engineering", "product": "engineering", "safety": "safety"}[team]
 	var best: Dictionary = sim.state.candidates[0]
 	for c in sim.state.candidates:
 		if float(c.skills[key]) / c.salary > float(best.skills[key]) / best.salary:
@@ -435,6 +446,10 @@ func _manage_models(sim: Simulation) -> void:
 		# Cauteloso passa por red teaming antes de lançar.
 		if int(m.get("red_team_rounds", 0)) < int(style.get("red_team", 0)):
 			sim.red_team_model(m.id)
+		elif float(style.review) > 0.0 and AuditSystem.current_audit(sim).get("model_id", "") == m.id:
+			continue
+		elif float(style.review) > 0.0 and AuditSystem.audit_block_reason(sim, m.id) == "":
+			sim.start_audit(m.id)
 		else:
 			sim.launch_model(m.id)
 	var ref := MarketSystem.reference_price(sim, sim.clock.date)

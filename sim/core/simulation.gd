@@ -91,6 +91,7 @@ func _on_day_passed(date: SimDate) -> void:
 		return
 	FinanceSystem.accrue_day(self, date)
 	AutomationSystem.tick_day(self)
+	AuditSystem.tick_day(self)
 	ResearchSystem.tick_day(self)
 	ModelSystem.tick_day(self)
 	ProjectSystem.tick_day(self)
@@ -121,6 +122,7 @@ func _on_month_passed(date: SimDate) -> void:
 	OpennessSystem.tick_month(self, date)
 	InvestorSystem.tick_month(self, date)
 	WorldSystem.tick_month(self, date)
+	AuditSystem.tick_month(self)
 	IncidentSystem.tick_month(self)
 	InfraSystem.tick_month(self, date)
 	AutomationSystem.tick_month(self)
@@ -165,6 +167,8 @@ func _update_summary() -> void:
 		"autonomy_research": AutomationSystem.work_of(self, "research"),
 		"autonomy_training": AutomationSystem.work_of(self, "training"),
 		"autonomy_product": AutomationSystem.work_of(self, "product"),
+		"safety_gap": float(state.automation.gap),
+		"review_coverage": AuditSystem.coverage(self),
 		"internal_pflops": ComputeSystem.internal_pflops(self),
 		"wishes_done": state.employees.filter(func(e): return str(e.get("wish_done", "")) != "").size(),
 	}
@@ -366,6 +370,12 @@ func set_autonomy(team: String, level: int) -> String:
 
 func set_internal_share(share: float) -> String:
 	return _done(_blocked() if _blocked() != "" else AutomationSystem.set_compute_share(self, share))
+
+func start_audit(model_id: String) -> String:
+	return _done(AuditSystem.start_audit(self, model_id))
+
+func cancel_audit() -> String:
+	return _done(AuditSystem.cancel_audit(self))
 
 # Projetos e produtos.
 
