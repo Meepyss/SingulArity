@@ -27,6 +27,7 @@ func rebuild() -> void:
 	var row := UIKit.hbox(12)
 	_progress_label = UIKit.label("")
 	_progress_label.custom_minimum_size.x = 640
+	_progress_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(_progress_label)
 	_progress = UIKit.progress(0)
 	_progress.custom_minimum_size.x = 300

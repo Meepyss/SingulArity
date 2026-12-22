@@ -2,6 +2,8 @@ extends GamePanel
 ## Pessoas: candidatos, equipe, equipes de trabalho, salário e ritmo.
 
 
+const NAME_WIDTH := 210
+
 var _fichas: Control
 
 
@@ -153,6 +155,12 @@ func _person_row(p: Dictionary, employed: bool) -> Array:
 		name.tooltip_text += "\n%s" % p.story
 	if employed and TeamSystem.is_leader(sim, p):
 		name.text += "  · líder"
+	# Nome com vantagem de estrela é longo demais para a tabela: corta aqui e
+	# mostra inteiro na dica.
+	if name.get_combined_minimum_size().x > NAME_WIDTH:
+		name.tooltip_text = "%s\n%s" % [name.text, name.tooltip_text]
+		name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name.custom_minimum_size.x = NAME_WIDTH
 	name.mouse_filter = Control.MOUSE_FILTER_PASS
 	var row: Array = [name]
 	var area := UIKit.label(ResearchSystem.area_name(sim, p.get("research_area", "")), 0, UIKit.MUTED)

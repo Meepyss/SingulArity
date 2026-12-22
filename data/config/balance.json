@@ -10,6 +10,8 @@
 		"clock": {"visible_days_per_month": 3},
 
 		"people": {
+			"bot_revenue_per_scale": 6000000,
+			"bot_research_max_scale": 4,
 			"candidate_pool_size": 6,
 			"job_area_share": 0.35,
 			"salary_base": 3000,
@@ -304,6 +306,8 @@
 			"base_tokens_m": 1000000,
 			"growth_per_year": 2.3,
 			"reference_price": 2.0,
+			"growth_full_years": 7,
+			"growth_slowdown": 0.7,
 			"price_decay_per_year": 0.85,
 			"capability_weight": 0.05,
 			"safety_weight": 0.01,
@@ -313,7 +317,12 @@
 			"tokens_m_per_pflops_month": 1300000,
 			"product_bonus_per_person": 0.1,
 			"product_bonus_max": 0.5,
-			"product_capacity_bonus": 0.5
+			"product_capacity_bonus": 0.5,
+			"bot_retire_ratio": 1.5,
+			"bot_max_serving_share": 0.6,
+			"bot_spare_compute": 0.3,
+			"bot_min_training_share": 0.05,
+			"bot_train_cash_share": 0.25
 		},
 
 		"bankruptcy": {
