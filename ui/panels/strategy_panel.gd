@@ -76,7 +76,7 @@ func _identity_card() -> Control:
 	var box := Glossary.title(UIKit.card("Identidade do lab"), "filosofia")
 	var cur := IdentitySystem.current(sim)
 	if cur.is_empty():
-		box.add_child(UIKit.wrap("O lab ainda não tem filosofia: nenhum bônus e nenhuma restrição. Escolher agora é de graça; trocar depois custa reputação nos três eixos e moral da equipe.", 14, UIKit.TEXT))
+		box.add_child(UIKit.wrap("Sem filosofia ainda. Escolher agora é de graça; trocar depois custa reputação e moral.", 14, UIKit.TEXT))
 	else:
 		box.add_child(UIKit.label("Filosofia atual: %s (desde %s)" % [cur.name, UIKit.date_br(sim.state.philosophy_since)], 16))
 		var left := IdentitySystem.cooldown_left(sim)
@@ -86,6 +86,7 @@ func _identity_card() -> Control:
 		var c := UIKit.card(p.name)
 		c.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.get_parent().custom_minimum_size.x = 300
+		c.get_parent().tooltip_text = Glossary.wrap_text(p.description)
 		_efeitos(c, p)
 		if p.id == sim.state.philosophy:
 			c.add_child(UIKit.label("Filosofia atual", 14, UIKit.GOOD))
@@ -95,7 +96,6 @@ func _identity_card() -> Control:
 			c.add_child(UIKit.no_pe(vetoable_button("Trocar para esta", "change_philosophy", func(o): return sim.choose_philosophy(p.id, o))))
 		grid.add_child(c.get_parent())
 	box.add_child(grid)
-	_explicar(box, "filosofia", "\n".join(sim.data.get_all("philosophy").map(func(p): return "%s: %s" % [p.name, p.description])))
 	return box.get_parent()
 
 
@@ -181,7 +181,6 @@ func _causes_card() -> Control:
 		box.add_child(UIKit.muted("Nada mexeu ainda."))
 	else:
 		box.add_child(UIKit.table(["Mês", "Eixo", "Mudança", "Causa"], rows, 3))
-	_explicar(box, "reputacao", "Todo mês cada eixo anda um pouco em direção a 50. Ganhar fica mais difícil perto do topo, e perdas grandes deixam cicatriz: o fim escuro da barra é o que o teto não deixa alcançar, e ele cura devagar.")
 	return box.get_parent()
 
 
@@ -218,7 +217,6 @@ func _branches_card() -> Control:
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		rows.append([l, UIKit.label(labels[st][0], 14, labels[st][1]), UIKit.muted(rival, 13)])
 	box.add_child(UIKit.table(["Ramo", "Estado", "Rival"], rows))
-	_explicar(box, "ramos", "O primeiro ponto de pesquisa numa técnica de um ramo escolhe o ramo. O rival fica mais caro ou fechado de vez.")
 	return box.get_parent()
 
 
@@ -293,7 +291,6 @@ func _openness_card() -> Control:
 		weights.add_child(UIKit.table(["Modelo", "Cap.", "Seg.", "Governo", ""], rows))
 	cols.add_child(weights)
 	box.add_child(cols)
-	_explicar(box, "abertura", "Publicar dá reputação científica e atrai talento, mas os rivais passam a usar a técnica em %d meses. Liberar pesos cria ecossistema e reputação, mas a receita da API daquele modelo cai para %d%%." % [int(c.paper_rival_lag_months), int(100 * float(c.weights_revenue_mult))])
 	return box.get_parent()
 
 

@@ -31,7 +31,6 @@ func rebuild() -> void:
 func _round_card() -> Control:
 	var s := sim.state
 	var box := Glossary.title(UIKit.card("Rodadas de investimento"), "rodada")
-	box.add_child(UIKit.wrap("Dinheiro agora em troca de parte da empresa, metas e, às vezes, vetos. Recusar é sempre uma opção: crescer só com receita mantém o controle.", 13))
 	if not s.round_offers.is_empty():
 		var rows := []
 		for i in s.round_offers.size():
@@ -106,7 +105,7 @@ func _board_card() -> Control:
 			var bar := UIKit.progress(clampf(cur, 0.0, float(g.target)), maxf(float(g.target), 0.0001))
 			rows.append([g.name, sim.data.get_item("investor", g.investor_id).get("name", ""), "%s / %s" % [fmt.call(cur), fmt.call(float(g.target))], bar, UIKit.date_br(g.deadline)])
 		box.add_child(UIKit.table([Glossary.label("Meta", "metas_board", 13), "Quem cobra", "Atual / alvo", "", "Prazo"], rows))
-	box.add_child(UIKit.wrap("Meta cumprida alivia a pressão; prazo perdido aumenta. Ignorar um veto também. Em %d o board entra em crise; em %d, sem maioria, você é afastado." % [int(sim.cfg.strategy.investors.pressure_lockdown), int(sim.cfg.strategy.investors.pressure_max)], 12))
+	box.add_child(UIKit.wrap("Em %d de pressão o board entra em crise; em %d, sem maioria, você é afastado." % [int(sim.cfg.strategy.investors.pressure_lockdown), int(sim.cfg.strategy.investors.pressure_max)], 12))
 	return box.get_parent()
 
 
@@ -116,7 +115,7 @@ func _ipo_card() -> Control:
 		box.add_child(UIKit.label("Capital aberto desde %s. Levantou %s." % [UIKit.date_br(sim.state.ipo.date), UIKit.money_short(sim.state.ipo.amount)], 15))
 		box.add_child(UIKit.muted("Todo trimestre o mercado espera receita +%s sobre o trimestre anterior." % UIKit.pct(float(sim.cfg.strategy.investors.ipo.quarterly_growth_expected) * MarketSystem.growth_pace(sim, sim.clock.date), 1)))
 		return box.get_parent()
-	box.add_child(UIKit.wrap("Opcional. Vende %s da empresa na bolsa e levanta caixa grande, mas o mercado passa a cobrar crescimento todo trimestre." % UIKit.pct(float(sim.cfg.strategy.investors.ipo.float), 0), 13))
+	box.add_child(UIKit.wrap("Vende %s da empresa na bolsa." % UIKit.pct(float(sim.cfg.strategy.investors.ipo.float), 0), 13))
 	var errors := InvestorSystem.ipo_errors(sim)
 	for e in errors:
 		box.add_child(UIKit.muted("• " + e))

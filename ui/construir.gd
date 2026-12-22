@@ -5,12 +5,6 @@ extends VBoxContainer
 ## está é o Campus; quem compra é a Simulation.
 
 const ABAS := [["mesa", "Mesas"], ["convivio", "Convívio"], ["trabalho", "Trabalho"], ["conquista", "Conquistas"], ["predio", "Prédio"], ["marca", "Marca"]]
-const DICAS := {
-	"mesa": "Cada pessoa com equipe usa uma mesa. As melhores aumentam o que ela produz.",
-	"convivio": "Conforto sobe a moral. Cada tipo atende um número de pessoas: variar vale mais do que repetir.",
-	"trabalho": "Ajudam a equipe toda a render mais, até o número de pessoas que atendem.",
-	"conquista": "Não se compram. O lab ganha quando chega lá.",
-}
 const ALTURA_LISTA := 372.0
 
 var _campus: Campus
@@ -72,7 +66,6 @@ func refazer() -> void:
 			_marca(sim, lista)
 			_itens(sim, lista)
 		_:
-			lista.add_child(UIKit.wrap(DICAS[_aba], 12))
 			if _aba == "mesa":
 				_mobiliar(sim, lista)
 			elif _aba == "convivio":
@@ -207,7 +200,7 @@ func _conforto(sim: Simulation, lista: VBoxContainer) -> void:
 
 func _predio(sim: Simulation, lista: VBoxContainer) -> void:
 	var atual := CampusSystem.office(sim)
-	lista.add_child(UIKit.wrap("Mudar custa à vista e o aluguel sobe para sempre: não dá para voltar a um lugar menor. Os móveis vão junto.", 12))
+	lista.add_child(UIKit.muted("Não dá para voltar a um lugar menor.", 13))
 	for o in CampusSystem.offices(sim).filter(func(x): return int(x.order) >= int(atual.order)):
 		var c := UIKit.card(o.name)
 		c.add_child(UIKit.wrap(o.description, 12))

@@ -35,8 +35,7 @@ func rebuild() -> void:
 	if sim == null:
 		return
 	var s := sim.state
-	var head := UIKit.card("Demonstrativo de resultado (DRE)")
-	head.add_child(UIKit.wrap("Regime de competência simplificado: salários e compute são cobrados por dia de uso; o escritório é fixo. Aportes não são receita: aparecem abaixo do resultado, porque mexem no caixa e não no lucro. Créditos de nuvem reduzem a linha de compute."))
+	var head := Glossary.title(UIKit.card("Demonstrativo de resultado (DRE)"), "dre")
 	var months: Array = s.statements.slice(maxi(0, s.statements.size() - 6))
 	if months.is_empty():
 		head.add_child(UIKit.muted("A primeira DRE sai no fechamento do primeiro mês."))
@@ -74,5 +73,4 @@ func rebuild() -> void:
 		cap.add_child(UIKit.label("%s: %s (%s da empresa)" % [r.round_name, sim.data.get_item("investor", r.investor_id).get("name", ""), UIKit.pct(float(r.dilution))], 15))
 	if not s.ipo.is_empty():
 		cap.add_child(UIKit.label("IPO em %s" % UIKit.date_br(s.ipo.date), 15))
-	cap.add_child(UIKit.muted("Rodadas, board e IPO ficam na aba Investidores.", 13))
 	content.add_child(cap.get_parent())

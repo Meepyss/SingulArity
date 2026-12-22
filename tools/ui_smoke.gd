@@ -126,7 +126,6 @@ func _process(_delta: float) -> bool:
 					if width > MAX_CONTENT_WIDTH:
 						_fail("Aba %s %s: conteúdo com %d px, máximo %d" % [panel.name, a[0], width, MAX_CONTENT_WIDTH])
 			_check_preco_digitado(gs.sim)
-			_check_explicacao(gs.sim)
 			_check_windows()
 			if _failed:
 				quit(1)
@@ -275,23 +274,6 @@ func _click(pos: Vector2) -> void:
 		e.position = pos
 		e.global_position = pos
 		root.push_input(e, true)
-
-
-## Explicação recolhida depois do primeiro ano, e o clique do jogador vale mais
-## que a regra mesmo quando a aba se refaz.
-func _check_explicacao(sim: Simulation) -> void:
-	var mercado: Control = _main._panels.filter(func(p): return p.name == "Mercado")[0]
-	mercado.trocar_sub("api")
-	var botao := func() -> Button:
-		return mercado.content.find_children("*", "Button", true, false).filter(func(b): return b.text.ends_with("Como funciona"))[0]
-	var aberta: bool = sim.clock.months_elapsed() < mercado.MESES_COM_EXPLICACAO
-	if botao.call().button_pressed != aberta:
-		_fail("Explicação em Mercado deveria estar %s" % ("aberta" if aberta else "recolhida"))
-	botao.call().button_pressed = not aberta
-	mercado.rebuild()
-	if botao.call().button_pressed == aberta:
-		_fail("A escolha de abrir ou recolher a explicação se perdeu ao refazer a aba")
-	botao.call().button_pressed = aberta
 
 
 ## O preço digitado sobrevive ao fechamento do mês e some depois de aplicado.

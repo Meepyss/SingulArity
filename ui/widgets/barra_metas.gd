@@ -12,6 +12,8 @@ func _init(valor: float, maximo: float, p_metas: Array = [], p_teto: float = INF
 	value = valor
 	metas = p_metas
 	teto = p_teto
+	if teto < maximo:
+		tooltip_text = "Teto atual: %s" % UIKit.num(teto, 0)
 	custom_minimum_size = Vector2(60, 16)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER

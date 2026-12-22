@@ -82,7 +82,6 @@ func _price_card() -> VBoxContainer:
 	_preview = UIKit.vbox(8)
 	api.add_child(_preview)
 	_update_preview()
-	_explicar(api, "preco", "Clientes escolhem entre os modelos no ar pesando capacidade, segurança e preço. Preço baixo traz volume, mas só vende o que o compute de inferência consegue servir. Eles migram aos poucos: metade da mudança acontece a cada mês. A previsão usa o mercado de hoje.")
 	return api
 
 
@@ -134,7 +133,6 @@ func _ranking_card() -> VBoxContainer:
 			rebuild())
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		board.add_child(b)
-	_explicar(board, "ranking", "Benchmarks saturam: os fáceis chegam perto de 100 e testes novos aparecem com o tempo.")
 	return board
 
 
@@ -175,7 +173,6 @@ func _spotlight_card() -> VBoxContainer:
 		for i in range(mine.size() - 1, maxi(mine.size() - 5, 0) - 1, -1):
 			var e: Dictionary = mine[i]
 			card.add_child(UIKit.muted("%s · +%s · %s" % [UIKit.date_br(e.date), UIKit.num(e.amount, 1), e.source], 13))
-	_explicar(card, "holofote", "No começo quase ninguém paga por IA: quem sobrevive é quem chama atenção, porque atenção vira bolsa de pesquisa, rodada e talento. A cada marco histórico o mercado amadurece e a receita de clientes passa a mandar. O holofote cai %d%% por mês; papers, lançamentos, recordes, pesos abertos e marcos fazem ele subir." % int(100 * float(SpotlightSystem.cfg(sim).decay)))
 	return card
 
 
@@ -218,7 +215,6 @@ func _rivals_card() -> VBoxContainer:
 		rows.append([UIKit.lab_tag(r.name, r.id), arch.get("name", r.archetype), UIKit.label(status, 0, color),
 			str(int(st.get("releases", 0))), (", ".join(branches) if not branches.is_empty() else "—") if known else "?"])
 	card.add_child(UIKit.table(["Lab", "Perfil", "Situação", "Modelos", "Ramos"], rows, 4))
-	_explicar(card, "rivais", "Cada lab tem um perfil. Startups vivem de rodadas, cortam preço quando você ganha mercado e podem quebrar. Big techs têm a matriz por trás. Labs abertos publicam papers, que barateiam a sua pesquisa.")
 	return card
 
 
@@ -262,7 +258,6 @@ func _update_preview() -> void:
 ## provisório: a interface 3D deve ler `IntelSystem.view` e `IntelSystem.history`.
 func _intel_card() -> VBoxContainer:
 	var card := Glossary.title(UIKit.card("Inteligência e relações"), "inteligencia_rivais")
-	var c: Dictionary = sim.cfg.strategy.intel
 	var rc: Dictionary = sim.cfg.strategy.relations
 	var colors := {"hostil": UIKit.BAD, "cordial": UIKit.GOOD, "neutra": UIKit.TEXT}
 	for r in RivalSystem.active_rivals(sim):
@@ -300,6 +295,4 @@ func _intel_card() -> VBoxContainer:
 			for e in hist:
 				parts.append("%s %s" % [UIKit.month_br(str(e.date).substr(0, 7)), e.text])
 			card.add_child(UIKit.muted("Recentes: " + " · ".join(parts), 12))
-	_explicar(card, "intel", "Quanto você sabe de cada rival vem da reputação científica, de quem veio de lá para a sua equipe, de analistas (%s/mês por lab) e de parcerias. Com %d você vê o caixa estimado, com %d a pesquisa, com %d o próximo lançamento e recebe um aviso antes." % [
-		UIKit.money(int(c.analysts_cost)), int(c.levels.cash), int(c.levels.research), int(c.levels.launch)])
 	return card
