@@ -88,6 +88,13 @@ vec3 cor(int coluna, int linha) {
 	return texelFetch(paleta, ivec2(coluna, linha), 0).rgb;
 }
 
+// x = -(1 + vermelho * 256 + verde), y = azul, de 0 a 255. O renderizador
+// Compatibility faz a luz em sRGB, então a cor vai sem conversão.
+vec3 cor_solta(vec2 uv) {
+	float rg = floor(-uv.x - 0.5);
+	return vec3(floor(rg / 256.0), mod(rg, 256.0), uv.y) / 255.0;
+}
+
 void fragment() {
 	ivec2 q = ivec2(UV * vec2(textureSize(paleta, 0)));
 	bool luz = q.y == 5 || (q.y == 7 && (q.x == 2 || q.x == 3));
@@ -106,7 +113,10 @@ void fragment() {
 			q = ivec2(estado == 0 ? 7 : (estado == 2 ? 6 : q.x + 1), 4);
 		}
 	}
-	vec3 c = cor(q.x, q.y);
+	// A logo do jogador não está na paleta: o UV negativo traz a própria cor (ver
+	// Logo3D). COLOR não serve, porque o MultiMesh sem cor por cópia o zera.
+	bool solta = UV.x < 0.0;
+	vec3 c = solta ? cor_solta(UV) : cor(q.x, q.y);
 	if (q.y == 7) {
 		if (q.x == 0) {
 			c = marca;
@@ -118,7 +128,9 @@ void fragment() {
 	}
 	// Tons da mesma cor: em que terço do quadradinho a face aponta (TONS em pecas.py).
 	vec2 terco = fract(UV * vec2(textureSize(paleta, 0)));
-	if (terco.x < 0.33) {
+	if (solta) {
+		// Cor exata, sem os tons da paleta.
+	} else if (terco.x < 0.33) {
 		c *= 0.72;  // sombra: gola, punho, barra
 	} else if (terco.x > 0.67) {
 		// de cima para baixo: rubor, lábio e linha da boca
@@ -132,6 +144,8 @@ void fragment() {
 	// nenhuma luz a mais para a placa de vídeo.
 	if (!luz && lampadas > 0.0 && mundo.x > sala.x && mundo.z > sala.y && mundo.x < sala.z && mundo.z < sala.w) {
 		EMISSION = c * vec3(1.0, 0.86, 0.66) * 0.72 * lampadas;
+	} else if (solta) {
+		EMISSION = c * vec3(1.0, 0.9, 0.75) * 0.6 * lampadas;  // os refletores do letreiro
 	}
 	ROUGHNESS = 1.0;
 }

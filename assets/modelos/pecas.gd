@@ -28,7 +28,7 @@ const LIMITES := {
 	"trofeu_equipe": 400, "trofeu_modelo": 300, "trofeu_receita": 500, "trofeu_gpu": 250, "trofeu_produto": 250, "trofeu_lider": 350, "sino": 300,
 	"trofeu_paper": 250, "trofeu_globo": 600, "trofeu_foguete": 400, "trofeu_robo": 450, "trofeu_escudo": 250, "trofeu_garagem": 300,
 	"emblema_nucleo": 500, "emblema_camadas": 500, "emblema_prisma": 500, "emblema_orbita": 500, "emblema_chip": 500, "emblema_broto": 500,
-	"letreiro": 150, "base_escultura": 100, "celula_ok": 2, "celula_ruim": 2,
+	"letreiro": 400, "base_escultura": 100, "celula_ok": 2, "celula_ruim": 2,
 }
 const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo", "cabelo_raspado", "cabelo_cacheado", "cabelo_rabo", "cabelo_topete", "cabelo_franja"]
 const ROSTOS := ["rosto_redondo", "rosto_oval", "rosto_quadrado", "rosto_fino"]
@@ -73,6 +73,8 @@ static func cor_fundador(look: Dictionary) -> Color:
 
 
 static func malha(nome: String) -> Mesh:
+	if nome == Logo3D.PECA:
+		return Logo3D.malha()
 	if not _malhas.has(nome):
 		var cena: Node = load(PASTA + nome + ".glb").instantiate()
 		var no: MeshInstance3D = cena if cena is MeshInstance3D else cena.find_children("*", "MeshInstance3D", true, false)[0]
