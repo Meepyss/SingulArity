@@ -94,7 +94,7 @@ func atualizar() -> void:
 		antes[m.id] = m.area
 	planta = PlantaCampus.montar(GameState.sim, camera.giro)
 	camera.limites = planta.limites
-	var assinatura := str(hash(planta.pecas))
+	var assinatura := str(hash([planta.pecas, LogoSystem.logo_of(GameState.sim, "player"), GameState.sim.state.company_name.left(1)]))
 	if assinatura != _assinatura:
 		_assinatura = assinatura
 		_limpar(_pecas)

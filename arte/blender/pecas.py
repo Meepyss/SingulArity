@@ -1490,6 +1490,17 @@ def letreiro():
     caixa((3.2, 0.24, 0.72), (0, 0, 0.5), "marca", 0.03)
     placa(3.0, 0.03, (0, -0.123, 0.2), "parede_topo")
     caixa((0.7, 0.4, 0.2), (0, 0, 0.94), "parede_topo", 0.03)
+    # O mastro entra na peça de cima e a segura, mesmo quando a base dela é uma ponta.
+    caixa((0.07, 0.05, 0.42), (0, 0, 1.2), "metal", sem=("z-",))
+    # Refletores nos cantos da placa, virados para o meio.
+    for lado in (-1, 1):
+        x = lado * 1.32
+        caixa((0.2, 0.2, 0.035), (x, 0, 0.875), "equipamento", sem=("z-",))
+        for y in (-0.055, 0.055):
+            caixa((0.03, 0.025, 0.13), (x, y, 0.95), "metal", sem=("z-",))
+        a, b = Vector((x + lado * 0.1, 0, 0.98)), Vector((x - lado * 0.13, 0, 1.12))
+        tubo([(a, 0), (a, 0.055), (b, 0.085)], "equipamento", 8)
+        tubo([(b, 0.072), (b + (b - a) * 0.02, 0)], "tela", 8)
 
 
 def base_escultura():

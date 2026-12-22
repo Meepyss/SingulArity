@@ -56,7 +56,32 @@ func test_todo_movel_cabe_no_espaco_que_ocupa() -> void:
 func test_toda_peca_da_marca_existe() -> void:
 	for key in ["emblem", "floor"]:
 		for o in CampusSystem.style_options(sim, key):
-			assert_true(Pecas.LIMITES.has(o.piece), o.piece)
+			assert_true(o.piece == Logo3D.PECA or Pecas.LIMITES.has(o.piece), o.piece)
+
+
+func test_letreiro_leva_a_logo_do_jogador() -> void:
+	var p := PlantaCampus.montar(sim)
+	assert_true(p.pecas.has(Logo3D.PECA), "a logo é o emblema de quem não escolheu outro")
+	var antes := Pecas.malha(Logo3D.PECA)
+	assert_true(antes.get_faces().size() > 0)
+	PlantaCampus.montar(sim)
+	assert_eq(Pecas.malha(Logo3D.PECA), antes, "não refaz sem mudança")
+	var logo := LogoSystem.logo_of(sim, "player")
+	var forma := "circulo" if logo.shape != "circulo" else "quadrado"
+	assert_eq(sim.set_lab_logo(LogoSystem.change(sim.data, logo, "shape", forma)), "")
+	PlantaCampus.montar(sim)
+	assert_ne(Pecas.malha(Logo3D.PECA), antes)
+	sim.set_campus_style("emblem", "chip")
+	assert_false(PlantaCampus.montar(sim).pecas.has(Logo3D.PECA))
+
+
+func test_catalogo_mostra_a_logo_com_outro_emblema_em_uso() -> void:
+	sim.set_campus_style("emblem", "chip")
+	Logo3D._malha = null  # como numa sessão recém-aberta
+	Logo3D._feita = ""
+	PlantaCampus.montar(sim)
+	PlantaCampus.pecas_do_movel(sim, {"width": 1, "depth": 1, "piece": Logo3D.PECA}, 0, 0, 0, true)
+	assert_true(Pecas.malha(Logo3D.PECA) != null)
 
 
 func test_moveis_viram_obstaculo_menos_o_tapete() -> void:

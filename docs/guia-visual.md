@@ -59,26 +59,6 @@ As sete cores de lab foram escolhidas para continuar distintas entre si em visã
 - **Texto de 12 px no mínimo** na base de 1600 x 900 (cerca de 14 px em 1080p), e o jogador aumenta para 110% ou 125%.
 - **Aba não passa de 1200 px de conteúdo,** nem com a partida cheia. O CI confere com 30 e 84 meses.
 
-### Arte dos modelos
-
-![Aba Modelos com as artes](img/arte-modelos.png)
-
-Escolhida pelo Rodrigo em 22/12/2026 entre seis direções (rosto, símbolo, ondas, disco, cartucho e planeta). Cada LLM é um planeta que `ArteModelo` desenha em SVG a partir dos dados: nada é guardado no save, e o mesmo modelo dá sempre a mesma arte.
-
-| No desenho | O que mostra |
-| --- | --- |
-| Raio do planeta (ou da órbita) | Parâmetros, em escala logarítmica |
-| Oito luas, três acesas | MoE |
-| Fase | Progresso do treino |
-| Anel tracejado / aro âmbar / apagado | Pronto para lançar / na API / fora da API |
-| Cor da faixa e relevo | Lab. O relevo existe para quem não distingue as cores |
-| Número na faixa | Versão, tirada do fim do nome |
-
-- **Não entrega segredo.** A arte não reage à segurança real, que é trabalho da auditoria. MoE de rival só aparece com inteligência no nível de pesquisa; antes disso o planeta sai sem luas e a dica diz "arquitetura desconhecida".
-- **Dois tamanhos.** A partir de 72 px de altura leva número e estrelas. Abaixo disso o número não chegaria aos 12 px mínimos, então ela vira só planeta e faixa, sempre com o nome ao lado.
-- **Céu escuro de propósito,** nos dois temas: a luz precisa de fundo para se ler. As cores estão em `cover`, no JSON do tema.
-- **Lab novo** precisa de cor em `labs` e de um relevo em `ArteModelo._superficie`; o teste cobra.
-
 ### Logo dos laboratórios
 
 ![Editor da logo do laboratório](img/logo-lab.png)
@@ -90,12 +70,25 @@ Pedido do Rodrigo em 22/12/2026: o jogador monta a logo do lab dentro do jogo, e
 - **Peças** em `data/campus/logo.json`: 11 formas, 24 símbolos (um deles é a inicial do nome), 10 padrões, 4 bordas, 3 tamanhos, 8 giros e 17 cores para fundo, símbolo e padrão. Peça nova é só uma linha com o traçado (`path`): forma e padrão em grade de 48, símbolo centrado no zero, de -10 a 10.
 - **Vértices.** Em "Editar vértices", o jogador redesenha a forma ou o símbolo a partir da peça escolhida (`TelaVertices`). Quadrado é canto reto, círculo é curva, e o + no meio do lado cria um vértice. Uma parte dentro de outra abre um furo. São até 48 vértices por parte e 16 partes; o ponto prende na grade de 48. Toda peça do JSON traz os vértices em `points`, e o teste confere que eles refazem o traçado do símbolo.
 - **Rival sorteado por partida,** num stream só dele: a mesma seed e a mesma logo do jogador repetem as mesmas logos, e nenhum outro sorteio muda. Dois labs não começam com a mesma forma nem o mesmo símbolo.
-- **O fundo do rival é a cor do lab.** Ela liga a logo à linha dos gráficos e à faixa da arte, e foi conferida para daltonismo. O preço é o Helix ser sempre azul; muda o desenho. Nos gráficos, o jogador continua em âmbar, seja qual for a cor da logo.
-- **Logo fica ao lado do nome do lab; arte, ao lado do nome do modelo.** Nunca as duas juntas na mesma coluna: no Ranking elas se confundiam. A forma também separa: a arte é sempre um cartão em pé, com céu escuro; a logo não tem moldura.
+- **O fundo do rival é a cor do lab.** Ela liga a logo à linha dos gráficos, e foi conferida para daltonismo. O preço é o Helix ser sempre azul; muda o desenho. Nos gráficos, o jogador continua em âmbar, seja qual for a cor da logo.
+- **Logo é só de laboratório,** sempre ao lado do nome dele. Modelo não tem imagem própria: o Rodrigo testou uma arte gerada por modelo em 22/12/2026, ela se confundia com a logo no Ranking, e a ideia foi descartada.
 - **O símbolo sempre se lê.** Cor com contraste menor que 2:1 contra o fundo ou o padrão fica desligada no editor.
 - **Abaixo de 28 px** saem padrão e borda, e o símbolo cresce.
 - **Cor livre só aqui.** Logo não é estado: verde, amarelo e vermelho numa logo de lab não avisam nada, porque ela vem sempre ao lado do nome.
-- **O letreiro 3D não muda.** O emblema do campus continua sendo uma das seis peças do Blender.
+- **No campus, a logo vira objeto 3D.** Ver "Letreiro com a logo", abaixo.
+
+### Letreiro com a logo
+
+![A logo no letreiro, de dia e à noite](img/logo-3d.png)
+
+Pedido do Rodrigo em 22/12/2026. "Sua logo" é o primeiro emblema da aba Marca e vale para o letreiro e para a Escultura da marca. Os seis emblemas do Blender continuam na lista.
+
+- **Única exceção à regra do Blender.** A logo só existe depois que o jogador a desenha, então `Logo3D` monta a malha durante a partida. O suporte, o mastro e os refletores são do Blender. Não use `Logo3D` para mais nada: objeto que dá para modelar antes continua em `pecas.py`.
+- **Mesmas regras de forma das outras peças:** cor chapada, chanfro de um segmento com a normal das faces grandes, uma malha e o material comum. Borda e símbolo saltam da face; o padrão é pintado nela.
+- **O que se perde para o Blender:** a logo é sempre uma placa em relevo, com a mesma espessura. Não há volume livre, como o da órbita ou do cristal.
+- **Custo:** de mil a seis mil triângulos na maioria das logos, contra até 500 de um emblema do Blender. São no máximo algumas cópias por campus. A malha só é refeita quando a logo muda.
+- **De costas,** a forma aparece pelo avesso, e o símbolo é virado para se ler certo. Símbolo maior que a forma também fica pelo avesso, senão o objeto abriria.
+- **À noite,** os refletores acendem a logo junto com as lâmpadas do escritório.
 
 ## O jogo na tela: campus com janelas flutuantes
 
@@ -259,7 +252,6 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 | Caminhada em ângulo reto, sem malha de navegação | Barata e sem rebake quando o prédio cresce | Pessoas podem se atravessar; não serve para planta livre |
 | Janelas flutuantes, não painéis fixos | O campus aparece inteiro enquanto se joga | Um painel aberto cobre o centro da cena, e o jogador gerencia janelas |
 | Todo objeto modelado no Blender | Identidade própria e controle de forma, cor e peso | Mais trabalho por peça que usar kit pronto |
-| Arte gerada dos dados, não ilustrada | Todo modelo, seu ou de rival, já nasce com arte que informa | Modelos parecidos do mesmo lab têm artes parecidas; a versão e o nome é que separam |
 | Interface clara sobre mundo claro | Jogo e painéis parecem uma coisa só | Menos separação que o escuro, compensada com sombra; cansa mais em sala escura; cores de estado e de lab precisam ser mais fechadas |
 | Campus com jardim e cantos arredondados | Identidade própria do lugar, bom para crescer em vários prédios | Mais modelos e mais triângulos que uma maquete de caixas |
 | Rosto com traços nas pessoas | Dá para reconhecer cada um de perto e o retrato do fundador tem expressão | A pessoa em uso passa de cerca de 700 para 2.500 triângulos, e a expressão é fixa: não muda com a moral |
