@@ -10,6 +10,7 @@ func before_each() -> void:
 	data.load_dir("res://data")
 	data.validate_references()
 	sim = Simulation.create_new(data, 7)
+	sim.open_jobs()
 
 
 func _spec(origem: String = "academia", pontos: Dictionary = {"pesquisa": 2, "engenharia": 3}, foco: String = "pesquisa") -> Dictionary:

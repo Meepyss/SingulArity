@@ -171,7 +171,7 @@ static func tick_month(sim: Simulation, closed: SimDate) -> int:
 	var result := simulate(sim, closed, s.api_price)
 	s.last_market = result
 	s.market_share = result.shares.get(PLAYER, 0.0)
-	var labs: Array = [PLAYER] + sim.data.get_all("rival").map(func(r): return r.id)
+	var labs: Array = [PLAYER] + RivalSystem.in_game(sim).map(func(r): return r.id)
 	for lab_id in labs:
 		var series: Array = s.share_history.get_or_add(lab_id, [])
 		series.append(result.shares.get(lab_id, 0.0))

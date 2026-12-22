@@ -6,8 +6,10 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 18
+const CURRENT_SAVE_VERSION := 19
 const SAVE_DIR := "user://saves"
+## Espaços de save que o jogador escolhe no menu.
+const SLOTS := ["slot1", "slot2", "slot3"]
 
 
 static func slot_path(slot: String) -> String:
@@ -61,6 +63,40 @@ static func load_from_file(path: String, data: DataRegistry) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return _fail("save não encontrado: %s" % path)
 	return load_from_text(FileAccess.get_file_as_string(path), data)
+
+
+## O que o menu mostra de um save, sem montar a partida: {lab, founder, date,
+## cash, saved_at, error}. {} quando não há arquivo.
+static func peek(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var json := JSON.new()
+	var d = json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null
+	if typeof(d) != TYPE_DICTIONARY or not d.get("sim") is Dictionary:
+		return {"error": "arquivo corrompido"}
+	if int(d.get("save_version", 0)) > CURRENT_SAVE_VERSION:
+		return {"error": "salvo por uma versão mais nova do jogo"}
+	var state: Dictionary = d.sim.get("state", {})
+	return {
+		"lab": str(state.get("company_name", "")),
+		"founder": str(state.get("founder", {}).get("name", "")),
+		"date": str(d.sim.get("clock", {}).get("date", "")),
+		"cash": int(state.get("cash", 0)),
+		"saved_at": str(d.get("saved_at", "")),
+		"error": "",
+	}
+
+
+## Espaço salvo por último entre os que abrem; "" quando não há nenhum.
+static func latest_slot() -> String:
+	var best := ""
+	var when := ""
+	for slot in SLOTS:
+		var info := peek(slot_path(slot))
+		if not info.is_empty() and info.error == "" and (best == "" or info.saved_at > when):
+			best = slot
+			when = info.saved_at
+	return best
 
 
 static func load_from_text(text: String, data: DataRegistry) -> Dictionary:
@@ -239,6 +275,12 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			var look: Dictionary = d.get("sim", {}).get("state", {}).get("founder", {}).get("look", {})
 			if not look.is_empty() and not look.has("rosto"):
 				look["rosto"] = "rosto_redondo"
+		18:
+			# Vagas: quem já jogava tinha candidatos todo mês, então elas entram
+			# abertas para qualquer área.
+			var st18: Dictionary = d.get("sim", {}).get("state", {})
+			if st18.get("jobs", {}).is_empty():
+				st18["jobs"] = {"area": "", "since": str(d.get("sim", {}).get("clock", {}).get("start_date", ""))}
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

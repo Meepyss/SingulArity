@@ -51,6 +51,8 @@ func act(sim: Simulation) -> void:
 			spec.merge({"name": "Fundador", "look": FounderSystem.default_look(sim), "focus": founder.focus[0]}, true)
 			sim.create_founder(spec)
 		sim.accept_funding(style.funding)
+	if not PeopleSystem.jobs_open(sim):
+		sim.open_jobs()
 	_manage_founder(sim)
 	_manage_people(sim)
 	_manage_teams(sim)

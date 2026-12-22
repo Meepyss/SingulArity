@@ -4,6 +4,7 @@ extends VBoxContainer
 ## fundador começa. Só guarda o rascunho; quem valida e cria é a simulação.
 
 signal pronto
+signal voltou
 
 ## Quem mostra a tela. A tela principal preenche.
 static var abridor: Callable
@@ -19,7 +20,9 @@ var _aviso: Label
 var _criar: Button
 
 
-func _init(sim: Simulation) -> void:
+## `inicial`: rascunho() de antes, para quem foi ao mundo e voltou. `com_volta`
+## mostra o botão Voltar.
+func _init(sim: Simulation, inicial: Dictionary = {}, com_volta: bool = false) -> void:
 	_sim = sim
 	add_theme_constant_override("separation", 10)
 	add_child(UIKit.heading("Quem é você?", 26))
@@ -30,30 +33,37 @@ func _init(sim: Simulation) -> void:
 	_nome = LineEdit.new()
 	_nome.placeholder_text = "Seu nome no jogo"
 	_nome.max_length = int(FounderSystem.cfg(sim).name_max)
+	_nome.text = inicial.get("name", "")
 	_nome.text_changed.connect(func(_t): _conferir())
 	esquerda.add_child(_nome)
-	_visual = VisualFundador.new(sim.data.get_config("founder_look"), FounderSystem.default_look(sim), Vector2(250, 400))
+	_visual = VisualFundador.new(sim.data.get_config("founder_look"), inicial.get("look", FounderSystem.default_look(sim)), Vector2(250, 400))
 	esquerda.add_child(_visual)
 	esquerda.add_child(UIKit.button("Sortear visual", _visual.sortear))
 	_lado = UIKit.vbox(8)
 	_lado.size_flags_horizontal = SIZE_EXPAND_FILL
 	colunas.add_child(_lado)
 	var pe := UIKit.hbox(12)
+	if com_volta:
+		pe.add_child(UIKit.button("Voltar", voltou.emit, "Esc: volta às configurações do mundo"))
 	_aviso = UIKit.wrap("", 14)
 	_aviso.size_flags_horizontal = SIZE_EXPAND_FILL
 	pe.add_child(_aviso)
 	_criar = UIKit.button("Começar", _confirmar)
 	pe.add_child(_criar)
 	add_child(pe)
-	_escolher_origem(sim.data.get_all("founder_origin")[0].id)
+	_escolher_origem(inicial.get("origin", sim.data.get_all("founder_origin")[0].id))
+	if not inicial.is_empty():
+		_pontos = inicial.points
+		_foco = inicial.focus
+		_refazer()
 
 
-func _rascunho() -> Dictionary:
+func rascunho() -> Dictionary:
 	return {"name": _nome.text, "origin": _origem, "look": _visual.look, "points": _pontos, "focus": _foco}
 
 
 func _confirmar() -> void:
-	if UIKit.act(_sim.create_founder(_rascunho())):
+	if UIKit.act(_sim.create_founder(rascunho())):
 		pronto.emit()
 
 

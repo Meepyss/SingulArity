@@ -41,7 +41,7 @@ python tools/analysis/analisar_telemetria.py telemetry_out
 
 ```
 sim/                 Simulação (sem dependência de cena)
-  core/              SimDate, SimClock, SeededRng, WorldState, Simulation
+  core/              SimDate, SimClock, SeededRng, WorldState, WorldSetup, Simulation
   systems/           Regras: pessoas, compute, pesquisa, modelos, mercado, rivais,
                      finanças, campus construído, fundador... (funções estáticas)
   ai/                AutoPlayer: bot que joga pelas mesmas ações da interface
@@ -58,6 +58,8 @@ mundo3d/             O campus 3D, que é a tela do jogo (só lê a simulação)
   ceu.gd             Sol, lua e luz ambiente conforme a hora
   camera_campus.gd   Câmera: andar, aproximar, girar e enquadrar
 ui/                  Interface por cima do campus, montada em código
+  menu_inicial.gd    Menu de abertura: continuar, nova partida (mundo), carregar, configurações
+  vagas.gd           Escolha da área que o lab procura
   main.gd            Barra, dock, janelas, pendências, log, menu, rodada seed, fim de jogo
   etiquetas.gd       Plaquinhas presas aos lugares do campus
   construir.gd       Card do modo construção: catálogo, prédio, marca e móvel escolhido
@@ -67,7 +69,7 @@ ui/                  Interface por cima do campus, montada em código
   cartoes.gd         Cards da pessoa clicada e do placar dos labs
   janela.gd          Janela flutuante; icones.gd tem os ícones
   pendencias.gd      O que pede decisão agora, lido do estado
-  preferencias.gd    Tamanho da interface, em user://interface.cfg (fora do save)
+  preferencias.gd    Tamanho da interface e tela cheia, em user://interface.cfg (fora do save)
   panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
   widgets/           LineChart (gráfico de linhas), TechTreeView (árvore) e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
@@ -96,8 +98,10 @@ tools/               simulate.gd, ui_smoke.gd e análise em Python
 
 ## Como se joga (Fase 1)
 
+O jogo abre no menu inicial. **Nova partida** pede as configurações do mundo e depois o fundador (ver "Menu inicial e começo da partida").
+
 1. **Rodada seed.** Três propostas, nenhuma dominante: anjos (pouco dinheiro, pouca diluição), aceleradora (créditos de nuvem) e fundo de VC (muito dinheiro, 25% da empresa).
-2. **Pessoas.** Candidatos com quatro habilidades (pesquisa, engenharia, dados, segurança), salário e personalidade. Cada pessoa vai para uma equipe: pesquisa (gera pontos), treino (acelera e melhora modelos) ou produto (atrai clientes e serve mais tokens por GPU). Moral depende de salário comparado ao mercado, ritmo de trabalho e personalidade; moral baixa reduz produtividade e faz gente pedir demissão.
+2. **Pessoas.** O lab começa só com o fundador, e montar a equipe é o primeiro trabalho: abra as vagas para os candidatos aparecerem. Candidatos com quatro habilidades (pesquisa, engenharia, dados, segurança), salário e personalidade. Cada pessoa vai para uma equipe: pesquisa (gera pontos), treino (acelera e melhora modelos) ou produto (atrai clientes e serve mais tokens por GPU). Moral depende de salário comparado ao mercado, ritmo de trabalho e personalidade; moral baixa reduz produtividade e faz gente pedir demissão.
 3. **Compute.** GPUs alugadas na nuvem, cobradas por dia de uso. Um controle divide o compute entre treino e inferência.
 4. **Pesquisa.** Fila de prioridades na árvore. Técnicas "global" valem para todo modelo; técnicas "modelo" são escolhidas na spec e quase sempre têm custo (ex.: mistura de especialistas encarece o treino; contexto longo encarece a inferência).
 5. **Modelos.** Spec com tamanho, orçamento de compute (0,5x a 4x), fração de alinhamento (0 a 30%) e técnicas. A tela mostra a previsão de capacidade, segurança, custo de inferência e prazo antes de começar.
@@ -106,6 +110,41 @@ tools/               simulate.gd, ui_smoke.gd e análise em Python
 8. **Fim de jogo.** Caixa negativo por mais de 2 meses seguidos (configurável) é falência.
 
 O jogo acontece no campus 3D, que o jogador constrói (ver "Construir o campus"). Os candidatos esperam na recepção, a antena mostra a nuvem alugada e os datacenters aparecem em obra e depois com racks. Clique numa pessoa para contratar, trocar de equipe ou dar aumento; clique num lugar ou na plaquinha dele para abrir a aba correspondente.
+
+### Menu inicial e começo da partida
+
+| Configuração do mundo | Ganha | Paga |
+|---|---|---|
+| Dificuldade Leve | $1,5 mi no começo, mercado 50% maior, 4 meses de tolerância no vermelho | Errar custa pouco, as escolhas pesam menos |
+| Dificuldade Dura | Cada contratação e cada modelo contam | $250 mil no começo, mercado 55% menor, salários maiores, 1 mês de tolerância |
+| Menos labs rivais (2 a 6) | Mais mercado para você | Menos papers que barateiam a pesquisa e menos gente para o headhunter buscar |
+| Mais dias por mês (1 a 10, padrão 3) | Mais tempo para decidir | Partida mais longa; custos e prazos não mudam |
+
+Também dá para escolher o nome do lab, a seed e em qual dos três espaços a partida salva. As escolhas viram `overrides` do balance (`WorldSetup`), que já vão no save. As opções ficam em `data/config/mundo.json`.
+
+| Vagas | Ganha | Paga |
+|---|---|---|
+| Qualquer área | Lista variada | Nenhuma área em destaque |
+| Uma área só | Cerca de metade dos candidatos é dela (contra um quarto) | Menos opções nas outras |
+
+Na abertura das vagas os candidatos chegam na hora, mesmo com o relógio parado. Depois, trocar de área só vale para a lista do mês seguinte: se valesse na hora, daria para sortear até vir uma estrela.
+
+Medido com o bot, 24 seeds e 60 meses (sobreviventes e caixa mediano, cauteloso / equilibrado / agressivo):
+
+| | Sobreviventes | Caixa mediano |
+|---|---|---|
+| Antes, com candidatos na abertura | 24 / 24 / 24 | $88 mi / $118 mi / $297 mi |
+| Normal, com o bot abrindo as vagas | 24 / 24 / 24 | $80 mi / $125 mi / $291 mi |
+| Leve | 24 / 24 / 24 | $113 mi / $126 mi / $480 mi |
+| Dura | 24 / 24 / 24 | $37 mi / $84 mi / $130 mi |
+
+Pontos de atenção:
+
+- O bot abre as vagas no primeiro dia, então os números não medem o jogador que demora a contratar.
+- Desde o ajuste de fim de jogo o bot não quebra nem na Dura. Ela aperta o caixa (fica com 45% a 67% do Normal, conforme o estilo), mas falta uma partida de verdade para dizer se está difícil.
+- Ano inicial diferente de 2017 não entrou: rivais, técnicas e inflação partem da data de início e precisariam de um histórico pronto.
+
+**Save versão 19:** saves antigos abrem com as vagas já abertas para qualquer área.
 
 ### Construir o campus
 
@@ -247,7 +286,7 @@ Passar o mouse mostra o resumo; clicar no "?" abre o verbete completo na aba Glo
 
 ### Save
 
-- JSON com `save_version`, `game_version` e data. Fica em `user://saves/<slot>.json`.
+- JSON com `save_version`, `game_version` e data. Fica em `user://saves/<slot>.json`, com três espaços (`slot1` a `slot3`). `SaveSystem.peek` lê o resumo que o menu mostra.
 - Gravação atômica: escreve num `.tmp` e só depois troca. O save anterior vira `.bak`.
 - Ao mudar o formato, suba `SaveSystem.CURRENT_SAVE_VERSION` e adicione o passo em `_migrate_step()`. Saves de versão mais nova que a suportada são recusados com mensagem clara.
 - Um teste garante que salvar no meio e continuar (com o bot jogando) dá o mesmo resultado que nunca ter salvo: textos, inteiros e decisões idênticos, floats iguais até 1e-9.

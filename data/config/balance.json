@@ -21,6 +21,7 @@
 			"bot_revenue_per_scale": 6000000,
 			"bot_research_max_scale": 4,
 			"candidate_pool_size": 6,
+			"job_area_share": 0.35,
 			"salary_base": 3000,
 			"salary_per_skill_point": 150,
 			"salary_inflation_per_year": 0.05,

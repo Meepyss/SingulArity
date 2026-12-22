@@ -273,7 +273,8 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Comprar ações de rivais e adquirir labs
 - [ ] Futuro especulativo depois de 2030, com tecnologias fictícias
 - [ ] Finais múltiplos: dominância de mercado, AGI segura, código aberto vencedor, falência, intervenção do governo
-- [ ] Configuração de partida: ano inicial, dificuldade, seed, número de rivais
+- [x] Menu inicial e configuração de partida: dificuldade, seed, número de rivais, dias por mês
+- [ ] Ano inicial diferente de 2017 (pede rivais, técnicas e mercado com histórico pronto)
 - [ ] Cenários com objetivos próprios
 - [x] Glossário no jogo: termos em JSON, tooltips com "?" nas abas e aba Glossário com busca e fórmulas
 - [ ] "Por que esse número?": decomposição das fórmulas nos painéis (capacidade, demanda, valuation, runway)

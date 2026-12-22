@@ -11,6 +11,7 @@ func before_each() -> void:
 
 func test_partida_nova_usa_o_balance() -> void:
 	var sim := Simulation.create_new(data, 42)
+	sim.open_jobs()
 	var cfg := data.get_config("balance")
 	assert_eq(sim.state.cash, int(cfg.start_cash))
 	assert_eq(sim.clock.date.to_iso(), "2017-01-01")
@@ -19,12 +20,14 @@ func test_partida_nova_usa_o_balance() -> void:
 
 func test_overrides_do_balance() -> void:
 	var sim := Simulation.create_new(data, 1, {"start_cash": 10, "start_year": 2020})
+	sim.open_jobs()
 	assert_eq(sim.state.cash, 10)
 	assert_eq(sim.clock.date.year, 2020)
 
 
 func test_tick_mensal_desconta_custos() -> void:
 	var sim := Simulation.create_new(data, 1, {"start_cash": 1000, "campus.rent_mult": 100.0 / 12000.0})
+	sim.open_jobs()
 	var rows := []
 	sim.month_closed.connect(func(r): rows.append(r))
 	sim.advance_months(3)
@@ -37,6 +40,7 @@ func test_tick_mensal_desconta_custos() -> void:
 
 func test_salvar_e_carregar_mantem_a_partida() -> void:
 	var sim := Simulation.create_new(data, 99)
+	sim.open_jobs()
 	sim.advance_months(5)
 	sim.rng.stream("market").randi()
 	var path := temp_dir().path_join("slot.json")
@@ -56,6 +60,7 @@ func test_partida_carregada_segue_igual_a_original() -> void:
 	# Com um bot jogando, o teste cobre todos os sistemas (pessoas, compute,
 	# pesquisa, treino, mercado e rivais), não só o relógio.
 	var a := Simulation.create_new(data, 5)
+	a.open_jobs()
 	var bot_a := AutoPlayer.new()
 	bot_a.act(a)
 	a.month_closed.connect(bot_a.on_month_closed.bind(a))
@@ -107,6 +112,7 @@ static func _compare(x, y, path: String, out: Array) -> void:
 
 func test_dinheiro_volta_como_int_depois_de_carregar() -> void:
 	var sim := Simulation.create_new(data, 3)
+	sim.open_jobs()
 	sim.accept_funding("anjos")
 	sim.hire(sim.state.candidates[0].id, "research")
 	sim.rent_compute("k1", 2)
@@ -134,6 +140,7 @@ func test_save_da_fase_0_migra() -> void:
 
 func test_save_atomico_mantem_backup() -> void:
 	var sim := Simulation.create_new(data, 1)
+	sim.open_jobs()
 	var path := temp_dir().path_join("slot.json")
 	SaveSystem.save_to_file(sim, path)
 	SaveSystem.save_to_file(sim, path)

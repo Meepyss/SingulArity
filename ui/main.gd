@@ -42,7 +42,6 @@ const ARRASTO_MIN := 6.0  # abaixo disso, soltar o botão conta como clique
 const LOG_FILTERS := [["Tudo", []], ["Meu lab", ["error", "warning", "success", "info"]], ["Alertas", ["error", "warning"]], ["Rivais", ["rival"]]]
 const LOG_MAX := 60
 const PEND_MAX := 5
-const SLOT := "slot1"
 
 var campus: Campus
 
@@ -80,6 +79,8 @@ var _toast: Label
 var _toast_timer: float = 0.0
 var _overlay: Control
 var _overlay_closable := false
+var _slot: String = SaveSystem.SLOTS[0]  # onde a partida atual salva
+var _novo := {}  # rascunho da partida nova: {mundo, fundador}, para ir e voltar entre os passos
 var _resume_after := false
 var _clique := Vector2.INF  # onde o botão desceu, enquanto não vira arrasto
 var _arrastando := false
@@ -93,6 +94,7 @@ func _ready() -> void:
 	UIKit.confirmer = _show_confirm
 	CriacaoFundador.abridor = _show_founder
 	get_window().content_scale_factor = Preferencias.escala()
+	Preferencias.aplicar_tela()
 	get_viewport().size_changed.connect(func(): _arrumar_pendente = true)
 	EventBus.day_passed.connect(func(_d): _on_day())
 	EventBus.paused_changed.connect(func(_p): _refresh_top())
@@ -107,7 +109,13 @@ func _ready() -> void:
 	EventBus.game_loaded.connect(func(path, ok, msg): _show_toast(("Carregado de " + path) if ok else ("Erro ao carregar: " + msg), "info" if ok else "error"))
 	if GameState.data.has_errors():
 		_show_toast("Erros nos dados do jogo:\n" + "\n".join(GameState.data.errors), "error")
-	GameState.new_game()
+	# Atrás do menu fica o campus do último save; sem save, a garagem vazia.
+	var recente := SaveSystem.latest_slot()
+	if recente == "" or not GameState.load_game(recente):
+		GameState.new_game()
+	else:
+		_toast.visible = false
+	_abrir_menu_inicial()
 
 
 ## Solta as referências estáticas a esta tela.
@@ -447,6 +455,9 @@ func _area() -> Rect2:
 ## Onde o campus é enquadrado. Os cards ficam nos cantos, que a vista em losango
 ## deixa vazios; a sobra maior à esquerda é das plaquinhas.
 func _area_do_mundo() -> Rect2:
+	if _overlay is MenuInicial:
+		# À direita do menu.
+		return get_viewport_rect().grow_individual(-MenuInicial.MARGEM - MenuInicial.LARGURA_MENU, -80, -40, -80)
 	return _area().grow_individual(-CARD_WIDTH * 0.75, -80, -CARD_WIDTH * 0.35, -10)
 
 
@@ -551,9 +562,46 @@ func _refazer(nome: String) -> void:
 
 # --- Eventos ----------------------------------------------------------------------
 
-func _on_new_game(seed_text: String = "") -> void:
-	var text := seed_text.strip_edges()
-	GameState.new_game(text.to_int() if text.is_valid_int() else -1)
+## Tela de abertura. `tela`: "" ou "mundo", para começar outra partida.
+func _abrir_menu_inicial(tela: String = "") -> void:
+	_close_overlay()
+	GameClock.set_paused(true)
+	for nome in _janelas:
+		if not nome in CARDS.map(func(c): return c[0]) and _janelas[nome].visible:
+			_janelas[nome].fechar()
+	_overlay_closable = false
+	_resume_after = false
+	var menu := MenuInicial.new(GameState.data, _novo.get("mundo", {}), _novo.get("slot", ""), tela)
+	menu.carregar.connect(_carregar)
+	menu.comecar.connect(_comecar_partida)
+	menu.escala_mudou.connect(func(v):
+		_set_ui_scale(v)
+		menu.abrir("config"))
+	_overlay = menu
+	add_child(menu)
+	_mostrar_hud(false)
+	campus.camera.mexida = false
+	_arrumar_pendente = true
+
+
+func _mostrar_hud(visivel: bool) -> void:
+	for c in [_barra, _dock, _cards, _abas]:
+		c.visible = visivel
+	if visivel:
+		_marcar_dock()
+
+
+func _carregar(slot: String) -> void:
+	if GameState.load_game(slot):
+		_slot = slot
+		_novo = {}
+
+
+## Mundo escolhido: cria a partida, que abre na criação do fundador.
+func _comecar_partida(mundo: Dictionary, slot: String) -> void:
+	_novo.merge({"mundo": mundo, "slot": slot}, true)
+	_slot = slot
+	GameState.new_game(WorldSetup.seed_of(mundo), WorldSetup.overrides(GameState.data, mundo))
 
 
 ## Há progresso a perder? Antes da rodada seed e depois do fim, não.
@@ -581,6 +629,8 @@ func _on_escape() -> void:
 			_janelas[PESSOA].fechar()
 		else:
 			_show_menu()
+	elif _overlay is MenuInicial:
+		_overlay.voltar()
 	elif _overlay_closable:
 		_dismiss_overlay()
 
@@ -817,7 +867,11 @@ func _open_overlay(width: float = 760, closable: bool = false) -> VBoxContainer:
 
 func _close_overlay() -> void:
 	if _overlay != null and is_instance_valid(_overlay):
+		var menu := _overlay is MenuInicial
 		_overlay.queue_free()
+		_overlay = null
+		if menu:
+			_mostrar_hud(true)
 	_overlay = null
 
 
@@ -847,32 +901,16 @@ func _show_menu() -> void:
 	var box := _open_overlay(560, true)
 	box.add_child(UIKit.heading("Menu", 24))
 	box.add_child(UIKit.button("Continuar", _dismiss_overlay, "Esc"))
-	box.add_child(UIKit.button("Salvar", func(): GameState.save_game(SLOT)))
-	var load_button := UIKit.button("Carregar", _guard_progress.bind("Carregar o último save?", "Carregar", GameState.load_game.bind(SLOT)))
+	box.add_child(UIKit.button("Salvar", func(): GameState.save_game(_slot), "No espaço %d" % (SaveSystem.SLOTS.find(_slot) + 1)))
+	var load_button := UIKit.button("Carregar", _guard_progress.bind("Carregar o último save?", "Carregar", GameState.load_game.bind(_slot)))
 	load_button.disabled = not _has_save()
 	box.add_child(load_button)
-	var new_row := UIKit.hbox(8)
-	var seed_input := LineEdit.new()
-	seed_input.placeholder_text = "seed (vazio = aleatória)"
-	seed_input.tooltip_text = "Número da partida: a mesma seed repete os mesmos sorteios"
-	seed_input.custom_minimum_size.x = 240
-	var new_button := UIKit.button("Nova partida", func():
-		var text := seed_input.text
-		_guard_progress("Começar outra partida?", "Nova partida", _on_new_game.bind(text)))
-	new_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	new_row.add_child(new_button)
-	new_row.add_child(seed_input)
-	box.add_child(new_row)
+	box.add_child(UIKit.button("Sair para o menu inicial", _guard_progress.bind("Sair para o menu inicial?", "Sair", _sair_para_o_menu),
+		"Outra partida, outro save ou fechar o jogo"))
 	box.add_child(HSeparator.new())
-	var size_row := UIKit.hbox(8)
-	size_row.add_child(UIKit.label("Tamanho da interface"))
-	size_row.add_child(UIKit.spacer())
-	for v in Preferencias.ESCALAS:
-		var b := UIKit.button("%d%%" % roundi(v * 100), _set_ui_scale.bind(v))
-		b.toggle_mode = true
-		b.set_pressed_no_signal(is_equal_approx(v, get_window().content_scale_factor))
-		size_row.add_child(b)
-	box.add_child(size_row)
+	MenuInicial.ajustes(box, func(v):
+		_set_ui_scale(v)
+		_show_menu())
 	box.add_child(HSeparator.new())
 	box.add_child(UIKit.wrap("B constrói · Espaço pausa · 1, 2 e 3 mudam a velocidade · F1 a F12 abrem as abas · L abre o log · Esc fecha a janela aberta ou abre este menu", 13))
 	box.add_child(UIKit.wrap("Câmera: arraste ou use WASD para andar, a roda aproxima, Q e E giram, C mostra o campus inteiro", 13))
@@ -880,29 +918,35 @@ func _show_menu() -> void:
 
 
 func _has_save() -> bool:
-	return FileAccess.file_exists(SaveSystem.slot_path(SLOT))
+	return FileAccess.file_exists(SaveSystem.slot_path(_slot))
 
 
 func _set_ui_scale(value: float) -> void:
 	Preferencias.gravar("escala", value)
 	get_window().content_scale_factor = value
 	_arrumar_pendente = true
-	_show_menu()
+
+
+func _sair_para_o_menu() -> void:
+	_novo = {}
+	_abrir_menu_inicial()
 
 
 ## Criação do fundador: abre a partida e, em saves antigos, vem da aba Fundador.
 func _show_founder() -> void:
 	var started := GameState.sim.state.is_funded()
 	var box := _open_overlay(1180, started)
-	var tela := CriacaoFundador.new(GameState.sim)
+	var tela := CriacaoFundador.new(GameState.sim, _novo.get("fundador", {}), not started)
+	tela.voltou.connect(func():
+		_novo["fundador"] = tela.rascunho()
+		_abrir_menu_inicial("mundo"))
 	tela.pronto.connect(func():
 		if started:
 			_dismiss_overlay()
 		else:
+			_novo = {}
 			_show_funding())
 	box.add_child(tela)
-	if not started and _has_save():
-		box.add_child(UIKit.button("Carregar a partida salva", GameState.load_game.bind(SLOT)))
 
 
 func _show_funding() -> void:
@@ -922,12 +966,22 @@ func _show_funding() -> void:
 		c.add_child(UIKit.wrap(offer.get("description", ""), 13))
 		c.add_child(UIKit.button("Aceitar", func():
 			if UIKit.act(GameState.sim.accept_funding(offer.id)):
-				_close_overlay()))
+				_show_jobs()))
 		row.add_child(c.get_parent())
 	box.add_child(row)
-	box.add_child(UIKit.wrap("Depois, siga a lista \"Precisa de você\", à direita: cada item abre a aba certa. Os candidatos esperam na recepção: clique num deles para contratar. Passe o mouse num termo, ou clique no ?, para ver o que ele significa.", 13))
-	if _has_save():
-		box.add_child(UIKit.button("Carregar a partida salva", GameState.load_game.bind(SLOT)))
+	box.add_child(UIKit.wrap("Passe o mouse num termo, ou clique no ?, para ver o que ele significa.", 13))
+
+
+## Primeiro trabalho do jogador: o lab abre só com o fundador.
+func _show_jobs() -> void:
+	var sim := GameState.sim
+	var box := _open_overlay(760, true)
+	box.add_child(UIKit.heading("Primeiro trabalho: contratar", 26))
+	box.add_child(UIKit.wrap("Por enquanto o %s é só %s e uma garagem. Quem você procura primeiro?" % [
+		sim.state.company_name, sim.state.founder.get("name", "você")], 15, UIKit.TEXT))
+	box.add_child(Vagas.escolher(sim, _dismiss_overlay))
+	box.add_child(UIKit.wrap(Vagas.explicacao(sim), 13))
+	box.add_child(UIKit.wrap("Os candidatos esperam na recepção. Clique num deles para contratar. A lista \"Precisa de você\", à direita, mostra o próximo passo.", 13))
 
 
 func _show_game_over() -> void:
@@ -956,6 +1010,6 @@ func _show_game_over() -> void:
 	for l in lines:
 		box.add_child(UIKit.label(l, 15))
 	var row := UIKit.hbox(12)
-	row.add_child(UIKit.button("Nova partida", _on_new_game.bind("")))
+	row.add_child(UIKit.button("Nova partida", _abrir_menu_inicial.bind("mundo")))
 	row.add_child(UIKit.button("Ver a partida", _close_overlay, "Fecha esta janela; a partida fica parada"))
 	box.add_child(row)

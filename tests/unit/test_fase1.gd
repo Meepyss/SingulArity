@@ -9,6 +9,7 @@ func before_each() -> void:
 	data = DataRegistry.new()
 	data.load_dir("res://data")
 	sim = Simulation.create_new(data, 11)
+	sim.open_jobs()
 
 
 func _hire(team: String) -> Dictionary:
@@ -62,6 +63,7 @@ func test_creditos_de_nuvem_pagam_compute_primeiro() -> void:
 
 func test_salario_e_compute_pro_rata() -> void:
 	sim = Simulation.create_new(data, 11, {"start_cash": 1000000, "campus.rent_mult": 0.0})
+	sim.open_jobs()
 	sim.advance_months(0)
 	for i in 15:
 		sim.clock.advance_day()  # 16 de janeiro
@@ -86,6 +88,7 @@ func test_demissao_paga_rescisao_e_abala_a_equipe() -> void:
 
 func test_falencia_depois_do_prazo() -> void:
 	sim = Simulation.create_new(data, 1, {"start_cash": 10000})
+	sim.open_jobs()
 	var over := []
 	sim.game_over.connect(func(info): over.append(info))
 	sim.advance_months(12)
@@ -98,6 +101,7 @@ func test_falencia_depois_do_prazo() -> void:
 
 func test_sair_do_vermelho_zera_a_contagem() -> void:
 	sim = Simulation.create_new(data, 1, {"start_cash": 10000})
+	sim.open_jobs()
 	sim.advance_months(1)
 	assert_eq(sim.state.months_negative, 1)
 	sim.accept_funding("anjos")
@@ -109,14 +113,18 @@ func test_sair_do_vermelho_zera_a_contagem() -> void:
 
 func test_candidatos_reproduziveis_pela_seed() -> void:
 	var other := Simulation.create_new(data, 11)
+	other.open_jobs()
 	assert_eq(JSON.stringify(other.state.candidates), JSON.stringify(sim.state.candidates))
 	var different := Simulation.create_new(data, 12)
+	different.open_jobs()
 	assert_ne(JSON.stringify(different.state.candidates), JSON.stringify(sim.state.candidates))
 
 
 func test_salario_baixo_e_crunch_derrubam_a_moral() -> void:
 	var happy := Simulation.create_new(data, 4)
+	happy.open_jobs()
 	var sad := Simulation.create_new(data, 4)
+	sad.open_jobs()
 	for s in [happy, sad]:
 		s.accept_funding("fundo_vc")
 		s.hire(s.state.candidates[0].id, "research")

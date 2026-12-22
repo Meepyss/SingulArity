@@ -31,10 +31,11 @@ static func jornada(sim: Simulation) -> Vector2:
 
 
 ## Agenda de um dia: [[hora de início, o quê]], em ordem. Antes da primeira
-## linha a pessoa está em casa.
-static func agenda(id: String, dia: int, horas: Vector2, candidato: bool = false) -> Array:
+## linha a pessoa está em casa. `abertura`: dia em que as vagas abriram, em que os
+## candidatos vêm na hora para o jogador poder contratar com o relógio parado.
+static func agenda(id: String, dia: int, horas: Vector2, candidato: bool = false, abertura: bool = false) -> Array:
 	if candidato:
-		return [[horas.x + _parte(id, 0), TRABALHO], [horas.y - 1.0 + _parte(id, 1) * ESPALHA, CASA]]
+		return [[0.0 if abertura else horas.x + _parte(id, 0), TRABALHO], [horas.y - 1.0 + _parte(id, 1) * ESPALHA, CASA]]
 	# O fundador abre e fecha o escritório.
 	var fundador := id == PlantaCampus.FUNDADOR
 	var r := [[0.0 if fundador else horas.x + _parte(id, 0) * ESPALHA, TRABALHO]]
