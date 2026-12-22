@@ -13,7 +13,6 @@ func rebuild() -> void:
 	var s := sim.state
 
 	var split := Glossary.title(UIKit.card("Divisão do compute"), "divisao_compute")
-	split.add_child(UIKit.wrap("Treino usa compute para terminar modelos mais rápido. Inferência serve a API: sem ela, um modelo lançado não atende ninguém. A mudança vale na hora."))
 	var row := UIKit.hbox(12)
 	row.add_child(UIKit.label("Treino"))
 	_slider = HSlider.new()
@@ -50,7 +49,6 @@ func rebuild() -> void:
 	content.add_child(contracts.get_parent())
 
 	var offers := Glossary.title(UIKit.card("Ofertas de nuvem"), "compute")
-	offers.add_child(UIKit.wrap("Cobrança por dia de uso. Gerações novas destravam com o tempo e custam menos por PFLOPS."))
 	var orows := []
 	for g in ComputeSystem.all_offers(sim):
 		var unlocked := int(g.unlock_year) <= sim.clock.date.year
@@ -105,9 +103,6 @@ func _update_split_label() -> void:
 ## `state.energy`, e chamar as ações da Simulation.
 func _infra_card() -> Control:
 	var card := Glossary.title(UIKit.card("Datacenter próprio"), "datacenter_proprio")
-	var c: Dictionary = sim.cfg.infra
-	card.add_child(UIKit.wrap("Construir custa à vista e leva meses. Pronto, você compra GPUs (preço de %d meses de aluguel) e paga só energia e manutenção. O hardware fica preso à geração comprada e deprecia em %d anos." % [
-		int(c.purchase_months), int(c.depreciation_years)]))
 	card.add_child(UIKit.wrap("Energia: %s de %s kW em uso · %s/MWh (%s) · operação %s/mês · depreciação %s/mês" % [
 		UIKit.num(InfraSystem.power_used(sim), 0), UIKit.num(InfraSystem.power_capacity(sim), 0), UIKit.money(int(InfraSystem.energy_price(sim))),
 		InfraSystem.contract(sim).get("name", ""), UIKit.money(InfraSystem.monthly_operating(sim)), UIKit.money(InfraSystem.depreciation(sim))], 14, UIKit.TEXT))

@@ -27,7 +27,6 @@ func rebuild() -> void:
 		content.add_child(_candidates_card().get_parent())
 
 	var top := Glossary.title(UIKit.card("Ritmo de trabalho"), "ritmo")
-	top.add_child(UIKit.wrap("Crunch rende mais agora e derruba a moral. Tranquilo protege a moral e rende menos. A moral baixa reduz a produtividade e faz gente pedir demissão."))
 	var paces: Dictionary = sim.cfg.people.work_paces
 	var items := []
 	var sel := 0
@@ -49,7 +48,6 @@ func rebuild() -> void:
 	content.add_child(_culture_card().get_parent())
 
 	var team := UIKit.card("Equipe (%d pessoas · folha %s/mês)" % [s.employees.size(), UIKit.money(PeopleSystem.total_salaries(sim))])
-	team.add_child(UIKit.wrap("Pesquisa gera pontos para a árvore. Treino acelera e melhora os modelos. Produto melhora a API (atrai clientes e serve mais tokens por GPU)."))
 	var hints := UIKit.hbox(2)
 	for term_id in ["equipes", "moral", "pontos_pesquisa"]:
 		hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
@@ -73,12 +71,10 @@ func _candidates_card() -> VBoxContainer:
 	var s := sim.state
 	if not PeopleSystem.jobs_open(sim):
 		var closed := Glossary.title(UIKit.card("Abra as vagas do lab"), "vagas")
-		closed.add_child(UIKit.wrap(Vagas.explicacao(sim)))
 		closed.add_child(Vagas.escolher(sim))
 		return closed
 	var cand := Glossary.title(UIKit.card("Candidatos do mês"), "vagas")
 	cand.add_child(Vagas.trocar(sim))
-	cand.add_child(UIKit.wrap("A lista muda todo mês. Estrelas (★) são raras. O salário pedido varia com a personalidade."))
 	cand.add_child(Glossary.label("De onde vêm as estrelas", "talento_estrela", 13))
 	var crows := []
 	for c in s.candidates:
@@ -90,7 +86,7 @@ func _candidates_card() -> VBoxContainer:
 ## Propostas de rivais para gente da equipe.
 func _poach_card() -> VBoxContainer:
 	var box := UIKit.card("Rivais querendo levar sua gente")
-	box.add_child(UIKit.wrap("Cobrir iguala o salário à proposta e sobe a moral. Liberar perde a pessoa na hora. Sem resposta até o prazo, ela decide sozinha: quanto maior a proposta e menor a moral, mais chance de ir."))
+	box.add_child(UIKit.muted("Sem resposta até o prazo, a pessoa decide sozinha.", 13))
 	var rows := []
 	for o in sim.state.poach_offers:
 		var e := sim.state.find_by_id(sim.state.employees, str(o.employee_id))
@@ -108,7 +104,6 @@ func _culture_card() -> VBoxContainer:
 	var s := sim.state
 	var c: Dictionary = TalentSystem.cfg(sim)
 	var box := Glossary.title(UIKit.card("Cultura da empresa: %s" % TalentSystem.culture_name(sim)), "cultura")
-	box.add_child(UIKit.wrap("Vai de velocidade (0) a segurança (100) e anda com as decisões: red teaming e alinhamento puxam para segurança; crunch, lançar inseguro e minimizar incidentes puxam para velocidade. A filosofia puxa devagar para o lado dela."))
 	var row := UIKit.hbox(12)
 	row.add_child(UIKit.label("Velocidade", 0, UIKit.MUTED))
 	var bar := UIKit.progress(float(s.culture), 100.0)
@@ -128,7 +123,6 @@ func _culture_card() -> VBoxContainer:
 ## Headhunter: buscar gente nos rivais.
 func _hunt_card() -> VBoxContainer:
 	var box := Glossary.title(UIKit.card("Headhunter"), "headhunter")
-	box.add_child(UIKit.wrap("Traz um candidato de um rival, com boa chance de ser estrela, pedindo mais que o mercado. A taxa sai na hora. O rival atrasa o próximo lançamento e a relação piora."))
 	box.add_child(UIKit.label("Taxa: %s · uma busca a cada %d meses" % [UIKit.money(TalentSystem.hunt_fee(sim)), int(TalentSystem.cfg(sim).hunt_cooldown_months)], 14))
 	var row := UIKit.hbox(8)
 	for r in RivalSystem.active_rivals(sim):

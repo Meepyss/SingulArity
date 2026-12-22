@@ -46,7 +46,6 @@ func refresh_live() -> void:
 func _projetos() -> VBoxContainer:
 	var s := sim.state
 	var box := Glossary.title(UIKit.card("Projetos em andamento (%d de %d)" % [s.projects.size(), int(ProjectSystem.cfg(sim).max_active)]), "projetos")
-	box.add_child(UIKit.wrap("Quem entra num projeto deixa de produzir na equipe até a entrega. Gente a mais ajuda cada vez menos."))
 	if s.projects.is_empty():
 		box.add_child(UIKit.muted("Nenhum projeto agora.", 14))
 	for p in s.projects:
@@ -237,7 +236,7 @@ func _prever() -> void:
 func _produtos() -> VBoxContainer:
 	var box := Glossary.title(UIKit.card("Seus produtos"), "produtos_lab")
 	if sim.state.products.is_empty():
-		box.add_child(UIKit.wrap("Nenhum ainda. O primeiro que faz sentido é o tradutor, a partir de 2018. Cada produto vira uma assinatura mensal e usa o compute de inferência antes da API."))
+		box.add_child(UIKit.muted("Nenhum produto ainda.", 13))
 	for p in sim.state.products:
 		box.add_child(HSeparator.new())
 		_produto(box, p)
@@ -287,8 +286,7 @@ func _produto(box: VBoxContainer, p: Dictionary) -> void:
 func _chat_card() -> VBoxContainer:
 	var s := sim.state
 	var c := ProductSystem.cfg(sim)
-	var box := UIKit.card("Produto: chat para consumidor")
-	box.add_child(UIKit.wrap("Assinatura mensal para o público. Os usuários vêm com capacidade acima dos rivais, holofote e reputação pública, e cada um consome compute de inferência antes da API. Sem compute para todos, parte cancela."))
+	var box := Glossary.title(UIKit.card("Produto: chat para consumidor"), "produto_chat")
 	var row := UIKit.hbox(12)
 	if not s.chat.get("launched", false):
 		var why := ProductSystem.chat_block_reason(sim)
@@ -315,8 +313,7 @@ func _chat_card() -> VBoxContainer:
 ## Contratos enterprise abertos e ativos, mais o ecossistema de apps da API.
 func _enterprise_card() -> VBoxContainer:
 	var s := sim.state
-	var box := UIKit.card("Produto: contratos enterprise e apps")
-	box.add_child(UIKit.wrap("Clientes grandes pagam todo mês, mas exigem capacidade, segurança e às vezes um foco de modelo. Se o modelo na API deixar de cumprir, sair do ar ou faltar compute, o contrato cai com multa e reputação."))
+	var box := Glossary.title(UIKit.card("Produto: contratos enterprise e apps"), "contrato_enterprise")
 	if s.enterprise_offers.is_empty():
 		box.add_child(UIKit.muted("Nenhuma proposta aberta.", 14))
 	else:
@@ -349,5 +346,5 @@ func _enterprise_card() -> VBoxContainer:
 	box.add_child(UIKit.muted("Inferência: %s por mês, %s reservados para chat e contratos (atendidos %s)." % [
 		UIKit.tokens(MarketSystem.player_capacity(sim, s.active_model())), UIKit.tokens(ProductSystem.reserved_tokens(sim)),
 		UIKit.pct(ProductSystem.served_fraction(sim), 0)], 14))
-	box.add_child(UIKit.wrap("Apps sobre a sua API: %s (mais share e preço menor atraem desenvolvedores; cada app deixa a API mais atraente)" % UIKit.num(float(s.api_apps), 0), 14, UIKit.TEXT))
+	box.add_child(UIKit.wrap("Apps sobre a sua API: %s" % UIKit.num(float(s.api_apps), 0), 14, UIKit.TEXT))
 	return box

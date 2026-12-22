@@ -18,7 +18,7 @@ func rebuild() -> void:
 	var s := sim.state
 
 	var head := Glossary.title(UIKit.card("Pesquisa"), "pontos_pesquisa")
-	head.add_child(UIKit.wrap("Clique numa técnica para colocá-la na fila (os pré-requisitos entram junto). Clicar de novo leva ao topo. Técnicas \"global\" valem para todo modelo; técnicas \"modelo\" são escolhidas na spec de cada treino e quase sempre têm um custo."))
+	head.add_child(UIKit.muted("Clique numa técnica para pôr na fila; de novo, ela vai para o topo.", 13))
 	var hints := UIKit.hbox(2)
 	for term_id in ["area_pesquisa", "projeto_pesquisa", "tecnica_global_modelo", "ramo_exclusivo", "pontos_pesquisa"]:
 		hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
@@ -92,7 +92,6 @@ func _restore_tree_scroll() -> void:
 ## Áreas de pesquisa: nível, experiência até o próximo e quem pesquisa nelas.
 func _areas_card() -> Control:
 	var card := Glossary.title(UIKit.card("Áreas de pesquisa"), "area_pesquisa")
-	card.add_child(UIKit.wrap("Cada técnica concluída dá experiência à área dela. Técnicas de nível N pedem a área no nível N-1, então especializar abre técnicas profundas e deixa as outras áreas para trás. Pesquisadores da área rendem mais e aumentam a chance de sucesso; uma estrela da área conta como um nível a mais."))
 	var rows := []
 	for a in sim.data.get_all("research_area"):
 		var level := ResearchSystem.area_level(sim, a.id)

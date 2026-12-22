@@ -29,7 +29,7 @@ func rebuild() -> void:
 		for term_id in ["capacidade", "seguranca", "custo_inferencia", "pf_dias"]:
 			hints.add_child(UIKit.muted(Glossary.get_term(term_id).get("term", term_id), 12))
 			hints.add_child(Glossary.help_button(term_id))
-		tr.add_child(UIKit.wrap("Previsto: capacidade %s · segurança %s · custo de inferência %s. Mais compute de treino ou uma equipe maior encurtam o prazo, até o mínimo de %d dias do pré-treino (preparar dados, rodadas de teste e ajustes). Depois vêm %d dias de avaliação, que revelam a capacidade real." % [
+		tr.add_child(UIKit.wrap("Previsto: capacidade %s · segurança %s · custo de inferência %s · pré-treino de no mínimo %d dias, mais %d de avaliação" % [
 			UIKit.num(s.training.capability), Equipes.texto_seguranca(sim, s.training), UIKit.num(s.training.inference_cost, 2), int(s.training.get("min_days", 0)), int(sim.cfg.training.eval_days)]))
 		tr.add_child(hints)
 		tr.add_child(UIKit.button("Cancelar treino (perde o compute gasto)", func(): UIKit.confirm("Cancelar o treino de %s?" % s.training.name,
@@ -95,7 +95,6 @@ func _botao_auditar(sim: Simulation, m: Dictionary) -> Control:
 
 func _build_spec() -> Control:
 	var box := UIKit.card("Spec do próximo modelo")
-	box.add_child(UIKit.wrap("Cada escolha troca uma coisa por outra: tamanho dá capacidade mas encarece treino e inferência; orçamento maior treina melhor com retorno decrescente; alinhamento desvia compute do pré-treino para segurança."))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 16)
@@ -219,9 +218,9 @@ func _update_estimate() -> void:
 		hints.add_child(Glossary.help_button(term_id))
 	_estimate_box.add_child(UIKit.wrap("Compute: %s PF-dias · prazo do pré-treino: %s (mínimo de %s para esse tamanho) · custo aproximado de compute: %s" % [
 		UIKit.big(est.compute_pflop_days), eta, UIKit.days(est.min_days), UIKit.money_short(cost)], 15, UIKit.TEXT))
-	_estimate_box.add_child(UIKit.wrap("Depois do pré-treino: %d dias de avaliação. Antes de lançar, dá para fazer red teaming (%d dias por rodada) ou anunciar o modelo." % [
+	_estimate_box.add_child(UIKit.wrap("Depois do pré-treino: %d dias de avaliação · red teaming, se quiser, %d dias por rodada" % [
 		int(sim.cfg.training.eval_days), int(sim.cfg.training.red_team_days)]))
-	_estimate_box.add_child(UIKit.wrap("Dados de treino: capacidade x%s · segurança %s%s pela qualidade dos dados. Compre dados na aba Estratégia." % [
+	_estimate_box.add_child(UIKit.wrap("Dados de treino: capacidade x%s · segurança %s%s" % [
 		UIKit.num(float(est.get("data_factor", 1.0)), 2), "+" if DataSystem.safety_delta(sim) >= 0 else "", UIKit.num(DataSystem.safety_delta(sim))]))
 	_estimate_box.add_child(hints)
 	var launch_err := IdentitySystem.check_launch(sim, est)

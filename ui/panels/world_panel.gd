@@ -32,7 +32,7 @@ func _pending_card() -> Control:
 	var card := Glossary.title(UIKit.card("Decisões do calendário"), "evento_mundo")
 	var pending := sim.state.pending_events
 	if pending.is_empty():
-		card.add_child(UIKit.wrap("Nenhuma decisão em aberto. Os eventos do ano aparecem aqui no mês deles; quem não decide até o fechamento do mês seguinte fica com a escolha padrão."))
+		card.add_child(UIKit.muted("Nenhuma decisão em aberto.", 13))
 		return card.get_parent()
 	for p in pending:
 		var ev := sim.data.get_item("world_event", p.event_id)
@@ -116,7 +116,7 @@ func _climate_card() -> Control:
 	var c := WorldSystem.cycle_at(sim, sim.clock.date)
 	if c.is_empty():
 		card.add_child(UIKit.label("Normal", 16))
-		card.add_child(UIKit.wrap("Sem hype nem inverno agora: demanda e valuations seguem só a maturidade do mercado."))
+		card.add_child(UIKit.muted("Sem hype nem inverno agora.", 13))
 	else:
 		var hype: bool = c.kind == "hype"
 		card.add_child(UIKit.label("%s: %s" % ["Hype" if hype else "Inverno", c.name], 16, UIKit.GOOD if hype else UIKit.WARN))
@@ -161,7 +161,7 @@ func _press_card() -> Control:
 	var card := Glossary.title(UIKit.card("Imprensa"), "imprensa")
 	var feed: Array = sim.state.press
 	if feed.is_empty():
-		card.add_child(UIKit.muted("Nada na imprensa ainda. Lançamentos, papers, marcos e eventos viram manchete."))
+		card.add_child(UIKit.muted("Nada na imprensa ainda.", 13))
 	var colors := {"good": UIKit.GOOD, "bad": UIKit.BAD, "neutral": UIKit.TEXT}
 	for i in range(feed.size() - 1, maxi(feed.size() - 11, -1), -1):
 		var p: Dictionary = feed[i]
