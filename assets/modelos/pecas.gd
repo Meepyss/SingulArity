@@ -30,6 +30,8 @@ const LIMITES := {
 const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo"]
 const EQUIPES := {"research": 0, "training": 1, "product": 2, "": 3}
 enum Luz { APAGADA, LIGADA, FALHA }
+## O que o corpo está fazendo; o shader mexe braços e pernas (ver peca.gdshader).
+enum Gesto { PARADO, ANDAR, CANECA, DIGITAR, COMER, JOGAR }
 
 static var _malhas := {}
 
@@ -60,6 +62,23 @@ static func pintar(marca: Color, parede: Color) -> void:
 	var m: ShaderMaterial = load(PASTA + "peca.tres")
 	m.set_shader_parameter("marca", marca)
 	m.set_shader_parameter("parede", parede)
+
+
+## Relógio dos gestos e lâmpadas do escritório, iguais para todas as peças.
+static func ambiente(tempo: float, sala: Rect2, lampadas: float) -> void:
+	var m: ShaderMaterial = load(PASTA + "peca.tres")
+	m.set_shader_parameter("tempo", tempo)
+	m.set_shader_parameter("sala", Vector4(sala.position.x, sala.position.y, sala.end.x, sala.end.y))
+	m.set_shader_parameter("lampadas", lampadas)
+
+
+## Cor da pessoa com o gesto dela. `fase` (0 a 1) tira todo mundo do mesmo passo.
+static func com_gesto(cor: Color, gesto: Gesto, fase: float) -> Color:
+	return Color(cor.r, cor.g, cor.b, gesto + clampf(fase, 0.0, 0.99))
+
+
+static func existe(nome: String) -> bool:
+	return ResourceLoader.exists(PASTA + nome + ".glb")
 
 
 ## Dados por instância lidos pelo shader.

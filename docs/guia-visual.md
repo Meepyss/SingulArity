@@ -152,6 +152,7 @@ godot --headless --import
 | Chão (gramado, caminho, obra) | 2 |
 
 - **Um material para tudo.** Cada face aponta para um quadradinho de `paleta.png`, e `peca.gdshader` troca equipe, pele, cabelo e luzes por instância. Assim todas as cópias de uma peça saem numa chamada de desenho.
+- **Membros que se mexem.** O segundo UV da malha marca braços e pernas (U = 0,125 e 0,25 pernas, 0,375 e 0,5 braços, x negativo primeiro; V = quanto a junta do meio dobra) e o shader gira cada um conforme `Pecas.Gesto`. Malha sem a marca fica parada.
 - **No código**, use `Pecas.varias("rack", posicoes, dados)`, com `Pecas.variacao(equipe, pele, cabelo, luz)` para cada cópia. O cabelo é uma peça à parte, na mesma posição do avatar. Roupa, barba e acessório do fundador seguem a mesma regra (`Pecas.do_fundador`).
 - **Uma peça só:** `--so=barba,acess_fone` no fim do comando exporta só as citadas.
 - **Limites** por peça ficam em `Pecas.LIMITES`, e `test_pecas.gd` cobra. São estimativa: falta medir numa GPU real.
@@ -160,7 +161,7 @@ godot --headless --import
 
 ### Luz
 
-Uma luz direcional quente (`#fff1d6`, energia 0,5) com sombra e ambiente azulado (`#c9d6ea`, energia 0,34). Mais que isso estoura as paredes para branco. Telas, LEDs e avisos usam material sem sombreamento, não emissão: a emissão somada à luz estourou o âmbar para amarelo.
+Ao meio-dia, uma luz direcional quente (`#fff1d6`, energia 0,5) com sombra e ambiente azulado (`#c9d6ea`, energia 0,34). As outras horas são quadros em `mundo3d/ceu.gd`: manhã clara, fim de tarde alaranjado e noite azul, com o escritório aceso enquanto houver alguém dentro. Pinte peças novas olhando para o meio-dia. Mais que isso estoura as paredes para branco. Telas, LEDs e avisos usam material sem sombreamento, não emissão: a emissão somada à luz estourou o âmbar para amarelo.
 
 ### Teste com 200 colaboradores
 
@@ -211,7 +212,6 @@ Nenhuma imagem ou modelo do jogo foi usado aqui.
 - Alinhar números à direita nas tabelas e encurtar os parágrafos no topo dos cards.
 - Montar o moodboard no Figma com fotos reais de labs e datacenters. O arquivo "SingulArity: guia visual" ainda traz a paleta escura da interface e precisa receber a clara; enquanto divergirem, valem o JSON e este guia.
 - Medir as peças numa GPU real e ajustar `Pecas.LIMITES`.
-- Animar o avatar: hoje são duas poses, em pé e sentado.
 - Dar aos painéis uma versão compacta: abertos, eles cobrem o centro da tela.
 - Testar equipes misturadas na mesma sala.
 - Definir como um rack mostra a geração da GPU (altura, cor do painel ou quantidade de LEDs).

@@ -288,7 +288,19 @@
       "id": "ritmo", "term": "Ritmo de trabalho", "category": "pessoas", "aliases": ["crunch"],
       "short": "Tranquilo, normal ou crunch. Crunch rende mais agora e derruba a moral; tranquilo é o inverso.",
       "gains": "Crunch: produtividade ×{cfg:people.work_paces.crunch.productivity}", "pays": "Crunch: moral {cfg:people.work_paces.crunch.morale}",
-      "related": ["moral"], "tab": "Pessoas"
+      "related": ["moral", "jornada"], "tab": "Pessoas"
+    },
+    {
+      "id": "jornada", "term": "Hora e jornada", "category": "pessoas", "aliases": ["expediente", "horário"],
+      "short": "Hora no campus. No ritmo normal, a equipe trabalha das {cfg:people.work_paces.normal.start_hour}h às {cfg:people.work_paces.normal.end_hour}h; em crunch, até as {cfg:people.work_paces.crunch.end_hour}h.",
+      "long": "A jornada segue o ritmo de trabalho escolhido em Pessoas. No meio do expediente cada pessoa faz duas pausas e uma refeição, na copa, no sofá ou na mesa de reunião; sem lugar livre, almoça fora. O horário é o que você vê no campus: pesquisa, treino e custos seguem o calendário e não param à noite.",
+      "related": ["ritmo", "dia_visivel"], "tab": "Pessoas"
+    },
+    {
+      "id": "dia_visivel", "term": "Dia do campus", "category": "pessoas", "aliases": ["dias por mês"],
+      "short": "Dia de hoje / dias que fecham o mês, e a hora no campus. Cada dia tem manhã, tarde e noite, e todos juntos cobrem o mês inteiro do calendário.",
+      "long": "Mais dias por mês deixam o mês mais longo no relógio de verdade: sobra tempo para decidir e a partida demora mais. Custos, prazos e receita por mês são os mesmos com qualquer número de dias.",
+      "related": ["jornada"]
     },
     {
       "id": "fundador", "term": "Fundador", "category": "pessoas", "aliases": ["habilidades do fundador"],

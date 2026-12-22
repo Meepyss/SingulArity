@@ -65,6 +65,9 @@ func _process(_delta: float) -> bool:
 		gs.sim.month_closed.connect(bot.on_month_closed.bind(gs.sim))
 		gs.sim.advance_months(int(OS.get_environment("UI_SMOKE_MONTHS")) if OS.get_environment("UI_SMOKE_MONTHS") != "" else 30)
 		gs.sim.month_closed.disconnect(bot.on_month_closed)
+		# O mês fecha às 8h, com o escritório vazio: vai para as 11h, em expediente.
+		gs.sim.clock._accumulator = gs.sim.clock.fraction_at(11.0) / gs.sim.clock.visible_days * 31.0
+		_main.campus.reiniciar()
 		_main._close_overlay()
 	if _frames == 24:
 		_check_campus(gs.sim)
