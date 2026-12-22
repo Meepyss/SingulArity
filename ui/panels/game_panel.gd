@@ -66,6 +66,41 @@ func _add_subabas() -> void:
 	content.add_child(linha)
 
 
+## Põe um gráfico (MiniLinha, BarraMetas) no pé de um KPI.
+func _com_grafico(kpi: Control, grafico: Control) -> Control:
+	kpi.get_child(0).add_child(UIKit.no_pe(grafico))
+	return kpi
+
+
+## Uma métrica mês a mês, do histórico da partida.
+func _serie(chave: String) -> Array:
+	return sim.state.history.map(func(r): return float(r.get(chave, 0.0)))
+
+
+## Quanto a série mudou no último mês, pronto para o subtítulo do KPI.
+func _no_mes(serie: Array, casas: int = 1) -> String:
+	if serie.size() < 2:
+		return "primeiro mês"
+	var d := snappedf(float(serie[-1]) - float(serie[-2]), pow(10.0, -casas))
+	return "%s no mês" % UIKit.delta(d, UIKit.num(absf(d), casas))
+
+
+## Barra pequena com o número ao lado, para célula de tabela.
+func _barra_com_texto(valor: float, maximo: float, texto: String) -> Control:
+	var h := UIKit.hbox(8)
+	var barra := BarraMetas.new(valor, maximo)
+	barra.custom_minimum_size.x = 90
+	barra.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	h.add_child(barra)
+	h.add_child(UIKit.label(texto, 14))
+	return h
+
+
+## "▲ 2,9" ou "▼ 1,5": o sinal vai no símbolo, a cor só acompanha.
+func _variacao(d: float) -> Label:
+	return UIKit.label("%s %s" % ["▲" if d > 0.0 else "▼", UIKit.num(absf(d), 1)], 14, UIKit.GOOD if d > 0.0 else UIKit.BAD)
+
+
 ## Explicação no pé do card, depois dos números e das ações. Vem aberta no
 ## primeiro ano e recolhida depois; o clique do jogador vale mais que a regra.
 func _explicar(card: VBoxContainer, id: String, texto: String) -> void:

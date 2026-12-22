@@ -151,3 +151,18 @@ func test_nome_da_tecnica_e_situacao_cabem_na_caixa() -> void:
 			var largura := UIKit._body_font.get_string_size(linha, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.font_size(13)).x
 			assert_true(largura <= TechTreeView.NODE_SIZE.x - 16, "%s: %.0f px" % [linha, largura])
 	arvore.free()
+
+
+func test_mini_linha_sobe_quando_a_serie_sobe() -> void:
+	var m := MiniLinha.new([1.0, 2.0, 5.0])
+	var p := m.pontos(Vector2(100, 20))
+	assert_eq(p[0], Vector2(0, 20))
+	assert_eq(p[2], Vector2(100, 0))
+	m.valores = [3.0, 3.0]
+	assert_eq(m.pontos(Vector2(100, 20))[1], Vector2(100, 10), "série parada fica no meio")
+	m.valores = [50.0, 50.5]
+	m.faixa_minima = 20.0
+	assert_almost_eq(m.pontos(Vector2(100, 20))[1].y, 9.75, 0.001, "meio ponto não vira salto")
+	m.valores = [3.0]
+	assert_true(m.pontos(Vector2(100, 20)).is_empty(), "um mês só não tem tendência")
+	m.free()
