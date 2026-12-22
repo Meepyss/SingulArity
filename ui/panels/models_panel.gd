@@ -123,6 +123,7 @@ func _build_spec() -> Control:
 	grid.add_child(Glossary.label("Alinhamento", "alinhamento"))
 	var arow := UIKit.hbox()
 	var slider := HSlider.new()
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.max_value = float(sim.cfg.training.max_alignment_share) * 100
 	slider.step = 5
 	slider.value = _spec.alignment_share * 100

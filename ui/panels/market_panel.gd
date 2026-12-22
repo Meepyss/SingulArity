@@ -4,6 +4,10 @@ extends GamePanel
 
 var _price_edit: SpinBox
 var _preview: VBoxContainer
+## Preço digitado e ainda não aplicado. A aba se refaz a cada fechamento de mês,
+## e sem isto o número voltaria ao antigo no meio da conta. NAN = nada digitado.
+var _price_draft := NAN
+var _price_sim: Simulation  # rascunho de uma partida não vale na outra
 
 
 func rebuild() -> void:
@@ -11,6 +15,9 @@ func rebuild() -> void:
 	if sim == null:
 		return
 	var s := sim.state
+	if _price_sim != sim:
+		_price_sim = sim
+		_price_draft = NAN
 
 	var api := UIKit.card("Produto: API")
 	api.add_child(UIKit.wrap("Clientes escolhem entre os modelos no ar pesando capacidade, segurança e preço. Preço baixo traz volume, mas só vende o que o compute de inferência consegue servir. A previsão abaixo usa o mercado de hoje."))
@@ -20,11 +27,11 @@ func rebuild() -> void:
 	_price_edit.min_value = 0.01
 	_price_edit.max_value = 100
 	_price_edit.step = 0.01
-	_price_edit.value = s.api_price
+	_price_edit.value = s.api_price if is_nan(_price_draft) else _price_draft
 	_price_edit.custom_minimum_size.x = 120
-	_price_edit.value_changed.connect(func(_v): _update_preview())
+	_price_edit.value_changed.connect(func(v): _price_draft = v; _update_preview())
 	row.add_child(_price_edit)
-	row.add_child(UIKit.button("Aplicar preço", func(): UIKit.act(sim.set_api_price(_price_edit.value))))
+	row.add_child(UIKit.button("Aplicar preço", _apply_price))
 	row.add_child(UIKit.muted("Preço de referência do mercado: $%s" % UIKit.num(MarketSystem.reference_price(sim, sim.clock.date), 2), 14))
 	api.add_child(row)
 	_preview = UIKit.vbox(4)
@@ -46,7 +53,7 @@ func rebuild() -> void:
 	var rank := 0
 	for m in MarketSystem.ranking(sim):
 		rank += 1
-		var lab := UIKit.label(m.lab_name, 0, UIKit.lab_color(m.lab_id))
+		var lab := UIKit.lab_tag(m.lab_name, m.lab_id)
 		var price: float = s.api_price if (m.lab_id == "player" and m.id == s.active_model_id) else m.price
 		var r: Array = [str(rank), lab, m.name, m.size_name, UIKit.date_br(m.date), UIKit.num(m.capability), UIKit.num(m.safety)]
 		for b in benches:
@@ -67,10 +74,17 @@ func rebuild() -> void:
 		var srows := []
 		for lab_id in m.served:
 			var name: String = s.company_name if lab_id == "player" else sim.data.get_item("rival", lab_id).get("name", lab_id)
-			srows.append([UIKit.label(name, 0, UIKit.lab_color(lab_id)), UIKit.tokens(m.demand[lab_id]), UIKit.tokens(m.served[lab_id]),
+			srows.append([UIKit.lab_tag(name, lab_id), UIKit.tokens(m.demand[lab_id]), UIKit.tokens(m.served[lab_id]),
 				UIKit.pct(m.shares.get(lab_id, 0.0)), UIKit.money_short(m.revenue[lab_id])])
 		mk.add_child(UIKit.table(["Lab", "Demanda", "Atendido", "Share", "Receita"], srows))
 		content.add_child(mk.get_parent())
+
+
+func _apply_price() -> void:
+	# Aplicar refaz a aba: o rascunho precisa sair antes.
+	var price := _price_edit.value
+	_price_draft = NAN
+	UIKit.act(sim.set_api_price(price))
 
 
 ## Maturidade do mercado, holofote de cada lab e marcos históricos.
@@ -89,7 +103,7 @@ func _spotlight_card() -> VBoxContainer:
 	var ids := SpotlightSystem.contenders(sim)
 	ids.sort_custom(func(a, b): return SpotlightSystem.value(sim, a) > SpotlightSystem.value(sim, b))
 	for id in ids:
-		rows.append([UIKit.label(SpotlightSystem.lab_name(sim, id), 0, UIKit.lab_color(id)), UIKit.num(SpotlightSystem.value(sim, id), 0), UIKit.pct(SpotlightSystem.attention_share(sim, id), 0)])
+		rows.append([UIKit.lab_tag(SpotlightSystem.lab_name(sim, id), id), UIKit.num(SpotlightSystem.value(sim, id), 0), UIKit.pct(SpotlightSystem.attention_share(sim, id), 0)])
 	card.add_child(UIKit.table(["Lab", "Holofote", "Atenção"], rows, 0))
 	var mine := s.spotlight_log.filter(func(e): return e.lab_id == SpotlightSystem.PLAYER)
 	if not mine.is_empty():
@@ -104,7 +118,7 @@ func _spotlight_card() -> VBoxContainer:
 	for m in all_ms:
 		var hit: Dictionary = s.milestones.get(m.id, {})
 		var status := "%s em %s" % [SpotlightSystem.lab_name(sim, hit.lab_id), UIKit.date_br(hit.date)] if not hit.is_empty() else "capacidade %d a partir de %s" % [int(m.capability), UIKit.month_br(m.earliest)]
-		mrows.append([m.name, UIKit.label(status, 0, UIKit.lab_color(hit.lab_id) if not hit.is_empty() else UIKit.MUTED), "+%d maturidade" % int(m.maturity_boost)])
+		mrows.append([m.name, UIKit.lab_tag(status, hit.lab_id) if not hit.is_empty() else UIKit.label(status, 0, UIKit.MUTED), "+%d maturidade" % int(m.maturity_boost)])
 	card.add_child(UIKit.table(["Marco", "Situação", "Efeito"], mrows, 1))
 	return card
 
@@ -132,7 +146,7 @@ func _rivals_card() -> VBoxContainer:
 		for b in st.get("branches", []):
 			branches.append(sim.data.get_item("research_branch", b).get("name", b))
 		var known := st.is_empty() or not bool(st.get("alive", true)) or IntelSystem.knows(sim, r.id, "research")
-		rows.append([UIKit.label(r.name, 0, UIKit.lab_color(r.id)), arch.get("name", r.archetype), UIKit.label(status, 0, color),
+		rows.append([UIKit.lab_tag(r.name, r.id), arch.get("name", r.archetype), UIKit.label(status, 0, color),
 			str(int(st.get("releases", 0))), (", ".join(branches) if not branches.is_empty() else "—") if known else "?"])
 	card.add_child(UIKit.table(["Lab", "Perfil", "Situação", "Modelos", "Ramos"], rows, 4))
 	return card
@@ -179,7 +193,7 @@ func _intel_card() -> VBoxContainer:
 	for r in RivalSystem.active_rivals(sim):
 		var v := IntelSystem.view(sim, r.id)
 		var h := UIKit.hbox(10)
-		var name := UIKit.label(r.name, 15, UIKit.lab_color(r.id))
+		var name := UIKit.lab_tag(r.name, r.id, 15)
 		name.custom_minimum_size.x = 170
 		h.add_child(name)
 		var bar := UIKit.progress(float(v.intel), 100.0)

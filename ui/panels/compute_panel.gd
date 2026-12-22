@@ -17,6 +17,7 @@ func rebuild() -> void:
 	var row := UIKit.hbox(12)
 	row.add_child(UIKit.label("Treino"))
 	_slider = HSlider.new()
+	_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_slider.min_value = 0
 	_slider.max_value = 100
 	_slider.step = 5
@@ -75,6 +76,7 @@ func _internal_row() -> Control:
 	var row := UIKit.hbox(12)
 	row.add_child(Glossary.label("Interno", "compute_interno"))
 	var slider := HSlider.new()
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.min_value = 0
 	slider.max_value = float(sim.cfg.automation.max_compute_share) * 100.0
 	slider.step = 1

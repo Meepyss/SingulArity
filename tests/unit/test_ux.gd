@@ -101,3 +101,52 @@ func test_sem_tela_a_confirmacao_roda_a_acao() -> void:
 	UIKit.confirmer = Callable()
 	UIKit.confirm("t", "x", "a", func(): rodou[0] = true)
 	assert_true(rodou[0])
+
+
+# --- Leitura de números e tabelas ---------------------------------------------------
+
+func test_numero_grande_ganha_ponto_de_milhar_e_perde_as_casas() -> void:
+	assert_eq(UIKit.num(16000.0), "16.000")
+	assert_eq(UIKit.num(-1990.4), "-1.990")
+	assert_eq(UIKit.num(148.26), "148,3")
+	assert_eq(UIKit.num(0.58, 2), "0,58")
+
+
+func test_runway_diz_a_unidade_por_extenso() -> void:
+	assert_eq(UIKit.runway(-1.0), "sem queima")
+	assert_eq(UIKit.runway(5.43), "5,4 meses")
+	assert_eq(UIKit.runway(241.7), "242 meses")
+
+
+func test_o_que_conta_como_numero_na_tabela() -> void:
+	for t in ["$1,2 mi", "-$263.600", "40%", "12.300", "104,0 tri tokens", "+3", "$0,64"]:
+		assert_true(UIKit.eh_numero(t), t)
+	for t in ["01/12/2023", "3/5", "300M", "Kairo AI", "agora", "5 meses", ""]:
+		assert_false(UIKit.eh_numero(t), t)
+
+
+func test_tabela_alinha_so_colunas_de_numero() -> void:
+	var g := UIKit.table(["Lab", "Preço", "Data", "Nota"], [["Kairo", "$0,64", "01/12/2023", "?"], ["Vanta", "—", "01/12/2023", "?"]])
+	var lado := func(i: int): return (g.get_child(i) as Label).horizontal_alignment
+	assert_eq(lado.call(1), HORIZONTAL_ALIGNMENT_RIGHT, "cabeçalho acompanha")
+	assert_eq(lado.call(5), HORIZONTAL_ALIGNMENT_RIGHT)
+	assert_eq(lado.call(9), HORIZONTAL_ALIGNMENT_RIGHT, "o traço também")
+	for i in [0, 2, 3, 6, 7]:
+		assert_eq(lado.call(i), HORIZONTAL_ALIGNMENT_LEFT, str(i))
+	g.free()
+
+
+func test_eixo_do_grafico_cabe_o_maior_valor() -> void:
+	var largura := UIKit._body_font.get_string_size("-$652,9 mi", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.font_size(12)).x
+	assert_true(largura <= LineChart.PAD_LEFT - 12, "%.0f px" % largura)
+
+
+func test_nome_da_tecnica_e_situacao_cabem_na_caixa() -> void:
+	sim.accept_funding(data.get_all("funding_offer")[0].id)
+	var arvore := TechTreeView.new()
+	arvore.build(sim)
+	for id in arvore._buttons:
+		for linha in arvore._buttons[id].text.split("\n"):
+			var largura := UIKit._body_font.get_string_size(linha, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.font_size(13)).x
+			assert_true(largura <= TechTreeView.NODE_SIZE.x - 16, "%s: %.0f px" % [linha, largura])
+	arvore.free()

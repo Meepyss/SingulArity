@@ -41,6 +41,9 @@ const TITLE_DROP := 10
 ## Símbolo de cada nível de mensagem: a cor nunca é o único sinal.
 const LEVEL_SYMBOLS := {"error": "◆", "warning": "●", "success": "✓", "rival": "»", "info": "·"}
 
+## O que uma tabela mostra quando não há valor.
+const VAZIOS := ["", "-", "—", "?"]
+
 ## Quem mostra a janela de confirmação: (título, texto, ação, callback). A tela
 ## principal preenche; sem ela (testes, protótipos), a ação roda direto.
 static var confirmer: Callable
@@ -51,6 +54,7 @@ static var number_font: Font
 static var _body_font: Font
 static var _colors: Dictionary = {}
 static var _shape: Dictionary = {}
+static var _numero: RegEx
 
 
 static func _static_init() -> void:
@@ -152,8 +156,15 @@ static func build_theme() -> Theme:
 	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 		t.set_color(state, "CheckBox", TEXT)
 	t.set_color("font_disabled_color", "CheckBox", c.text_disabled)
-	t.set_color("checkbox_checked_color", "CheckBox", ACCENT)
-	t.set_color("checkbox_unchecked_color", "CheckBox", MUTED)
+	# Os ícones padrão do Godot foram feitos para fundo escuro: no claro, a caixa
+	# vazia vira um quadrado cinza que parece marcado, e o puxador da barra some.
+	t.set_icon("unchecked", "CheckBox", Icones.caixa(false, INPUT, MUTED))
+	t.set_icon("checked", "CheckBox", Icones.caixa(true, c.button_pressed, ACCENT))
+	t.set_icon("unchecked_disabled", "CheckBox", Icones.caixa(false, c.button_disabled, BORDER))
+	t.set_icon("checked_disabled", "CheckBox", Icones.caixa(true, c.button_disabled, c.text_disabled))
+	t.set_icon("grabber", "HSlider", Icones.puxador(CARD, ACCENT))
+	t.set_icon("grabber_highlight", "HSlider", Icones.puxador(c.button_pressed, ACCENT))
+	t.set_icon("grabber_disabled", "HSlider", Icones.puxador(c.button_disabled, BORDER))
 	# O TabContainer tem itens próprios e ignora os do TabBar.
 	for type in ["TabContainer", "TabBar"]:
 		var selected := _box(CARD, BORDER, 0, 6)
@@ -357,6 +368,8 @@ static func kpi(title: String, value: String, sub: String = "", value_color: Col
 
 
 ## Tabela simples com GridContainer. `rows` é uma lista de listas de Control ou String.
+## Coluna só de números vai para a direita, com o cabeçalho junto: assim as casas
+## se alinham e dá para comparar os tamanhos sem ler cada valor.
 static func table(headers: Array, rows: Array, expand_col: int = 0) -> GridContainer:
 	var g := Tabela.new()
 	g.columns = headers.size()
@@ -371,7 +384,53 @@ static func table(headers: Array, rows: Array, expand_col: int = 0) -> GridConta
 	for row in rows:
 		for cell in row:
 			g.add_child(cell if cell is Control else label(str(cell)))
+	for col in headers.size():
+		if col != expand_col:
+			_alinhar_numeros(g, col)
 	return g
+
+
+static func _alinhar_numeros(g: GridContainer, col: int) -> void:
+	var celulas := []
+	var algum := false
+	for i in range(col + g.columns, g.get_child_count(), g.columns):
+		var l := g.get_child(i) as Label
+		if l == null or not (l.text in VAZIOS or eh_numero(l.text)):
+			return
+		algum = algum or not l.text in VAZIOS
+		celulas.append(l)
+	if not algum:
+		return
+	for l in celulas:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var titulo := g.get_child(col)
+	if titulo is Label:
+		titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	elif titulo is BoxContainer:
+		titulo.alignment = BoxContainer.ALIGNMENT_END
+
+
+## "$1,2 mi", "-40%", "12.300", "104,0 tri tokens" e "+3" são números; data,
+## fração ("3/5") e texto não.
+static func eh_numero(texto: String) -> bool:
+	if _numero == null:
+		_numero = RegEx.create_from_string("^[-+~]?\\$?\\d[\\d.,]*%?( (mil|mi|bi|tri))?( tokens| kW)?$")
+	return _numero.search(texto) != null
+
+
+## Nome de lab: a cor vai no quadradinho e o texto fica neutro, porque nem toda
+## cor de lab tem contraste para leitura. O jogador fica em âmbar, como no Placar.
+static func lab_tag(nome: String, lab_id: String, size: int = 0) -> HBoxContainer:
+	var h := hbox(8)
+	h.add_child(label("■", 12, lab_color(lab_id)))
+	h.add_child(label(nome, size, ACCENT if lab_id == "player" else TEXT))
+	return h
+
+
+## Botão no pé do card: em cards lado a lado, todos ficam na mesma altura.
+static func no_pe(b: Control) -> Control:
+	b.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	return b
 
 
 static func option(items: Array, selected: int, on_select: Callable) -> OptionButton:
@@ -390,6 +449,7 @@ static func progress(value: float, max_value: float = 100.0) -> ProgressBar:
 	p.max_value = max_value
 	p.value = value
 	p.custom_minimum_size = Vector2(120, 16)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.show_percentage = false
 	return p
 
@@ -423,8 +483,18 @@ static func pct(value: float, decimals: int = 1) -> String:
 	return (String.num(value * 100.0, decimals) + "%").replace(".", ",")
 
 
+## A partir de mil, separa o milhar e larga as casas: "148,2", "16.000".
 static func num(value: float, decimals: int = 1) -> String:
+	if absf(value) >= 1000.0:
+		return money(roundi(value)).replace("$", "")
 	return String.num(value, decimals).replace(".", ",")
+
+
+## Fôlego do caixa. Casa decimal só perto do fim, quando meio mês importa.
+static func runway(meses: float) -> String:
+	if meses < 0.0:
+		return "sem queima"
+	return "%s meses" % num(meses, 1 if meses < 10.0 else 0)
 
 
 ## Variação para texto pequeno: "▲ 1,2 pp", "▼ 0,4 pp" ou "estável".

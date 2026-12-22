@@ -27,6 +27,10 @@ Regras:
 - **Card branco sobre janela creme.** `card` é o que se lê; `bg` é o fundo da janela que os separa.
 - **Cantos levemente arredondados (8 px em card, 5 px em controle), borda de 1 px, título de card sobre a borda** e em maiúsculas (`UIKit.card("Título")` já faz).
 - **Barras em blocos** (`UIKit.progress`).
+- **Número à direita, texto à esquerda.** `UIKit.table` alinha sozinha a coluna em que toda célula é número. A partir de mil, `UIKit.num` separa o milhar e larga as casas.
+- **Nome de lab usa `UIKit.lab_tag`:** a cor fica no quadradinho e o texto fica neutro. Três das sete cores (jogador, Vanta e Aegis) passam em 3:1, para gráfico, mas não em 4,5:1, para texto.
+- **Caixa de seleção e puxador de barra deslizante** são desenhados em `Icones` com as cores do tema. Os padrões do Godot são para fundo escuro.
+- **Botão de cards lado a lado fica no pé** (`UIKit.no_pe`), na mesma altura em todos.
 - **Contraste mínimo** de 4,5:1 em texto e 3:1 em linhas de gráfico. O teste `test_temas.gd` cobra os dois.
 - **Texto longo usa `UIKit.wrap`, não `UIKit.label`.** Fonte monoespaçada é larga, e uma linha que não quebra empurra o log para fora da tela. O `ui_smoke.gd` falha se isso acontecer em 1600 px.
 
@@ -37,6 +41,8 @@ As sete cores de lab foram escolhidas para continuar distintas entre si em visã
 ![Aba Painel aberta sobre o campus](img/interface-painel.png)
 
 - **O que pede decisão tem lugar próprio.** `Pendencias.listar(sim)` alimenta a lista "Precisa de você" e as marcas no dock e nas plaquinhas. Só entra o que o jogador resolve com uma ação, com o nome da aba onde se resolve. Fato consumado vai para o log.
+- **Aviso rápido leva o símbolo do nível,** não só a borda colorida.
+- **O que o jogador digitou não some** quando a aba se refaz no fechamento do mês (hoje: preço da API).
 - **Três níveis:** urgente (losango vermelho), atenção (bola amarela) e sugestão (ponto, sem marca).
 - **Cor nunca sozinha.** Todo nível tem símbolo em `UIKit.LEVEL_SYMBOLS`. No log, quem carrega a cor é o símbolo; o texto fica neutro.
 - **Confirmar só o que é grave ou sem volta,** com `UIKit.confirm(título, efeito, ação, callback)`. O texto diz o que se perde e o botão nomeia a ação; nunca "Tem certeza?" com "Sim". Hoje: demitir, cancelar treino, pesos abertos, IPO, ramo que fecha outro, carregar e sair para o menu inicial.
@@ -219,7 +225,7 @@ Nenhuma imagem ou modelo do jogo foi usado aqui.
 ## Pontos em aberto
 
 - Texto menor ainda abaixo dos 18 px em 1080p que a diretriz de acessibilidade do Xbox pede; só em 125% chega lá.
-- Alinhar números à direita nas tabelas e encurtar os parágrafos no topo dos cards.
+- Encurtar os parágrafos no topo dos cards.
 - Montar o moodboard no Figma com fotos reais de labs e datacenters. O arquivo "SingulArity: guia visual" ainda traz a paleta escura da interface e precisa receber a clara; enquanto divergirem, valem o JSON e este guia.
 - Medir as peças numa GPU real e ajustar `Pecas.LIMITES`.
 - Dar aos painéis uma versão compacta: abertos, eles cobrem o centro da tela.

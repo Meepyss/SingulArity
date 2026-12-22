@@ -9,6 +9,7 @@ const GAP := 2.0
 
 func _draw() -> void:
 	var x := STEP - GAP
-	while x < size.x - 1.0:
+	# O último vão para antes da borda direita, senão ele a apaga.
+	while x < size.x - GAP - 1.0:
 		draw_rect(Rect2(x, 1.0, GAP, size.y - 2.0), UIKit.INPUT)
 		x += STEP
