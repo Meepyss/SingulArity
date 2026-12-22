@@ -60,6 +60,7 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	sim.rng = SeededRng.new(p_seed)
 	var start := SimDate.new(int(sim.cfg.get("start_year", 2017)), int(sim.cfg.get("start_month", 1)), 1)
 	sim.clock = SimClock.new(start, sim.cfg.get("clock_speeds", []))
+	sim.clock.configure(sim.cfg.get("clock", {}))
 	sim.state = WorldState.new()
 	sim.state.company_name = str(sim.cfg.get("company_name", "Novo Lab"))
 	sim.state.cash = int(sim.cfg.get("start_cash", 0))
@@ -501,6 +502,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	if clock == null:
 		return null
 	sim.clock = clock
+	sim.clock.configure(sim.cfg.get("clock", {}))
 	sim.state = WorldState.from_dict(d.get("state", {}))
 	sim.rng = SeededRng.from_dict(d.get("rng", {}))
 	if sim.state.rivals.is_empty():

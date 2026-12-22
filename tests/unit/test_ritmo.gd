@@ -134,6 +134,7 @@ func test_pausa_automatica_para_o_frame_no_meio() -> void:
 	# Frame lento em 3x: vários dias acumulados. A pausa do dia 2 deve
 	# parar o laço ali, sem avançar os outros dias do mesmo frame.
 	var clock := SimClock.new()
+	clock.day_seconds = 1.0
 	var seen := [0]
 	clock.day_passed.connect(func(_d):
 		seen[0] += 1

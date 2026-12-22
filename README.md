@@ -54,6 +54,8 @@ assets/modelos/       Peças 3D em glTF, paleta, shader e catálogo (Pecas)
 mundo3d/             O campus 3D, que é a tela do jogo (só lê a simulação)
   planta_campus.gd   O que fica onde, calculado do estado; testável sem cena
   campus.gd          Desenha a planta, move as pessoas e resolve cliques
+  rotina.gd          Agenda de cada pessoa: chegada, pausas, refeição e saída
+  ceu.gd             Sol, lua e luz ambiente conforme a hora
   camera_campus.gd   Câmera: andar, aproximar, girar e enquadrar
 ui/                  Interface por cima do campus, montada em código
   main.gd            Barra, dock, janelas, pendências, log, menu, rodada seed, fim de jogo
@@ -169,9 +171,25 @@ Toda a regra do jogo mora em classes `RefCounted` dentro de `sim/core`. A classe
 
 ### Tempo
 
-- Calendário gregoriano real, começando em janeiro de 2017. Velocidades em dias de jogo por segundo: 1, 3 e 10 (configurável em `data/config/balance.json`).
+- Calendário gregoriano real, começando em janeiro de 2017. É o único tempo que a simulação enxerga: um `day_passed` por dia do mês.
+- **Dia do campus.** Por cima do calendário, cada mês tem `clock.visible_days_per_month` dias visíveis (3 por padrão, de 1 a 10), com manhã, tarde e noite. A hora (`SimClock.hour()`) é calculada da fração do mês que já passou, então não existe um segundo relógio para sair de sincronia nem para salvar.
+- Um dia do campus dura `clock.day_seconds` (120 s) em 1x. `clock_speeds` (1, 4 e 20) divide essa duração: 30 s em 2x, 6 s em 3x. Com 3 dias por mês, o mês leva 6 min, 90 s ou 18 s. A noite (20h às 8h) ocupa só 25% do dia.
+- A partida começa e o mês fecha às 8h.
 - `month_passed` é emitido no dia 1 do mês novo; a `Simulation` então roda o tick mensal e emite `month_closed` com as métricas do mês que acabou.
 - Se um frame travar, o relógio avança no máximo 31 dias e descarta o resto, em vez de tentar recuperar o atraso de uma vez.
+
+**Por que o dia visível não muda a simulação:** o número de dias por mês muda a duração da partida, e não a dificuldade. O bot, a telemetria e o balanceamento seguem iguais.
+**Custo:** um dia do campus cobre cerca de dez dias do calendário. Um prazo de "7 dias" acaba antes do anoitecer, e a pesquisa anda também à noite, com o escritório vazio.
+
+### Rotina das pessoas
+
+`Rotina.agenda()` monta o dia de cada pessoa a partir do id dela e do dia: chegada, duas pausas, almoço em turnos e saída (em crunch, também jantar). A jornada é a do ritmo de trabalho (`people.work_paces`: `start_hour` e `end_hour`). O `Campus` leva a pessoa até a mesa, um móvel, a mesa de um colega ou a rua.
+
+- É só apresentação: não produz, não custa e não entra no save.
+- Copa, sofá e mesa de reunião servem refeição. Sem vaga livre, a pessoa almoça fora.
+- Quando o caminho tomaria mais da metade da atividade, a pessoa aparece direto no lugar. Em 3x quase tudo é assim; em 1x todo mundo anda.
+- Braços e pernas mexem no `peca.gdshader`, pela marca de membro no segundo UV da malha. MultiMesh não aceita esqueleto.
+- As lâmpadas acendem à noite só enquanto houver alguém dentro. São cor somada no shader, sem luz extra para a placa de vídeo.
 
 ### Dados em JSON
 

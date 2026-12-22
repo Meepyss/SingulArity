@@ -30,7 +30,8 @@ func rebuild() -> void:
 	for id in paces:
 		if id == s.work_pace:
 			sel = items.size()
-		items.append(["%s (produtividade %s, moral %+d)" % [paces[id].name, UIKit.pct(paces[id].productivity, 0), int(paces[id].morale)], id])
+		items.append(["%s (das %s às %s, produtividade %s, moral %+d)" % [paces[id].name, UIKit.hour(paces[id].start_hour), UIKit.hour(paces[id].end_hour),
+			UIKit.pct(paces[id].productivity, 0), int(paces[id].morale)], id])
 	top.add_child(UIKit.option(items, sel, func(id): UIKit.act(sim.set_work_pace(id))))
 	content.add_child(top.get_parent())
 

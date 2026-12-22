@@ -367,7 +367,8 @@ O que evitar, para não virar cópia:
 ### Colaboradores no mundo
 
 - [ ] Avatares com animações básicas (andar, sentar, digitar, reunião)
-- [ ] Pathfinding com `NavigationServer3D` entre mesa, copa e salas de reunião
+- [x] Pessoas andando entre mesa, copa, sofá, sala de reunião e rua (com `AStarGrid2D`, que se refaz de graça a cada móvel; não precisou de `NavigationServer3D`)
+- [x] Ciclo de dia e noite, com jornada de trabalho e número de dias do campus por mês configurável
 - [x] Indicador visual de estado sobre o avatar (moral baixa e sem equipe; crunch ainda não tem sinal)
 - [x] Clicar no avatar abre o card do colaborador
 

@@ -60,6 +60,7 @@ var _niveis: Dictionary = {}  # aba -> pior pendência
 var _pessoa_id := ""
 
 var _date_label: Label
+var _hora_label: Label
 var _cash_label: Label
 var _runway_label: Label
 var _share_label: Label
@@ -131,6 +132,7 @@ func _process(delta: float) -> void:
 			_dirty.erase(nome)
 			_refazer(nome)
 	_atualizar_mundo()
+	_atualizar_hora()
 
 
 ## Plaquinhas e nome da pessoa seguem a câmera a cada quadro.
@@ -143,7 +145,8 @@ func _atualizar_mundo() -> void:
 	_etiquetas.posicionar(campus, livre, ocupados)
 	var quem := campus.apontada if campus.apontada != "" else _pessoa_id
 	var e := _achar_pessoa(quem)
-	_etiquetas.nomear(("★ " if e.get("star", false) else "") + str(e.get("name", "")), campus.cabeca_na_tela(quem))
+	var fazendo := campus.fazendo(quem)
+	_etiquetas.nomear(("★ " if e.get("star", false) else "") + str(e.get("name", "")) + (" · " + fazendo if fazendo != "" else ""), campus.cabeca_na_tela(quem))
 	var em_algo: bool = campus.apontada != "" or not campus.zona_apontada.is_empty()
 	Input.set_default_cursor_shape(Input.CURSOR_DRAG if _arrastando else (Input.CURSOR_POINTING_HAND if em_algo else Input.CURSOR_ARROW))
 
@@ -362,6 +365,7 @@ func _build_top_bar() -> PanelContainer:
 	var row := UIKit.hbox(14)
 	bar.add_child(row)
 	_date_label = _top_stat(row, "Data")
+	_hora_label = _top_stat(row, "Dia", "dia_visivel")
 	_cash_label = _top_stat(row, "Caixa", "caixa")
 	_assets_label = _top_stat(row, "Bens", "patrimonio")
 	_runway_label = _top_stat(row, "Runway", "runway")
@@ -765,6 +769,17 @@ func _refresh_top() -> void:
 	_auto_pause_button.set_pressed_no_signal(sim.state.auto_pause)
 	if _barra.get_combined_minimum_size().x > _barra.size.x:
 		_arrumar_pendente = true
+
+
+## A hora anda de 10 em 10 minutos na barra: de minuto em minuto, vira um borrão.
+func _atualizar_hora() -> void:
+	if not GameState.has_game():
+		return
+	var clock := GameState.sim.clock
+	var minutos := int(fmod(clock.hour(), 24.0) * 6.0) * 10
+	var texto := "%d/%d %02d:%02d" % [clock.visible_day(), clock.visible_days, minutos / 60, minutos % 60]
+	if _hora_label.text != texto:
+		_hora_label.text = texto
 
 
 func _show_toast(message: String, level: String, seconds: float = 4.0) -> void:
