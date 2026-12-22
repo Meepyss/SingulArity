@@ -118,7 +118,7 @@ func _ranking_card() -> VBoxContainer:
 		if i >= RANKING_CURTO and not _ranking_inteiro and not na_api:
 			continue
 		var price: float = s.api_price if na_api else m.price
-		var r: Array = [str(i + 1), UIKit.lab_tag(m.lab_name, m.lab_id), _arte_e_nome(m), m.size_name, UIKit.date_br(m.date), UIKit.num(m.capability), UIKit.num(m.safety)]
+		var r: Array = [str(i + 1), UIKit.lab_tag(m.lab_name, m.lab_id), m.name, m.size_name, UIKit.date_br(m.date), UIKit.num(m.capability), UIKit.num(m.safety)]
 		for b in benches:
 			r.append(UIKit.num(MarketSystem.benchmark_score(b, m)))
 		r.append(UIKit.preco(price) if price > 0 else "—")
@@ -134,14 +134,6 @@ func _ranking_card() -> VBoxContainer:
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		board.add_child(b)
 	return board
-
-
-## Logo é do lab, arte é do modelo: cada imagem fica colada ao nome que ela ilustra.
-func _arte_e_nome(m: Dictionary) -> Control:
-	var h := UIKit.hbox(8)
-	h.add_child(ArteModelo.new(ArteModelo.do_ranking(sim, m), 30))
-	h.add_child(UIKit.label(m.name))
-	return h
 
 
 func _apply_price() -> void:

@@ -51,12 +51,6 @@
 		"link": "#5a5038",
 		"link_done": "#5f9a4a"
 	},
-	"cover": {
-		"sky": "#1f2631",
-		"star": "#fffdf7",
-		"light": "#ffb000",
-		"off": "#8c8c8c"
-	},
 	"fonts": {
 		"body": "res://ui/fontes/ibm-plex-mono-latin-400-normal.woff2",
 		"heading": "res://ui/fontes/ibm-plex-mono-latin-600-normal.woff2",
