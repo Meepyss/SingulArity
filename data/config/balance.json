@@ -319,6 +319,7 @@
 			"bot_retire_ratio": 1.5,
 			"bot_max_serving_share": 0.6,
 			"bot_spare_compute": 0.3,
+			"bot_min_training_share": 0.05,
 			"bot_train_cash_share": 0.25
 		},
 

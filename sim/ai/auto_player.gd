@@ -397,7 +397,7 @@ func _split_compute(sim: Simulation) -> void:
 	if total <= 0.0 or model.is_empty():
 		sim.set_training_share(1.0)
 		return
-	sim.set_training_share(clampf(1.0 - _inference_need(sim) / total, 0.05, 0.95))
+	sim.set_training_share(clampf(1.0 - _inference_need(sim) / total, float(sim.cfg.market.bot_min_training_share), 0.95))
 
 
 func _manage_research(sim: Simulation) -> void:
