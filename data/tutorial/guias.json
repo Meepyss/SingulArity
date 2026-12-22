@@ -7,7 +7,7 @@
 			{"title": "Convívio", "text": "Conforto sobe a moral. Cada tipo atende um número de pessoas: variar vale mais do que repetir."},
 			{"title": "Trabalho", "text": "Ajudam a equipe toda a render mais, até o número de pessoas que atendem."},
 			{"title": "Conquistas", "text": "Não se compram. O lab ganha quando chega lá."},
-			{"title": "Marca", "text": "Nome, logo, cores e emblema não mudam nada na partida. A logo aparece sempre ao lado do nome do lab. A dos rivais é sorteada a cada partida. Em Editar vértices, você desenha a forma e o símbolo ponto a ponto."}
+			{"title": "Marca", "text": "Nome, logo, cores e emblema não mudam nada na partida. A logo aparece sempre ao lado do nome do lab. A dos rivais é sorteada a cada partida. Em Editar vértices, você desenha a forma e o símbolo ponto a ponto. Com o emblema Sua logo, ela vira o letreiro do campus e a escultura."}
 		]},
 		{"id": "Painel", "points": [
 			{"title": "Para que serve", "text": "O resumo do lab: caixa, resultado, compute, modelo na API, fatia do mercado e holofote, com a evolução mês a mês."},

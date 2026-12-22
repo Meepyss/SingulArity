@@ -13,6 +13,7 @@
 			{"id": "grafite", "name": "Grafite", "hex": "3d4644"}
 		],
 		"emblem": [
+			{"id": "logo", "name": "Sua logo", "piece": "logo"},
 			{"id": "nucleo", "name": "Núcleo", "piece": "emblema_nucleo"},
 			{"id": "camadas", "name": "Camadas", "piece": "emblema_camadas"},
 			{"id": "prisma", "name": "Prisma", "piece": "emblema_prisma"},

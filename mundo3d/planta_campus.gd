@@ -27,6 +27,7 @@ const USOS := {
 }
 const CADEIRAS_REUNIAO := 6
 const ESCALA_ESCULTURA := 1.5
+const ESCALA_LOGO := 1.25  # no letreiro; a logo é chata e precisa de mais altura para se ler
 ## Vagas de rack por tipo de datacenter, em [colunas, fileiras]. O número é
 ## visual: a lotação (kW usados / kW do prédio) diz quantas vagas aparecem cheias.
 const VAGAS_RACK := {"sala_servidores": [6, 2], "datacenter_pequeno": [9, 4], "campus": [14, 6]}
@@ -96,7 +97,7 @@ static func pecas_do_movel(sim: Simulation, def: Dictionary, x: int, z: int, rot
 		return [[def.piece, base, Pecas.variacao(3, 0, 0, Pecas.Luz.LIGADA if ocupada else Pecas.Luz.APAGADA)]]
 	if def.piece == "escultura":
 		var emblema := Transform3D(Basis.from_scale(Vector3.ONE * ESCALA_ESCULTURA), Vector3(0, 0.4, 0))
-		return [["base_escultura", base, Pecas.variacao()], [CampusSystem.style_of(sim, "emblem").piece, base * emblema, Pecas.variacao()]]
+		return [["base_escultura", base, Pecas.variacao()], [_emblema(sim), base * emblema, Pecas.variacao()]]
 	return [[def.piece, base, Pecas.variacao()]]
 
 
@@ -185,10 +186,17 @@ static func _recepcao(sim: Simulation, p: Dictionary, giro: float) -> void:
 			sim.state.candidates.has(gente[i]))
 
 
+## A peça da marca: a logo do jogador ou um dos emblemas do Blender.
+static func _emblema(sim: Simulation) -> String:
+	var peca: String = CampusSystem.style_of(sim, "emblem").piece
+	return Logo3D.preparar(sim) if peca == Logo3D.PECA else peca
+
+
 ## Nome e emblema na calçada, virados para quem chega.
 static func _letreiro(sim: Simulation, p: Dictionary, onde: Vector3) -> void:
 	_por(p, "letreiro", onde)
-	_por_em(p, CampusSystem.style_of(sim, "emblem").piece, Transform3D(Basis.from_scale(Vector3.ONE * 0.9), onde + Vector3(0, 1.0, 0)))
+	var peca := _emblema(sim)
+	_por_em(p, peca, Transform3D(Basis.from_scale(Vector3.ONE * (ESCALA_LOGO if peca == Logo3D.PECA else 0.9)), onde + Vector3(0, 1.0, 0)))
 	p.letreiro = {"texto": sim.state.company_name, "onde": onde + Vector3(0, 0.54, 0.135)}
 
 

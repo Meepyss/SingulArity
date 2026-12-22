@@ -181,7 +181,7 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 - **Cada tipo de móvel atende um número de pessoas.** O efeito é a parte da equipe atendida, até 100%. Repetir um móvel só ajuda quando a equipe cresce, então variar rende mais.
 - **A equipe espera mais conforto conforme o lab cresce** (4 no começo, até 10). Conforto abaixo do esperado derruba a moral.
 - **Conquistas** (primeiro modelo, dez pessoas, primeiro milhão...) dão objetos que não se compram.
-- **Marca:** nome do lab, logo, cor, emblema, piso e parede são de graça e sem efeito na partida.
+- **Marca:** nome do lab, logo, cor, emblema, piso e parede são de graça e sem efeito na partida. O emblema "Sua logo" leva a logo, em 3D, para o letreiro e a escultura.
 - **Dinheiro:** compra é investimento, como a de GPU: sai do caixa no fechamento e fica fora da DRE. A barra do topo já desconta o comprometido, e "Bens" soma o que o lab comprou. Vender devolve metade; no mesmo dia da compra, tudo.
 
 ![Card Construir na aba Marca](docs/img/construir.png)

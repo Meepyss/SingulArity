@@ -75,7 +75,20 @@ Pedido do Rodrigo em 22/12/2026: o jogador monta a logo do lab dentro do jogo, e
 - **O símbolo sempre se lê.** Cor com contraste menor que 2:1 contra o fundo ou o padrão fica desligada no editor.
 - **Abaixo de 28 px** saem padrão e borda, e o símbolo cresce.
 - **Cor livre só aqui.** Logo não é estado: verde, amarelo e vermelho numa logo de lab não avisam nada, porque ela vem sempre ao lado do nome.
-- **O letreiro 3D não muda.** O emblema do campus continua sendo uma das seis peças do Blender.
+- **No campus, a logo vira objeto 3D.** Ver "Letreiro com a logo", abaixo.
+
+### Letreiro com a logo
+
+![A logo no letreiro, de dia e à noite](img/logo-3d.png)
+
+Pedido do Rodrigo em 22/12/2026. "Sua logo" é o primeiro emblema da aba Marca e vale para o letreiro e para a Escultura da marca. Os seis emblemas do Blender continuam na lista.
+
+- **Única exceção à regra do Blender.** A logo só existe depois que o jogador a desenha, então `Logo3D` monta a malha durante a partida. O suporte, o mastro e os refletores são do Blender. Não use `Logo3D` para mais nada: objeto que dá para modelar antes continua em `pecas.py`.
+- **Mesmas regras de forma das outras peças:** cor chapada, chanfro de um segmento com a normal das faces grandes, uma malha e o material comum. Borda e símbolo saltam da face; o padrão é pintado nela.
+- **O que se perde para o Blender:** a logo é sempre uma placa em relevo, com a mesma espessura. Não há volume livre, como o da órbita ou do cristal.
+- **Custo:** de mil a seis mil triângulos na maioria das logos, contra até 500 de um emblema do Blender. São no máximo algumas cópias por campus. A malha só é refeita quando a logo muda.
+- **De costas,** a forma aparece pelo avesso, e o símbolo é virado para se ler certo. Símbolo maior que a forma também fica pelo avesso, senão o objeto abriria.
+- **À noite,** os refletores acendem a logo junto com as lâmpadas do escritório.
 
 ## O jogo na tela: campus com janelas flutuantes
 

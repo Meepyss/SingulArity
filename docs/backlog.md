@@ -392,7 +392,7 @@ Depende do épico "Compute avançado" da Fase 2: o custo, a energia e o prazo da
 - [x] Modo construção com prévia do item, rotação, custo ao vivo e desfazer
 - [x] Logo do laboratório montada pelo jogador, com a dos rivais sorteada a cada partida
 - [x] Desenho da logo por vértices: mover, criar, apagar, curvar, partes e furos
-- [ ] Levar a logo do laboratório para o letreiro e a escultura (cada símbolo precisa de uma peça no Blender)
+- [x] Levar a logo do laboratório para o letreiro e a escultura
 - [x] Definir o layout da interface sobre o mundo: janelas flutuantes, descritas em [`guia-visual.md`](guia-visual.md)
 - [x] Interface dentro do mundo 3D substituindo os painéis atuais, sem perder nenhuma função (lê o mesmo estado da simulação)
 
