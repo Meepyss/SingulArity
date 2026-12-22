@@ -421,7 +421,7 @@ static func eh_numero(texto: String) -> bool:
 	return _numero.search(texto) != null
 
 
-## Nome de lab: a cor vai no logo e o texto fica neutro, porque nem toda
+## Nome de lab: a cor vai na logo e o texto fica neutro, porque nem toda
 ## cor de lab tem contraste para leitura. O jogador fica em âmbar, como no Placar.
 static func lab_tag(nome: String, lab_id: String, size: int = 0) -> HBoxContainer:
 	var h := hbox(8)

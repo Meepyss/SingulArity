@@ -1,10 +1,11 @@
 class_name LogoSystem
 extends RefCounted
-## Logo dos laboratórios, montado por peças (`data/campus/logo.json`). É só
+## Logo dos laboratórios, montada por peças (`data/campus/logo.json`). É só
 ## aparência: nada na partida depende dele.
 ##
-## Um logo é {shape, color, pattern, detail, symbol, size, turn, ink, border},
-## cada campo com o id de uma opção. O jogador monta o dele; o dos rivais é
+## Uma logo é {shape, color, pattern, detail, symbol, size, turn, ink, border},
+## cada campo com o id de uma opção. Forma e símbolo também podem ser FREE, o
+## desenho do jogador, com os vértices em `shape_points` e `symbol_points`. O jogador monta o dele; o dos rivais é
 ## sorteado no começo de cada partida com as mesmas peças. O do rival não tem
 ## `color`: o fundo é a cor do lab no tema, a mesma da linha dele nos gráficos.
 
@@ -12,6 +13,8 @@ const KEYS := ["shape", "color", "pattern", "detail", "symbol", "size", "turn", 
 ## A cor que o jogo escolhe sozinho: preto ou branco no símbolo, e um tom do
 ## próprio fundo no padrão.
 const AUTO := "auto"
+## Forma ou símbolo desenhado pelo jogador.
+const FREE := "livre"
 const STREAM := "lab_logos"
 
 const CLARO := Color("ffffff")
@@ -32,6 +35,89 @@ static func option(data: DataRegistry, key: String, id: String) -> Dictionary:
 		if o.id == id:
 			return o
 	return {}
+
+
+# --- Desenho por vértices ---------------------------------------------------------
+#
+# Um desenho é uma lista de partes, e cada parte uma lista de vértices [x, y,
+# curva]. A forma usa a grade de 48 x 48; o símbolo é centrado no zero, para o
+# tamanho e o giro continuarem valendo. Vértice de curva puxa a linha sem que ela
+# passe por ele: vai do meio de um lado ao meio do outro. Parte dentro de outra
+# abre um furo.
+
+const SIDE := 48.0
+## Até onde vai um vértice de símbolo. No menor tamanho isso ainda cobre a grade.
+const SYMBOL_REACH := 40.0
+const MIN_AREA := {"shape": 200.0, "symbol": 6.0}
+
+
+static func is_free(logo: Dictionary, key: String) -> bool:
+	return logo.get(key, "") == FREE
+
+
+## Os vértices que o editor abre: os do desenho ou os da peça escolhida.
+static func parts_of(data: DataRegistry, logo: Dictionary, key: String) -> Array:
+	var parts: Array = logo[key + "_points"] if is_free(logo, key) else option(data, key, logo[key]).points
+	return parts.duplicate(true)
+
+
+static func with_parts(logo: Dictionary, key: String, parts: Array) -> Dictionary:
+	return logo.merged({key: FREE, key + "_points": parts.duplicate(true)}, true)
+
+
+## Traçado SVG da peça. A inicial do nome não tem traçado.
+static func path_of(data: DataRegistry, logo: Dictionary, key: String) -> String:
+	return outline(logo[key + "_points"]) if is_free(logo, key) else str(option(data, key, logo[key]).path)
+
+
+static func outline(parts: Array) -> String:
+	var s := ""
+	for part in parts:
+		for i in part.size():
+			var v := _at(part, i)
+			var step := "M" if i == 0 else "L"
+			if part[i][2] > 0.5:
+				var a := (_at(part, i - 1) + v) / 2.0
+				var b := (v + _at(part, (i + 1) % part.size())) / 2.0
+				s += "%s%.2f %.2fQ%.2f %.2f %.2f %.2f" % [step, a.x, a.y, v.x, v.y, b.x, b.y]
+			else:
+				s += "%s%.2f %.2f" % [step, v.x, v.y]
+		s += "z"
+	return s
+
+
+static func _at(part: Array, i: int) -> Vector2:
+	return Vector2(part[i][0], part[i][1])
+
+
+static func area(part: Array) -> float:
+	var sum := 0.0
+	for i in part.size():
+		sum += _at(part, i).cross(_at(part, (i + 1) % part.size()))
+	return absf(sum) / 2.0
+
+
+## "" quando o desenho vale. Confere também o tipo, porque ele vem do save.
+static func drawing_error(data: DataRegistry, key: String, parts: Variant) -> String:
+	if not parts is Array or parts.is_empty():
+		return "O desenho está vazio."
+	if parts.size() > (1 if key == "shape" else int(cfg(data).max_parts)):
+		return "O desenho tem partes demais."
+	var low := 0.0 if key == "shape" else -SYMBOL_REACH
+	var high := SIDE if key == "shape" else SYMBOL_REACH
+	var total := 0.0
+	for part in parts:
+		if not part is Array or part.size() < 3:
+			return "Cada parte precisa de três vértices."
+		if part.size() > int(cfg(data).max_points):
+			return "Use até %d vértices por parte." % int(cfg(data).max_points)
+		for v in part:
+			if not v is Array or v.size() != 3 or not v.all(func(n): return (n is float or n is int) and is_finite(n)):
+				return "Vértice inválido."
+			if minf(v[0], v[1]) < low - 1.0 or maxf(v[0], v[1]) > high + 1.0:
+				return "Vértice fora do desenho."
+		total += area(part)
+	return "" if total >= MIN_AREA[key] else "O desenho ficou pequeno demais."
 
 
 static func logo_of(sim: Simulation, lab_id: String) -> Dictionary:
@@ -66,10 +152,15 @@ static func colors(data: DataRegistry, logo: Dictionary, lab: Color) -> Dictiona
 	return {"color": color, "ink": ink, "detail": detail}
 
 
-## "" quando o logo vale. O símbolo precisa se ler sobre o fundo e o padrão.
+## "" quando a logo vale. O símbolo precisa se ler sobre o fundo e o padrão.
 static func error(data: DataRegistry, logo: Dictionary) -> String:
 	for key in KEYS:
 		if key in ["ink", "detail"] and logo.get(key, "") == AUTO:
+			continue
+		if key in ["shape", "symbol"] and is_free(logo, key):
+			var wrong := drawing_error(data, key, logo.get(key + "_points"))
+			if wrong != "":
+				return wrong
 			continue
 		if option(data, key, str(logo.get(key, ""))).is_empty():
 			return "Opção não encontrada."
@@ -96,7 +187,7 @@ static func change(data: DataRegistry, logo: Dictionary, key: String, id: String
 
 # --- Sorteio ------------------------------------------------------------------
 
-## Um logo ao acaso, sem usar as formas e os símbolos de `taken` enquanto
+## Uma logo ao acaso, sem usar as formas e os símbolos de `taken` enquanto
 ## houver outros.
 static func draw(data: DataRegistry, rng: RandomNumberGenerator, taken: Array = []) -> Dictionary:
 	var out := {"turn": "0"}  # girado, muito símbolo perde o sentido: fica para o jogador
@@ -140,11 +231,15 @@ static func set_logo(sim: Simulation, logo: Dictionary) -> String:
 		var clean := {}
 		for key in KEYS:
 			clean[key] = str(logo[key])
+		# O desenho fica guardado mesmo com outra peça escolhida, para dar para voltar.
+		for key in ["shape_points", "symbol_points"]:
+			if logo.has(key) and drawing_error(sim.data, key.trim_suffix("_points"), logo[key]) == "":
+				clean[key] = logo[key].map(func(part): return part.map(func(v): return v.map(func(n): return float(n))))
 		sim.state.lab_logos["player"] = clean
 	return err
 
 
-## O logo montado antes de a partida começar. Os rivais são sorteados de novo,
+## A logo montada antes de a partida começar. Os rivais são sorteados de novo,
 ## para nenhum sair com a forma ou o símbolo que o jogador escolheu.
 static func start_with(sim: Simulation, logo: Dictionary) -> String:
 	var err := set_logo(sim, logo)

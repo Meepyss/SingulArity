@@ -62,7 +62,7 @@ var clusters: Array = []
 var training_share: float = 0.7      # fração do compute que vai para treino; o resto serve a API
 
 # Campus construído pelo jogador (ver CampusSystem)
-var lab_logos: Dictionary = {}        # lab id (ou "player") -> peças do logo (LogoSystem)
+var lab_logos: Dictionary = {}        # lab id (ou "player") -> peças da logo (LogoSystem)
 var campus: Dictionary = {}           # {office, items, awards, office_paid, color, emblem, floor, wall}
 
 # Pesquisa

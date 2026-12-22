@@ -163,6 +163,17 @@ func _nova_partida(gs: Node) -> void:
 	menu.abrir("logo")
 	if lado.get_combined_minimum_size().y > tela.y:
 		_fail("Menu: o editor de logo não cabe na interface maior: %s" % lado.get_combined_minimum_size())
+	var editor: Node = lado.find_children("*", "HBoxContainer", true, false).filter(func(n): return n.has_method("sortear"))[0]
+	for chave in ["shape", "symbol"]:
+		editor._desenhar(chave)
+		if lado.get_combined_minimum_size().y > tela.y or lado.get_combined_minimum_size().x > menu.LARGURA_LADO:
+			_fail("Menu: a grade de vértices não cabe na interface maior: %s" % lado.get_combined_minimum_size())
+	# Com desenho próprio nas duas, a lista de peças ganha mais uma em cada linha.
+	for chave in ["shape", "symbol"]:
+		editor.logo = LogoSystem.with_parts(editor.logo, chave, LogoSystem.parts_of(gs.data, editor.logo, chave))
+	editor._desenhar("")
+	if lado.get_combined_minimum_size().y > tela.y:
+		_fail("Menu: o editor com desenho próprio não cabe na interface maior: %s" % lado.get_combined_minimum_size())
 	menu.voltar()
 	menu.rascunho.merge({"lab": "Órion", "seed": "7", "days": 4}, true)
 	menu._avancar.pressed.emit()
@@ -274,9 +285,9 @@ func _check_construir(sim: Simulation) -> void:
 	_main._show_logo_editor()
 	var editor: Node = _main._overlay.find_children("*", "HBoxContainer", true, false).filter(func(n): return n.has_method("sortear"))[0]
 	editor.sortear()
-	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Usar este logo")[0].pressed.emit()
+	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Usar esta logo")[0].pressed.emit()
 	if sim.state.lab_logos.player != editor.logo or _main._overlay != null:
-		_fail("O editor não gravou o logo do lab")
+		_fail("O editor não gravou a logo do lab")
 
 
 func _click(pos: Vector2) -> void:

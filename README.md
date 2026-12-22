@@ -67,7 +67,7 @@ ui/                  Interface por cima do campus, montada em código
   vagas.gd           Escolha da área que o lab procura
   main.gd            Barra, dock, janelas, pendências, log, menu, rodada seed, fim de jogo
   etiquetas.gd       Plaquinhas presas aos lugares do campus
-  editor_logo.gd    Editor do logo do lab, na nova partida e no card Construir
+  editor_logo.gd    Editor da logo do lab, na nova partida e no card Construir
   construir.gd       Card do modo construção: catálogo, prédio, marca e móvel escolhido
   miniatura.gd       Foto 3D de um móvel para o catálogo
   criacao_fundador.gd  Tela de criação do fundador
@@ -77,7 +77,7 @@ ui/                  Interface por cima do campus, montada em código
   pendencias.gd      O que pede decisão agora, lido do estado
   preferencias.gd    Tamanho da interface e tela cheia, em user://interface.cfg (fora do save)
   panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
-  widgets/           LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio, ArteModelo (arte dos LLMs), LogoLab (logo dos labs) e BlockBar
+  widgets/           LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio, ArteModelo (arte dos LLMs), TelaVertices (desenho da logo por vértices), LogoLab (logo dos labs) e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
   fontes/            IBM Plex Mono (licença OFL)
   theme_tokens.gd    Lê e valida os tokens

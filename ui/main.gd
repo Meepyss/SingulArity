@@ -1017,7 +1017,7 @@ func _show_logo_editor() -> void:
 	var pe := UIKit.hbox(12)
 	pe.add_child(UIKit.button("Voltar", _dismiss_overlay, "Esc"))
 	pe.add_child(UIKit.spacer())
-	pe.add_child(UIKit.button("Usar este logo", func():
+	pe.add_child(UIKit.button("Usar esta logo", func():
 		if UIKit.act(GameState.sim.set_lab_logo(editor.logo)):
 			_dismiss_overlay()))
 	box.add_child(pe)

@@ -81,17 +81,20 @@ Escolhida pelo Rodrigo em 22/12/2026 entre seis direções (rosto, símbolo, ond
 
 ### Logo dos laboratórios
 
-![Editor do logo do laboratório](img/logo-lab.png)
+![Editor da logo do laboratório](img/logo-lab.png)
 
-Pedido do Rodrigo em 22/12/2026: o jogador monta o logo do lab dentro do jogo, e as mesmas peças sorteiam o dos rivais. `LogoSystem` guarda as peças, `LogoLab` desenha em SVG e `EditorLogo` é a tela, na nova partida e em Construir, aba Marca.
+![Vértices do símbolo](img/logo-vertices.png)
+
+Pedido do Rodrigo em 22/12/2026: o jogador monta a logo do lab dentro do jogo, e as mesmas peças sorteiam o dos rivais. `LogoSystem` guarda as peças, `LogoLab` desenha em SVG e `EditorLogo` é a tela, na nova partida e em Construir, aba Marca.
 
 - **Peças** em `data/campus/logo.json`: 11 formas, 24 símbolos (um deles é a inicial do nome), 10 padrões, 4 bordas, 3 tamanhos, 8 giros e 17 cores para fundo, símbolo e padrão. Peça nova é só uma linha com o traçado (`path`): forma e padrão em grade de 48, símbolo centrado no zero, de -10 a 10.
-- **Rival sorteado por partida,** num stream só dele: a mesma seed e o mesmo logo do jogador repetem os mesmos logos, e nenhum outro sorteio muda. Dois labs não começam com a mesma forma nem o mesmo símbolo.
-- **O fundo do rival é a cor do lab.** Ela liga o logo à linha dos gráficos e à faixa da arte, e foi conferida para daltonismo. O preço é o Helix ser sempre azul; muda o desenho. Nos gráficos, o jogador continua em âmbar, seja qual for a cor do logo.
-- **Logo fica ao lado do nome do lab; arte, ao lado do nome do modelo.** Nunca as duas juntas na mesma coluna: no Ranking elas se confundiam. A forma também separa: a arte é sempre um cartão em pé, com céu escuro; o logo não tem moldura.
+- **Vértices.** Em "Editar vértices", o jogador redesenha a forma ou o símbolo a partir da peça escolhida (`TelaVertices`). Quadrado é canto reto, círculo é curva, e o + no meio do lado cria um vértice. Uma parte dentro de outra abre um furo. São até 48 vértices por parte e 16 partes; o ponto prende na grade de 48. Toda peça do JSON traz os vértices em `points`, e o teste confere que eles refazem o traçado do símbolo.
+- **Rival sorteado por partida,** num stream só dele: a mesma seed e a mesma logo do jogador repetem as mesmas logos, e nenhum outro sorteio muda. Dois labs não começam com a mesma forma nem o mesmo símbolo.
+- **O fundo do rival é a cor do lab.** Ela liga a logo à linha dos gráficos e à faixa da arte, e foi conferida para daltonismo. O preço é o Helix ser sempre azul; muda o desenho. Nos gráficos, o jogador continua em âmbar, seja qual for a cor da logo.
+- **Logo fica ao lado do nome do lab; arte, ao lado do nome do modelo.** Nunca as duas juntas na mesma coluna: no Ranking elas se confundiam. A forma também separa: a arte é sempre um cartão em pé, com céu escuro; a logo não tem moldura.
 - **O símbolo sempre se lê.** Cor com contraste menor que 2:1 contra o fundo ou o padrão fica desligada no editor.
 - **Abaixo de 28 px** saem padrão e borda, e o símbolo cresce.
-- **Cor livre só aqui.** Logo não é estado: verde, amarelo e vermelho num logo de lab não avisam nada, porque ele vem sempre ao lado do nome.
+- **Cor livre só aqui.** Logo não é estado: verde, amarelo e vermelho numa logo de lab não avisam nada, porque ela vem sempre ao lado do nome.
 - **O letreiro 3D não muda.** O emblema do campus continua sendo uma das seis peças do Blender.
 
 ## O jogo na tela: campus com janelas flutuantes

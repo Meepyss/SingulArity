@@ -1,14 +1,16 @@
 class_name LogoLab
 extends Control
-## Logo de um laboratório, desenhado em SVG a partir das peças escolhidas (ver
+## Logo de um laboratório, desenhada em SVG a partir das peças escolhidas (ver
 ## LogoSystem). A inicial do nome é a única peça escrita com a fonte do jogo.
 
 ## Abaixo disto o padrão e a borda viram ruído: ficam só forma, fundo e símbolo.
 const LADO_COM_DETALHE := 28
-## Escala do símbolo no logo pequeno: maior, e sem ligar para a escolhida.
+## Escala do símbolo na logo pequena: maior, e sem ligar para a escolhida.
 const ESCALA_PEQUENA := 1.5
 ## Tamanho da inicial em relação ao logo, antes da escala escolhida.
 const LETRA := 0.5
+
+const CACHE_MAX := 400
 
 static var _cache := {}
 
@@ -28,7 +30,7 @@ func _init(data: DataRegistry, logo: Dictionary, nome: String, lado: int, lab_id
 	mostrar(logo, nome)
 
 
-## O logo de um lab da partida aberta.
+## A logo de um lab da partida aberta.
 static func do_lab(lab_id: String, lado: int) -> LogoLab:
 	var sim := GameState.sim
 	var nome := SpotlightSystem.lab_name(sim, lab_id)
@@ -50,7 +52,7 @@ func _draw() -> void:
 	var lado := custom_minimum_size.x
 	var fundo := UIKit.lab_color(_lab)
 	draw_texture_rect(textura(_data, _logo, fundo, int(lado)), Rect2(Vector2.ZERO, custom_minimum_size), false)
-	if LogoSystem.option(_data, "symbol", _logo.symbol).path != "":
+	if LogoSystem.path_of(_data, _logo, "symbol") != "":
 		return
 	var letra := _nome.strip_edges().left(1).to_upper()
 	var fonte := UIKit.heading_font
@@ -63,7 +65,13 @@ func _draw() -> void:
 
 
 static func _escala(data: DataRegistry, logo: Dictionary, detalhe: bool) -> float:
-	return (float(LogoSystem.option(data, "size", logo.size).scale) if detalhe else ESCALA_PEQUENA) * float(LogoSystem.option(data, "shape", logo.shape).fit)
+	var cabe := 1.0 if LogoSystem.is_free(logo, "shape") else float(LogoSystem.option(data, "shape", logo.shape).fit)
+	return (float(LogoSystem.option(data, "size", logo.size).scale) if detalhe else ESCALA_PEQUENA) * cabe
+
+
+## Do desenho do símbolo, centrado no zero, para a grade de 48 da logo.
+static func posicao_do_simbolo(data: DataRegistry, logo: Dictionary) -> Transform2D:
+	return Transform2D(deg_to_rad(_giro(data, logo)), Vector2.ONE * _escala(data, logo, true), 0.0, Vector2(24, 24))
 
 
 static func _giro(data: DataRegistry, logo: Dictionary) -> float:
@@ -74,6 +82,8 @@ static func textura(data: DataRegistry, logo: Dictionary, lab: Color, lado: int)
 	var corpo := svg(data, logo, lab, lado >= LADO_COM_DETALHE)
 	var chave := "%d|%s" % [lado, corpo]
 	if not _cache.has(chave):
+		if _cache.size() >= CACHE_MAX:
+			_cache.clear()  # arrastar um vértice gera um desenho por movimento
 		var img := Image.new()
 		# O dobro de pontos: continua nítido com a interface em 125%.
 		img.load_svg_from_string(corpo, lado * 2.0 / 48.0)
@@ -83,8 +93,8 @@ static func textura(data: DataRegistry, logo: Dictionary, lab: Color, lado: int)
 
 static func svg(data: DataRegistry, logo: Dictionary, lab: Color, detalhe: bool = true) -> String:
 	var c := LogoSystem.colors(data, logo, lab)
-	var forma: String = LogoSystem.option(data, "shape", logo.shape).path
-	var simbolo := LogoSystem.option(data, "symbol", logo.symbol)
+	var forma: String = LogoSystem.path_of(data, logo, "shape")
+	var simbolo := LogoSystem.path_of(data, logo, "symbol")
 	var b := "<clipPath id='forma'><path d='%s'/></clipPath><path d='%s' fill='%s'/>" % [forma, forma, _hex(c.color)]
 	if detalhe:
 		b += "<g clip-path='url(#forma)'>"
@@ -97,13 +107,14 @@ static func svg(data: DataRegistry, logo: Dictionary, lab: Color, detalhe: bool 
 			b += "<path d='%s' fill='none' stroke='%s' stroke-width='%s'/>" % [forma, _hex(cor), float(w) * 2.0]
 			cor = c.color if cor == c.ink else c.ink
 		b += "</g>"
-	# Fio neutro: logo branco não some no card claro, nem preto no tema escuro.
+	# Fio neutro: logo branca não some no card claro, nem preto no tema escuro.
 	b += "<path d='%s' fill='none' stroke='%s' stroke-width='1' opacity='0.4'/>" % [forma, _hex(UIKit.MUTED)]
-	if simbolo.path != "":
+	if simbolo != "":
 		b += "<g transform='translate(24 24) rotate(%s) scale(%s)' fill='%s'><path d='%s' fill-rule='evenodd'/>" % [
-			_giro(data, logo), _escala(data, logo, detalhe), _hex(c.ink), simbolo.path]
-		if simbolo.has("over"):
-			b += "<path d='%s'/>" % simbolo.over
+			_giro(data, logo), _escala(data, logo, detalhe), _hex(c.ink), simbolo]
+		var por_cima: String = LogoSystem.option(data, "symbol", logo.symbol).get("over", "")
+		if por_cima != "":
+			b += "<path d='%s'/>" % por_cima
 		b += "</g>"
 	return "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'>%s</svg>" % b
 
