@@ -9,6 +9,9 @@ extends RefCounted
 ##   {"metric": "office", "is": "garagem"}   igual a este texto
 ##   "past": true na condição                valeu em algum mês fechado
 ##   "streak": 12 na conquista               vale nos últimos 12 meses fechados
+## Use "streak": 1 quando as condições misturam o que fecha no mês (receita,
+## mercado) com o que muda na hora (pessoas, filosofia): sem isso, demitir gente
+## depois de um mês bom cumpriria a meta sem nenhum mês ter fechado assim.
 ##
 ## `state.achievements` guarda conquista -> data. A coleção do jogador, que
 ## atravessa as partidas, é da interface (ver Colecao).
@@ -96,8 +99,10 @@ static func _streak(sim: Simulation, def: Dictionary) -> int:
 ## Quanto falta: {value, target, metric}. `metric` vazia = o valor conta meses ou
 ## condições. {} quando não há meio-termo, como nos finais.
 static func progress(sim: Simulation, def: Dictionary, row: Dictionary) -> Dictionary:
-	if def.has("streak"):
+	if int(def.get("streak", 0)) > 1:
 		return {"value": _streak(sim, def), "target": int(def.streak), "metric": "", "unit": "meses"}
+	if def.has("streak"):
+		row = sim.state.history[-1] if not sim.state.history.is_empty() else {}
 	if def.conditions.size() > 1:
 		return {"value": def.conditions.filter(func(c): return _holds(sim, c, row)).size(), "target": def.conditions.size(), "metric": "", "unit": "condições"}
 	var c: Dictionary = def.conditions[0]

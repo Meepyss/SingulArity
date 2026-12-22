@@ -91,6 +91,16 @@ func test_meses_seguidos_e_passado() -> void:
 	assert_true(AchievementSystem.is_met(sim, volta, {"caixa": 20}))
 
 
+## Demitir depois de um mês bom não vale: a meta é um mês fechado assim.
+func test_equipe_enxuta_precisa_do_mes_inteiro() -> void:
+	var def := data.get_item("achievement", "equipe_enxuta")
+	sim.state.history = [{"revenue": 20000000, "headcount": 11}]
+	assert_false(AchievementSystem.is_met(sim, def, {"revenue": 20000000, "headcount": 10}))
+	assert_eq(AchievementSystem.progress(sim, def, {}).value, 1)
+	sim.state.history.append({"revenue": 20000000, "headcount": 10})
+	assert_true(AchievementSystem.is_met(sim, def, {}))
+
+
 func test_fim_de_jogo_entrega_o_final() -> void:
 	sim.state.cash = -999000000
 	sim.advance_months(12)
