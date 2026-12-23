@@ -229,7 +229,7 @@ static func _maybe_raid(sim: Simulation) -> void:
 	var rng := sim.rng.stream("customers")
 	if best == "" or rng.randf() >= raid_chance(sim, best):
 		return
-	var slice := clampf((float(k.slice_base) + float(k.slice_per_edge) * edge(sim, best) + float(k.slice_per_share) * s.market_share) * float(level(sim).steal_mult) * rng.randf_range(0.8, 1.2), 0.02, float(k.slice_max))
+	var slice := clampf((float(k.slice_base) + float(k.slice_per_edge) * edge(sim, best) + float(k.slice_per_share) * s.market_share) * float(level(sim).steal_mult) * rng.randf_range(1.0 - float(k.slice_spread), 1.0 + float(k.slice_spread)), float(k.slice_min), float(k.slice_max))
 	var value := int(_income(sim) * slice)
 	s.customers.last_raid = sim.clock.date.to_iso()
 	s.customers.raids_total = int(s.customers.raids_total) + 1

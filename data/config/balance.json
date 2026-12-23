@@ -529,6 +529,8 @@
 			"slice_base": 0.1,
 			"slice_per_edge": 0.15,
 			"slice_per_share": 0.2,
+			"slice_spread": 0.2,
+			"slice_min": 0.02,
 			"slice_max": 0.4,
 			"cover_months": 3,
 			"cut_share": 0.15,

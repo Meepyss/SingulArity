@@ -251,12 +251,12 @@ static func tick_month(sim: Simulation) -> void:
 	var b := active(sim)
 	if b.is_empty():
 		return
-	if int(b.months_left) <= 0:
-		_resolve(sim)
-	elif sim.state.cash < 0:
+	if sim.state.cash < 0:
 		var applied := ReputationSystem.apply(sim, {"public": -float(cfg(sim).broke_public)}, "Aposta abandonada: %s" % def_of(sim, b.bet_id).name)
 		sim.notify("O caixa acabou e a aposta %s caiu. Os %s já pagos se perderam, com %s." % [def_of(sim, b.bet_id).name, FinanceSystem.format_money_short(b.paid), ReputationSystem.describe(applied)], "error", true)
 		_close(sim, BROKE)
+	elif int(b.months_left) <= 0:
+		_resolve(sim)
 
 
 static func _resolve(sim: Simulation) -> void:

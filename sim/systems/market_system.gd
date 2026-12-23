@@ -178,10 +178,16 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 	}
 
 
-## Parte dos clientes do jogador que está presa neste rival.
+## Parte dos clientes do jogador presa neste rival. Se os contratos passam do
+## limite, cada rival fica com a sua proporção dele.
 static func _gone_to(sim: Simulation, lab_id: String, limit: float) -> float:
-	var mine: float = sim.state.customers.gone.reduce(func(a, g): return a + (float(g.slice) if g.rival_id == lab_id else 0.0), 0.0)
-	return minf(mine, limit)
+	var all := 0.0
+	var mine := 0.0
+	for g in sim.state.customers.gone:
+		all += float(g.slice)
+		if g.rival_id == lab_id:
+			mine += float(g.slice)
+	return mine * minf(1.0, limit / all) if all > 0.0 else 0.0
 
 
 ## Previsão para o painel de preço: mês corrente, preço hipotético.

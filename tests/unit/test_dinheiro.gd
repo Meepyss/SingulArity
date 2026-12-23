@@ -116,6 +116,16 @@ func test_mes_no_vermelho_derruba_a_aposta() -> void:
 	assert_eq(BetSystem.monthly_cost(sim), 0)
 
 
+func test_ultima_parcela_sem_caixa_tambem_derruba() -> void:
+	_modelo(60.0)
+	sim.start_bet("salto_de_pesquisa")
+	BetSystem.active(sim).months_left = 0
+	sim.state.cash = -1
+	BetSystem.tick_month(sim)
+	assert_eq(sim.state.bets.log.back().result, BetSystem.BROKE)
+	assert_true(sim.state.bets.perks.is_empty())
+
+
 # --- Atendimento --------------------------------------------------------------
 
 func test_atendimento_pesa_mais_no_lab_grande_e_no_nivel_melhor() -> void:
@@ -179,6 +189,13 @@ func test_sem_resposta_os_clientes_vao_para_o_rival_e_voltam() -> void:
 	var livre := MarketSystem.simulate(sim, sim.clock.date, 2.0)
 	assert_almost_eq(preso.player_demand_target, livre.player_demand_target * 0.75, 1.0)
 	assert_true(preso.demand.helix > livre.demand.helix)
+
+
+func test_rivais_recebem_so_o_que_o_jogador_perdeu() -> void:
+	sim.state.customers.gone = [{"rival_id": "helix", "slice": 0.4, "until": "2099-01-01"}, {"rival_id": "vanta", "slice": 0.4, "until": "2099-01-01"}]
+	assert_almost_eq(CustomerSystem.gone_share(sim), 0.6, 0.0001)
+	assert_almost_eq(MarketSystem._gone_to(sim, "helix", 0.6), 0.3, 0.0001)
+	assert_almost_eq(MarketSystem._gone_to(sim, "vanta", 0.6), 0.3, 0.0001)
 
 
 func test_prazo_vencido_deixa_ir() -> void:
