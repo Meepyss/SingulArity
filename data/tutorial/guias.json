@@ -66,7 +66,9 @@
 			{"title": "Quando encerrar", "text": "O contrato cobra o volume inteiro mesmo sem o que tratar. Olhe a coluna do que ainda pode melhorar antes de fechar por muito tempo."}
 		]},
 		{"id": "Compute/datacenter", "points": [
-			{"title": "Datacenter próprio", "text": "Construir custa à vista e leva meses. Pronto, você compra GPUs (preço de {cfg:infra.purchase_months} meses de aluguel) e paga só energia e manutenção. Comprar por aqui já põe os racks no lugar, com refrigeração; para escolher a planta, use Construir, aba Datacenter. A entrega leva meses, mais para as gerações novas. O hardware fica preso à geração comprada e deprecia em {cfg:infra.depreciation_years} anos."}
+			{"title": "Datacenter próprio", "text": "O prédio custa à vista e abre na hora. Depois você compra GPUs (preço de {cfg:infra.purchase_months} meses de aluguel) e paga só energia e manutenção. Comprar por aqui já põe os racks no lugar, com refrigeração; para escolher a planta, use Construir, aba Datacenter. A entrega leva meses, mais para as gerações novas. O hardware fica preso à geração comprada e deprecia em {cfg:infra.depreciation_years} anos."},
+			{"title": "Lugares", "text": "Cada foto é um lugar, e os números comparam com o campus. Fora dele a rede aguenta prédios maiores, mas há terreno, licença e equipe local. Longe dos clientes, a API recebe menos compute; o treino não perde nada. Visitar mostra o lugar no mapa."},
+			{"title": "Energia e manutenção", "text": "O contrato de energia vale para todos os lugares, e cada um multiplica esse preço. O plano de manutenção muda quebras e prazo de conserto."}
 		]},
 		{"id": "Pesquisa", "points": [
 			{"title": "Pesquisa", "text": "Clique numa técnica para colocá-la na fila (os pré-requisitos entram junto). Clicar de novo leva ao topo. Técnicas \"global\" valem para todo modelo; técnicas \"modelo\" são escolhidas na spec de cada treino e quase sempre têm um custo."},

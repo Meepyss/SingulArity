@@ -87,7 +87,8 @@ var reputation_scars: Array = []     # [{axis, amount, source, date}] tetos abai
 var thresholds_active: Dictionary = {} # limiar -> data em que ligou
 var press: Array = []                 # [{date, kind, tone, text}] manchetes
 # Compute avançado
-var datacenters: Array = []           # [{id, tier, name, items, out, blackout}] (ver RackSystem)
+var datacenters: Array = []           # [{id, tier, name, site, items, out, blackout}] (ver RackSystem)
+var sites: Array = []                 # [{id, ready, paid, announced, tax_until}] terrenos fora do campus (ver SiteSystem)
 var owned_gpus: Array = []            # [{id, gpu_id, name, qty, pflops_each, power_kw, unit_price, bought, arrives}]
 var energy: Dictionary = {}           # {contract_id, price (por MWh), until}
 var upkeep: Dictionary = {}           # {plan, breaks, outages} (ver FaultSystem)
@@ -250,6 +251,8 @@ func _normalize_after_load() -> void:
 	for dc in datacenters:
 		for it in dc.get("items", []):
 			_ints(it, ["x", "z", "rot", "paid"])
+	for s in sites:
+		_ints(s, ["paid"])
 	_ints(campus, ["office_paid", "land"])
 	_ints(upkeep, ["breaks", "outages"])
 	_ints(campus.get("plot", {}), ["paid"])
@@ -370,6 +373,7 @@ func _base_metrics() -> Dictionary:
 		"incidents_total": incidents_total,
 		"owned_units": owned_gpus.reduce(func(acc, l): return acc + int(l.qty), 0),
 		"datacenters": datacenters.size(),
+		"dc_sites": sites.size(),
 		"dc_breaks": int(upkeep.get("breaks", 0)),
 		"dc_outages": int(upkeep.get("outages", 0)),
 		"office_blocks": campus.get("blocks", []).size(),
@@ -416,7 +420,7 @@ const _FIELDS := [
 	"era_id", "era_goals", "era_history", "pending_events", "event_log", "events_joined",
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
-	"datacenters", "owned_gpus", "energy", "upkeep", "suppliers", "supply_contracts", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
+	"datacenters", "sites", "owned_gpus", "energy", "upkeep", "suppliers", "supply_contracts", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
 	"campus", "lab_logos", "founder", "teams", "bonds", "summary",
 	"projects", "products", "internal", "projects_done", "automation", "tutorial", "achievements",
 ]

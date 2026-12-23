@@ -194,6 +194,8 @@ func _alerta(texto: String, termo: String, acao: Button = null) -> Control:
 func _trocar_aba(id: String) -> void:
 	_soltar_campo()
 	_aba = id
+	if id != "datacenter":
+		_campus.ir_para(SiteSystem.HOME)  # escritório só existe no campus
 	_movel = ""
 	_sala = ""
 	_campus.soltar()
@@ -471,7 +473,13 @@ func _guardado_na_mao(sim: Simulation) -> Dictionary:
 # --- Datacenter -------------------------------------------------------------------
 
 func _datacenter(sim: Simulation, lista: HBoxContainer) -> void:
-	for dc in sim.state.datacenters:
+	var predios := SiteSystem.buildings(sim, _campus.lugar)
+	if predios.is_empty():
+		var aviso := UIKit.vbox(0)
+		aviso.custom_minimum_size.x = 230
+		lista.add_child(aviso)
+		aviso.add_child(UIKit.wrap("Nenhum datacenter aqui. Construa um na aba Compute.", 13, UIKit.TEXT))
+	for dc in predios:
 		lista.add_child(_resumo_datacenter(sim, dc))
 	var pecas := ComputeSystem.available_offers(sim).slice(-3)
 	pecas.reverse()

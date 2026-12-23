@@ -537,7 +537,9 @@ static func assets_value(sim: Simulation) -> int:
 		total += int(r.paid)
 	total += SpaceSystem.invested(sim)
 	for dc in sim.state.datacenters:
-		total += int(sim.data.get_item("datacenter", dc.tier).build_cost)
+		total += SiteSystem.build_cost(sim, RackSystem.tier_of(sim, dc), dc.site)
+	for s in sim.state.sites:
+		total += int(s.paid)
 	for lot in sim.state.owned_gpus:
 		total += InfraSystem.resale_value(sim, lot) * int(lot.qty)
 	return total
