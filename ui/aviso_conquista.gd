@@ -14,6 +14,8 @@ const LARGURA := 460.0
 var _fila: Array = []  # [{def, nova}]
 var _resta := 0.0
 var _anim: Tween
+var _atual := {}
+var _segurando := false
 
 
 func _init() -> void:
@@ -29,7 +31,20 @@ func _init() -> void:
 ## `nova`: primeira vez em qualquer partida.
 func mostrar(def: Dictionary, nova: bool) -> void:
 	_fila.append({"def": def, "nova": nova})
-	if not visible:
+	if not visible and not _segurando:
+		_proxima()
+
+
+## Guarda os avisos enquanto uma cena corre, para não contar o fim dela. O que
+## estava na tela volta para a fila.
+func segurar(sim: bool) -> void:
+	if sim == _segurando:
+		return
+	_segurando = sim
+	if sim and visible:
+		_fila.push_front(_atual)
+		visible = false
+	elif not sim and not _fila.is_empty():
 		_proxima()
 
 
@@ -51,6 +66,7 @@ func _proxima() -> void:
 		visible = false
 		return
 	var item: Dictionary = _fila.pop_front()
+	_atual = item
 	var def: Dictionary = item.def
 	UIKit.clear(self)
 	var linha := UIKit.hbox(12)

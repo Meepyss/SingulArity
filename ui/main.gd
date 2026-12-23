@@ -100,6 +100,7 @@ func _ready() -> void:
 	EditorLogo.abridor = _show_logo_editor
 	get_window().content_scale_factor = Preferencias.escala()
 	Preferencias.aplicar_tela()
+	Preferencias.aplicar_som()
 	get_viewport().size_changed.connect(func(): _arrumar_pendente = true)
 	EventBus.day_passed.connect(func(_d): _on_day())
 	EventBus.paused_changed.connect(func(_p):
@@ -111,6 +112,7 @@ func _ready() -> void:
 	EventBus.sim_changed.connect(_mark_all_dirty)
 	EventBus.sim_notification.connect(_on_sim_notification)
 	EventBus.achieved.connect(_on_achieved)
+	EventBus.launched.connect(_on_launched)
 	EventBus.game_over.connect(func(_i): _show_game_over())
 	EventBus.notify.connect(_show_toast)
 	EventBus.game_saved.connect(func(path, ok, msg): _show_toast(("Salvo em " + path) if ok else ("Erro ao salvar: " + msg), "info" if ok else "error"))
@@ -299,6 +301,11 @@ func _build_ui() -> void:
 	_dock = Dock.new(PANELS, CARDS, alternar, abrir)
 	add_child(_dock)
 	_abas.add_child(_dock.tira)
+	_aviso = AvisoConquista.new()
+	_aviso.clicado.connect(func():
+		if _overlay == null:
+			abrir("Conquistas"))
+	add_child(_aviso)
 
 	for p in PANELS:
 		var corpo := _nova_janela(p[0], p[2], true)
@@ -320,12 +327,6 @@ func _build_ui() -> void:
 
 	_tutorial = Tutorial.new(self)
 	add_child(_tutorial)
-
-	_aviso = AvisoConquista.new()
-	_aviso.clicado.connect(func():
-		if _overlay == null:
-			abrir("Conquistas"))
-	add_child(_aviso)
 
 	_toast = UIKit.wrap("", 14, UIKit.TEXT)
 	_toast.visible = false
@@ -453,8 +454,9 @@ func _arrumar() -> void:
 		faixa.reset_size()
 		faixa.position.x = roundf((tela.x - faixa.size.x) / 2.0)
 	_barra.position.y = MARGEM
-	_aviso.position = Vector2(roundf((tela.x - AvisoConquista.LARGURA) / 2.0), _barra.position.y + _barra.size.y + MARGEM)
+	_aviso.position.x = roundf((tela.x - AvisoConquista.LARGURA) / 2.0)
 	_dock.position.y = tela.y - _dock.size.y - MARGEM
+	_encostar_tira()
 	var area := _area()
 	for nome in _janelas:
 		var j: Janela = _janelas[nome]
@@ -541,7 +543,9 @@ func _marcar_dock() -> void:
 
 
 ## As abas do grupo acompanham a janela aberta, também enquanto ela é arrastada.
+## O aviso de conquista desce para não cobrir a tira, que fica logo abaixo da barra.
 func _encostar_tira() -> void:
+	_aviso.position.y = _barra.position.y + _barra.size.y + MARGEM + (Dock.ALTURA_TIRA if _dock.tira.visible else 0.0)
 	var aberta := _painel_aberto()
 	if aberta != "":
 		_dock.tira.position = _janelas[aberta].position + Vector2(12, -Dock.ALTURA_TIRA)
@@ -581,6 +585,7 @@ func _abrir_menu_inicial(tela: String = "") -> void:
 	_overlay = menu
 	add_child(menu)
 	_mostrar_hud(false)
+	_aviso.limpar()
 	campus.camera.mexida = false
 	_arrumar_pendente = true
 
@@ -590,8 +595,6 @@ func _mostrar_hud(visivel: bool) -> void:
 		c.visible = visivel
 	if visivel:
 		_marcar_dock()
-	else:
-		_aviso.limpar()
 
 
 func _carregar(slot: String) -> void:
@@ -713,6 +716,32 @@ func _on_achieved(def: Dictionary) -> void:
 	if nova:
 		_novas.append(def.name)
 	_aviso.mostrar(def, nova)
+
+
+## Um modelo estreou. A partida já mudou; a cena só conta o que aconteceu.
+func _on_launched(relatorio: Dictionary) -> void:
+	if GameState.sim.state.is_game_over():
+		return
+	if not Preferencias.cena_lancamento():
+		_show_toast("%s lançado. %s" % [relatorio.modelo.name, " · ".join(DiaLancamento.frase_do_veredito(relatorio))], "success", 6.0)
+		return
+	var andando := not GameClock.is_paused()
+	_close_overlay()
+	GameClock.set_paused(true)
+	_aviso.segurar(true)
+	_toast.visible = false
+	_overlay_closable = false
+	_resume_after = andando
+	var cena := DiaLancamento.new(relatorio)
+	cena.terminou.connect(func(aba):
+		_dismiss_overlay()
+		if aba != "":
+			abrir(aba)
+		elif _painel_aberto() != "":
+			_janelas[_painel_aberto()].fechar())
+	_overlay = cena
+	add_child(cena)
+	_mostrar_hud(false)
 
 
 func _on_sim_notification(entry: Dictionary) -> void:
@@ -897,11 +926,12 @@ func _open_overlay(width: float = 760, closable: bool = false) -> VBoxContainer:
 
 func _close_overlay() -> void:
 	if _overlay != null and is_instance_valid(_overlay):
-		var menu := _overlay is MenuInicial
+		var sem_hud := _overlay is MenuInicial or _overlay is DiaLancamento
 		_overlay.queue_free()
 		_overlay = null
-		if menu:
+		if sem_hud:
 			_mostrar_hud(true)
+		_aviso.segurar(false)
 	_overlay = null
 
 

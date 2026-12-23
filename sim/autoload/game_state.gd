@@ -66,4 +66,5 @@ func _set_sim(new_sim: Simulation) -> void:
 	sim.notified.connect(EventBus.sim_notification.emit)
 	sim.changed.connect(EventBus.sim_changed.emit)
 	sim.achieved.connect(EventBus.achieved.emit)
+	sim.launched.connect(EventBus.launched.emit)
 	sim.game_over.connect(EventBus.game_over.emit)
