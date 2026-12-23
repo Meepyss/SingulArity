@@ -95,6 +95,12 @@ static func sides(edge: Vector3i) -> Array:
 	return [b - (Vector2i(1, 0) if edge.z == 0 else Vector2i(0, 1)), b]
 
 
+## A célula do lado de fora da porta.
+static func door_step(room: Dictionary) -> Vector2i:
+	var s := sides(Vector3i(room.door[0], room.door[1], room.door[2]))
+	return s[0] if rect_of(room).has_point(s[1]) else s[1]
+
+
 ## Linha -> true (parede) ou false (porta). A parede de fora do prédio não entra.
 ## Porta de uma sala abre também a parede que ela divide com a vizinha.
 static func walls(sim: Simulation, extra: Array = []) -> Dictionary:
@@ -223,13 +229,13 @@ static func build_error(sim: Simulation, kind: String, rect: Rect2i, door_step: 
 	var door := door_for(sim, rect, door_step)
 	if door.is_empty():
 		return "Não há lugar livre para a porta."
-	if not _all_reachable(sim, walls(sim, [{"x": rect.position.x, "z": rect.position.y, "w": rect.size.x, "d": rect.size.y, "door": door}])):
+	if not all_reachable(sim, walls(sim, [{"x": rect.position.x, "z": rect.position.y, "w": rect.size.x, "d": rect.size.y, "door": door}])):
 		return "Fecharia a passagem. Gire a porta com R ou deixe um corredor."
 	return CampusSystem._afford(sim, cost(sim, rect))
 
 
 ## Dá para andar da recepção a todas as células do prédio?
-static func _all_reachable(sim: Simulation, all_walls: Dictionary) -> bool:
+static func all_reachable(sim: Simulation, all_walls: Dictionary) -> bool:
 	var closed := {}
 	for e in all_walls:
 		if all_walls[e]:
@@ -308,7 +314,7 @@ static func move_door(sim: Simulation, uid: String) -> String:
 		var e: Vector3i = ring[(at + i) % ring.size()]
 		if e in options:
 			r.door = [e.x, e.y, e.z]
-			if _all_reachable(sim, walls(sim)):
+			if all_reachable(sim, walls(sim)):
 				return ""
 	r.door = before
 	return "Não há outro lugar livre para a porta."

@@ -119,6 +119,33 @@ func test_nao_devolve_espaco_com_movel() -> void:
 	assert_eq(sim.return_office_block(1), "")
 
 
+## No andar inteiro, uma sala no canto com a porta na parede da direita.
+func _sala_com_porta_para_o_lado(largura: int) -> void:
+	sim.cfg.works.room_days = 0
+	sim.cfg.works.room_days_per_cell = 0
+	assert_eq(sim.move_office("andar"), "")
+	SpaceSystem.open_all(sim)
+	assert_eq(sim.build_room("copa", 0, 0, largura, 5), "")
+	sim.state.campus.rooms[0].door = [largura, 2, 0]
+
+
+func test_nao_devolve_espaco_que_da_na_porta_de_uma_sala() -> void:
+	_sala_com_porta_para_o_lado(7)
+	assert_ne(sim.return_office_block(1), "", "a porta abriria para o apagado")
+	sim.state.campus.rooms[0].door = [3, 5, 1]
+	assert_eq(sim.return_office_block(1), "")
+
+
+func test_mudanca_leva_a_passagem_da_porta() -> void:
+	_sala_com_porta_para_o_lado(5)
+	var q := SpaceSystem.move_quote(sim, "predio")
+	assert_eq(q.erro, "")
+	assert_true(1 in q.blocos, "o espaço em frente da porta vai junto")
+	assert_eq(sim.state.campus.office, "andar", "olhar o preço não muda nada")
+	assert_eq(sim.move_office("predio"), "")
+	assert_true(RoomSystem.all_reachable(sim, RoomSystem.walls(sim)))
+
+
 func test_mudanca_aluga_os_espacos_da_planta() -> void:
 	SpaceSystem.open_all(sim)
 	sim.buy_item("mesa_simples", 5, 4)

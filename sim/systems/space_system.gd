@@ -127,7 +127,9 @@ static func _with_path(office: Dictionary, list: Array) -> Array:
 ## Blocos que a planta de hoje ocuparia em outro endereço.
 static func needed(sim: Simulation, office: Dictionary) -> Array:
 	var used := {}
-	for area in _used_areas(sim):
+	# A célula em frente de cada porta também: sem ela a sala ficaria trancada.
+	var doors := RoomSystem.rooms(sim).map(func(r): return Rect2i(RoomSystem.door_step(r), Vector2i.ONE))
+	for area in _used_areas(sim) + doors:
 		for b in _touched(office, area):
 			used[b] = true
 	if used.is_empty():
@@ -246,7 +248,22 @@ static func return_error(sim: Simulation, block: int) -> String:
 		return "O lab precisa de pelo menos um espaço."
 	if not _all_connected(o, rest):
 		return "Os espaços do fundo ficariam sem passagem."
+	if not _all_walkable(sim, o, rest):
+		return "Uma sala ficaria sem passagem. Mude a porta dela antes."
 	return ""
+
+
+## Com só estes blocos, neste endereço, dá para andar da recepção a todo canto?
+## Troca o endereço por um instante e devolve, para usar as mesmas regras de parede.
+static func _all_walkable(sim: Simulation, office: Dictionary, list: Array) -> bool:
+	var c: Dictionary = sim.state.campus
+	var now := [c.office, c.blocks]
+	c.office = office.id
+	c.blocks = list
+	var ok := RoomSystem.all_reachable(sim, RoomSystem.walls(sim))
+	c.office = now[0]
+	c.blocks = now[1]
+	return ok
 
 
 ## Cada bloco chega à recepção passando só por blocos da lista?
@@ -349,6 +366,10 @@ static func move_quote(sim: Simulation, office_id: String) -> Dictionary:
 	var room := Rect2i(0, 0, int(o.width), int(o.depth) - CampusSystem.RECEPTION_ROWS)
 	if out.erro == "" and _used_areas(sim).any(func(a): return not room.encloses(a)):
 		out.erro = "A planta de hoje não cabe lá."
+	if out.erro == "":
+		var there: Array = plot(sim).blocks if is_own(o) else out.blocos.map(func(b): return {"block": b, "ready": sim.clock.date.to_iso()})
+		if not _all_walkable(sim, o, there):
+			out.erro = "Uma sala ficaria sem passagem lá. Mude a porta dela antes."
 	if out.erro == "":
 		out.erro = CampusSystem._afford(sim, out.custo - out.volta)
 	return out
