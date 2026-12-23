@@ -586,7 +586,7 @@ static func pede(sim: Simulation, def: Dictionary) -> String:
 
 
 func _quadro_da_funcao(sim: Simulation, def: Dictionary) -> Control:
-	var b := _moldura_do_quadro(_foto_da_funcao(sim, def), str(def.name).trim_prefix("Sala de ").trim_prefix("Estúdio de ").get_slice(" e ", 0), _campus.item_na_mao() == "sala:" + def.id)
+	var b := _moldura_do_quadro(_foto_da_funcao(sim, def), str(def.name).trim_prefix("Sala de ").replace("Sala sem", "Sem").trim_prefix("Estúdio de ").get_slice(" e ", 0), _campus.item_na_mao() == "sala:" + def.id)
 	b.pressed.connect(func(): marcar(def.id))
 	_com_balao(b, def.name, [efeito_sala(def), pede(sim, def)])
 	return b
