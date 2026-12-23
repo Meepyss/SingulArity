@@ -65,6 +65,7 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | --- | --- | --- | --- |
 | 15/12 | Godot como motor | Bom para 2D e 3D, com linguagem parecida com Python | Menos material pronto que motores maiores |
 | 15/12 | Documentos em Markdown no repositório, para outros agents lerem | O plano anda junto com o código | O Claude Doc não se atualiza sozinho |
+| 23/12 | Toda feature nova é entregue com prints ou uma gravação. O pedido é do Rodrigo; quando usar cada um e onde anexar é proposta do Claude | Dá para ver e avaliar sem abrir o jogo | Cada entrega demora um pouco mais, para capturar e conferir |
 
 ## Em uso, sem confirmação do Rodrigo
 
