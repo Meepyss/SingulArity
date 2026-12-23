@@ -2,7 +2,7 @@ class_name Mudanca
 extends VBoxContainer
 ## Janela de mudança do escritório: uma foto por endereço, com tamanho e aluguel.
 ## Escolher um prédio mostra a conta antes de assinar: o que se ganha, o que fica
-## para trás e o que vai para o inventário. As fotos são maquetes do Blender.
+## para trás e o que vai para o inventário. Mudar ainda pede confirmação. As fotos são maquetes do Blender.
 
 ## Abre esta janela. Recebe o id de um endereço para ir direto à conta dele, ou "".
 static var abridor: Callable
@@ -16,6 +16,7 @@ const ALTURA := 372.0
 
 var _escolhido := ""
 var _terrenos := false
+var _confirmando := false
 
 
 func _init(escolhido: String = "") -> void:
@@ -36,7 +37,9 @@ static func resumo(area: int, aluguel: int) -> String:
 
 func refazer() -> void:
 	UIKit.clear(self)
-	if _escolhido != "":
+	if _confirmando:
+		_confirmar(GameState.sim)
+	elif _escolhido != "":
 		_conta(GameState.sim)
 	else:
 		_vitrine(GameState.sim)
@@ -149,11 +152,7 @@ func _conta(sim: Simulation) -> void:
 	c.add_child(HSeparator.new())
 	var moveis: int = sim.state.campus.items.size()
 	c.add_child(_aviso("produtos", UIKit.GOOD, "Vai para o inventário", "1 móvel" if moveis == 1 else "%d móveis" % moveis))
-	var salas := RoomSystem.rooms(sim).size()
-	var fica: Array = ["os espaços" if not SpaceSystem.is_own(agora) else "a construção"]
-	if salas > 0:
-		fica.append("1 sala" if salas == 1 else "%d salas" % salas)
-	c.add_child(_aviso("vender", UIKit.BAD, "Fica para trás", " e ".join(fica)))
+	c.add_child(_aviso("vender", UIKit.BAD, "Fica para trás", _fica(sim)))
 	if q.volta > 0:
 		c.add_child(_aviso("financas", UIKit.GOOD, "Venda do terreno de hoje", UIKit.money_short(q.volta)))
 	if q.erro != "":
@@ -166,9 +165,39 @@ func _conta(sim: Simulation) -> void:
 		refazer()))
 	pe.add_child(UIKit.spacer())
 	var ir := UIKit.button("Mudar por %s" % UIKit.money_short(q.custo), func():
+		_confirmando = true
+		refazer())
+	Obras.travar(ir, q.erro)
+	pe.add_child(ir)
+
+
+func _fica(sim: Simulation) -> String:
+	var salas := RoomSystem.rooms(sim).size()
+	var fica := "a construção" if SpaceSystem.is_own(CampusSystem.office(sim)) else "os espaços"
+	return fica if salas == 0 else fica + " e " + ("1 sala" if salas == 1 else "%d salas" % salas)
+
+
+## Última chance: mudar não tem volta. Fica nesta janela, para "Voltar" cair na conta.
+func _confirmar(sim: Simulation) -> void:
+	var o := sim.data.get_item("office", _escolhido)
+	var perde := SpaceSystem.lost_on_move(sim)
+	var c := UIKit.vbox(14)
+	c.custom_minimum_size.x = 520
+	add_child(c)
+	c.add_child(UIKit.heading("Mudar para %s?" % o.name, 20))
+	c.add_child(UIKit.wrap("▲ Você vai perder tudo o que construiu aqui. Não dá para desfazer.", 16, UIKit.BAD))
+	c.add_child(_aviso("vender", UIKit.BAD, "Você perde", _fica(sim) + (" (%s já pagos)" % UIKit.money_short(perde) if perde > 0 else "")))
+	c.add_child(_aviso("produtos", UIKit.GOOD, "Você mantém", "os móveis, no inventário"))
+	var pe := UIKit.hbox(8)
+	c.add_child(pe)
+	pe.add_child(UIKit.button("Voltar", func():
+		_confirmando = false
+		refazer()))
+	pe.add_child(UIKit.spacer())
+	var ir := UIKit.button("Mudar e perder a obra", func():
 		if UIKit.act(GameState.sim.move_office(o.id)):
 			mudou.emit())
-	Obras.travar(ir, q.erro)
+	ir.add_theme_color_override("font_color", UIKit.BAD)
 	pe.add_child(ir)
 
 

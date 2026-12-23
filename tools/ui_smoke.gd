@@ -574,6 +574,9 @@ func _check_mudanca(sim: Simulation) -> void:
 			_fail("A janela de mudança não cabe na interface maior: %s" % janela.get_combined_minimum_size())
 	var moveis: int = sim.state.campus.items.size()
 	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("Mudar por"))[0].pressed.emit()
+	if sim.state.campus.office == destino.id:
+		_fail("Mudar de prédio não pediu confirmação")
+	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Mudar e perder a obra")[0].pressed.emit()
 	if sim.state.campus.office != destino.id or _main._overlay != null or CampusSystem.stored(sim).size() != moveis:
 		_fail("Mudar de prédio não levou os móveis para o inventário")
 	_main.campus.atualizar()

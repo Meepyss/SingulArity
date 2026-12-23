@@ -294,6 +294,13 @@ static func _paid(list: Array) -> int:
 	return list.reduce(func(acc, b): return acc + int(b.paid), 0)
 
 
+## O que já foi pago no endereço de hoje e não volta na mudança: espaços, salas e
+## a parte da terra que a venda não cobre.
+static func lost_on_move(sim: Simulation) -> int:
+	var c: Dictionary = sim.state.campus
+	return _paid(blocks(sim)) + _paid(c.rooms) + int(c.land) - int(int(c.land) * float(sim.cfg.land.resale))
+
+
 static func plot_value(sim: Simulation) -> int:
 	return int(int(plot(sim).get("paid", 0)) * float(sim.cfg.land.resale)) + int(_paid(plot(sim).get("blocks", [])) * float(CampusSystem.cfg(sim).resale_share))
 

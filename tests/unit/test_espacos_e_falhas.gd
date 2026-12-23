@@ -104,6 +104,16 @@ func test_mudanca_abre_um_lugar_maior_que_o_antigo_inteiro() -> void:
 	assert_ne(sim.move_office("garagem"), "", "não tem volta")
 
 
+func test_aviso_da_mudanca_soma_o_que_nao_volta() -> void:
+	assert_eq(sim.move_office("andar"), "")
+	var espacos := SpaceSystem._paid(SpaceSystem.blocks(sim))
+	assert_eq(SpaceSystem.lost_on_move(sim), espacos, "móvel não entra: vai para o inventário")
+	assert_eq(sim.build_room("simples", 0, 5, 3, 3), "")
+	assert_eq(SpaceSystem.lost_on_move(sim), espacos + int(sim.state.campus.rooms[0].paid))
+	sim.state.campus.land = 1000000
+	assert_eq(SpaceSystem.lost_on_move(sim), espacos + int(sim.state.campus.rooms[0].paid) + 200000, "a venda da terra devolve 80%")
+
+
 # --- Terreno próprio --------------------------------------------------------------
 
 func test_terreno_tem_preco_prazo_e_negociacao() -> void:

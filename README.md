@@ -265,6 +265,8 @@ As regras estão em `SpaceSystem` (`sim/systems/space_system.gd`), os prédios e
 | Terreno e blocos próprios | O terreno volta por 80%; os blocos ficam para trás |
 | Datacenters | Não mudam |
 
+Antes de mudar, o jogo avisa que a obra se perde, diz quanto já foi pago nela e pede confirmação.
+
 O prédio novo abre com os primeiros espaços já alugados, sempre mais área que o antigo inteiro. Entre alugados, só se muda para um maior. Quem fica sem mesa rende menos, então a barra já abre no Inventário, e "Arrumar por mim" põe tudo no chão.
 
 ![Prédio novo vazio, com o inventário na barra](docs/img/mudar-inventario.png)

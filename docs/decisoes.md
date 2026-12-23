@@ -45,6 +45,7 @@ Atualizado em 23/12/2026. As datas seguem o horário de Brasília. Ganhos e cust
 | 21/12 | Tema claro | Combina com o campus | Painel e campus se separam menos |
 | 22/12 | O essencial primeiro em cada aba, com mais gráfico e menos texto | Leitura rápida | As abas mudam uma por vez, então há dois formatos por enquanto |
 | 23/12 | Construir mostra uma categoria e uma coisa por vez: foto e preço no catálogo, o resto só no balão do mouse. O pedido de menos texto é do Rodrigo; o desenho é proposta do Claude | A barra se lê pelas fotos e cobre menos campus | O efeito de cada móvel pede passar o mouse, e item que ainda não se pode comprar não aparece |
+| 23/12 | Mudar de prédio pede confirmação, com aviso do que se perde. O pedido é do Rodrigo | Ninguém perde a obra sem querer | Um clique a mais numa ação rara |
 | 23/12 | A escolha do prédio é uma vitrine com a foto de cada um, modelada no Blender. O pedido é do Rodrigo | O próximo endereço vira um objetivo que se vê | Oito maquetes para manter; endereço novo pede a dele |
 | 22/12 | Menos explicação nas telas; ela vai para o tutorial | Telas limpas | Quem pula o tutorial depende do "?" |
 | 22/12 | A árvore de pesquisa é uma rede neural | Progresso visível de relance | As colunas deixam de ser anos |
