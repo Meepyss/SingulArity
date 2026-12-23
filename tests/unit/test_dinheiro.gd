@@ -126,6 +126,22 @@ func test_ultima_parcela_sem_caixa_tambem_derruba() -> void:
 	assert_true(sim.state.bets.perks.is_empty())
 
 
+func test_previsao_do_caixa_bate_com_a_conta() -> void:
+	var q := BetSystem.quote(sim, "salto_de_pesquisa")
+	var f := BetSystem.forecast(sim, "salto_de_pesquisa")
+	assert_eq(f.months.size(), int(q.months) + 1)
+	assert_eq(int(f.without[-1]) - int(f.with[-1]), int(q.total))
+	assert_true(f.won.is_empty(), "não devolve dinheiro")
+	_ano(2020)
+	f = BetSystem.forecast(sim, "assistente_nacional")
+	assert_almost_eq(float(f.won[-1] - f.with[-1]), BetSystem.quote(sim, "assistente_nacional").total * 1.7, 24.0)
+	var antes: int = BetSystem.forecast(sim, "salto_de_pesquisa").with[0]
+	sim.start_bet("salto_de_pesquisa")
+	f = BetSystem.forecast(sim, "salto_de_pesquisa")
+	assert_eq(int(f.with[0]), antes, "a entrada já saiu da previsão")
+	assert_true(f.without.is_empty())
+
+
 # --- Atendimento --------------------------------------------------------------
 
 func test_atendimento_pesa_mais_no_lab_grande_e_no_nivel_melhor() -> void:

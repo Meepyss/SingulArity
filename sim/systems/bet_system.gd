@@ -70,14 +70,35 @@ static func quit_fee(sim: Simulation) -> int:
 	return int(remaining(sim) * float(cfg(sim).quit_share))
 
 
-## Caixa no fim da aposta se todo mês repetir o resultado do último.
-static func cash_after(sim: Simulation, bet_id: String) -> int:
+## Caixa mês a mês se todo mês repetir o resultado do último: {months, without,
+## with, won}. `without` só existe antes de assinar, e `won` só na aposta que
+## devolve dinheiro, com os meses em que ele entra.
+static func forecast(sim: Simulation, bet_id: String) -> Dictionary:
+	var def := def_of(sim, bet_id)
+	var b := active(sim)
+	var running: bool = b.get("bet_id", "") == bet_id
 	var q := quote(sim, bet_id)
+	var left := int(b.months_left) if running else int(q.months)
+	var part := int(b.installment) if running else int(q.installment)
+	var upfront := 0 if running else int(q.upfront)
+	var back := float(b.total if running else q.total) * float(def.reward.get("income_mult", 0.0))
+	var back_months := int(def.reward.get("months", 0)) if back > 0.0 else 0
 	var pace := 0
 	if not sim.state.statements.is_empty():
 		var row: Dictionary = sim.state.statements.back()
-		pace = int(row.net_income) + int(row.depreciation) + int(row.get("bets", 0)) - int(row.get("bet_income", 0))
-	return sim.state.cash - InfraSystem.committed(sim) - int(q.total) + pace * int(q.months)
+		pace = int(row.net_income) + int(row.depreciation) + int(row.get("bets", 0))
+	var cash := sim.state.cash - InfraSystem.committed(sim) - int(sim.state.month_acc.get("bets", 0))
+	var out := {"months": [], "without": [], "with": [], "won": []}
+	for i in left + back_months + 1:
+		var free := cash + pace * i
+		var paying := free - upfront - part * mini(i, left)
+		out.months.append(InvestorSystem._plus_months(sim.clock.date, i).to_year_month())
+		out.with.append(paying)
+		if not running:
+			out.without.append(free)
+		if back > 0.0:
+			out.won.append(paying + int(back / back_months) * maxi(0, i - left))
+	return out
 
 
 ## Meses que faltam para poder apostar de novo.

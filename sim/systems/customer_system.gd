@@ -214,20 +214,34 @@ static func tick_month(sim: Simulation) -> void:
 	_maybe_raid(sim)
 
 
-static func _maybe_raid(sim: Simulation) -> void:
+## O rival que ataca se o sorteio do mês deixar: {rival_id, chance, wait}, com os
+## meses que faltam para poder vir. Vazio = ninguém tem motivo para tentar.
+static func next_threat(sim: Simulation) -> Dictionary:
 	var s := sim.state
 	var k := cfg(sim)
-	var last := SimDate.from_iso(str(s.customers.last_raid))
-	if s.active_model().is_empty() or IncidentSystem.is_offline(sim) or s.market_share < float(k.raid_min_share) or _income(sim) < float(k.raid_min_income) \
-			or not s.customers.raids.is_empty() or (last != null and sim.clock.date.months_since(last) < int(k.raid_gap_months)):
-		return
+	if s.active_model().is_empty() or IncidentSystem.is_offline(sim) or s.market_share < float(k.raid_min_share) or _income(sim) < float(k.raid_min_income):
+		return {}
 	# Quem tem o melhor argumento ataca: o sorteio decide só se é este mês.
 	var best := ""
 	for r in RivalSystem.active_rivals(sim):
 		if not RivalSystem.latest_entry(sim, r.id).is_empty() and (best == "" or raid_chance(sim, r.id) > raid_chance(sim, best)):
 			best = r.id
+	if best == "":
+		return {}
+	var last := SimDate.from_iso(str(s.customers.last_raid))
+	return {"rival_id": best, "chance": raid_chance(sim, best),
+		"wait": maxi(0, int(k.raid_gap_months) - sim.clock.date.months_since(last)) if last != null else 0}
+
+
+static func _maybe_raid(sim: Simulation) -> void:
+	var s := sim.state
+	var k := cfg(sim)
+	var threat := next_threat(sim)
+	if threat.is_empty() or int(threat.wait) > 0 or not s.customers.raids.is_empty():
+		return
+	var best: String = threat.rival_id
 	var rng := sim.rng.stream("customers")
-	if best == "" or rng.randf() >= raid_chance(sim, best):
+	if rng.randf() >= float(threat.chance):
 		return
 	var slice := clampf((float(k.slice_base) + float(k.slice_per_edge) * edge(sim, best) + float(k.slice_per_share) * s.market_share) * float(level(sim).steal_mult) * rng.randf_range(1.0 - float(k.slice_spread), 1.0 + float(k.slice_spread)), float(k.slice_min), float(k.slice_max))
 	var value := int(_income(sim) * slice)
