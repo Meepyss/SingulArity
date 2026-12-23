@@ -97,6 +97,7 @@ func conferir() -> void:
 ## Outra partida: esquece o passo da anterior.
 func reiniciar() -> void:
 	_passo = ""
+	_montar({})
 	_card.visible = false
 	conferir()
 
@@ -157,10 +158,11 @@ func _montar(passo: Dictionary) -> void:
 ## Numa espera, o card diz o que falta e por que o relógio parou, e tem o botão
 ## que o solta. Só troca texto: refazer o card no meio de um clique o perderia.
 func _atualizar_espera() -> void:
-	if _andamento == null:
-		return
 	var sim := GameState.sim
-	_andamento.text = Roteiro.andamento(sim, Roteiro.atual(sim))
+	var passo := Roteiro.atual(sim)
+	if _andamento == null or not Roteiro.espera(passo):
+		return
+	_andamento.text = Roteiro.andamento(sim, passo)
 	_seguir.text = "▶ Seguir em 3x" if sim.clock.paused else "Acelerar para 3x"
 	_seguir.visible = sim.clock.paused or sim.clock.speed_index != 2
 

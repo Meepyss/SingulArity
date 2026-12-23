@@ -141,7 +141,13 @@ func _fim(sim: Simulation) -> bool:
 		return _falhar("O tutorial acabou sem um lab de pé: caixa %d" % sim.state.cash)
 	if _ainda_viria():
 		return _falhar("Terminar o tutorial não ficou lembrado")
-	print("Tutorial ok: %d passos, %d dias, caixa %s. Pulados por já estarem cumpridos: %s" % [_vistos.size(), _dias, sim.state.cash, faltou])
+	# Trocar de partida no meio de uma espera não pode deixar o card antigo vivo.
+	var resumo := "%d passos, %d dias, caixa %s" % [_vistos.size(), _dias, sim.state.cash]
+	_main._tutorial._montar(sim.data.get_item("tutorial_step", "esperar_pesquisa"))
+	root.get_node("GameState").new_game(7)
+	if _main._tutorial._andamento != null:
+		return _falhar("O card de espera sobrou da partida anterior")
+	print("Tutorial ok: %s. Pulados por já estarem cumpridos: %s" % [resumo, faltou])
 	quit(0)
 	return true
 
