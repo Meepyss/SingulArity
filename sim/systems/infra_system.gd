@@ -6,8 +6,9 @@ extends RefCounted
 ## paga por dia, troca de geração quando quiser. O caminho próprio é:
 ##
 ## 1. Construir um datacenter (`data/compute/datacenters.json`): custo à vista
-##    e meses de obra. Pronto, ele é um salão vazio com um limite de energia (kW)
-##    e um custo fixo mensal. O que vai dentro está no RackSystem.
+##    e pronto na hora. Ele é um salão vazio com um limite de energia (kW) e um
+##    custo fixo mensal. O que vai dentro está no RackSystem, e o que muda
+##    conforme o lugar, no SiteSystem.
 ## 2. Comprar GPUs de uma geração já lançada: preço = aluguel mensal ×
 ##    `purchase_months`. Chegam depois de `delivery_months`, mais demoradas
 ##    quanto mais nova a geração. Depois custam por mês só manutenção
@@ -31,6 +32,7 @@ static func ensure_state(sim: Simulation) -> void:
 	if sim.state.energy.is_empty():
 		sim.state.energy = {"contract_id": "spot", "price": base_energy_price(sim, sim.clock.date), "until": ""}
 	RackSystem.ensure_state(sim)
+	SiteSystem.ensure_state(sim)
 	FaultSystem.ensure_state(sim)
 	RackSystem.refresh(sim)
 
@@ -111,16 +113,19 @@ static func committed(sim: Simulation) -> int:
 	return int(sim.state.month_acc.get("capex", 0))
 
 
-static func build(sim: Simulation, tier_id: String) -> String:
+static func build(sim: Simulation, tier_id: String, site_id: String = SiteSystem.HOME) -> String:
 	var t := sim.data.get_item("datacenter", tier_id)
 	if t.is_empty():
 		return "Tipo de datacenter não encontrado."
 	if int(t.unlock_year) > sim.clock.date.year:
 		return "%s só fica disponível em %d." % [t.name, int(t.unlock_year)]
-	var cost := int(t.build_cost)
+	var err := SiteSystem.build_error(sim, t, site_id)
+	if err != "":
+		return err
+	var cost := SiteSystem.build_cost(sim, t, site_id)
 	if cost > sim.state.cash - committed(sim):
 		return "Caixa insuficiente: a obra custa %s." % FinanceSystem.format_money(cost)
-	sim.state.datacenters.append({"id": sim.state.new_id("dc"), "tier": t.id, "name": t.name,
+	sim.state.datacenters.append({"id": sim.state.new_id("dc"), "tier": t.id, "name": t.name, "site": site_id,
 		"items": [], "out": {}, "blackout": {}})
 	sim.state.month_acc["capex"] = committed(sim) + cost
 	sim.notify("%s pronto: %s kW esperando racks (Construir, aba Datacenter)." % [t.name, Simulation.fmt(float(t.power_kw), 0)], "success")
@@ -135,7 +140,7 @@ static func unit_price(sim: Simulation, gpu: Dictionary) -> int:
 
 ## Compra racks já montados: o jogo escolhe o lugar e põe a refrigeração. Quem
 ## quer decidir a planta usa RackSystem.place.
-static func buy(sim: Simulation, gpu_id: String, qty: int) -> String:
+static func buy(sim: Simulation, gpu_id: String, qty: int, site_id: String = "") -> String:
 	var g := sim.data.get_item("gpu", gpu_id)
 	if g.is_empty():
 		return "Geração de GPU não encontrada."
@@ -143,7 +148,7 @@ static func buy(sim: Simulation, gpu_id: String, qty: int) -> String:
 		return "%s só fica disponível em %d." % [g.name, int(g.unlock_year)]
 	if qty <= 0:
 		return "Quantidade precisa ser positiva."
-	return RackSystem.buy_mounted(sim, gpu_id, qty)
+	return RackSystem.buy_mounted(sim, gpu_id, qty, site_id)
 
 
 ## Meses entre a compra e a chegada: GPU recém-lançada tem fila.
@@ -236,9 +241,9 @@ static func _sum_out(sim: Simulation, key: String) -> float:
 # --- Custos ----------------------------------------------------------------------------------
 
 static func energy_cost(sim: Simulation) -> float:
-	var kw := 0.0
+	var kw := 0.0  # já pesado pelo preço de cada lugar
 	for dc in sim.state.datacenters:
-		kw += RackSystem.running_kw(sim, dc)
+		kw += RackSystem.running_kw(sim, dc) * SiteSystem.energy_mult(sim, dc.site)
 	return kw * float(cfg(sim).hours_per_month) / 1000.0 * energy_price(sim)
 
 
@@ -256,7 +261,7 @@ static func maintenance_cost(sim: Simulation) -> float:
 
 
 static func fixed_cost(sim: Simulation) -> float:
-	var total := 0.0
+	var total := SiteSystem.crew_cost(sim)
 	for dc in sim.state.datacenters:
 		total += float(sim.data.get_item("datacenter", dc.tier).monthly_fixed)
 	return total
@@ -284,4 +289,5 @@ static func depreciation(sim: Simulation, date: SimDate = null) -> int:
 
 static func tick_month(sim: Simulation, date: SimDate) -> void:
 	_update_energy(sim, date)
+	SiteSystem.tick_month(sim)
 	FaultSystem.tick_month(sim)

@@ -4,10 +4,10 @@ extends RefCounted
 ##
 ## Todo dia 1, cada peça ligada pode quebrar:
 ##
-##     chance = base × plano × (1 + anos × `failure_age_per_year`) × calor
+##     chance = base × plano × (1 + anos × `failure_age_per_year`) × calor ÷ clima
 ##
 ## `calor` só vale para racks: vai de 1 (frio) a `failure_heat_mult` (sem
-## refrigeração). Peça quebrada (`down` = dia em que volta) para de funcionar: o
+## refrigeração); `clima` é o `cooling_mult` do lugar. Peça quebrada (`down` = dia em que volta) para de funcionar: o
 ## refrigerador deixa os vizinhos esquentarem, o switch derruba o grupo dele, o
 ## transformador deixa o prédio sem parte da energia e a refrigeração líquida
 ## vaza nos racks encostados. O conserto custa peças e sai sozinho no prazo do
@@ -71,7 +71,7 @@ static func in_blackout(dc: Dictionary) -> bool:
 	return not dc.get("blackout", {}).is_empty()
 
 
-static func failure_chance(sim: Simulation, it: Dictionary) -> float:
+static func failure_chance(sim: Simulation, it: Dictionary, climate: float = 1.0) -> float:
 	var rack: bool = it.lot != ""
 	var years := 0.0
 	if rack:
@@ -79,7 +79,7 @@ static func failure_chance(sim: Simulation, it: Dictionary) -> float:
 	else:
 		years = maxf(0.0, sim.clock.date.months_since(SimDate.from_iso(str(it.bought))) / 12.0)
 	var chance := float(cfg(sim).rack_failure) if rack else float(RackSystem.def_of(sim, it.item_id).get("failure", 0.0))
-	chance *= float(plan(sim).failure_mult) * (1.0 + years * float(cfg(sim).failure_age_per_year))
+	chance *= float(plan(sim).failure_mult) / climate * (1.0 + years * float(cfg(sim).failure_age_per_year))
 	return chance * (lerpf(float(cfg(sim).failure_heat_mult), 1.0, float(it.cool)) if rack else 1.0)
 
 
@@ -168,10 +168,11 @@ static func _break(sim: Simulation, it: Dictionary) -> void:
 static func _wear(sim: Simulation, dc: Dictionary, rng: RandomNumberGenerator) -> void:
 	var new := []
 	var leaked := 0
+	var climate := RackSystem.climate_of(sim, dc)
 	for it in dc.items:
 		if is_down(it) or (it.lot != "" and not RackSystem.has_arrived(sim, RackSystem.lot_of(sim, it))):
 			continue
-		if rng.randf() < failure_chance(sim, it):
+		if rng.randf() < failure_chance(sim, it, climate):
 			_break(sim, it)
 			new.append(it)
 			var reach := int(RackSystem.def_of(sim, it.item_id).get("leak_reach", 0))
@@ -195,7 +196,7 @@ static func _wear(sim: Simulation, dc: Dictionary, rng: RandomNumberGenerator) -
 
 
 static func _grid(sim: Simulation, dc: Dictionary, rng: RandomNumberGenerator) -> void:
-	var hit := rng.randf() < float(cfg(sim).outage_chance)
+	var hit := rng.randf() < float(cfg(sim).outage_chance) * float(SiteSystem.site_of(sim, dc).outage_mult)
 	if not hit or in_blackout(dc) or not dc.items.any(func(it): return it.on):
 		return
 	var long: Array = cfg(sim).outage_long_days
@@ -208,11 +209,12 @@ static func _grid(sim: Simulation, dc: Dictionary, rng: RandomNumberGenerator) -
 	# O pior dia da queda: a bateria pode não chegar até o fim.
 	var lost := 0.0
 	var dark := 0
+	var serving := float(SiteSystem.site_of(sim, dc).serving)
 	for day in days:
 		var on := RackSystem.powered(sim, dc, backup_kw(sim, dc, day))
 		var off := was_on.filter(func(it): return not on.has(it.id))
 		dark = maxi(dark, off.size())
-		lost += off.reduce(func(acc, it): return acc + float(RackSystem.def_of(sim, it.item_id).pflops) * RackSystem.performance(sim, it), 0.0) / days
+		lost += off.reduce(func(acc, it): return acc + float(RackSystem.def_of(sim, it.item_id).pflops) * RackSystem.performance(sim, it), 0.0) * serving / days
 	var how_long := "por 1 dia" if days == 1 else "por %d dias" % days
 	if dark == 0:
 		sim.notify("Queda de energia em %s %s: a reserva segurou tudo." % [dc.name, how_long], "success")

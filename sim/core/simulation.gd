@@ -98,6 +98,7 @@ func _on_day_passed(date: SimDate) -> void:
 	if state.is_game_over():
 		return
 	SpaceSystem.tick_day(self)
+	SiteSystem.tick_day(self)
 	RackSystem.tick_day(self)
 	FinanceSystem.accrue_day(self, date)
 	AutomationSystem.tick_day(self)
@@ -362,11 +363,18 @@ func negotiate_supplier(supplier_id: String) -> String:
 func codevelop_gpu(supplier_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else SupplierSystem.codevelop(self, supplier_id))
 
-func build_datacenter(tier_id: String) -> String:
-	return _done(_blocked() if _blocked() != "" else InfraSystem.build(self, tier_id))
+func build_datacenter(tier_id: String, site_id: String = SiteSystem.HOME) -> String:
+	return _done(_blocked() if _blocked() != "" else InfraSystem.build(self, tier_id, site_id))
 
-func buy_gpus(gpu_id: String, qty: int) -> String:
-	return _done(_blocked() if _blocked() != "" else InfraSystem.buy(self, gpu_id, qty))
+func buy_site(site_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else SiteSystem.buy(self, site_id))
+
+func sell_site(site_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else SiteSystem.sell(self, site_id))
+
+## `site_id` vazio usa o primeiro prédio com espaço, em qualquer lugar.
+func buy_gpus(gpu_id: String, qty: int, site_id: String = "") -> String:
+	return _done(_blocked() if _blocked() != "" else InfraSystem.buy(self, gpu_id, qty, site_id))
 
 func sell_gpus(lot_id: String, qty: int = 0) -> String:
 	return _done(_blocked() if _blocked() != "" else InfraSystem.sell(self, lot_id, qty))

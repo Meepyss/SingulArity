@@ -1,0 +1,25 @@
+{
+	"type": "dc_site",
+	"items": [
+		{"id": "campus", "name": "Campus do lab", "order": 0, "land_price": 0, "license_months": 0, "grid_kw": 13000,
+		 "build_mult": 1.0, "energy_mult": 1.0, "cooling_mult": 1.0, "outage_mult": 1.0, "serving": 1.0, "crew_monthly": 0, "tax_chance": 0.0, "scene": "campus",
+		 "gains": "Sem terreno, licença nem equipe extra", "pays": "A rede do bairro só aguenta prédios pequenos",
+		 "description": "Ao lado do escritório. Prático para começar, mas a rede elétrica do bairro tem limite."},
+		{"id": "polo", "name": "Polo industrial", "order": 1, "land_price": 8000000, "license_months": 1, "grid_kw": 90000,
+		 "build_mult": 1.0, "energy_mult": 1.1, "cooling_mult": 1.0, "outage_mult": 0.4, "serving": 1.0, "crew_monthly": 60000, "tax_chance": 0.05, "scene": "polo",
+		 "gains": "Rede elétrica firme e perto dos clientes", "pays": "Terreno e energia mais caros",
+		 "description": "Galpões e subestação na saída da cidade. A escolha de quem não pode ficar fora do ar."},
+		{"id": "serra", "name": "Serra fria", "order": 2, "land_price": 4000000, "license_months": 3, "grid_kw": 160000,
+		 "build_mult": 1.0, "energy_mult": 0.65, "cooling_mult": 1.4, "outage_mult": 1.0, "serving": 0.85, "crew_monthly": 90000, "tax_chance": 0.1, "scene": "serra",
+		 "gains": "Peças quebram menos e a energia é barata", "pays": "Longe dos clientes e licença demorada",
+		 "description": "Ar gelado e hidrelétrica perto. Bom para treinar, menos para atender a API."},
+		{"id": "deserto", "name": "Deserto solar", "order": 3, "land_price": 2000000, "license_months": 1, "grid_kw": 240000,
+		 "build_mult": 1.0, "energy_mult": 0.4, "cooling_mult": 0.75, "outage_mult": 1.5, "serving": 0.9, "crew_monthly": 70000, "tax_chance": 0.15, "scene": "deserto",
+		 "gains": "A energia mais barata e a maior rede", "pays": "Calor pede mais refrigeração e quebra mais peças",
+		 "description": "Sol o ano todo e terreno de sobra. A luz é a mais barata, mas cada refrigerador rende menos."},
+		{"id": "litoral", "name": "Zona franca do litoral", "order": 4, "land_price": 3000000, "license_months": 2, "grid_kw": 120000,
+		 "build_mult": 0.7, "energy_mult": 0.8, "cooling_mult": 0.85, "outage_mult": 2.0, "serving": 1.0, "crew_monthly": 50000, "tax_chance": 0.4, "scene": "litoral",
+		 "gains": "Construção com desconto e cabo submarino", "pays": "Tempestades e incentivo que pode sumir",
+		 "description": "O governo local dá desconto para atrair datacenters. O que ele dá, também pode tirar."}
+	]
+}

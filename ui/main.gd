@@ -57,6 +57,7 @@ var _etiquetas: Etiquetas
 var _tutorial: Tutorial
 var _barra: PanelContainer
 var _dock: Dock
+var _mapa: PanelContainer  # troca entre o campus e os terrenos do lab
 var _agarrado := ""   # móvel sob o botão apertado; vira arrasto se o mouse andar
 var _levando := false # arrastando um móvel com o botão apertado
 var _obra_mudou := false  # entrou ou saiu da obra: a câmera desliza até o novo enquadramento
@@ -104,6 +105,7 @@ func _ready() -> void:
 	_build_ui()
 	Glossary.opener = open_glossary
 	GamePanel.abridor = abrir
+	Lugares.viajante = visitar
 	UIKit.confirmer = _show_confirm
 	CriacaoFundador.abridor = _show_founder
 	EditorLogo.abridor = _show_logo_editor
@@ -146,6 +148,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Glossary.opener = Callable()
 	GamePanel.abridor = Callable()
+	Lugares.viajante = Callable()
 	UIKit.confirmer = Callable()
 	UIKit.button_sound = Callable()
 	CriacaoFundador.abridor = Callable()
@@ -409,6 +412,11 @@ func _build_ui() -> void:
 	_camada_obra = _nova_camada()
 	_barra = _build_top_bar()
 	add_child(_barra)
+	_mapa = PanelContainer.new()
+	_mapa.add_theme_stylebox_override("panel", Janela.moldura())
+	_mapa.add_child(UIKit.hbox(5))
+	_mapa.visible = false
+	add_child(_mapa)
 	_dock = Dock.new(PANELS, CARDS, alternar, abrir)
 	add_child(_dock)
 	_abas.add_child(_dock.tira)
@@ -436,6 +444,7 @@ func _build_ui() -> void:
 	_janelas[CONSTRUIR].fixar(_construir.barra, _construir.sair)
 	_construir.trocou_aba.connect(func():
 		# Datacenter e escritório são lugares diferentes: a câmera vai junto.
+		_mostrar_mapa()
 		_arrumar_pendente = true
 		_obra_mudou = true)
 	_construir.sair.pressed.connect(_janelas[CONSTRUIR].fechar)
@@ -558,7 +567,7 @@ func _rodape() -> Control:
 ## Faixa entre as barras de cima e de baixo, em que as janelas podem ficar.
 func _area() -> Rect2:
 	var tela := get_viewport_rect().size
-	var topo := MARGEM * 2 + _barra.size.y
+	var topo := MARGEM * 2 + _barra.size.y + (_mapa.size.y + MARGEM / 2.0 if _mapa.visible else 0.0)
 	return Rect2(MARGEM, topo, tela.x - MARGEM * 2, tela.y - topo - _rodape().size.y - MARGEM * 2)
 
 
@@ -577,10 +586,11 @@ func _area_do_mundo() -> Rect2:
 ## escala ou o tamanho de um card muda.
 func _arrumar() -> void:
 	var tela := get_viewport_rect().size
-	for faixa in [_barra, _dock]:
+	for faixa in [_barra, _dock, _mapa]:
 		faixa.reset_size()
 		faixa.position.x = roundf((tela.x - faixa.size.x) / 2.0)
 	_barra.position.y = MARGEM
+	_mapa.position.y = _barra.position.y + _barra.size.y + MARGEM / 2.0
 	_aviso.position.x = roundf((tela.x - AvisoConquista.LARGURA) / 2.0)
 	_dock.position.y = tela.y - _dock.size.y - MARGEM
 	_encostar_tira()
@@ -627,6 +637,37 @@ func _painel_aberto() -> String:
 	return ""
 
 
+## Fecha a aba e mostra um lugar do lab no mapa.
+func visitar(id: String) -> void:
+	for p in PANELS:
+		if _janelas[p[0]].visible:
+			_janelas[p[0]].fechar()
+	campus.ir_para(id)
+	if campus.obra:
+		_construir._trocar_aba("datacenter")
+	_mostrar_mapa()
+	_atualizar_etiquetas()
+	_arrumar_pendente = true
+	_obra_mudou = true
+
+
+## Os lugares do lab, um botão cada. Só aparece quando há mais de um.
+func _mostrar_mapa() -> void:
+	_mapa.visible = GameState.has_game() and not GameState.sim.state.sites.is_empty() and _barra.visible
+	if not _mapa.visible:
+		return
+	var sim := GameState.sim
+	var linha: Control = _mapa.get_child(0)
+	UIKit.clear(linha)
+	for s in SiteSystem.all(sim):
+		if s.id == SiteSystem.HOME or not SiteSystem.owned(sim, s.id).is_empty():
+			var b := UIKit.button(s.name, visitar.bind(s.id))
+			b.toggle_mode = true
+			b.set_pressed_no_signal(s.id == campus.lugar)
+			b.focus_mode = FOCUS_NONE
+			linha.add_child(b)
+
+
 func alternar(nome: String) -> void:
 	if _janelas[nome].visible:
 		_janelas[nome].fechar()
@@ -652,6 +693,8 @@ func abrir(nome: String) -> void:
 		_placar_antes = _janelas["Placar"].visible
 		_janelas["Placar"].visible = false
 		campus.modo_obra(true)
+		if campus.lugar != SiteSystem.HOME and not _construir.tem_escolha():
+			_construir._trocar_aba("datacenter")
 		_arrumar_pendente = true
 		_obra_mudou = true
 	if antes != "" and antes != nome and Dock.grupo_de(antes) != "" and Dock.grupo_de(antes) == Dock.grupo_de(nome):
@@ -698,7 +741,7 @@ func _marcar_dock() -> void:
 ## As abas do grupo acompanham a janela aberta, também enquanto ela é arrastada.
 ## O aviso de conquista desce para não cobrir a tira, que fica logo abaixo da barra.
 func _encostar_tira() -> void:
-	_aviso.position.y = _barra.position.y + _barra.size.y + MARGEM + (Dock.ALTURA_TIRA if _dock.tira.visible else 0.0)
+	_aviso.position.y = _area().position.y + (Dock.ALTURA_TIRA if _dock.tira.visible else 0.0)
 	var aberta := _painel_aberto()
 	if aberta != "":
 		_dock.tira.position = _janelas[aberta].position + Vector2(12, -Dock.ALTURA_TIRA)
@@ -748,6 +791,7 @@ func _abrir_menu_inicial(tela: String = "") -> void:
 func _mostrar_hud(visivel: bool) -> void:
 	for c in [_barra, _dock, _cards, _abas, _camada_obra, _tutorial]:
 		c.visible = visivel
+	_mostrar_mapa()
 	if visivel:
 		_marcar_dock()
 
@@ -861,6 +905,7 @@ func _mark_all_dirty() -> void:
 	_tutorial.conferir()
 	if GameState.has_game():
 		campus.atualizar()
+		_mostrar_mapa()
 		_atualizar_etiquetas()
 		if not campus.camera.mexida:
 			_arrumar_pendente = true

@@ -7,6 +7,9 @@ extends RefCounted
 ## que o jogador escolheu. Datacenters ainda se montam sozinhos, conforme o
 ## hardware comprado. 1 unidade = 1 m; o escritório começa na origem, e a célula
 ## (x, z) do grid vai de x a x+1 e de z a z+1.
+##
+## Os lugares fora do campus (ver SiteSystem) usam a mesma planta, sem escritório nem
+## gente: só os prédios de lá e a paisagem de `CENAS`.
 
 const ZONAS := {"research": ["pesquisa", "Pesquisa"], "training": ["treino", "Modelos"], "product": ["produto", "Produtos"], "safety": ["seguranca", "Pessoas"]}
 const MESA_Z := -0.45     # do centro do espaço da mesa até o tampo
@@ -25,6 +28,20 @@ const USOS := {
 	"sofa": [[Vector3(-0.37, 0.04, 0.1), 0.0, true, Pecas.Gesto.COMER, true, Vector3(-0.37, 0.62, 0.38)], [Vector3(0.37, 0.04, 0.1), 0.0, true, Pecas.Gesto.COMER, true, Vector3(0.37, 0.62, 0.38)]],
 	"pebolim": [[Vector3(-1.0, 0, 0.17), 90.0, false, Pecas.Gesto.JOGAR, false, Vector3.INF], [Vector3(1.0, 0, -0.17), -90.0, false, Pecas.Gesto.JOGAR, false, Vector3.INF]],
 }
+## Paisagem de cada lugar: chão, plantas espalhadas, peças grandes ao fundo e o que
+## fica em fileira atrás dos prédios.
+##   plantas/falha: o que se espalha, e quantas vagas em cada 100 ficam vazias
+##   fundo: fileiras atrás dos prédios: {pecas, longe (m até a primeira), passo, vezes}
+const CENAS := {
+	"polo": {"chao": "chao_patio", "rua": "chao_caminho", "plantas": ["arvore"], "falha": 82,
+		"fundo": [{"pecas": ["galpao", "galpao", "chamine"], "longe": 7.0, "passo": 10.5, "vezes": 2}]},
+	"serra": {"chao": "chao_neve", "rua": "chao_caminho", "plantas": ["pinheiro"], "falha": 35,
+		"fundo": [{"pecas": ["montanha"], "longe": 11.0, "passo": 10.0, "vezes": 2}]},
+	"deserto": {"chao": "chao_areia", "rua": "chao_obra", "plantas": ["cacto"], "falha": 82,
+		"fundo": [{"pecas": ["painel_solar"], "longe": 4.0, "passo": 4.0, "vezes": 3}, {"pecas": ["rocha"], "longe": 19.0, "passo": 9.0, "vezes": 1}]},
+	"litoral": {"chao": "chao_areia", "rua": "chao_patio", "plantas": ["palmeira"], "falha": 62, "mar": 11.0,
+		"fundo": [{"pecas": ["conteineres"], "longe": 5.5, "passo": 8.0, "vezes": 1}]},
+}
 const CADEIRAS_REUNIAO := 6
 const ESCALA_ESCULTURA := 1.5
 const ESCALA_LOGO := 1.25  # no letreiro; a logo é chata e precisa de mais altura para se ler
@@ -42,8 +59,11 @@ const ESCALA_LOGO := 1.25  # no letreiro; a logo é chata e precisa de mais altu
 ##   vagas:   [{lugar, giro, sentado, gesto, come, prato}] onde dá para usar um móvel;
 ##            `come` = serve para a refeição, `prato` = onde ela fica (INF = na mão)
 ## `giro` é o ângulo da câmera em graus: as paredes viradas para ela ficam baixas.
-static func montar(sim: Simulation, giro: float = 45.0) -> Dictionary:
+static func montar(sim: Simulation, giro: float = 45.0, lugar: String = SiteSystem.HOME) -> Dictionary:
 	var p := {"pecas": {}, "pessoas": {}, "zonas": [], "moveis": [], "predios": []}
+	if lugar != SiteSystem.HOME:
+		_fora_do_campus(sim, p, giro, lugar)
+		return p
 	_escritorio(sim, p, giro)
 	_terreno_do_lab(sim, p, giro)
 	_nuvem(sim, p)
@@ -410,9 +430,26 @@ static func _nuvem(sim: Simulation, p: Dictionary) -> void:
 
 
 static func _datacenters(sim: Simulation, p: Dictionary, giro: float) -> void:
-	var x: float = p.lote + 3.0
+	var x := _predios(sim, p, giro, SiteSystem.HOME, p.lote + 3.0)
+	# Lab sem nenhum prédio, aqui ou fora: a placa convida a construir.
+	if sim.state.datacenters.is_empty():
+		x = _placa_de_terreno(p, Vector2(x, 0))
+	p.limites = Rect2(-0.5, p.fundo_terreno - 1.5, x + 1.0, maxf(p.escritorio.end.y, 8.0) + 2.5 - p.fundo_terreno)
+
+
+static func _placa_de_terreno(p: Dictionary, onde: Vector2) -> float:
+	var livre := Rect2(onde, Vector2(8, 7))
+	_chao(p, "chao_obra", livre, 0.005)
+	_por(p, "placa_terreno", Vector3(onde.x + 4, 0, onde.y + 3.5), 45.0)
+	p.zonas.append(_zona("terreno", "Compute", livre, Vector3(onde.x + 4, 2.2, onde.y + 3.5)))
+	return livre.end.x
+
+
+## Os prédios do lab num lugar, lado a lado a partir de `x`. Devolve onde o último
+## acaba; `p.fundo_terreno` fica com o ponto mais ao fundo.
+static func _predios(sim: Simulation, p: Dictionary, giro: float, lugar: String, x: float) -> float:
 	var fundo: float = p.fundo_terreno
-	for dc in sim.state.datacenters:
+	for dc in SiteSystem.buildings(sim, lugar):
 		var tier := RackSystem.tier_of(sim, dc)
 		# A frente acompanha a do escritório: prédio fundo cresce para trás, sem cobrir a rua.
 		var area := Rect2(x, minf(0.0, p.escritorio.end.y - int(tier.depth)), int(tier.width), int(tier.depth))
@@ -426,13 +463,70 @@ static func _datacenters(sim: Simulation, p: Dictionary, giro: float) -> void:
 			_por_em(p, "aviso_energia", Transform3D(Basis.from_scale(Vector3.ONE * 1.8), centro + Vector3(0, 3.4, 0)))
 		p.zonas.append(_zona("dc_" + str(dc.id), "Compute", area, Vector3(centro.x, 2.6, area.position.y)))
 		x = area.end.x + 2.0
-	if sim.state.datacenters.is_empty():
-		var livre := Rect2(x, 0, 8, 7)
-		_chao(p, "chao_obra", livre, 0.005)
-		_por(p, "placa_terreno", Vector3(x + 4, 0, 3.5), 45.0)
-		p.zonas.append(_zona("terreno", "Compute", livre, Vector3(x + 4, 2.2, 3.5)))
-		x = livre.end.x
-	p.limites = Rect2(-0.5, fundo - 1.5, x + 1.0, maxf(p.escritorio.end.y, 8.0) + 2.5 - fundo)
+	p.fundo_terreno = fundo
+	return x
+
+
+# --- Fora do campus ---------------------------------------------------------------
+
+## Um terreno do lab em outro lugar. O `escritorio` vazio, na beira da rua, só
+## alinha a frente dos prédios.
+static func _fora_do_campus(sim: Simulation, p: Dictionary, giro: float, lugar: String) -> void:
+	p.escritorio = Rect2(0, 8, 0, 0)
+	p.corredor = 0.0
+	p.porta = Vector3(0, 0.01, 9.6)
+	p.lote = 0.0
+	p.fundo_terreno = 0.0
+	p.grade = GradeCampus.new()
+	p.salas = []
+	p.vagas = []
+	var x := _predios(sim, p, giro, lugar, 5.0)
+	if SiteSystem.buildings(sim, lugar).is_empty():
+		x = _placa_de_terreno(p, Vector2(x, 1.0))
+	p.limites = Rect2(-1.0, p.fundo_terreno - 1.5, x + 1.5, 10.5 - p.fundo_terreno)
+	_letreiro(sim, p, Vector3(2.0, 0, 7.0))
+	_paisagem(p, giro, CENAS[SiteSystem.def_of(sim, lugar).scene])
+
+
+static func _paisagem(p: Dictionary, giro: float, cena: Dictionary) -> void:
+	var tudo: Rect2 = p.limites
+	_chao(p, cena.chao, tudo.grow(150.0), -0.04)
+	var rua := Rect2(tudo.position.x - 150.0, 9.6, tudo.size.x + 300.0, RUA)
+	_chao(p, cena.rua, rua, -0.02)
+	var livres := [rua.grow(0.9), tudo.grow(1.6)]
+	# A linha de alta tensão chega ao lado da rua, sempre pelo mesmo lugar.
+	for i in range(-3, 4):
+		var torre := Vector2(tudo.get_center().x + i * 16.0 + 8.0, rua.end.y + 5.0)
+		_por(p, "torre_energia", Vector3(torre.x, 0, torre.y), 90.0)
+		livres.append(Rect2(torre, Vector2.ZERO).grow(2.0))
+	if cena.has("mar"):
+		var mar := Rect2(rua.position.x, tudo.position.y - float(cena.mar) - 160.0, rua.size.x, 160.0)
+		_chao(p, "chao_mar", mar, -0.03)
+		livres.append(mar.grow(1.5))
+	for f in cena.fundo:
+		_ao_fundo(p, giro, f, livres)
+	_espalhar(p, tudo, livres, cena.plantas, cena.falha)
+
+
+## Fileiras só do lado de lá da câmera: na frente, peça alta taparia os prédios.
+static func _ao_fundo(p: Dictionary, giro: float, fundo: Dictionary, livres: Array) -> void:
+	var tudo: Rect2 = p.limites
+	var passo: float = fundo.passo
+	for lado in [Vector2(0, -1), Vector2(-1, 0), Vector2(1, 0)]:
+		if not _na_frente(-lado, giro):
+			continue
+		for f in int(fundo.vezes):
+			var longe: float = fundo.longe + f * passo
+			for i in range(-2, ceili((tudo.size.x if lado.x == 0 else tudo.size.y) / passo) + 2):
+				var ao_longo := (i + 0.5 * (f % 2)) * passo
+				var onde := Vector2(tudo.position.x + ao_longo, tudo.position.y - longe) if lado.x == 0 \
+					else Vector2((tudo.position.x if lado.x < 0 else tudo.end.x) + lado.x * longe, tudo.position.y + ao_longo)
+				var area := Rect2(onde, Vector2.ZERO).grow(passo * 0.4)
+				if livres.any(func(r): return r.intersects(area)):
+					continue
+				livres.append(area)
+				var peca: String = fundo.pecas[posmod(i + f, fundo.pecas.size())]
+				_por(p, peca, Vector3(onde.x, 0, onde.y), float(hash(Vector2i(i, f)) % 360) if peca in ["montanha", "rocha"] else 0.0)
 
 
 static func _peca_datacenter(sim: Simulation, p: Dictionary, origem: Vector2, dc: Dictionary, it: Dictionary) -> void:
@@ -464,9 +558,9 @@ static func _peca_datacenter(sim: Simulation, p: Dictionary, origem: Vector2, dc
 
 ## Camada de calor: uma tampa por rack, com cor e barras, e uma argola em quem
 ## está ligado a um switch. `items` pode ser uma montagem que ainda não existe.
-static func camada_de_calor(sim: Simulation, origem: Vector2, items: Array) -> Dictionary:
+static func camada_de_calor(sim: Simulation, origem: Vector2, items: Array, clima: float = 1.0) -> Dictionary:
 	var r := {}
-	var cool := RackSystem.cooling(sim, items, FaultSystem.is_down)
+	var cool := RackSystem.cooling(sim, items, FaultSystem.is_down, clima)
 	var rede := RackSystem.network(sim, items, FaultSystem.is_down)
 	for i in cool:
 		var it: Dictionary = items[i]
@@ -492,17 +586,22 @@ static func _entorno(p: Dictionary) -> void:
 	var livres := [rua.grow(0.9), travessa.grow(0.9), p.escritorio.grow(1.6)]
 	for z in p.zonas:
 		livres.append(z.area.grow(1.6))
-	# Grade com desvio fixo por posição: a árvore não pula quando o prédio cresce.
+	_espalhar(p, tudo, livres, ["arvore"], 45)
+
+
+## Plantas em volta. Grade com desvio fixo por posição: a árvore não pula quando o
+## prédio cresce. `falha` é quantas vagas em cada 100 ficam vazias.
+static func _espalhar(p: Dictionary, tudo: Rect2, livres: Array, plantas: Array, falha: int) -> void:
 	var passo := 4.5
 	var fora := tudo.grow(22.0)
 	for i in range(floori(fora.position.x / passo), ceili(fora.end.x / passo)):
 		for j in range(floori(fora.position.y / passo), ceili(fora.end.y / passo)):
 			var h := hash(Vector2i(i, j))
-			if h % 100 < 45:
+			if h % 100 < falha:
 				continue
 			var ponto := Vector2(i * passo + (h / 100 % 100) / 40.0, j * passo + (h / 10000 % 100) / 40.0)
 			if livres.all(func(r): return not r.has_point(ponto)):
-				_por(p, "arvore", Vector3(ponto.x, 0, ponto.y), h % 360)
+				_por(p, plantas[h / 1000 % plantas.size()], Vector3(ponto.x, 0, ponto.y), h % 360)
 
 
 # --- Peças ------------------------------------------------------------------------
