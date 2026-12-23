@@ -1359,6 +1359,13 @@ def tapete():
     tampo(1.46, 1.46, (0, 0, 0.014), "marca")
 
 
+def _faixa(larg, prof, centro, cor, giro=0.0):
+    """Tampo girado em torno do próprio centro, em graus."""
+    r = Matrix.Rotation(math.radians(giro), 3, "Z")
+    v = [Vector(centro) + r @ Vector((x * larg / 2, y * prof / 2, 0)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    return malha(v, [(0, 1, 2, 3)], cor, False)
+
+
 def piso_carpete():
     tampo(1, 1, (0, 0, 0), "marca")
     tampo(0.985, 0.985, (0, 0, 0.004), "marca_clara")
@@ -1370,7 +1377,10 @@ def celula_ok():
 
 
 def celula_ruim():
+    """A célula não serve: o X diz o mesmo que o vermelho."""
     tampo(0.92, 0.92, (0, 0, 0.03), "celula_ruim")
+    for giro in (45, -45):
+        _faixa(0.62, 0.1, (0, 0, 0.036), "contorno", giro)
 
 
 def _pedestal(alt=0.7):
@@ -1698,6 +1708,33 @@ def rede_ligada():
         caixa((a, b, 0.12), (x, y, 2.05), "cristal")
 
 
+# --- Marcas do modo construção --------------------------------------------------
+# Ficam no chão enquanto o jogador tem algo na mão; as células são celula_ok e
+# celula_ruim, acima.
+
+def celula_grade():
+    """Uma célula do grid: só os cantos, para o piso continuar à vista."""
+    for x in (-1, 1):
+        for y in (-1, 1):
+            tampo(0.09, 0.016, (x * 0.455, y * 0.492, 0.02), "contorno")
+            tampo(0.016, 0.074, (x * 0.492, y * 0.447, 0.02), "contorno")
+
+
+def celula_origem():
+    """De onde o móvel saiu: moldura tracejada em âmbar."""
+    for giro in range(4):
+        r = Matrix.Rotation(math.radians(90 * giro), 3, "Z")
+        for x in (-0.29, 0.0, 0.29):
+            _faixa(0.19, 0.09, r @ Vector((x, -0.44, 0.026)), "grafico", 90 * giro)
+
+
+def seta_frente():
+    """Para onde o móvel está virado. Vai na borda da frente dele."""
+    fora = [(-0.3, 0.02), (0.3, 0.02), (0, -0.36)]
+    malha([Vector((x, y, 0.034)) for x, y in fora], [(0, 2, 1)], "contorno", False)
+    malha([Vector((x, y, 0.04)) for x, y in ((-0.2, -0.02), (0.2, -0.02), (0, -0.27))], [(0, 2, 1)], "grafico", False)
+
+
 # --- Salas do escritório -------------------------------------------------------
 # Módulo de 1 m sobre a linha entre duas células. A divisória é baixa, com vidro
 # em cima, para a câmera continuar vendo quem está dentro.
@@ -1966,7 +2003,8 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          dc_ar, dc_liquida, dc_switch, dc_transformador, dc_caixote, calor_frio, calor_morno, calor_quente, rede_ligada,
          divisoria, divisoria_poste, divisoria_porta, placa_simples, placa_pesquisa, placa_treino, placa_produto, placa_seguranca, placa_reuniao, placa_copa, ruido_medio, ruido_alto,
          mochila, balao_bom, balao_ruim, pensa_salario, pensa_ritmo, pensa_ruido, pensa_mesa, pensa_conforto, pensa_colega, pensa_equipe,
-         pensa_lider, pensa_foco, pensa_robo, pensa_desejo, pensa_sala, pensa_cultura]
+         pensa_lider, pensa_foco, pensa_robo, pensa_desejo, pensa_sala, pensa_cultura,
+         celula_grade, celula_origem, seta_frente]
 
 
 def main():

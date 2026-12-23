@@ -44,6 +44,7 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | 22/12 | A árvore de pesquisa é uma rede neural | Progresso visível de relance | As colunas deixam de ser anos |
 | 22/12 | Tipografia C, Painel condensado (Barlow), entre três (em andamento) | Cabe mais texto, com cara de placar | Os números das tabelas não se alinham sozinhos |
 | 22/12 | Dock em grupos com abas na janela, entre cinco versões inspiradas em The Sims, RollerCoaster Tycoon e Software Inc. | A barra não cresce mais para os lados, e cada grupo resume a própria situação | Uma aba irmã custa um segundo clique, e as 14 abas deixam de estar todas à vista |
+| 23/12 | No modo construção, a barra de baixo vira o catálogo, e o móvel sob o mouse ou na mão dá retorno visual, com The Sims como referência. O pedido é do Rodrigo; contorno por cor, clique que já pega o móvel, arrastar e Del são proposta do Claude | O jogador vê o que vai pegar, onde cabe e por que não cabe | A barra ocupa mais altura que o dock, e gente não se clica durante a obra |
 | 22/12 | Refazer do zero o bloco "Situação do lab" (em andamento) | Informação agrupada em vez de solta | A definir no PR |
 
 ### Arte e marca
@@ -67,6 +68,7 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | --- | --- | --- | --- |
 | 15/12 | Godot como motor | Bom para 2D e 3D, com linguagem parecida com Python | Menos material pronto que motores maiores |
 | 15/12 | Documentos em Markdown no repositório, para outros agents lerem | O plano anda junto com o código | O Claude Doc não se atualiza sozinho |
+| 23/12 | Toda feature nova é entregue com prints ou uma gravação. O pedido é do Rodrigo; quando usar cada um e onde anexar é proposta do Claude | Dá para ver e avaliar sem abrir o jogo | Cada entrega demora um pouco mais, para capturar e conferir |
 
 ## Em uso, sem confirmação do Rodrigo
 

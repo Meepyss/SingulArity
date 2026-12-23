@@ -9,6 +9,7 @@ extends Node3D
 signal clicou(pessoa: String, zona: Dictionary)
 signal clicou_movel(id: String)
 signal clicou_sala(id: String)
+signal clicou_vazio                # só no modo construção
 
 const PASSO := 2.0                 # metros por segundo, na velocidade 1x
 const RITMO := [1.0, 2.0, 4.0]     # as pessoas apressam com o relógio, sem acompanhar os dias
@@ -34,6 +35,13 @@ const RAIO_CLIQUE := 0.6
 const SURGIR := 0.35              # segundos do salto de um móvel recém-colocado
 const LETREIRO_LARGURA := 2.9     # metros que o nome pode ocupar
 const PROPS := ["caneca", "refeicao", "mochila"]  # o que a pessoa segura, come ou leva
+const ALTURA_MAO := 0.32          # metros que o móvel na mão flutua acima do chão
+const DESLIZE := 16.0             # quão depressa ele alcança o lugar sob o cursor
+const RECUSA := 0.35              # segundos da sacudida de quem não cabe
+const COR_APONTADO := Color("fffdf7")
+const COR_ESCOLHIDO := Color("ffb000")
+const COR_CABE := Color("8be36b")
+const COR_NAO_CABE := Color("ff6a4d")
 const FORA := Vector3(0, -50, 0)   # esconde um aviso ou móvel sem refazer o MultiMesh
 
 var camera: CameraCampus
@@ -41,6 +49,10 @@ var planta := {}
 var selecionada := ""
 var apontada := ""                 # pessoa embaixo do cursor
 var zona_apontada := {}
+var obra := false                  # modo construção: o clique é dos móveis, não das pessoas
+var movel_apontado := ""           # só no modo construção
+var movel_escolhido := ""          # o que está com a ficha aberta
+var sala_apontada := ""
 var clicavel := true               # a interface desliga enquanto há uma aba aberta
 var pensamentos: Pensamentos
 var cursor := Vector2.ZERO         # último ponto da tela em que o mouse esteve sobre o mundo
@@ -53,9 +65,17 @@ var _donos := {}                   # peça -> quem ocupa cada cópia à vista, e
 var _avisos: Array = []            # [{id, peca, indice}]
 var _malhas_pecas := {}            # peça -> MultiMesh do que é fixo
 var _surgindo := {}                # id do móvel -> segundos que faltam
+var _pousando := {}                # os que já existiam e só trocaram de lugar
 var _letreiro: Label3D
 var _previa := {}                  # {item_id, rot, movendo, dc, x, z, erro}; `dc` só em peça de datacenter
 var _previa_no: Node3D
+var _mao: Node3D                   # o móvel na mão, que flutua e desliza até a prévia
+var _mao_onde := Vector3.ZERO
+var _mao_altura := 0.0
+var _recusa := 0.0                 # segundos que faltam da sacudida
+var _realces := {}                 # "apontado", "escolhido" e "mao" -> Realce
+var _realcado := {}                # chave -> o que o realce está vestindo
+var _sala_no: Node3D
 var _calor := false                 # camada de calor à vista
 var _calor_no: Node3D
 var _ruido := false                 # salas e ruído à vista
@@ -76,6 +96,11 @@ func _ready() -> void:
 	add_child(_gente_no)
 	_previa_no = Node3D.new()
 	add_child(_previa_no)
+	_sala_no = Node3D.new()
+	add_child(_sala_no)
+	for chave in ["apontado", "escolhido"]:
+		_realces[chave] = Realce.new()
+		add_child(_realces[chave])
 	_calor_no = Node3D.new()
 	add_child(_calor_no)
 	_ruido_no = Node3D.new()
@@ -100,6 +125,8 @@ func _ready() -> void:
 func reiniciar() -> void:
 	soltar()
 	_surgindo.clear()
+	_pousando.clear()
+	movel_escolhido = ""
 	_gente.clear()
 	pensamentos.limpar()
 	_assinatura = ""
@@ -136,12 +163,17 @@ func atualizar() -> void:
 		for m in planta.moveis:
 			if antes.get(m.id) != m.area:
 				_surgindo[m.id] = SURGIR
+				if antes.has(m.id):
+					_pousando[m.id] = true
 	_pintar()
 	_atualizar_gente(primeira)
 	if mudou:
 		_refazer_rotas()
 	pensamentos.conferir()
+	if _previa.get("movendo", "") != "" and _movel(_previa.movendo).is_empty():
+		soltar()  # foi vendido enquanto estava na mão
 	_esconder_movido()
+	_realcado.clear()
 	_desenhar_calor()
 	_desenhar_ruido()
 	if construindo():
@@ -507,7 +539,7 @@ func _posicionar(g: Dictionary) -> void:
 	var base := Basis(Vector3.UP, deg_to_rad(_giro(g)))
 	var t := Transform3D(base, g.pos + Vector3(0, altura, 0))
 	var dados := Pecas.com_gesto(g.cor, gesto, fase)
-	var aqui: bool = not g.longe
+	var aqui: bool = not g.longe and not _na_mesa_movida(g)
 	_mostrar(g, "avatar_em_pe", aqui and not sentado, t, dados)
 	_mostrar(g, "avatar_sentado", aqui and sentado, t, dados)
 	for peca in g.camadas:
@@ -606,12 +638,14 @@ func _process(delta: float) -> void:
 	var escala := camera.camera.size / 17.0
 	for a in _avisos:
 		var g: Dictionary = _gente[a.id]
-		var pos: Vector3 = FORA if g.longe else g.pos + Vector3(0, ALTURA_AVISO + 0.25 * (escala - 1.0), 0)
+		var pos: Vector3 = FORA if g.longe or _na_mesa_movida(g) else g.pos + Vector3(0, ALTURA_AVISO + 0.25 * (escala - 1.0), 0)
 		_malhas[a.peca].set_instance_transform(a.indice, Transform3D(frente.scaled(Vector3.ONE * escala), pos))
 	pensamentos.passar(self, passou)
 	_animar_moveis(delta)
 	_atualizar_previa()
+	_mover_mao(delta)
 	_apontar()
+	_realcar()
 
 
 ## `falta` é quanto alguém no passo normal anda neste quadro.
@@ -673,13 +707,21 @@ func _animar_moveis(delta: float) -> void:
 		if m.is_empty() or t >= 1.0:
 			_surgindo.erase(id)
 		if not m.is_empty() and _previa.get("movendo", "") != id:
-			var escala := 1.0 if t >= 1.0 else 0.4 + 0.6 * t + 0.35 * sin(t * PI)
-			_escalar(m, escala)
+			if t >= 1.0:
+				_escalar(m, Vector3.ONE)
+			elif m.id in _pousando:
+				# Trocou de lugar: amassa ao tocar o chão e volta.
+				var peso := sin(t * PI) * (1.0 - t)
+				_escalar(m, Vector3(1.0 + 0.14 * peso, 1.0 - 0.3 * peso, 1.0 + 0.14 * peso))
+			else:
+				_escalar(m, Vector3.ONE * (0.4 + 0.6 * t + 0.35 * sin(t * PI)))
+		if t >= 1.0:
+			_pousando.erase(id)
 
 
-func _escalar(m: Dictionary, escala: float) -> void:
+func _escalar(m: Dictionary, escala: Vector3) -> void:
 	var c: Vector2 = m.area.get_center()
-	var em_volta := Transform3D(Basis.from_scale(Vector3.ONE * escala), Vector3(c.x, 0, c.y) * (1.0 - escala))
+	var em_volta := Transform3D(Basis.from_scale(escala), Vector3(c.x, 0, c.y) * (Vector3.ONE - escala))
 	for par in m.pecas:
 		_malhas_pecas[par[0]].set_instance_transform(par[1], em_volta * planta.pecas[par[0]].onde[par[1]])
 
@@ -699,11 +741,73 @@ func item_na_mao() -> String:
 	return _previa.get("item_id", "")
 
 
-## Põe um item na mão. `movendo` é o id do móvel que está mudando de lugar.
-func segurar(item_id: String, rot: int = 0, movendo: String = "") -> void:
+## Põe um item na mão. `movendo` é o id do móvel que está mudando de lugar. Com
+## `pelo_cursor`, ele continua preso no ponto em que o jogador o pegou.
+func segurar(item_id: String, rot: int = 0, movendo: String = "", pelo_cursor: bool = false) -> void:
 	soltar()
-	_previa = {"item_id": item_id, "rot": rot, "movendo": movendo, "x": 0, "z": 0, "dc": "", "erro": "", "desenho": ""}
+	_previa = {"item_id": item_id, "rot": rot, "movendo": movendo, "x": 0, "z": 0, "dc": "", "erro": "", "desenho": "", "pega": Vector2.ZERO}
+	var m := _movel(movendo)
+	if not m.is_empty():
+		var c: Vector2 = m.area.get_center()
+		if pelo_cursor:
+			var chao := camera.ponto_no_chao(cursor)
+			_previa.pega = c - Vector2(chao.x, chao.z)
+		_previa.origem = m.area
+	_encher_mao(m)
 	_esconder_movido()
+	_mostrar_sentado(movendo)
+
+
+## Monta o móvel na mão, com o contorno. Sai do lugar em que estava ou, se é
+## compra, do ponto em que o cursor está.
+func _encher_mao(m: Dictionary) -> void:
+	var sim := GameState.sim
+	var def := _def_na_mao()
+	var meio := CampusSystem.footprint(def, 0, 0, 0).size / 2.0
+	_mao = Node3D.new()
+	add_child(_mao)
+	var pecas := []
+	_mao_altura = 0.0
+	for peca in PlantaCampus.pecas_do_movel(sim, def, 0, 0, 0, true):
+		var onde: Transform3D = Transform3D(Basis(), Vector3(-meio.x, 0, -meio.y)) * peca[1]
+		_mao.add_child(Pecas.varias(peca[0], [onde], [peca[2]]))
+		pecas.append([peca[0], onde])
+		_mao_altura = maxf(_mao_altura, (onde * Pecas.malha(peca[0]).get_aabb()).end.y)
+	var realce := Realce.new()
+	realce.vestir(pecas)
+	_mao.add_child(realce)
+	_realces.mao = realce
+	_mao.rotation.y = _previa.rot * PI / 2.0
+	if not m.is_empty():
+		_mao_onde = Vector3(m.area.get_center().x, 0, m.area.get_center().y)
+	else:
+		_mao_onde = camera.ponto_no_chao(cursor)
+	_mao.position = _mao_onde
+	_recusa = 0.0
+
+
+## O móvel na mão sacode: aqui ele não fica. O motivo já está escrito em cima dele.
+func recusar() -> void:
+	_recusa = RECUSA
+
+
+func _def_na_mao() -> Dictionary:
+	var def := GameState.sim.data.get_item("campus_item", _previa.item_id)
+	return def if not def.is_empty() else RackSystem.def_of(GameState.sim, _previa.item_id)
+
+
+## O móvel flutua até o lugar da prévia em vez de pular de célula em célula.
+func _mover_mao(delta: float) -> void:
+	if _mao == null or not _previa.has("centro"):
+		return
+	var peso := 1.0 - exp(-delta * DESLIZE)
+	_mao_onde = _mao_onde.lerp(_previa.centro + Vector3(0, ALTURA_MAO, 0), peso)
+	_recusa = maxf(0.0, _recusa - delta)
+	var direita := camera.camera.global_basis.x
+	_mao.position = _mao_onde + direita * sin(_recusa * 50.0) * 0.12 * _recusa / RECUSA
+	_mao.rotation.y = lerp_angle(_mao.rotation.y, _previa.rot * PI / 2.0, peso)
+	var cabe: bool = _previa.erro == ""
+	_realces.mao.pintar(COR_CABE if cabe else COR_NAO_CABE, 0.0 if cabe else 0.4)
 
 
 ## Marca uma sala no chão. `rot` é quantos lugares a porta anda a partir do melhor.
@@ -739,29 +843,66 @@ func _celula_do_cursor() -> Vector2i:
 
 ## O que aparece ao lado do cursor com algo na mão.
 func dica_da_mao() -> String:
-	if _previa.is_empty() or _previa.get("dc", "") != "":
-		return ""
+	if _previa.is_empty():
+		return _dica_do_apontado()
 	var sim := GameState.sim
 	if marcando_sala():
 		if _previa.inicio == null:
 			return "Arraste para marcar a sala"
 		var t: Vector2i = _previa.area.size
-		return "%d x %d m · %s" % [t.x, t.y, UIKit.money(RoomSystem.cost(sim, _previa.area)) if _previa.erro == "" else _previa.erro]
-	var def := sim.data.get_item("campus_item", _previa.item_id)
-	if not def.has("serves") or _previa.erro != "":
-		return ""
+		return "%d x %d m · %s" % [t.x, t.y, UIKit.money(RoomSystem.cost(sim, _previa.area)) if _previa.erro == "" else "✕ " + _previa.erro]
+	if _previa.erro != "":
+		return "✕ " + _previa.erro
+	var def := _def_na_mao()
+	var partes := []
+	if _previa.movendo == "" and int(def.price) > 0:
+		partes.append(UIKit.money(def.price))
+	if not def.has("serves"):
+		return " · ".join(partes)
 	var perto := RoomSystem.served_at(sim, Rect2(CampusSystem.footprint(def, _previa.x, _previa.z, _previa.rot)).get_center())
-	return "atende %d de %d pessoas" % [mini(perto, int(def.serves)), sim.state.employees.size()]
+	partes.append("atende %d de %d pessoas" % [mini(perto, int(def.serves)), sim.state.employees.size()])
+	return " · ".join(partes)
+
+
+## Onde escrever a dica: em cima do móvel na mão ou apontado, para não o cobrir.
+func lugar_da_dica() -> Vector2:
+	var m := _movel(movel_apontado) if _mao == null and movel_apontado != "" else {}
+	if not m.is_empty():
+		var topo := 0.0
+		for par in m.pecas:
+			topo = maxf(topo, (planta.pecas[par[0]].onde[par[1]] * Pecas.malha(par[0]).get_aabb()).end.y)
+		return camera.na_tela(Vector3(m.area.get_center().x, topo, m.area.get_center().y)) - Vector2(0, 8)
+	if _mao == null:
+		return cursor - Vector2(0, 14)
+	return camera.na_tela(_mao.position + Vector3(0, _mao_altura, 0)) - Vector2(0, 8)
+
+
+## Nome do que está sob o cursor: diz o que o clique vai pegar.
+func _dica_do_apontado() -> String:
+	var sim := GameState.sim
+	if movel_apontado != "":
+		var it := CampusSystem.find_item(sim, movel_apontado)
+		if not it.is_empty():
+			return CampusSystem.def_of(sim, it).name
+		return RackSystem.def_of(sim, RackSystem.find_item(sim, movel_apontado).item_id).name
+	if sala_apontada != "":
+		return RoomSystem.kind_of(sim, RoomSystem.find(sim, sala_apontada)).name
+	return ""
 
 
 func soltar() -> void:
 	var id: String = _previa.get("movendo", "")
 	_previa = {}
 	_limpar(_previa_no)
+	if _mao != null:
+		_realces.erase("mao")
+		_mao.queue_free()
+		_mao = null
 	_desenhar_calor()
 	_desenhar_ruido()
 	if id != "" and not _movel(id).is_empty():
-		_escalar(_movel(id), 1.0)
+		_escalar(_movel(id), Vector3.ONE)
+		_mostrar_sentado(id)
 
 
 func girar_previa() -> void:
@@ -773,6 +914,18 @@ func girar_previa() -> void:
 func previa() -> Dictionary:
 	_atualizar_previa()
 	return _previa
+
+
+## Quem trabalha na mesa que está na mão some até ela voltar ao chão.
+func _na_mesa_movida(g: Dictionary) -> bool:
+	var id: String = _previa.get("movendo", "")
+	return id != "" and g.info.sentado and g.rota.is_empty() and g.fazer == Rotina.TRABALHO and CampusSystem.find_item(GameState.sim, id).get("person", "") == g.id
+
+
+func _mostrar_sentado(movel: String) -> void:
+	var pessoa: String = CampusSystem.find_item(GameState.sim, movel).get("person", "") if movel != "" else ""
+	if _gente.has(pessoa):
+		_posicionar(_gente[pessoa])
 
 
 func _esconder_movido() -> void:
@@ -791,12 +944,11 @@ func _atualizar_previa() -> void:
 		_atualizar_previa_sala()
 		return
 	var sim := GameState.sim
-	var def := sim.data.get_item("campus_item", _previa.item_id)
-	var chao := camera.ponto_no_chao(cursor)
+	var def := _def_na_mao()
+	var chao := camera.ponto_no_chao(cursor) + Vector3(_previa.pega.x, 0, _previa.pega.y)
 	var origem := Vector2.ZERO
 	_previa.dc = ""
-	if def.is_empty():
-		def = RackSystem.def_of(sim, _previa.item_id)
+	if RackSystem.is_dc_item(sim, _previa.item_id):
 		for predio in planta.predios:
 			if predio.area.has_point(Vector2(chao.x, chao.z)):
 				origem = predio.area.position
@@ -804,7 +956,8 @@ func _atualizar_previa() -> void:
 	var tamanho := CampusSystem.footprint(def, 0, 0, _previa.rot).size
 	_previa.x = roundi(chao.x - origem.x - tamanho.x / 2.0)
 	_previa.z = roundi(chao.z - origem.y - tamanho.y / 2.0)
-	if sim.data.get_item("campus_item", _previa.item_id).is_empty():
+	_previa.centro = Vector3(origem.x + _previa.x + tamanho.x / 2.0, 0, origem.y + _previa.z + tamanho.y / 2.0)
+	if RackSystem.is_dc_item(sim, _previa.item_id):
 		_previa.erro = RackSystem.block_reason(sim, _previa.item_id) if _previa.movendo == "" else ""
 		if _previa.erro == "":
 			_previa.erro = RackSystem.placement_error(sim, RackSystem.dc_by_id(sim, _previa.dc), _previa.item_id, _previa.x, _previa.z, _previa.rot, _previa.movendo)
@@ -818,14 +971,39 @@ func _atualizar_previa() -> void:
 	_previa.desenho = desenho
 	_limpar(_previa_no)
 	var desloca := Vector3(origem.x, 0, origem.y)
-	for peca in PlantaCampus.pecas_do_movel(sim, def, _previa.x, _previa.z, _previa.rot, true):
-		_previa_no.add_child(Pecas.varias(peca[0], [peca[1].translated(desloca)], [peca[2]]))
+	_desenhar_grade()
+	# A seta fica na borda da frente e gira com o móvel.
+	var frente := CampusSystem.footprint(def, 0, 0, 0).size.y / 2.0
+	_previa_no.add_child(Pecas.varias("seta_frente", [Transform3D(Basis(Vector3.UP, _previa.rot * PI / 2.0), _previa.centro) * Transform3D(Basis(), Vector3(0, 0, frente))]))
+	if _previa.has("origem"):
+		_previa_no.add_child(Pecas.varias("celula_origem", _celulas_de(_previa.origem)))
 	var celulas := []
 	for x in tamanho.x:
 		for z in tamanho.y:
 			celulas.append(Transform3D(Basis(), Vector3(_previa.x + x + 0.5, 0.0, _previa.z + z + 0.5) + desloca))
 	_previa_no.add_child(Pecas.varias("celula_ok" if _previa.erro == "" else "celula_ruim", celulas))
 	_desenhar_calor()
+
+
+static func _celulas_de(area: Rect2) -> Array:
+	var r := []
+	for x in range(roundi(area.position.x), roundi(area.end.x)):
+		for z in range(roundi(area.position.y), roundi(area.end.y)):
+			r.append(Transform3D(Basis(), Vector3(x + 0.5, 0, z + 0.5)))
+	return r
+
+
+## As células de onde se pode construir. Só com algo na mão: fora disso o piso
+## fica limpo.
+func _desenhar_grade() -> void:
+	var areas := [Rect2(CampusSystem.build_area(GameState.sim))]
+	if RackSystem.is_dc_item(GameState.sim, _previa.item_id):
+		areas = planta.predios.map(func(p): return p.area)
+	var celulas := []
+	for a in areas:
+		celulas.append_array(_celulas_de(a))
+	if not celulas.is_empty():
+		_previa_no.add_child(Pecas.varias("celula_grade", celulas))
 
 
 func _atualizar_previa_sala() -> void:
@@ -844,6 +1022,7 @@ func _atualizar_previa_sala() -> void:
 	_previa.area = area
 	_previa.erro = RoomSystem.build_error(sim, _previa.sala, area, _previa.rot)
 	_limpar(_previa_no)
+	_desenhar_grade()
 	var dentro := CampusSystem.build_area(sim).encloses(area) and area.has_area()
 	var celulas := []
 	for x in range(area.position.x, area.end.x):
@@ -932,10 +1111,25 @@ func zona_em(tela: Vector2) -> Dictionary:
 	return {}
 
 
-## Móvel embaixo do cursor. Tapete só se não houver outro por cima.
+## Móvel embaixo do cursor: o primeiro que a vista toca, para clicar no encosto
+## do sofá pegar o sofá e não o que está atrás. Senão, o dono da célula no chão.
 func movel_em(tela: Vector2) -> String:
-	var p := camera.ponto_no_chao(tela)
+	var de := camera.camera.project_ray_origin(tela)
+	var rumo := camera.camera.project_ray_normal(tela)
 	var achado := ""
+	var menor := INF
+	for m in planta.moveis:
+		for par in m.pecas:
+			var onde: Transform3D = planta.pecas[par[0]].onde[par[1]].affine_inverse()
+			var toque: Variant = Pecas.malha(par[0]).get_aabb().intersects_ray(onde * de, onde.basis * rumo)
+			if toque != null:
+				var d: float = (onde * de).distance_to(toque)
+				if d < menor:
+					menor = d
+					achado = m.id
+	if achado != "":
+		return achado
+	var p := camera.ponto_no_chao(tela)
 	for m in planta.moveis:
 		if m.area.has_point(Vector2(p.x, p.z)) and (achado == "" or not m.tapete):
 			achado = m.id
@@ -945,18 +1139,63 @@ func movel_em(tela: Vector2) -> String:
 func _apontar() -> void:
 	apontada = ""
 	zona_apontada = {}
-	if clicavel and not construindo() and get_viewport().gui_get_hovered_control() == null:
-		var mouse := get_viewport().get_mouse_position()
-		apontada = pessoa_em(mouse)
-		if apontada == "":
-			zona_apontada = zona_em(mouse)
-
-
-func clicar(tela: Vector2) -> void:
-	var id := pessoa_em(tela)
-	if id != "":
-		clicou.emit(id, {})
+	movel_apontado = ""
+	sala_apontada = ""
+	if not clicavel or construindo() or get_viewport().gui_get_hovered_control() != null:
 		return
+	if obra:
+		movel_apontado = movel_em(cursor)
+		if movel_apontado == "" and _ruido:
+			sala_apontada = PlantaCampus.sala_em(planta, camera.ponto_no_chao(cursor))
+		return
+	var mouse := get_viewport().get_mouse_position()
+	apontada = pessoa_em(mouse)
+	if apontada == "":
+		zona_apontada = zona_em(mouse)
+
+
+## Contorno claro no que está sob o cursor e âmbar no que está escolhido.
+func _realcar() -> void:
+	var escolhido := movel_escolhido if obra and movel_escolhido != _previa.get("movendo", "") else ""
+	_vestir_realce("escolhido", escolhido, COR_ESCOLHIDO, 0.0, 3.5)
+	_vestir_realce("apontado", movel_apontado if movel_apontado != escolhido else "", COR_APONTADO, 0.16, 3.0)
+
+
+func _vestir_realce(chave: String, id: String, cor: Color, forca: float, grossura: float) -> void:
+	if _realcado.get(chave, "") == id:
+		return
+	_realcado[chave] = id
+	var m := _movel(id) if id != "" else {}
+	if m.is_empty():
+		_realces[chave].despir()
+		return
+	_realces[chave].vestir(m.pecas.map(func(par): return [par[0], planta.pecas[par[0]].onde[par[1]]]))
+	_realces[chave].pintar(cor, forca, grossura)
+
+
+## Moldura no chão da sala com a ficha aberta. "" apaga.
+func marcar_sala(id: String) -> void:
+	_limpar(_sala_no)
+	var r := RoomSystem.find(GameState.sim, id) if id != "" else {}
+	if not r.is_empty():
+		_sala_no.add_child(Pecas.varias("celula_origem", _celulas_de(Rect2(RoomSystem.rect_of(r)))))
+
+
+## Entra ou sai do modo construção.
+func modo_obra(ligado: bool) -> void:
+	obra = ligado
+	if not ligado:
+		movel_escolhido = ""
+		marcar_sala("")
+
+
+## Na obra o clique é do móvel e da sala: gente sentada não tapa a mesa.
+func clicar(tela: Vector2) -> void:
+	if not obra:
+		var id := pessoa_em(tela)
+		if id != "":
+			clicou.emit(id, {})
+			return
 	var movel := movel_em(tela)
 	if movel != "":
 		clicou_movel.emit(movel)
@@ -964,6 +1203,9 @@ func clicar(tela: Vector2) -> void:
 	var sala := PlantaCampus.sala_em(planta, camera.ponto_no_chao(tela))
 	if _ruido and sala != "":
 		clicou_sala.emit(sala)
+		return
+	if obra:
+		clicou_vazio.emit()
 		return
 	var z := zona_em(tela)
 	if not z.is_empty():
@@ -985,6 +1227,14 @@ func presentes() -> Array:
 	return _gente.values().filter(func(g): return not g.longe and not g.info.candidato and g.id != PlantaCampus.FUNDADOR)
 
 
-func enquadrar(livre: Rect2) -> void:
+func enquadrar(livre: Rect2, suave: bool = false) -> void:
 	if not planta.is_empty():
-		camera.enquadrar(planta.limites, livre)
+		camera.enquadrar(_area_da_obra() if obra else planta.limites, livre, suave)
+
+
+## Na obra a vista chega perto do que se edita: o escritório ou, com a camada de
+## calor à vista, os datacenters.
+func _area_da_obra() -> Rect2:
+	if not _calor or planta.predios.is_empty():
+		return planta.escritorio.grow(0.5)
+	return planta.predios.map(func(p): return p.area).reduce(func(a, b): return a.merge(b)).grow(1.0)
