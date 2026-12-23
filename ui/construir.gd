@@ -417,8 +417,10 @@ func _ficha_sala(sim: Simulation) -> void:
 	var r := RoomSystem.find(sim, _sala)
 	var def := RoomSystem.kind_of(sim, r)
 	var uid: String = r.id
-	add_child(UIKit.wrap(def.name, 16, UIKit.TEXT))
-	add_child(UIKit.wrap(def.description, 13))
+	var titulo := UIKit.wrap(def.name, 16, UIKit.TEXT)
+	titulo.tooltip_text = Glossary.wrap_text(def.description)
+	titulo.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(titulo)
 	add_child(UIKit.wrap("%d x %d m · %d pessoas" % [int(r.w), int(r.d), RoomSystem.people_in(sim, r).size()], 13, UIKit.TEXT))
 	var falta := RoomSystem.missing(sim, r)
 	if falta != "":

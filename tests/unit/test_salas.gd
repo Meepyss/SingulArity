@@ -149,6 +149,23 @@ func test_copa_fechada_rende_mais_conforto() -> void:
 	assert_almost_eq(float(a.comfort), antes * 1.5, 0.0001)
 
 
+func test_bonus_da_sala_nao_vaza_para_o_movel_de_fora() -> void:
+	var serve := int(data.get_item("campus_item", "planta").serves)
+	var g := _gente("research", serve * 2)
+	for i in g.size():
+		_mesa(g[i], i % 6 * 2, i / 6 * 3)
+	sim.buy_item("copa", 13, 0)
+	sim.buy_item("sofa", 13, 2)
+	assert_eq(sim.build_room("copa", 13, 0, 4, 4), "")
+	var antes := float(g[5].comfort)
+	assert_eq(sim.buy_item("planta", 12, 5), "")
+	assert_eq(sim.buy_item("planta", 13, 3), "")
+	var plantas: Array = sim.state.campus.items.filter(func(it): return it.item_id == "planta")
+	var parte := plantas.map(func(it): return float(serve) / RoomSystem.served(sim, it))
+	assert_true(parte[0] + parte[1] > 1.0 and parte[1] < 1.0, "as duas somam mais que uma pessoa: %s" % [parte])
+	assert_almost_eq(float(g[5].comfort) - antes, parte[1] * 1.5 + (1.0 - parte[1]), 0.0001, "só a de dentro rende mais")
+
+
 func test_trocar_de_funcao_custa_reforma() -> void:
 	sim.build_room("simples", 0, 0, 4, 3)
 	var antes := InfraSystem.committed(sim)

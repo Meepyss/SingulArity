@@ -430,18 +430,22 @@ static func _shared(sim: Simulation, people: Array, active: Dictionary) -> Array
 			by_type.get_or_add(it.item_id, []).append(it)
 	for id in by_type:
 		var def := sim.data.get_item("campus_item", id)
-		var got := people.map(func(_p): return 0.0)
-		var boost := people.map(func(_p): return 1.0)
-		for it in by_type[id]:
+		var covered := people.map(func(_p): return 0.0)
+		var worth := people.map(func(_p): return 0.0)
+		# A sala só melhora a parte que vem dos móveis dela. Eles contam primeiro:
+		# se já dão conta da pessoa, os de fora não somam.
+		var copies: Array = by_type[id]
+		var factor_of := func(it): return float(active.get(_item_room(sim, it), {}).get("boost", 1.0))
+		for it in copies.filter(func(c): return factor_of.call(c) > 1.0) + copies.filter(func(c): return factor_of.call(c) <= 1.0):
 			var at := center(def, it)
 			var near := range(people.size()).filter(func(i): return people[i].it.is_empty() or people[i].at.distance_to(at) <= reach)
-			var factor := float(active.get(_item_room(sim, it), {}).get("boost", 1.0))
 			for i in near:
-				got[i] += float(def.serves) / near.size()
-				boost[i] = maxf(boost[i], factor)
+				var part := minf(1.0 - covered[i], float(def.serves) / near.size())
+				covered[i] += part
+				worth[i] += part * factor_of.call(it)
 		for i in people.size():
 			for effect in ["comfort", "productivity"]:
-				out[i][effect] += float(def.get(effect, 0.0)) * minf(1.0, got[i]) * boost[i]
+				out[i][effect] += float(def.get(effect, 0.0)) * worth[i]
 	return out
 
 
