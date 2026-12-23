@@ -48,6 +48,7 @@ static func relatorio(sim: Simulation, model_id: String, antes_de: Dictionary, a
 	var seu_anterior: Dictionary = rivais.get(PLAYER, {})
 	rivais.erase(PLAYER)
 	var na_frente := rivais.values().filter(func(e): return float(e.capability) >= capacidade).size()
+	var recorde_seu := seu_anterior.is_empty() or capacidade > float(seu_anterior.capability)
 	var rep := _reputacao(sim)
 	var deltas := {}
 	for eixo in EIXOS:
@@ -59,8 +60,8 @@ static func relatorio(sim: Simulation, model_id: String, antes_de: Dictionary, a
 		"benchmarks": _benchmarks(sim, model_id),
 		"posicao": na_frente + 1,
 		"labs": rivais.size() + 1,
-		"recorde": na_frente == 0 and not rivais.is_empty(),
-		"recorde_seu": seu_anterior.is_empty() or capacidade > float(seu_anterior.capability),
+		"recorde": recorde_seu and na_frente == 0 and not rivais.is_empty(),
+		"recorde_seu": recorde_seu,
 		"marcos": sim.data.get_all("milestone").filter(func(d): return s.milestones.has(d.id) and not d.id in antes_de.marcos),
 		"manchetes": _manchetes(sim, antes_de.manchete),
 		"reacoes": _reacoes(sim, m, antes_de, rivais, float(seu_anterior.get("capability", 0.0))),

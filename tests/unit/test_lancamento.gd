@@ -61,6 +61,17 @@ func test_recorde_marco_e_rivais() -> void:
 		assert_eq(x.data != "", x.humor == "antecipa")
 
 
+func test_recorde_exige_passar_tambem_o_proprio_lab() -> void:
+	sim.advance_months(30)
+	sim.launch_model(_model(400.0).id)
+	sim.launch_model(_model(390.0).id)
+	var r: Dictionary = saiu[1]
+	assert_false(r.recorde)
+	assert_false(r.recorde_seu)
+	assert_eq(r.posicao, 1)
+	assert_true(DiaLancamento.frase_do_veredito(r)[0].begins_with("1º"))
+
+
 func test_modelo_fraco_fica_atras() -> void:
 	sim.advance_months(30)
 	sim.launch_model(_model(1.0).id)
