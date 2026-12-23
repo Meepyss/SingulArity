@@ -7,7 +7,7 @@
 			{"title": "Prédio", "text": "Mudar custa à vista e o aluguel sobe para sempre: não dá para voltar a um lugar menor. Os móveis vão junto."},
 			{"title": "Mesas", "text": "Cada pessoa com equipe usa uma mesa. As melhores aumentam o que ela produz."},
 			{"title": "Convívio", "text": "Conforto sobe a moral. Cada tipo atende um número de pessoas: variar vale mais do que repetir."},
-			{"title": "Trabalho", "text": "Ajudam a equipe toda a render mais, até o número de pessoas que atendem."},
+			{"title": "Trabalho", "text": "Ajudam quem senta a até {cfg:campus.reach} metros a render mais, até o número de pessoas que atendem."}, {"title": "Salas", "text": "Escolha uma função e arraste no chão. Encostar no prédio ou em outra sala economiza parede. A sala segura o ruído e, com os móveis que a função pede, ajuda a equipe dela. Em troca, ocupa espaço e os colegas se aproximam mais devagar. O chão das mesas mostra quem ouve barulho: amarelo, uma onda; vermelho, duas. Clique no chão de uma sala para mudar a função ou a porta."},
 			{"title": "Conquistas", "text": "Não se compram: cada objeto vem de uma conquista. A lista toda fica na aba Conquistas."},
 			{"title": "Marca", "text": "Nome, logo, cores e emblema não mudam nada na partida. A logo aparece sempre ao lado do nome do lab. A dos rivais é sorteada a cada partida. Em Editar vértices, você desenha a forma e o símbolo ponto a ponto. Com o emblema Sua logo, ela vira o letreiro do campus e a escultura."}
 		]},

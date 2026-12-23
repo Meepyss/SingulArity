@@ -134,6 +134,8 @@ func _manage_campus(sim: Simulation) -> void:
 			sim.move_office(next.id)
 	if not CampusSystem.without_desk(sim).is_empty():
 		sim.furnish()
+	if RoomSystem.noise_loss(sim) > 0.01:
+		sim.seat_by_team()
 	var options := sim.data.get_all("campus_item").filter(func(d): return d.has("serves"))
 	options.sort_custom(func(a, b): return a.price < b.price)
 	for def in options:

@@ -75,6 +75,13 @@ const SCHEMAS := {
 		"move_cost": TYPE_FLOAT,
 		"monthly_cost": TYPE_FLOAT,
 	},
+	"room_kind": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"piece": TYPE_STRING,
+		"min_area": TYPE_FLOAT,
+	},
 	"campus_item": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -438,8 +445,9 @@ const OPTIONAL := {
 	"dc_item": {"cooling_kw": TYPE_FLOAT, "cooling_kind": TYPE_STRING, "reach": TYPE_FLOAT, "ports": TYPE_FLOAT,
 		"power_share": TYPE_FLOAT, "max_per_building": TYPE_FLOAT},
 	"campus_item": {"unlock_year": TYPE_FLOAT, "seat": TYPE_BOOL, "walkable": TYPE_BOOL, "productivity": TYPE_FLOAT,
-		"comfort": TYPE_FLOAT, "serves": TYPE_FLOAT,
+		"comfort": TYPE_FLOAT, "serves": TYPE_FLOAT, "noise": TYPE_FLOAT,
 		"review": TYPE_FLOAT, "agents": TYPE_FLOAT, "tech": TYPE_STRING},
+	"room_kind": {"team": TYPE_STRING, "productivity": TYPE_FLOAT, "boost": TYPE_FLOAT, "desks": TYPE_FLOAT, "needs": TYPE_ARRAY},
 	"achievement": {"item": TYPE_STRING, "secret": TYPE_BOOL, "streak": TYPE_FLOAT},
 	"automation_phase": {"stations": TYPE_BOOL},
 	"supplier": {"rival_share": TYPE_FLOAT, "signing_credit": TYPE_FLOAT},
@@ -826,6 +834,11 @@ func validate_references() -> void:
 					errors.append("personalidade \"%s\": \"%s\" não existe" % [id, other])
 				elif not id in traits[other].get(list, []):
 					errors.append("personalidade \"%s\": falta \"%s\" em %s" % [other, id, list])
+	for kind in get_all("room_kind"):
+		for any in kind.get("needs", []):
+			for item in any:
+				if get_item("campus_item", item).is_empty():
+					errors.append("sala \"%s\": móvel \"%s\" não existe" % [kind.id, item])
 	var techs: Dictionary = _items.get("tech", {})
 	for id in techs:
 		for req in techs[id]["requires"]:

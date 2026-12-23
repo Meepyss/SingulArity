@@ -198,7 +198,7 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 | Deixar alguém sem mesa | Contrata já, sem gastar | -15% de produção e -6 no alvo de moral da pessoa |
 | "Mobiliar por mim" | Não precisa arrumar nada | Só compra mesa simples |
 
-- **Cada tipo de móvel atende um número de pessoas.** O efeito é a parte da equipe atendida, até 100%. Repetir um móvel só ajuda quando a equipe cresce, então variar rende mais.
+- **Cada tipo de móvel atende um número de pessoas, e só quem senta a até 12 m dele.** Repetir um móvel ajuda quem está longe do primeiro ou quando a equipe cresce; de resto, variar rende mais.
 - **A equipe espera mais conforto conforme o lab cresce** (4 no começo, até 10). Conforto abaixo do esperado derruba a moral.
 - **Conquistas** dão objetos que não se compram (ver "Conquistas").
 - **Marca:** nome do lab, logo, cor, emblema, piso e parede são de graça e sem efeito na partida. O emblema "Sua logo" leva a logo, em 3D, para o letreiro e a escultura.
@@ -206,7 +206,30 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 
 ![Card Construir na aba Marca](docs/img/construir.png)
 
-As regras estão em `sim/systems/campus_system.gd` e os números em `balance.json`, bloco `campus`. Save de antes desta versão ganha de graça o prédio em que a equipe cabe e uma mesa simples por pessoa.
+#### Salas do escritório
+
+Na aba **Salas**, o jogador escolhe uma função e arrasta no chão. R muda a porta de lugar, e a etiqueta do cursor mostra tamanho e preço (ou o que impede a obra).
+
+![Salas com função, cada uma com sua placa na porta](docs/img/salas.png)
+
+| Decisão | Ganha | Paga |
+|---|---|---|
+| Fechar uma sala | A parede deixa passar só 15% do barulho, nos dois sentidos | $1,5 mil por metro de parede, $1 mil a porta, espaço de corredor, e colegas se aproximam a 70% do ritmo |
+| Deixar em salão aberto | Barato, e as relações andam no ritmo cheio | Uma equipe atrapalha a outra |
+| Separar colegas da mesma equipe | Usa o espaço que sobra | A relação deles anda a 50% do ritmo |
+| Sala de equipe (Pesquisa, Treino, Produto, Segurança) | +6% de produção para quem é da equipe | 12 m², duas mesas e um móvel de trabalho dentro; quem é de outra equipe não ganha nada |
+| Sala de Reunião, Copa e descanso | Os móveis de dentro rendem +50% | 12 m² e os móveis que a função pede |
+| Trocar a função | A mesma sala serve a outra equipe | $500 por m² |
+
+- **Ruído** vem de móvel barulhento (copa, pebolim, mesa de reunião, estação de agentes) e de gente de outra equipe, até 5 m. Tira até 12% da produção de quem ouve. Com a aba aberta, o chão das mesas marca quem é incomodado (amarelo, uma onda) e quem é muito atrapalhado (vermelho, duas). Enquanto o jogador arrasta, as marcas já mostram como ficaria.
+- **Sentar por equipe** junta cada equipe em mesas vizinhas, de graça. Quem chega já senta perto dos colegas.
+- **A parede fica na linha entre duas células** e não gasta chão. Salas vizinhas dividem a mesma, e encostar no prédio economiza.
+- **Ninguém fica preso:** a obra é recusada se cortar um móvel ou fechar a passagem até a recepção, e móvel não tapa porta. `GradeCampus` faz as pessoas usarem a porta.
+- **O jogador automático não constrói salas,** só senta por equipe quando o ruído pesa. Planta boa é vantagem de quem joga à mão.
+
+As regras das salas estão em `sim/systems/room_system.gd` e as funções em `data/campus/salas.json`. O resultado fica gravado em cada pessoa (`workplace`, `comfort`, `noise`) e só é refeito quando a planta ou a equipe muda.
+
+As regras do resto estão em `sim/systems/campus_system.gd` e os números em `balance.json`, bloco `campus`. Save de antes desta versão ganha de graça o prédio em que a equipe cabe e uma mesa simples por pessoa.
 
 Atalhos: B constrói, Ctrl+Z desfaz a última compra do dia, espaço pausa, 1/2/3 mudam a velocidade, F1 a F12 abrem as abas (menos o Glossário), L abre o log, Esc fecha a janela aberta ou chama o menu. Câmera: arrastar ou WASD, roda do mouse, Q/E giram e C mostra o campus inteiro.
 

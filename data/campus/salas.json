@@ -1,0 +1,12 @@
+{
+	"type": "room_kind",
+	"items": [
+		{"id": "simples", "name": "Sala sem função", "piece": "placa_simples", "min_area": 4, "description": "Só paredes e porta. Segura o barulho dos dois lados."},
+		{"id": "pesquisa", "name": "Sala de Pesquisa", "piece": "placa_pesquisa", "min_area": 12, "team": "research", "productivity": 0.06, "desks": 2, "needs": [["quadro", "estante"]], "description": "Silêncio e uma parede para rabiscar. Só quem é da Pesquisa ganha."},
+		{"id": "treino", "name": "Sala de Treino", "piece": "placa_treino", "min_area": 12, "team": "training", "productivity": 0.06, "desks": 2, "needs": [["quadro"]], "description": "Todo mundo de olho na mesma curva. Só quem é do Treino ganha."},
+		{"id": "produto", "name": "Estúdio de Produto", "piece": "placa_produto", "min_area": 12, "team": "product", "productivity": 0.06, "desks": 2, "needs": [["quadro", "mesa_reuniao"]], "description": "Protótipo na mesa e cliente na cabeça. Só quem é do Produto ganha."},
+		{"id": "seguranca", "name": "Sala de Segurança", "piece": "placa_seguranca", "min_area": 12, "team": "safety", "productivity": 0.06, "desks": 2, "needs": [["quadro", "mesa_supervisao"]], "description": "Porta fechada e perguntas difíceis. Só quem é da Segurança ganha."},
+		{"id": "reuniao", "name": "Sala de Reunião", "piece": "placa_reuniao", "min_area": 12, "boost": 1.5, "needs": [["mesa_reuniao"]], "description": "Os móveis de trabalho aqui dentro ajudam mais, sem barulho para o resto."},
+		{"id": "copa", "name": "Copa e descanso", "piece": "placa_copa", "min_area": 12, "boost": 1.5, "needs": [["copa"], ["sofa"]], "description": "Os móveis daqui dão mais conforto, e a conversa fica atrás da parede."}
+	]
+}

@@ -15,6 +15,8 @@ extends RefCounted
 ## - Os outros móveis atendem `serves` pessoas cada. Mais cópias só ajudam até
 ##   cobrir a equipe inteira, então variedade vale mais do que repetição, e o
 ##   que bastava para dez pessoas falta para cinquenta.
+## - Cada móvel só atende quem senta perto, e alguns fazem barulho. Paredes,
+##   função das salas, ruído e alcance estão no RoomSystem.
 ## - As pessoas esperam mais conforto conforme o lab cresce.
 ## - Compra é investimento: sai do caixa no fechamento, fora da DRE. Vender
 ##   devolve parte do valor; no mesmo dia da compra devolve tudo (é o desfazer).
@@ -37,7 +39,7 @@ static func ensure_state(sim: Simulation) -> void:
 	if not s.campus.is_empty():
 		refresh(sim)
 		return
-	s.campus = {"office": str(cfg(sim).start_office), "items": [], "office_paid": 0}
+	s.campus = {"office": str(cfg(sim).start_office), "items": [], "rooms": [], "office_paid": 0}
 	for key in STYLE_KEYS:
 		s.campus[key] = style_options(sim, key)[0].id
 	var desks := maxi(int(cfg(sim).start_desks), s.employees.size())
@@ -146,6 +148,9 @@ static func placement_error(sim: Simulation, item_id: String, x: int, z: int, ro
 	var area := footprint(def, x, z, rot)
 	if not build_area(sim).encloses(area):
 		return "Fora da área de construção."
+	var by_room := RoomSystem.item_error(sim, def, x, z, rot)
+	if by_room != "":
+		return by_room
 	for it in sim.state.campus.items:
 		var other := def_of(sim, it)
 		if it.id != ignore and bool(other.get("walkable", false)) == bool(def.get("walkable", false)) \
@@ -334,9 +339,8 @@ static func seat_person(sim: Simulation, uid: String, person_id: String) -> Stri
 	return ""
 
 
-## Libera a mesa de quem saiu, dá mesa a quem não tem (as melhores primeiro) e
-## grava em cada pessoa o multiplicador do local de trabalho. Fica gravado para
-## `PeopleSystem.productivity` não varrer os móveis a cada pessoa, todo dia.
+## Libera a mesa de quem saiu e dá mesa a quem não tem: as melhores primeiro e,
+## entre iguais, a mais perto da equipe. O efeito do lugar sai do RoomSystem.
 static func refresh(sim: Simulation) -> void:
 	if sim.state.campus.is_empty():
 		return
@@ -352,18 +356,17 @@ static func refresh(sim: Simulation) -> void:
 			it.person = ""
 			free.append(it)
 		else:
-			bonus[it.person] = float(def_of(sim, it).get("productivity", 0.0))
+			bonus[it.person] = true
 	free.sort_custom(func(a, b):
 		var pa := float(def_of(sim, a).get("productivity", 0.0))
 		var pb := float(def_of(sim, b).get("productivity", 0.0))
 		return pa > pb or (pa == pb and sim.state.campus.items.find(a) < sim.state.campus.items.find(b)))
-	var shared := coverage_sum(sim, "productivity")
 	for e in sim.state.employees:
 		if active.has(e.id) and not bonus.has(e.id) and not free.is_empty():
-			var it: Dictionary = free.pop_front()
+			var it := RoomSystem.best_desk(sim, e, free)
+			free.erase(it)
 			it.person = e.id
-			bonus[e.id] = float(def_of(sim, it).get("productivity", 0.0))
-		e["workplace"] = 1.0 + shared + float(bonus.get(e.id, cfg(sim).no_desk_productivity))
+	RoomSystem.refresh(sim)
 
 
 # --- Efeitos ----------------------------------------------------------------------
@@ -388,7 +391,19 @@ static func supervision(sim: Simulation) -> float:
 	return coverage_sum(sim, "review", PeopleSystem.team(sim, "safety").size())
 
 
+## Conforto médio da equipe. Cada pessoa sente só o que está perto dela.
 static func comfort(sim: Simulation) -> float:
+	var total := 0.0
+	for e in sim.state.employees:
+		total += comfort_for(sim, e)
+	return total / sim.state.employees.size() if not sim.state.employees.is_empty() else _comfort_everywhere(sim)
+
+
+static func comfort_for(sim: Simulation, e: Dictionary) -> float:
+	return minf(float(cfg(sim).comfort_max), float(e.comfort)) if e.has("comfort") else _comfort_everywhere(sim)
+
+
+static func _comfort_everywhere(sim: Simulation) -> float:
 	return minf(float(cfg(sim).comfort_max), coverage_sum(sim, "comfort"))
 
 
@@ -402,7 +417,7 @@ static func morale_term(sim: Simulation, e: Dictionary) -> float:
 	if sim.state.campus.is_empty():
 		return 0.0
 	var no_desk: bool = e.team != "" and desk_of(sim, e.id).is_empty()
-	return comfort(sim) - comfort_expected(sim) - (float(cfg(sim).no_desk_morale) if no_desk else 0.0)
+	return comfort_for(sim, e) - comfort_expected(sim) - (float(cfg(sim).no_desk_morale) if no_desk else 0.0)
 
 
 ## Tudo o que o lab já comprou: prédio, obras e móveis pelo valor pago, GPUs
@@ -411,6 +426,8 @@ static func assets_value(sim: Simulation) -> int:
 	var total := int(sim.state.campus.get("office_paid", 0))
 	for it in sim.state.campus.get("items", []):
 		total += int(it.paid)
+	for r in sim.state.campus.get("rooms", []):
+		total += int(r.paid)
 	for dc in sim.state.datacenters:
 		total += int(sim.data.get_item("datacenter", dc.tier).build_cost)
 	for lot in sim.state.owned_gpus:

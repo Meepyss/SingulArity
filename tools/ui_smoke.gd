@@ -391,6 +391,7 @@ func _check_construir(sim: Simulation) -> void:
 	card.desfazer()
 	if sim.state.campus.items.size() != antes:
 		_fail("Desfazer não devolveu a compra")
+	_check_salas(sim)
 	_check_datacenter(sim)
 	_main._on_escape()
 	if campus.construindo():
@@ -407,6 +408,44 @@ func _check_construir(sim: Simulation) -> void:
 	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Usar esta logo")[0].pressed.emit()
 	if sim.state.lab_logos.player != editor.logo or _main._overlay != null:
 		_fail("O editor não gravou a logo do lab")
+
+
+## Marca uma sala arrastando o mouse, abre a ficha dela clicando no chão e desfaz.
+func _check_salas(sim: Simulation) -> void:
+	var campus: Node3D = _main.campus
+	var card: Control = _main._construir
+	card._trocar_aba("salas")
+	card.marcar("simples")
+	var area := CampusSystem.build_area(sim)
+	var livre := Rect2i()
+	for x in range(area.end.x - 3, -1, -1):
+		for z in area.size.y - 2:
+			var r := Rect2i(x, z, 3, 3)
+			var a: Vector2 = campus.camera.na_tela(Vector3(x + 0.5, 0, z + 0.5))
+			if livre.size == Vector2i.ZERO and RoomSystem.build_error(sim, "simples", r) == "" and a.x > 500.0:
+				livre = r
+	if livre.size == Vector2i.ZERO:
+		campus.soltar()
+		return
+	var antes: int = RoomSystem.rooms(sim).size()
+	var de: Vector2 = campus.camera.na_tela(Vector3(livre.position.x + 0.5, 0, livre.position.y + 0.5))
+	var ate: Vector2 = campus.camera.na_tela(Vector3(livre.end.x - 0.5, 0, livre.end.y - 0.5))
+	var camera: Vector3 = campus.camera.position
+	_drag(de, ate)
+	if RoomSystem.rooms(sim).size() != antes + 1:
+		_fail("Arrastar no chão não construiu a sala: %s" % campus.previa())
+		return
+	if RoomSystem.rect_of(RoomSystem.rooms(sim)[-1]) != livre:
+		_fail("A sala saiu com outro tamanho: %s em vez de %s" % [RoomSystem.rooms(sim)[-1], livre])
+	if campus.camera.position != camera:
+		_fail("Marcar a sala moveu a câmera")
+	campus.soltar()
+	_main._on_campus_clicou_sala(RoomSystem.rooms(sim)[-1].id)
+	card.refazer()
+	card.desfazer()
+	if RoomSystem.rooms(sim).size() != antes:
+		_fail("Desfazer não derrubou a sala")
+	card.refazer()
 
 
 ## Compra e move uma peça do datacenter com o mouse, quando já há prédio pronto.
@@ -485,6 +524,21 @@ func _click(pos: Vector2) -> void:
 		e.pressed = pressed
 		e.position = pos
 		e.global_position = pos
+		root.push_input(e, true)
+
+
+## Arrasta com o botão esquerdo de um ponto a outro.
+func _drag(de: Vector2, ate: Vector2) -> void:
+	for passo in [[de, true], [de.lerp(ate, 0.5), null], [ate, null], [ate, false]]:
+		var e: InputEventMouse = InputEventMouseMotion.new() if passo[1] == null else InputEventMouseButton.new()
+		if e is InputEventMouseButton:
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = passo[1]
+		else:
+			e.button_mask = MOUSE_BUTTON_MASK_LEFT
+			e.relative = (ate - de) * 0.5
+		e.position = passo[0]
+		e.global_position = passo[0]
 		root.push_input(e, true)
 
 

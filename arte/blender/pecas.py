@@ -1698,6 +1698,103 @@ def rede_ligada():
         caixa((a, b, 0.12), (x, y, 2.05), "cristal")
 
 
+# --- Salas do escritório -------------------------------------------------------
+# Módulo de 1 m sobre a linha entre duas células. A divisória é baixa, com vidro
+# em cima, para a câmera continuar vendo quem está dentro.
+
+def divisoria():
+    caixa((1.0, 0.08, 0.78), (0, 0, 0.39), "parede_pintada", sem=("z-", "z+"))
+    caixa((1.0, 0.045, 0.4), (0, 0, 0.98), "vidro", sem=("z-", "z+"))
+    caixa((1.0, 0.1, 0.05), (0, 0, 0.8), "madeira")
+    caixa((1.0, 0.1, 0.05), (0, 0, 1.2), "madeira")
+
+
+def divisoria_poste():
+    caixa((0.13, 0.13, 1.28), (0, 0, 0.64), "madeira", 0.015, sem=("z-",))
+
+
+def divisoria_porta():
+    """Batente alto, que se acha de longe, com a folha aberta encostada."""
+    for x in (-0.46, 0.46):
+        caixa((0.08, 0.13, 2.0), (x, 0, 1.0), "madeira", 0.01, sem=("z-",))
+    caixa((1.0, 0.13, 0.1), (0, 0, 2.02), "madeira", 0.01)
+    r = Matrix.Rotation(math.radians(80), 3, "Z")
+    caixa((0.8, 0.04, 1.86), Vector((-0.4, 0, 0.95)) + r @ Vector((0.4, 0, 0)), "marca", 0.01, rot=r)
+    esfera(0.035, Vector((-0.4, 0, 0.95)) + r @ Vector((0.72, -0.04, 0)), "ouro", 6, 4)
+
+
+def _placa_sala(cor, formas):
+    """Placa sobre a porta. O símbolo se repete nas duas faces, sem espelhar."""
+    for x in (-0.2, 0.2):
+        caixa((0.03, 0.03, 0.12), (x, 0, 2.1), "metal", sem=("z-", "z+"))
+    caixa((0.72, 0.07, 0.72), (0, 0, 2.5), cor, 0.03)
+    for lado in (1, -1):
+        for tom, pontos in formas:
+            verts = [Vector((lado * x, -lado * (0.042 if tom != "equipamento" else 0.046), 2.5 + z)) for x, z in pontos]
+            malha(verts, [tuple(range(len(pontos)))], tom, False)
+
+
+def _ret(x, z, larg, alt):
+    return ((x - larg / 2, z - alt / 2), (x + larg / 2, z - alt / 2), (x + larg / 2, z + alt / 2), (x - larg / 2, z + alt / 2))
+
+
+def placa_simples():
+    _placa_sala("metal", [("parede_topo", _ret(0, 0, 0.36, 0.08))])
+
+
+def placa_pesquisa():
+    """Frasco de laboratório."""
+    _placa_sala("equipe_pesquisa", [("parede_topo", ((-0.22, -0.22), (0.22, -0.22), (0.06, 0.06), (-0.06, 0.06))),
+        ("parede_topo", _ret(0, 0.12, 0.12, 0.13)), ("parede_topo", _ret(0, 0.21, 0.2, 0.05)), ("equipamento", _ret(0, -0.13, 0.2, 0.05))])
+
+
+def placa_treino():
+    """Curva subindo, em barras."""
+    _placa_sala("equipe_treino", [("parede_topo", _ret(-0.18 + i * 0.12, -0.22 + h / 2, 0.08, h)) for i, h in enumerate((0.1, 0.2, 0.32, 0.44))])
+
+
+def placa_produto():
+    """Caixa com fita."""
+    _placa_sala("equipe_produto", [("parede_topo", _ret(0, -0.06, 0.42, 0.3)), ("parede_topo", ((-0.21, 0.12), (0.21, 0.12), (0.15, 0.22), (-0.15, 0.22))),
+        ("equipamento", _ret(0, 0.0, 0.08, 0.16))])
+
+
+def placa_seguranca():
+    """Escudo."""
+    _placa_sala("feltro", [("parede_topo", ((-0.2, 0.2), (-0.2, -0.04), (0, -0.25), (0.2, -0.04), (0.2, 0.2))[::-1]), ("equipamento", _ret(0, 0.04, 0.07, 0.2)),
+        ("equipamento", _ret(0, 0.04, 0.2, 0.07))])
+
+
+def placa_reuniao():
+    """Balão de conversa."""
+    _placa_sala("fundador_2", [("parede_topo", _ret(0, 0.05, 0.46, 0.28)), ("parede_topo", ((-0.12, -0.23), (0.02, -0.09), (-0.14, -0.09))),
+        ("equipamento", _ret(-0.12, 0.05, 0.06, 0.06)), ("equipamento", _ret(0, 0.05, 0.06, 0.06)), ("equipamento", _ret(0.12, 0.05, 0.06, 0.06))])
+
+
+def placa_copa():
+    """Xícara com alça e vapor."""
+    _placa_sala("vaso", [("parede_topo", ((-0.14, -0.2), (0.1, -0.2), (0.15, 0.04), (-0.19, 0.04))), ("parede_topo", _ret(0.2, -0.02, 0.12, 0.04)),
+        ("parede_topo", _ret(0.24, -0.08, 0.04, 0.12)), ("parede_topo", _ret(0.18, -0.13, 0.12, 0.04)),
+        ("parede_topo", _ret(-0.09, 0.15, 0.04, 0.12)), ("parede_topo", _ret(0.04, 0.17, 0.04, 0.12))])
+
+
+def _ondas(cor, quantas):
+    """Célula barulhenta: a cor e o número de ondas dizem o mesmo."""
+    tampo(0.96, 0.96, (0, 0, 0.022), cor)
+    for i in range(quantas):
+        y = (i - (quantas - 1) / 2) * 0.26
+        for x, dy in ((-0.24, 0.05), (-0.08, -0.05), (0.08, 0.05), (0.24, -0.05)):
+            tampo(0.16, 0.09, (x, y + dy, 0.03), "contorno")
+
+
+def ruido_medio():
+    _ondas("aviso_atencao", 1)
+
+
+def ruido_alto():
+    _ondas("celula_ruim", 2)
+
+
 PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          rosto_redondo, rosto_oval, rosto_quadrado, rosto_fino,
          cabelo_curto, cabelo_coque, cabelo_longo, cabelo_raspado, cabelo_cacheado, cabelo_rabo, cabelo_topete, cabelo_franja, roupa_blazer, roupa_moletom, roupa_colete, barba,
@@ -1710,7 +1807,8 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          trofeu_lider, sino, trofeu_paper, trofeu_globo, trofeu_foguete, trofeu_robo, trofeu_escudo, trofeu_garagem,
          emblema_nucleo, emblema_camadas, emblema_prisma, emblema_orbita, emblema_chip, emblema_broto,
          letreiro, base_escultura,
-         dc_ar, dc_liquida, dc_switch, dc_transformador, dc_caixote, calor_frio, calor_morno, calor_quente, rede_ligada]
+         dc_ar, dc_liquida, dc_switch, dc_transformador, dc_caixote, calor_frio, calor_morno, calor_quente, rede_ligada,
+         divisoria, divisoria_poste, divisoria_porta, placa_simples, placa_pesquisa, placa_treino, placa_produto, placa_seguranca, placa_reuniao, placa_copa, ruido_medio, ruido_alto]
 
 
 def main():

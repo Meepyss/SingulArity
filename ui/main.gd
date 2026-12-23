@@ -73,6 +73,7 @@ var _pend_seen := ""  # evita refazer a lista quando nada mudou
 var _placar: VBoxContainer
 var _pessoa: VBoxContainer
 var _construir: Construir
+var _na_mao: Label                 # preço ou alcance do que está na mão, junto do cursor
 var _placar_antes := true  # o placar volta como estava quando a obra acaba
 var _log_filter := 0
 var _notif_list: VBoxContainer
@@ -168,6 +169,8 @@ func _process(delta: float) -> void:
 ## Plaquinhas e nome da pessoa seguem a câmera a cada quadro.
 func _atualizar_mundo() -> void:
 	var livre := _area()
+	var com_dica: bool = GameState.has_game() and _overlay == null and get_viewport().gui_get_hovered_control() == null
+	Etiquetas.escrever(_na_mao, campus.dica_da_mao() if com_dica else "", campus.cursor - Vector2(0, 14))
 	_etiquetas.visible = _overlay == null and _painel_aberto() == "" and not _janelas[CONSTRUIR].visible
 	campus.clicavel = _mundo_clicavel()
 	if not _etiquetas.visible or not GameState.has_game():
@@ -220,10 +223,17 @@ func _mouse_no_mundo(event: InputEventMouse) -> void:
 			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT:
 				if event.pressed:
 					_clique = event.position
+					if event.button_index == MOUSE_BUTTON_LEFT and campus.marcando_sala() and _mundo_clicavel():
+						campus.comecar_sala()
 				else:
 					if _clique != Vector2.INF and not _arrastando:
 						if event.button_index == MOUSE_BUTTON_LEFT and _mundo_clicavel():
-							if campus.construindo():
+							if campus.marcando_sala():
+								# Soltar na mesma célula deixa a quina marcada: dá para arrastar
+								# ou clicar nas duas pontas.
+								if campus.sala_marcada():
+									_colocar(event.position)
+							elif campus.construindo():
 								_colocar(event.position)
 							else:
 								campus.clicar(event.position)
@@ -235,6 +245,8 @@ func _mouse_no_mundo(event: InputEventMouse) -> void:
 		if event.button_mask == 0:  # soltou em cima de uma janela
 			_clique = Vector2.INF
 			_arrastando = false
+		elif campus.marcando_sala() and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			pass  # o arrasto marca a sala, não move a câmera
 		elif _arrastando or event.position.distance_to(_clique) > ARRASTO_MIN:
 			_arrastando = true
 			campus.camera.arrastar(event.relative)
@@ -289,6 +301,11 @@ func _on_campus_clicou_movel(id: String) -> void:
 	abrir(CONSTRUIR)
 
 
+func _on_campus_clicou_sala(id: String) -> void:
+	_construir.escolher_sala(id)
+	abrir(CONSTRUIR)
+
+
 ## Clique com um item na mão: compra ou muda de lugar.
 func _colocar(tela: Vector2) -> void:
 	var feito := _construir.colocar()
@@ -313,10 +330,13 @@ func _build_ui() -> void:
 	add_child(campus)
 	campus.clicou.connect(_on_campus_clicou)
 	campus.clicou_movel.connect(_on_campus_clicou_movel)
+	campus.clicou_sala.connect(_on_campus_clicou_sala)
 
 	_etiquetas = Etiquetas.new()
 	_etiquetas.ao_abrir = abrir
 	add_child(_etiquetas)
+	_na_mao = Etiquetas.rotulo()
+	add_child(_na_mao)
 	_cards = _nova_camada()
 	_abas = _nova_camada()
 	_barra = _build_top_bar()

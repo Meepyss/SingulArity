@@ -10,7 +10,7 @@ Tarefas de desenvolvimento em Godot 4, por fase. O porquê de cada escolha do Ro
 - **Fases 0 e 1:** concluídas, menos ter várias equipes da mesma função.
 - **Fase 2:** todos os épicos principais estão no jogo, inclusive os modelos que substituem as equipes. Sobram complementos, marcados com `[ ]`.
 - **Fase 3:** começou. Já tem menu inicial, tutorial, glossário e cinco finais.
-- **Fase 4:** o campus 3D é a tela do jogo, e o jogador compra prédio e móveis. Faltam paredes e salas. O datacenter já se monta à mão.
+- **Fase 4:** o campus 3D é a tela do jogo, e o jogador compra prédio e móveis. O escritório tem salas com função, e o datacenter se monta à mão. Falta a obra por etapas.
 - **Em andamento:** acabamento da interface (tipografia e bloco "Situação do lab"), na Fase 3.
 
 ## Pilares de design
@@ -397,7 +397,8 @@ O que evitar, para não virar cópia:
 ### Escritório
 
 - [x] Comprar ou alugar terreno ou andar, com tamanho e preço por era
-- [ ] Construção em grid: paredes, portas e salas com função (pesquisa, engenharia, reunião, copa, servidores locais)
+- [x] Construção em grid: paredes, portas e salas com função (pesquisa, treino, produto, segurança, reunião e copa), com ruído e alcance dos móveis
+- [ ] Ampliação por alas, com obra em etapas
 - [x] Itens: mesas, cadeiras, computadores, monitores, quadros, plantas, climatização
 - [ ] Gerações de computador que destravam por ano, como as GPUs
 - [x] Cada colaborador precisa de uma mesa; sem mesa, rende menos
