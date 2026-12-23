@@ -94,10 +94,10 @@ static func _equipes(sim: Simulation, out: Array) -> void:
 static func _campus(sim: Simulation, out: Array) -> void:
 	var sem := CampusSystem.without_desk(sim).size()
 	if sem > 0:
-		_add(out, ATENCAO, CONSTRUIR, "1 pessoa sem mesa" if sem == 1 else "%d pessoas sem mesa" % sem, "Rende menos e perde moral. Compre uma mesa ou aumente o espaço na aba Prédio.")
+		_add(out, ATENCAO, CONSTRUIR, "1 pessoa sem mesa" if sem == 1 else "%d pessoas sem mesa" % sem, "Rende menos e perde moral. Em Construir, ponha uma mesa no chão. Mudou de prédio? As suas estão no Inventário. Falta lugar? Veja a aba Prédio.")
 	var terreno := SpaceSystem.plot(sim)
 	if SpaceSystem.has_deed(sim) and terreno.blocks.is_empty():
-		_add(out, SUGESTAO, CONSTRUIR, "Terreno parado", "A escritura já saiu. Construa os blocos na aba Prédio ou venda.")
+		_add(out, SUGESTAO, CONSTRUIR, "Terreno parado", "A escritura já saiu. Em Construir, aba Prédio, construa ou venda.")
 	for r in RoomSystem.rooms(sim):
 		var falta := RoomSystem.missing(sim, r)
 		if falta != "":

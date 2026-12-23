@@ -109,6 +109,7 @@ func _ready() -> void:
 	UIKit.confirmer = _show_confirm
 	CriacaoFundador.abridor = _show_founder
 	EditorLogo.abridor = _show_logo_editor
+	Mudanca.abridor = _show_mudanca
 	get_window().content_scale_factor = Preferencias.escala()
 	Preferencias.aplicar_tela()
 	get_viewport().size_changed.connect(func(): _arrumar_pendente = true)
@@ -153,6 +154,7 @@ func _exit_tree() -> void:
 	UIKit.button_sound = Callable()
 	CriacaoFundador.abridor = Callable()
 	EditorLogo.abridor = Callable()
+	Mudanca.abridor = Callable()
 	Icones.limpar()
 
 
@@ -1276,6 +1278,18 @@ func _show_logo_editor() -> void:
 		if UIKit.act(GameState.sim.set_lab_logo(editor.logo)):
 			_dismiss_overlay()))
 	box.add_child(pe)
+
+
+## Prédios e terrenos, por cima de Construir. Mudou: a barra já abre no inventário.
+func _show_mudanca(escolhido: String = "") -> void:
+	var tela := Mudanca.new(escolhido)
+	tela.fechar.connect(_dismiss_overlay)
+	tela.mudou.connect(func():
+		_dismiss_overlay()
+		abrir(CONSTRUIR)
+		_construir._trocar_aba(Construir.INVENTARIO)
+		campus.camera.mexida = false)
+	_open_overlay(0, true).add_child(tela)
 
 
 ## O passo do tutorial, se for o desta janela.

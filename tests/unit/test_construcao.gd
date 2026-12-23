@@ -114,16 +114,61 @@ func test_conforto_depende_de_variedade_e_do_tamanho_da_equipe() -> void:
 	assert_almost_eq(CampusSystem.comfort_expected(sim), 7.0, 0.0001)
 
 
-func test_mudar_de_predio_mantem_os_moveis_e_sobe_o_aluguel() -> void:
+func test_mudar_de_predio_leva_os_moveis_para_o_inventario() -> void:
 	sim.buy_item("copa", 0, 5)
-	var antes := str(sim.state.campus.items)
+	assert_eq(sim.build_room("simples", 5, 0, 3, 3), "")
+	var ids: Array = sim.state.campus.items.map(func(i): return i.id)
 	assert_eq(sim.move_office("andar"), "")
-	assert_eq(str(sim.state.campus.items), antes)
+	assert_true(sim.state.campus.items.is_empty() and RoomSystem.rooms(sim).is_empty(), "o prédio novo está vazio")
+	assert_eq(CampusSystem.stored(sim).map(func(i): return i.id), ids)
 	assert_eq(FinanceSystem.office_cost(sim), 8000 + 2 * 6000)
-	assert_eq(CampusSystem.assets_value(sim), 9000 + 60000 + 2 * 22500)
+	assert_eq(CampusSystem.assets_value(sim), 9000 + 60000 + 2 * 22500, "os móveis guardados seguem do lab, a sala não")
 	assert_ne(sim.move_office("garagem"), "", "não tem volta")
 	sim.state.cash = 200000
 	assert_ne(sim.move_office("predio"), "")
+
+
+func test_inventario_guarda_devolve_e_vende() -> void:
+	_contratar(2)
+	sim.buy_item("copa", 5, 0)
+	sim.clock.advance_day()
+	var copa: Dictionary = sim.state.campus.items[-1]
+	assert_true(CampusSystem.comfort(sim) > 0.0)
+	assert_eq(sim.store_item(copa.id), "")
+	assert_almost_eq(CampusSystem.comfort(sim), 0.0, 0.0001, "guardado não atende ninguém")
+	assert_ne(sim.store_item(copa.id), "", "já está guardado")
+	assert_ne(sim.place_stored(copa.id, 0, 0), "", "lugar ocupado")
+	var gasto := InfraSystem.committed(sim)
+	assert_eq(sim.place_stored(copa.id, 5, 0, 1), "")
+	assert_eq(InfraSystem.committed(sim), gasto, "pôr de volta é grátis")
+	assert_eq(int(copa.rot), 1)
+	sim.store_item(copa.id)
+	assert_eq(sim.sell_item(copa.id), "")
+	assert_eq(InfraSystem.committed(sim), gasto - 4500)
+	assert_true(CampusSystem.stored(sim).is_empty())
+
+
+func test_mesa_guardada_volta_antes_de_comprar_outra() -> void:
+	_contratar(2)
+	sim.buy_item("estacao_dupla", 5, 0)
+	var boa: Dictionary = sim.state.campus.items[-1]
+	assert_eq(sim.move_office("andar"), "")
+	assert_eq(CampusSystem.without_desk(sim).size(), 2)
+	assert_eq(CampusSystem.desks_to_buy(sim), 0)
+	var gasto := InfraSystem.committed(sim)
+	assert_eq(sim.furnish(), "")
+	assert_eq(InfraSystem.committed(sim), gasto)
+	assert_true(CampusSystem.without_desk(sim).is_empty() and boa in sim.state.campus.items, "a melhor primeiro")
+
+
+func test_arrumar_por_mim_poe_tudo_o_que_cabe() -> void:
+	for x in [0, 1, 2]:
+		assert_eq(sim.buy_item("planta", 5 + x, 0), "")
+	var total: int = sim.state.campus.items.size()
+	sim.move_office("andar")
+	assert_eq(sim.arrange_stored(), "")
+	assert_eq(sim.state.campus.items.size(), total)
+	assert_ne(sim.arrange_stored(), "", "inventário vazio")
 
 
 func test_cada_predio_e_maior_que_o_anterior() -> void:

@@ -1,31 +1,41 @@
 class_name Construir
 extends HBoxContainer
-## Barra de baixo do modo construção, no lugar do dock: categorias no título,
-## catálogo em quadros que rolam para o lado e, à direita, o item apontado. Com
-## um móvel ou sala do campus escolhido, a barra mostra a ficha dele. Quem desenha
-## a prévia e sabe onde o cursor está é o Campus; quem compra é a Simulation.
+## Barra de baixo do modo construção, no lugar do dock: categorias por ícone no
+## título e, embaixo, só fotos e preços. O que cada item faz aparece num balão ao
+## passar o mouse. Com um móvel ou sala do campus escolhido, a barra mostra a ficha
+## dele. Quem desenha a prévia e sabe onde o cursor está é o Campus; quem compra é a
+## Simulation.
+##
+## Regra da casa: a barra mostra o que dá para fazer agora. O que ainda não existe,
+## não foi ganho ou não tem lugar some, e aviso só aparece quando há o que resolver.
 
 signal trocou_aba
 
 const SALAS := "salas"
+const DECORACAO := "decoracao"
+const MARCA := "marca"              # dentro de Decoração, sem botão próprio
+const DATACENTER := "datacenter"
+const INVENTARIO := "inventario"
 ## [categoria, nome, ícone]
-const ABAS := [["mesa", "Mesas", "mesa"], ["convivio", "Convívio", "sofa"], ["trabalho", "Trabalho", "quadro"], [SALAS, "Salas", "salas"],
-	["conquista", "Conquistas", "conquistas"], ["datacenter", "Datacenter", "datacenter"], ["predio", "Prédio", "predio"], ["marca", "Marca", "marca"]]
-const ALTURA := 184.0              # do conteúdo: fixa, para a barra não pular entre as abas
-const QUADRO := Vector2(132, 172)  # um item do catálogo
-const FOTO := 88
-const LARGURA_SITUACAO := 190.0
-const LARGURA_DETALHE := 262.0
+const ABAS := [["mesa", "Mesas", "mesa"], ["convivio", "Convívio", "sofa"], ["trabalho", "Trabalho", "quadro"], [DECORACAO, "Decoração", "marca"],
+	[SALAS, "Salas", "salas"], [DATACENTER, "Datacenter", "datacenter"], ["predio", "Prédio", "predio"], [INVENTARIO, "Inventário", "produtos"]]
+const ALTURA := 118.0              # do conteúdo: fixa, para a barra não pular entre as abas
+const QUADRO := Vector2(104, 114)  # um item do catálogo
+const FOTO := 80
+const LARGURA_BALAO := 230.0
+## [parte da marca, nome]
+const PARTES_DA_MARCA := [["nome", "Nome e logo"], ["color", "Cor"], ["emblem", "Emblema"], ["floor", "Piso"], ["wall", "Parede"]]
 
 var barra: HBoxContainer           # categorias e ferramentas, na barra de título
 var sair: Button
 
 var _campus: Campus
 var _aba := "mesa"
+var _parte := "nome"               # da marca
 var _movel := ""                   # id do móvel escolhido no campus
 var _sala := ""                    # id da sala escolhida, no campus ou na lista
 var _rolagem: ScrollContainer
-var _detalhe: VBoxContainer
+var _balao: PanelContainer
 var _abas := {}                    # categoria -> botão
 var _fotos := {}                   # chave -> Miniatura já desenhada, para não piscar ao refazer
 
@@ -37,15 +47,29 @@ func _init(campus: Campus) -> void:
 	barra = UIKit.hbox(4)
 	barra.size_flags_horizontal = SIZE_EXPAND_FILL
 	for a in ABAS:
-		var b := UIKit.button(a[1], _trocar_aba.bind(a[0]))
+		var b := UIKit.button("", _trocar_aba.bind(a[0]), a[1])
 		b.toggle_mode = true
 		_com_icone(b, a[2])
+		b.custom_minimum_size.x = 44
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.add_theme_font_size_override("font_size", UIKit.font_size(13))
 		barra.add_child(b)
 		_abas[a[0]] = b
 	barra.add_child(UIKit.spacer())
 	barra.add_child(_com_icone(UIKit.button("", desfazer, "Desfazer a última compra do dia (Ctrl+Z)"), "desfazer"))
 	sair = _com_icone(UIKit.button("Sair", _soltar_campo, "Voltar ao jogo (B ou Esc)"), "voltar")
+
+
+## Só o ícone; a categoria aberta mostra também o nome.
+func _marcar_abas(sim: Simulation) -> void:
+	for a in ABAS:
+		var b: Button = _abas[a[0]]
+		var aberta: bool = (a[0] == _aba or (a[0] == DECORACAO and _aba == MARCA)) and not tem_escolha()
+		b.set_pressed_no_signal(aberta)
+		b.text = a[1] if aberta else ""
+		# Centrado, o ícone ficaria por cima do nome.
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if aberta else HORIZONTAL_ALIGNMENT_CENTER
+		b.visible = (a[0] != DATACENTER or not sim.state.datacenters.is_empty()) and (a[0] != INVENTARIO or not CampusSystem.stored(sim).is_empty())
 
 
 func _notification(what: int) -> void:
@@ -81,10 +105,11 @@ func refazer() -> void:
 		_sala = ""
 	_campus.movel_escolhido = _movel
 	_campus.marcar_sala(_sala)
-	_campus.mostrar_calor(_aba == "datacenter" or no_datacenter)
+	if _aba == INVENTARIO and CampusSystem.stored(sim).is_empty():
+		_aba = "mesa"
+	_campus.mostrar_calor(_aba == DATACENTER or no_datacenter)
 	_campus.mostrar_ruido(_aba == SALAS or _sala != "")
-	for a in _abas:
-		_abas[a].set_pressed_no_signal(a == _aba and not tem_escolha())
+	_marcar_abas(sim)
 	if no_datacenter:
 		_ficha_datacenter(sim)
 	elif _movel != "":
@@ -96,13 +121,10 @@ func refazer() -> void:
 
 
 func _catalogo(sim: Simulation, rolou: int) -> void:
-	var situacao := UIKit.vbox(6)
-	situacao.custom_minimum_size.x = LARGURA_SITUACAO
-	add_child(situacao)
-	_situacao(sim, situacao)
-	if situacao.get_child_count() == 0:
-		situacao.visible = false
-	else:
+	var atalho := _atalho(sim)
+	if atalho != null:
+		atalho.size_flags_vertical = SIZE_SHRINK_CENTER
+		add_child(atalho)
 		add_child(VSeparator.new())
 	_rolagem = ScrollContainer.new()
 	_rolagem.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -113,38 +135,60 @@ func _catalogo(sim: Simulation, rolou: int) -> void:
 	add_child(_rolagem)
 	match _aba:
 		"predio":
-			_predio(sim, lista)
-		"datacenter":
+			lista.add_theme_constant_override("separation", 16)
+			Obras.enderecos(sim, lista)
+		DATACENTER:
 			_datacenter(sim, lista)
 		SALAS:
 			_salas(sim, lista)
-		"marca":
+		MARCA:
 			_marca(sim, lista)
-			lista.add_child(VSeparator.new())
-			_itens(sim, lista)
+		INVENTARIO:
+			_inventario(sim, lista)
 		_:
-			_itens(sim, lista)
+			if _aba == DECORACAO:
+				lista.add_child(_quadro_da_marca(sim))
+			for def in _a_venda(sim):
+				lista.add_child(_quadro(sim, def))
 	# Depois de comprar, a lista continua onde estava.
 	_rolagem.set_deferred.call_deferred("scroll_horizontal", rolou)
-	if _aba != "predio":
-		_detalhe = UIKit.vbox(4)
-		_detalhe.custom_minimum_size.x = LARGURA_DETALHE
-		add_child(_detalhe)
-		_detalhar_da_mao()
 
 
-## O que a categoria pede agora e o atalho para quem não quer arrumar na mão.
-func _situacao(sim: Simulation, caixa: VBoxContainer) -> void:
+## O que a categoria pede agora, num botão que resolve. Nada a resolver: null.
+func _atalho(sim: Simulation) -> Control:
 	match _aba:
 		"mesa":
-			_mobiliar(sim, caixa)
+			var sem := CampusSystem.without_desk(sim).size()
+			if sem > 0:
+				var preco := int(sim.data.get_item("campus_item", "mesa_simples").price) * CampusSystem.desks_to_buy(sim)
+				return _alerta("● Sem mesa: %d" % sem, "", UIKit.button("Mobiliar por mim" + (" · %s" % UIKit.money_short(preco) if preco > 0 else ""),
+					func(): UIKit.act(GameState.sim.furnish()), "Uma mesa para cada pessoa, em lugar livre. As do inventário entram primeiro."))
 		"convivio":
-			_conforto(sim, caixa)
+			var tem := CampusSystem.comfort(sim)
+			var esperado := CampusSystem.comfort_expected(sim)
+			if tem < esperado:
+				return _alerta("● Conforto %s de %s" % [UIKit.num(tem), UIKit.num(esperado)], "conforto")
 		SALAS:
 			var perda := RoomSystem.noise_loss(sim)
-			caixa.add_child(Glossary.label("Ruído tira %s" % UIKit.pct(perda, 1), "ruido", 13, UIKit.GOOD if perda < 0.01 else UIKit.WARN))
-			caixa.add_child(UIKit.button("Sentar por equipe", func(): UIKit.act(GameState.sim.seat_by_team()),
-				"Junta cada equipe em mesas vizinhas, nas salas dela quando existem. É grátis."))
+			if perda >= 0.01:
+				return _alerta("● Ruído tira %s" % UIKit.pct(perda, 1), "ruido", UIKit.button("Sentar por equipe", func(): UIKit.act(GameState.sim.seat_by_team()),
+					"Junta cada equipe em mesas vizinhas, nas salas dela quando existem. É grátis."))
+		INVENTARIO:
+			var c := UIKit.vbox(6)
+			c.add_child(UIKit.button("Arrumar por mim", _arrumar, "Põe no chão tudo o que couber, mesas primeiro"))
+			var na_mao := _guardado_na_mao(sim)
+			if not na_mao.is_empty():
+				c.add_child(UIKit.button(_texto_venda(CampusSystem.sale_value(sim, na_mao)), vender_escolhido, "Vende o que está na mão (Del)"))
+			return c
+	return null
+
+
+func _alerta(texto: String, termo: String, acao: Button = null) -> Control:
+	var c := UIKit.vbox(6)
+	c.add_child(Glossary.label(texto, termo, 14, UIKit.WARN) if termo != "" else UIKit.label(texto, 14, UIKit.WARN))
+	if acao != null:
+		c.add_child(acao)
+	return c
 
 
 func _trocar_aba(id: String) -> void:
@@ -233,11 +277,14 @@ static func efeito(def: Dictionary) -> String:
 	return " · ".join(partes)
 
 
-func _itens(sim: Simulation, lista: HBoxContainer) -> void:
-	var itens := sim.data.get_all("campus_item").filter(func(d): return d.category == _aba)
+## O que a categoria aberta vende hoje, do mais barato para o mais caro. O que ainda não foi
+## lançado, pesquisado ou ganho fica de fora: aparece quando der para ter.
+func _a_venda(sim: Simulation) -> Array:
+	var itens := sim.data.get_all("campus_item").filter(func(d):
+		var onde: String = DECORACAO if d.category in [MARCA, CampusSystem.AWARD] else d.category
+		return onde == _aba and CampusSystem.is_available(sim, d.id))
 	itens.sort_custom(func(a, b): return a.price < b.price or (a.price == b.price and a.name < b.name))
-	for def in itens:
-		lista.add_child(_quadro(sim, def))
+	return itens
 
 
 static func _motivo(sim: Simulation, def: Dictionary) -> String:
@@ -248,20 +295,17 @@ static func _preco(def: Dictionary) -> String:
 	return "grátis" if int(def.price) == 0 else UIKit.money(def.price)
 
 
-## Um item à venda: foto, nome e preço. O resto aparece ao lado, quando o
-## cursor passa por ele.
+## Um item à venda: foto e preço. O resto está no balão.
 func _quadro(sim: Simulation, def: Dictionary) -> Control:
 	var motivo := _motivo(sim, def)
-	var tem := _todos(sim).filter(func(i): return i.item_id == def.id).size()
-	var b := _moldura_do_quadro(_foto(sim, def), def.name, _preco(def), "tem %d" % tem if tem > 0 else "", _campus.item_na_mao() == def.id, motivo != "")
+	var b := _moldura_do_quadro(_foto(sim, def), _preco(def), _campus.item_na_mao() == def.id, motivo != "")
 	b.pressed.connect(func(): pegar(def.id))
-	b.mouse_entered.connect(func(): _detalhar(def))
-	b.mouse_exited.connect(_detalhar_da_mao)
+	_com_balao(b, def.name, [efeito(def)], motivo)
 	return b
 
 
 ## Bloqueado continua respondendo ao cursor: é passando nele que se lê o porquê.
-func _moldura_do_quadro(foto: Control, nome: String, pe: String, canto: String, aceso: bool, apagado: bool = false) -> Button:
+func _moldura_do_quadro(foto: Control, pe: String, aceso: bool, apagado: bool = false, alerta: bool = false) -> Button:
 	var b := Button.new()
 	b.focus_mode = FOCUS_NONE
 	b.toggle_mode = true
@@ -274,57 +318,46 @@ func _moldura_do_quadro(foto: Control, nome: String, pe: String, canto: String, 
 	foto.size_flags_horizontal = SIZE_SHRINK_CENTER
 	foto.modulate.a = 0.45 if apagado else 1.0
 	caixa.add_child(foto)
-	var titulo := UIKit.wrap(nome, 13, UIKit.TEXT)
-	titulo.size_flags_vertical = SIZE_EXPAND_FILL
-	titulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var preco := UIKit.label(pe, 14, UIKit.MUTED if apagado else (UIKit.ON_PRESSED if aceso else UIKit.ACCENT))
-	for l in [titulo, preco]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.mouse_filter = MOUSE_FILTER_IGNORE
-		caixa.add_child(l)
+	var texto := UIKit.label(pe, 14, UIKit.MUTED if apagado else (UIKit.ON_PRESSED if aceso else (UIKit.WARN if alerta else UIKit.TEXT)))
+	texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texto.mouse_filter = MOUSE_FILTER_IGNORE
+	texto.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	caixa.add_child(texto)
 	b.add_child(caixa)
-	if canto != "":
-		var selo := UIKit.label(canto, 12, UIKit.ON_PRESSED if aceso else UIKit.MUTED)
-		selo.mouse_filter = MOUSE_FILTER_IGNORE
-		selo.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-		selo.grow_horizontal = GROW_DIRECTION_BEGIN
-		selo.offset_left = -6
-		selo.offset_right = -6
-		selo.offset_top = 3
-		b.add_child(selo)
 	return b
 
 
-## O item em detalhe, à direita: o que está sob o cursor ou o que está na mão.
-func _detalhar(def: Dictionary) -> void:
-	if not is_instance_valid(_detalhe):
-		return
-	UIKit.clear(_detalhe)
-	var sim := GameState.sim
-	_detalhe.add_child(UIKit.nome(def.name, 16))
-	if def.has("min_area"):
-		_detalhe.add_child(UIKit.wrap(efeito_sala(def), 13, UIKit.TEXT))
-		_detalhe.add_child(UIKit.wrap(pede(sim, def), 13, UIKit.TEXT))
-	else:
-		_detalhe.add_child(UIKit.wrap(efeito(def), 13, UIKit.TEXT))
-		var motivo := _motivo(sim, def)
+## Balão em cima do quadro, só enquanto o cursor está nele: nome, o que faz e, se
+## houver, o que impede.
+func _com_balao(b: Button, nome: String, linhas: Array, motivo: String = "") -> void:
+	b.mouse_entered.connect(func():
+		_fechar_balao()
+		_balao = PanelContainer.new()
+		_balao.top_level = true
+		_balao.mouse_filter = MOUSE_FILTER_IGNORE
+		_balao.add_theme_stylebox_override("panel", Janela.moldura())
+		var c := UIKit.vbox(2)
+		c.custom_minimum_size.x = LARGURA_BALAO
+		c.add_child(UIKit.nome(nome, 16))
+		for l in linhas:
+			c.add_child(UIKit.wrap(l, 13, UIKit.TEXT))
 		if motivo != "":
-			_detalhe.add_child(UIKit.wrap("▲ " + motivo, 13, UIKit.WARN))
-	_detalhe.add_child(UIKit.wrap(def.description, 13))
+			c.add_child(UIKit.wrap("▲ " + motivo, 13, UIKit.WARN))
+		_balao.add_child(c)
+		b.add_child(_balao)
+		var onde := func():
+			if is_instance_valid(_balao) and _balao.get_parent() == b:
+				var x := b.global_position.x + (b.size.x - _balao.size.x) / 2.0
+				_balao.global_position = Vector2(clampf(x, 8.0, get_viewport_rect().size.x - _balao.size.x - 8.0), b.global_position.y - _balao.size.y - 52.0).round()
+		_balao.resized.connect(onde)
+		onde.call())
+	b.mouse_exited.connect(_fechar_balao)
 
 
-func _detalhar_da_mao() -> void:
-	if not is_instance_valid(_detalhe):
-		return
-	UIKit.clear(_detalhe)
-	var sim := GameState.sim
-	var na_mao := _campus.item_na_mao()
-	if na_mao == "":
-		return
-	var sala := _campus.marcando_sala()
-	var def := sim.data.get_item("room_kind", na_mao.trim_prefix("sala:")) if sala else sim.data.get_item("campus_item", na_mao)
-	_detalhar(def if not def.is_empty() else RackSystem.def_of(sim, na_mao))
-	_detalhe.add_child(UIKit.muted("R muda a porta · Esc solta" if sala else "R gira · Esc solta", 12))
+func _fechar_balao() -> void:
+	if is_instance_valid(_balao):
+		_balao.queue_free()
+	_balao = null
 
 
 ## Clicar de novo no item que já está na mão solta.
@@ -351,6 +384,18 @@ func colocar() -> Dictionary:
 		var erro := sim.move_item(p.movendo, p.x, p.z, p.rot) if p.dc == "" else sim.move_rack_item(p.movendo, p.dc, p.x, p.z, p.rot)
 		_campus.soltar()
 		refazer()  # continua escolhido, com a ficha à vista
+		return {"erro": erro, "preco": 0}
+	if p.guardado != "":
+		var it := sim.state.find_by_id(CampusSystem.stored(sim), p.guardado)
+		var erro := sim.place_stored(p.guardado, p.x, p.z, p.rot)
+		if erro == "":
+			# Continua na mão enquanto houver outro igual guardado.
+			var iguais := CampusSystem.stored_of(sim, p.item_id)
+			if iguais.is_empty():
+				_campus.soltar()
+			else:
+				_campus.segurar_guardado(iguais[0], int(it.rot))
+			refazer()
 		return {"erro": erro, "preco": 0}
 	if p.dc != "":
 		return {"preco": int(RackSystem.def_of(sim, p.item_id).price), "erro": sim.place_rack_item(p.dc, p.item_id, p.x, p.z, p.rot)}
@@ -391,23 +436,38 @@ func desfazer() -> void:
 		EventBus.notify.emit("Compra desfeita: %s. O dinheiro voltou inteiro." % nome.to_lower(), "info")
 
 
-func _mobiliar(sim: Simulation, lista: VBoxContainer) -> void:
-	var sem := CampusSystem.without_desk(sim).size()
-	if sem == 0:
-		if not sim.state.employees.is_empty():
-			lista.add_child(UIKit.wrap("✓ Todos têm mesa", 13, UIKit.GOOD))
-		return
-	var preco := int(sim.data.get_item("campus_item", "mesa_simples").price) * sem
-	lista.add_child(UIKit.wrap("● Sem mesa: %d" % sem, 13, UIKit.WARN))
-	lista.add_child(UIKit.button("Mobiliar por mim (%s)" % UIKit.money(preco), func(): UIKit.act(GameState.sim.furnish()),
-		"Compra uma mesa simples para cada pessoa sem mesa e escolhe o lugar"))
+# --- Inventário -------------------------------------------------------------------
+
+## Um quadro por tipo de móvel, com quantos há. Clicar põe na mão, sem custo.
+func _inventario(sim: Simulation, lista: HBoxContainer) -> void:
+	var vistos := {}
+	for it in CampusSystem.stored(sim):
+		vistos.get_or_add(it.item_id, []).append(it)
+	for item_id in vistos:
+		var iguais: Array = vistos[item_id]
+		var def := sim.data.get_item("campus_item", item_id)
+		var b := _moldura_do_quadro(_foto(sim, def), "× %d" % iguais.size(), _campus.item_na_mao() == item_id)
+		b.pressed.connect(func():
+			if _campus.item_na_mao() == item_id:
+				_campus.soltar()
+			else:
+				_campus.segurar_guardado(iguais[0])
+			refazer())
+		_com_balao(b, def.name, [efeito(def)])
+		lista.add_child(b)
 
 
-func _conforto(sim: Simulation, lista: VBoxContainer) -> void:
-	var tem := CampusSystem.comfort(sim)
-	var esperado := CampusSystem.comfort_expected(sim)
-	lista.add_child(Glossary.label("Conforto %s · espera %s" % [UIKit.num(tem), UIKit.num(esperado)], "conforto", 13,
-		UIKit.GOOD if tem >= esperado else UIKit.WARN))
+func _arrumar() -> void:
+	_campus.soltar()
+	var sim := GameState.sim
+	if UIKit.act(sim.arrange_stored()):
+		var resto := CampusSystem.stored(sim).size()
+		if resto > 0:
+			EventBus.notify.emit("Não coube tudo: %d no inventário." % resto, "warning")
+
+
+func _guardado_na_mao(sim: Simulation) -> Dictionary:
+	return sim.state.find_by_id(CampusSystem.stored(sim), _campus.guardado_na_mao())
 
 
 # --- Datacenter -------------------------------------------------------------------
@@ -416,7 +476,7 @@ func _datacenter(sim: Simulation, lista: HBoxContainer) -> void:
 	var predios := SiteSystem.buildings(sim, _campus.lugar)
 	if predios.is_empty():
 		var aviso := UIKit.vbox(0)
-		aviso.custom_minimum_size.x = LARGURA_SITUACAO
+		aviso.custom_minimum_size.x = 230
 		lista.add_child(aviso)
 		aviso.add_child(UIKit.wrap("Nenhum datacenter aqui. Construa um na aba Compute.", 13, UIKit.TEXT))
 	for dc in predios:
@@ -429,34 +489,31 @@ func _datacenter(sim: Simulation, lista: HBoxContainer) -> void:
 		lista.add_child(_quadro(sim, def))
 
 
+## Energia usada, o que está errado e o atalho. Rack frio e em rede não vira texto:
+## as tampas coloridas no chão já mostram.
 func _resumo_datacenter(sim: Simulation, dc: Dictionary) -> Control:
-	var cartao := UIKit.card(dc.name)
 	var lados := UIKit.hbox(12)
-	cartao.add_child(lados)
 	var c := UIKit.vbox(4)
-	c.custom_minimum_size.x = 206
+	c.custom_minimum_size.x = 190
 	lados.add_child(c)
-	# A barra é baixa: o que está parado ganha uma coluna própria, só quando existe.
+	c.add_child(UIKit.nome(dc.name, 16))
+	var usa := RackSystem.used_kw(sim, dc)
+	var cabe := RackSystem.capacity_kw(sim, dc)
+	c.add_child(Glossary.label("%s de %s kW" % [UIKit.num(usa, 0), UIKit.num(cabe, 0)], "energia_datacenter", 13, UIKit.TEXT))
+	c.add_child(UIKit.progress(usa, cabe))
+	var racks := RackSystem.racks(sim, dc)
+	if not racks.is_empty():
+		var quentes := racks.filter(func(it): return float(it.cool) < 0.995).size()
+		c.add_child(UIKit.no_pe(UIKit.button("Montar por mim" if quentes == 0 else "▲ %d quentes · Montar por mim" % quentes, _confirmar_montagem.bind(dc),
+			"Arruma os racks em fileiras e compra a refrigeração que falta")))
 	var parado := UIKit.vbox(4)
 	Obras.falhas(sim, dc, parado)
 	if parado.get_child_count() > 0:
 		lados.add_child(parado)
 	else:
 		parado.free()
-	var usa := RackSystem.used_kw(sim, dc)
-	var cabe := RackSystem.capacity_kw(sim, dc)
-	c.add_child(Glossary.label("%s de %s kW · %s PF" % [UIKit.num(usa, 0), UIKit.num(cabe, 0), UIKit.num(dc.out.pflops)], "energia_datacenter", 12))
-	c.add_child(UIKit.progress(usa, cabe))
-	var racks := RackSystem.racks(sim, dc)
-	if racks.is_empty():
-		return cartao.get_parent()
-	var quentes := racks.filter(func(it): return float(it.cool) < 0.995).size()
-	var ligados := racks.filter(func(it): return it.net).size()
-	c.add_child(Glossary.label("✓ Todos os racks frios" if quentes == 0 else "▲ %d de %d racks quentes" % [quentes, racks.size()], "calor_racks", 12,
-		UIKit.GOOD if quentes == 0 else UIKit.WARN))
-	c.add_child(Glossary.label("%d de %d racks em rede" % [ligados, racks.size()], "rede_treino", 12))
-	c.add_child(UIKit.button("Montar por mim", _confirmar_montagem.bind(dc), "Arruma os racks em fileiras e compra a refrigeração que falta"))
-	return cartao.get_parent()
+	lados.add_child(VSeparator.new())
+	return lados
 
 
 func _confirmar_montagem(dc: Dictionary) -> void:
@@ -473,19 +530,19 @@ func _confirmar_montagem(dc: Dictionary) -> void:
 func _ficha_datacenter(sim: Simulation) -> void:
 	var it := RackSystem.find_item(sim, _movel)
 	var def := RackSystem.def_of(sim, it.item_id)
-	_topo(sim, def)
-	var dados := _coluna()
+	var dados := _topo(sim, def)
 	if not Obras.peca_parada(sim, RackSystem.dc_of_item(sim, it.id), it, dados) and it.lot != "":
 		if it.on:
 			var rende := RackSystem.performance(sim, it)
 			dados.add_child(Glossary.label("✓ Frio, rende tudo" if it.cool >= 0.995 else "▲ Quente: rende %s" % UIKit.pct(rende, 0), "calor_racks", 13,
 				UIKit.GOOD if it.cool >= 0.995 else UIKit.WARN))
-			dados.add_child(Glossary.label("✓ Em rede para treinar" if it.net else "Fora da rede: treina pior", "rede_treino", 13, UIKit.GOOD if it.net else UIKit.MUTED))
+			if not it.net:
+				dados.add_child(Glossary.label("Fora da rede: treina pior", "rede_treino", 13, UIKit.MUTED))
 		elif RackSystem.has_arrived(sim, RackSystem.lot_of(sim, it)):
 			dados.add_child(Glossary.label("▲ Desligado: falta energia", "queda_energia", 13, UIKit.WARN))
 		else:
 			dados.add_child(Glossary.label("Chega em %s" % UIKit.date_br(RackSystem.lot_of(sim, it).arrives), "fila_entrega", 13, UIKit.TEXT))
-	_acoes(it, _texto_venda(RackSystem.sale_value(sim, it)))
+	_acoes(it, RackSystem.sale_value(sim, it))
 
 
 # --- Salas ------------------------------------------------------------------------
@@ -505,12 +562,12 @@ func _salas(sim: Simulation, lista: HBoxContainer) -> void:
 ## Uma sala que já existe: clicar abre a ficha dela.
 func _quadro_da_sala(sim: Simulation, r: Dictionary) -> Control:
 	var falta := RoomSystem.missing(sim, r)
-	var b := _moldura_do_quadro(_foto_da_funcao(sim, RoomSystem.kind_of(sim, r)), RoomSystem.kind_of(sim, r).name, "%d m²" % RoomSystem.rect_of(r).get_area(),
-		"sua" if falta == "" else "▲", false)
-	b.tooltip_text = "Falta: %s" % falta if falta != "" else ""
+	var def := RoomSystem.kind_of(sim, r)
+	var b := _moldura_do_quadro(_foto_da_funcao(sim, def), ("▲ " if falta != "" else "✓ ") + "%d m²" % RoomSystem.rect_of(r).get_area(), false, false, falta != "")
 	b.pressed.connect(func():
 		_sala = r.id
 		refazer())
+	_com_balao(b, def.name, [efeito_sala(def)], "Falta: " + falta if falta != "" else "")
 	return b
 
 
@@ -537,10 +594,9 @@ static func pede(sim: Simulation, def: Dictionary) -> String:
 
 
 func _quadro_da_funcao(sim: Simulation, def: Dictionary) -> Control:
-	var b := _moldura_do_quadro(_foto_da_funcao(sim, def), def.name, "%d m² ou mais" % int(def.min_area), "", _campus.item_na_mao() == "sala:" + def.id)
+	var b := _moldura_do_quadro(_foto_da_funcao(sim, def), str(def.name).trim_prefix("Sala de ").replace("Sala sem", "Sem").trim_prefix("Estúdio de ").get_slice(" e ", 0), _campus.item_na_mao() == "sala:" + def.id)
 	b.pressed.connect(func(): marcar(def.id))
-	b.mouse_entered.connect(func(): _detalhar(def))
-	b.mouse_exited.connect(_detalhar_da_mao)
+	_com_balao(b, def.name, [efeito_sala(def), pede(sim, def)])
 	return b
 
 
@@ -564,24 +620,20 @@ func _ficha_sala(sim: Simulation) -> void:
 	var r := RoomSystem.find(sim, _sala)
 	var def := RoomSystem.kind_of(sim, r)
 	var uid: String = r.id
-	_cabecalho(_foto_da_funcao(sim, def), def.name, "%d x %d m · %d pessoas" % [int(r.w), int(r.d), RoomSystem.people_in(sim, r).size()], def.description)
-	var dados := _coluna()
+	var dados := _cabecalho(_foto_da_funcao(sim, def), def.name, efeito_sala(def), def.description)
 	var falta := RoomSystem.missing(sim, r)
 	if falta != "":
 		dados.add_child(Glossary.label("▲ Falta: %s" % falta, "funcao_sala", 13, UIKit.WARN))
-	elif RoomSystem.has_function(sim, r):
-		dados.add_child(Glossary.label("✓ %s" % efeito_sala(def), "funcao_sala", 13, UIKit.GOOD))
 	var reforma := RoomSystem.change_cost(sim, r)
-	dados.add_child(UIKit.muted("Mudar a função custa %s" % UIKit.money(reforma), 12))
 	var funcoes := sim.data.get_all("room_kind")
-	dados.add_child(_lista_curta(funcoes.map(func(k): return [k.name, k.id]), funcoes.map(func(k): return k.id).find(r.kind), _confirmar_reforma.bind(uid, reforma)))
-	var acoes := _grade_de_acoes()
-	acoes.add_child(_acao("Mudar a porta", "girar", func(): UIKit.act(GameState.sim.move_room_door(uid)), "Leva a porta para o próximo lugar livre da parede. É grátis. (R)"))
-	acoes.add_child(_acao("Derrubar e receber %s" % UIKit.money(CampusSystem.sale_value(sim, r)), "vender", func(): UIKit.act(GameState.sim.remove_room(uid)),
-		"Tira as paredes. Os móveis ficam onde estão. (Del)"))
-	acoes.add_child(_acao("Voltar às salas", "voltar", func():
-		_aba = SALAS
-		limpar_escolha()))
+	var lista := _lista_curta(funcoes.map(func(k): return [k.name, k.id]), funcoes.map(func(k): return k.id).find(r.kind), _confirmar_reforma.bind(uid, reforma))
+	lista.tooltip_text = "Mudar a função custa %s" % UIKit.money(reforma)
+	dados.add_child(lista)
+	_botoes([_acao("", "girar", func(): UIKit.act(GameState.sim.move_room_door(uid)), "Mudar a porta de lugar (R)"),
+		_acao(UIKit.money_short(CampusSystem.sale_value(sim, r)), "vender", func(): UIKit.act(GameState.sim.remove_room(uid)), "Derrubar as paredes e receber este valor. Os móveis ficam. (Del)"),
+		_acao("", "fechar", func():
+			_aba = SALAS
+			limpar_escolha(), "Voltar às salas (Esc)")])
 
 
 func _confirmar_reforma(funcao: String, uid: String, preco: int) -> void:
@@ -593,51 +645,55 @@ func _confirmar_reforma(funcao: String, uid: String, preco: int) -> void:
 	refazer.call_deferred()  # a lista volta à função atual se ele desistir
 
 
-# --- Prédio -----------------------------------------------------------------------
-
-func _predio(sim: Simulation, lista: HBoxContainer) -> void:
-	Obras.enderecos(sim, lista)
-
-
 # --- Marca ------------------------------------------------------------------------
 
+func _quadro_da_marca(sim: Simulation) -> Control:
+	var b := _moldura_do_quadro(_foto(sim, {"id": "emblema", "width": 1, "depth": 1, "piece": CampusSystem.style_of(sim, "emblem").piece}), "Pintar", false)
+	b.pressed.connect(_trocar_aba.bind(MARCA))
+	_com_balao(b, "Marca do lab", ["Nome, logo, cor, emblema, piso e parede"])
+	return b
+
+
+## Uma parte da marca por vez.
 func _marca(sim: Simulation, lista: HBoxContainer) -> void:
-	var nome_e_logo := UIKit.vbox(10)
-	nome_e_logo.custom_minimum_size.x = 230
-	lista.add_child(nome_e_logo)
-	var linha := UIKit.hbox(6)
+	var partes := GridContainer.new()
+	partes.columns = 3
+	partes.size_flags_vertical = SIZE_SHRINK_CENTER
+	for parte in PARTES_DA_MARCA:
+		var b := UIKit.button(parte[1], func():
+			_soltar_campo()
+			_parte = parte[0]
+			refazer())
+		b.focus_mode = FOCUS_NONE
+		b.toggle_mode = true
+		b.set_pressed_no_signal(_parte == parte[0])
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		partes.add_child(b)
+	lista.add_child(partes)
+	lista.add_child(VSeparator.new())
+	if _parte != "nome":
+		var opcoes := UIKit.hbox(8)
+		opcoes.size_flags_vertical = SIZE_SHRINK_CENTER
+		for o in CampusSystem.style_options(sim, _parte):
+			opcoes.add_child(_opcao(sim, _parte, o))
+		lista.add_child(opcoes)
+		return
 	var nome := LineEdit.new()
 	nome.text = sim.state.company_name
 	nome.max_length = int(CampusSystem.cfg(sim).name_max_length)
-	nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nome.custom_minimum_size.x = 220
 	nome.text_submitted.connect(func(t): UIKit.act(GameState.sim.rename_lab(t)))
-	linha.add_child(nome)
-	linha.add_child(UIKit.button("Mudar", func(): UIKit.act(GameState.sim.rename_lab(nome.text)), "Nome do lab: letreiro, placar e manchetes"))
-	nome_e_logo.add_child(linha)
-	var logo := UIKit.hbox(10)
-	logo.add_child(LogoLab.do_lab("player", 56))
-	var editar := UIKit.button("Editar logo", func(): EditorLogo.abridor.call(), "Forma, símbolo, padrão e cores")
-	editar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	editar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	logo.add_child(editar)
-	nome_e_logo.add_child(logo)
-	for grupo in [["color", "Cor"], ["emblem", "Emblema"], ["floor", "Piso"], ["wall", "Parede"]]:
-		lista.add_child(VSeparator.new())
-		var coluna := UIKit.vbox(6)
-		coluna.add_child(UIKit.muted("%s: %s" % [grupo[1], CampusSystem.style_of(sim, grupo[0]).name], 12))
-		var todas := CampusSystem.style_options(sim, grupo[0])
-		var opcoes := GridContainer.new()
-		opcoes.columns = ceili(todas.size() / 3.0)
-		for o in todas:
-			opcoes.add_child(_opcao(sim, grupo[0], o))
-		coluna.add_child(opcoes)
-		lista.add_child(coluna)
+	for c in [LogoLab.do_lab("player", 72), UIKit.button("Editar logo", func(): EditorLogo.abridor.call(), "Forma, símbolo, padrão e cores"),
+			VSeparator.new(), nome, UIKit.button("Mudar nome", func(): UIKit.act(GameState.sim.rename_lab(nome.text)), "Letreiro, placar e manchetes")]:
+		if not c is VSeparator:
+			c.size_flags_vertical = SIZE_SHRINK_CENTER
+		lista.add_child(c)
 
 
 func _opcao(sim: Simulation, chave: String, o: Dictionary) -> Control:
 	var b := UIKit.button("", func(): UIKit.act(GameState.sim.set_campus_style(chave, o.id)), o.name)
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(30, 30)
+	b.custom_minimum_size = Vector2(44, 44)
 	var atual: bool = CampusSystem.style_of(sim, chave).id == o.id
 	if o.has("hex"):
 		for estado in ["normal", "hover", "pressed"]:
@@ -646,9 +702,9 @@ func _opcao(sim: Simulation, chave: String, o: Dictionary) -> Control:
 			b.add_theme_stylebox_override(estado, s)
 	elif chave == "emblem":
 		var foto := Miniatura.new(sim, {"width": 1, "depth": 1, "piece": o.piece})
-		foto.custom_minimum_size = Vector2(38, 38)
+		foto.custom_minimum_size = Vector2(58, 58)
 		foto.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		b.custom_minimum_size = Vector2(42, 42)
+		b.custom_minimum_size = Vector2(62, 62)
 		b.add_child(foto)
 	else:
 		b.text = o.name
@@ -667,7 +723,7 @@ func escolher_movel(id: String) -> void:
 	_movel = id
 	_sala = ""
 	if not RackSystem.find_item(GameState.sim, id).is_empty():
-		_aba = "datacenter"
+		_aba = DATACENTER
 
 
 func _escolhido() -> Dictionary:
@@ -716,12 +772,16 @@ func vender_escolhido() -> void:
 		return
 	var it := _escolhido()
 	if it.is_empty():
+		it = _guardado_na_mao(sim)
+	if it.is_empty():
 		_campus.soltar()
 		refazer()
 		return
 	var no_datacenter := RackSystem.is_dc_item(sim, it.item_id)
 	var nome: String = (RackSystem.def_of(sim, it.item_id) if no_datacenter else CampusSystem.def_of(sim, it)).name
 	var valor := RackSystem.sale_value(sim, it) if no_datacenter else CampusSystem.sale_value(sim, it)
+	if _movel == "":
+		_campus.soltar()
 	if UIKit.act(sim.sell_rack_item(it.id) if no_datacenter else sim.sell_item(it.id)):
 		EventBus.notify.emit("%s: %s" % [nome, "vendido por %s." % UIKit.money(valor) if valor > 0 else "fora do campus."], "info")
 
@@ -729,102 +789,99 @@ func vender_escolhido() -> void:
 func _ficha(sim: Simulation) -> void:
 	var it := CampusSystem.find_item(sim, _movel)
 	var def := CampusSystem.def_of(sim, it)
-	_topo(sim, def)
-	var dados := _coluna()
-	if def.category == CampusSystem.AWARD:
-		dados.add_child(UIKit.wrap("Conquistado em %s." % UIKit.date_br(sim.state.achievements[AchievementSystem.of_item(sim, def.id).id]), 13, UIKit.TEXT))
-	elif int(it.paid) > 0:
-		dados.add_child(UIKit.wrap("Comprado em %s por %s." % [UIKit.date_br(it.bought), UIKit.money(it.paid)], 13, UIKit.TEXT))
+	var dados := _topo(sim, def)
 	if def.has("serves"):
-		dados.add_child(Glossary.label("Atende %d das %d pessoas que sentam perto" % [mini(int(def.serves), RoomSystem.served(sim, it)), RoomSystem.served(sim, it)], "alcance", 13, UIKit.TEXT))
+		var perto := RoomSystem.served(sim, it)
+		dados.add_child(Glossary.label("Atende %d de %d por perto" % [mini(int(def.serves), perto), perto], "alcance", 13, UIKit.TEXT))
 	if bool(def.get("seat", false)):
 		_quem_senta(sim, it, dados)
 		_ruido_na_mesa(sim, it, dados)
 	elif def.has("agents"):
 		_equipe_da_estacao(sim, it, dados)
-	_acoes(it, "Guardar" if def.category == CampusSystem.AWARD else _texto_venda(CampusSystem.sale_value(sim, it)))
+	_acoes(it, CampusSystem.sale_value(sim, it))
 
 
 static func _texto_venda(valor: int) -> String:
-	return "Vender por %s" % UIKit.money(valor) if valor > 0 else "Remover"
+	return "Vender por %s" % UIKit.money(valor) if valor > 0 else "Descartar"
 
 
-func _topo(sim: Simulation, def: Dictionary) -> void:
-	_cabecalho(_foto(sim, def), def.name, efeito(def), def.description)
+func _topo(sim: Simulation, def: Dictionary) -> VBoxContainer:
+	return _cabecalho(_foto(sim, def), def.name, efeito(def), def.description)
 
 
-## Primeira coluna da ficha: foto, nome, o que faz e a descrição.
-func _cabecalho(foto: Control, nome: String, resumo: String, descricao: String) -> void:
+## Foto, nome e o que faz. Devolve a coluna em que entram a situação e as escolhas; a
+## descrição fica na dica do nome.
+func _cabecalho(foto: Control, nome: String, resumo: String, descricao: String) -> VBoxContainer:
 	foto.modulate.a = 1.0
-	foto.size_flags_vertical = SIZE_SHRINK_BEGIN
+	foto.size_flags_vertical = SIZE_SHRINK_CENTER
 	add_child(foto)
-	var textos := UIKit.vbox(4)
-	textos.size_flags_horizontal = SIZE_EXPAND_FILL
-	textos.add_child(UIKit.nome(nome, 20))
-	textos.add_child(UIKit.wrap(resumo, 14, UIKit.TEXT))
-	textos.add_child(UIKit.wrap(descricao, 13))
+	var textos := UIKit.vbox(2)
+	textos.alignment = BoxContainer.ALIGNMENT_CENTER
+	textos.custom_minimum_size.x = 250
+	var titulo := UIKit.nome(nome, 20)
+	titulo.tooltip_text = Glossary.wrap_text(descricao)
+	titulo.mouse_filter = MOUSE_FILTER_PASS
+	textos.add_child(titulo)
+	textos.add_child(UIKit.wrap(resumo, 13))
 	add_child(textos)
 	add_child(VSeparator.new())
+	var dados := UIKit.vbox(6)
+	dados.alignment = BoxContainer.ALIGNMENT_CENTER
+	dados.custom_minimum_size.x = 280
+	add_child(dados)
+	add_child(UIKit.spacer())
+	return dados
 
 
-func _coluna() -> VBoxContainer:
-	var c := UIKit.vbox(8)
-	c.size_flags_horizontal = SIZE_EXPAND_FILL
-	add_child(c)
-	add_child(VSeparator.new())
-	return c
+## Ações da ficha, à direita: ícone grande, com o nome na dica.
+func _botoes(lista: Array) -> void:
+	var linha := UIKit.hbox(8)
+	linha.size_flags_vertical = SIZE_SHRINK_CENTER
+	for b in lista:
+		linha.add_child(b)
+	add_child(linha)
 
 
-func _grade_de_acoes() -> GridContainer:
-	var g := GridContainer.new()
-	g.columns = 2
-	g.add_theme_constant_override("h_separation", 6)
-	g.add_theme_constant_override("v_separation", 6)
-	g.size_flags_vertical = SIZE_SHRINK_BEGIN
-	add_child(g)
-	return g
-
-
-func _acao(texto: String, icone: String, acao: Callable, dica: String = "") -> Button:
+func _acao(texto: String, icone: String, acao: Callable, dica: String) -> Button:
 	var b := _com_icone(UIKit.button(texto, acao, dica), icone)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(180, 40)
-	b.size_flags_horizontal = SIZE_FILL
+	b.add_theme_constant_override("icon_max_width", 24)
+	b.icon = Icones.textura(icone, 24)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if texto != "" else HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(52, 52)
 	return b
 
 
-## Mover, girar, vender, repetir e voltar ao catálogo.
-func _acoes(it: Dictionary, texto_venda: String) -> void:
-	var g := _grade_de_acoes()
-	var na_mao := _campus.construindo()
-	var mover := _acao("Mover", "mover", func():
-		if _campus.construindo():
-			_campus.soltar()
-			refazer()
-		else:
-			pegar_movel(it.id, false), "Ou clique no móvel, ou arraste. Esc devolve ao lugar.")
-	mover.toggle_mode = true
-	mover.set_pressed_no_signal(na_mao)
-	g.add_child(mover)
-	g.add_child(_acao("Girar", "girar", func():
+## Girar, repetir, guardar, vender e voltar ao catálogo. Mover é clicar no móvel.
+func _acoes(it: Dictionary, valor: int) -> void:
+	var sim := GameState.sim
+	var no_datacenter := RackSystem.is_dc_item(sim, it.item_id)
+	var def := RackSystem.def_of(sim, it.item_id) if no_datacenter else CampusSystem.def_of(sim, it)
+	var premio: bool = def.get("category", "") == CampusSystem.AWARD
+	var lista := [_acao("", "girar", func():
 		if _campus.construindo():
 			_campus.girar_previa()
 		else:
-			girar_escolhido(), "R"))
-	var sim := GameState.sim
-	var def := RackSystem.def_of(sim, it.item_id) if RackSystem.is_dc_item(sim, it.item_id) else CampusSystem.def_of(sim, it)
-	if def.get("category", "") != CampusSystem.AWARD:
-		var outro := _acao("Comprar outro", "copiar", func():
-			_aba = def.get("category", "datacenter")
+			girar_escolhido(), "Girar (R)")]
+	if not premio:
+		var motivo := _motivo(sim, def)
+		var outro := _acao("", "copiar", func():
+			_aba = DATACENTER if no_datacenter else (def.category if def.category != MARCA else DECORACAO)
 			_movel = ""
 			_campus.segurar(it.item_id, int(it.rot))
-			refazer(), "Põe um igual na mão, virado para o mesmo lado")
-		outro.disabled = _motivo(sim, def) != ""
-		if outro.disabled:
-			outro.tooltip_text = _motivo(sim, def)
-		g.add_child(outro)
-	g.add_child(_acao(texto_venda, "vender", vender_escolhido, "Del"))
-	g.add_child(_acao("Ver o catálogo", "voltar", limpar_escolha, "Esc"))
+			refazer(), "Comprar outro igual por %s" % UIKit.money(def.price))
+		Obras.travar(outro, motivo)
+		lista.append(outro)
+	if not no_datacenter:
+		lista.append(_acao("", "guardar", guardar_escolhido, "Guardar no inventário"))
+	if not premio:
+		lista.append(_acao(UIKit.money_short(valor) if valor > 0 else "", "vender", vender_escolhido, _texto_venda(valor) + " (Del)"))
+	lista.append(_acao("", "fechar", limpar_escolha, "Voltar ao catálogo (Esc)"))
+	_botoes(lista)
+
+
+func guardar_escolhido() -> void:
+	_campus.soltar()
+	UIKit.act(GameState.sim.store_item(_movel))
 
 
 ## Lista de escolha que não alarga a ficha com o nome mais comprido.
@@ -836,7 +893,7 @@ static func _lista_curta(opcoes: Array, atual: int, ao_escolher: Callable) -> Op
 
 
 func _equipe_da_estacao(sim: Simulation, it: Dictionary, caixa: VBoxContainer) -> void:
-	caixa.add_child(Glossary.label("Trabalha com a equipe de", "estacao_agentes", 12))
+	caixa.add_child(Glossary.label("Equipe", "estacao_agentes", 12))
 	var opcoes := AutomationSystem.TEAMS.map(func(t): return [PeopleSystem.TEAM_NAMES[t], t])
 	var atual := AutomationSystem.TEAMS.find(it.team)
 	if atual < 0:
@@ -847,7 +904,7 @@ func _equipe_da_estacao(sim: Simulation, it: Dictionary, caixa: VBoxContainer) -
 		if t != "":
 			UIKit.act(GameState.sim.assign_station(uid, t))))
 	if it.team != "" and not AutomationSystem.uses_stations(sim, AutomationSystem.level_of(sim, it.team)):
-		caixa.add_child(UIKit.wrap("Desligada: só a equipe autônoma usa estações. Suba a autonomia na aba Pessoas.", 12, UIKit.WARN))
+		caixa.add_child(UIKit.wrap("▲ Só a equipe autônoma usa estações", 12, UIKit.WARN))
 
 
 func _ruido_na_mesa(sim: Simulation, it: Dictionary, caixa: VBoxContainer) -> void:
@@ -855,9 +912,8 @@ func _ruido_na_mesa(sim: Simulation, it: Dictionary, caixa: VBoxContainer) -> vo
 	if e.is_empty():
 		return
 	var ruido := float(e.get("noise", 0.0))
-	var perda := UIKit.pct(RoomSystem.noise_penalty(sim, ruido), 1)
-	caixa.add_child(Glossary.label(["✓ Lugar silencioso", "▲ Ruído em volta: produção -%s" % perda, "▲ Muito ruído: produção -%s" % perda][RoomSystem.noise_level(sim, ruido)], "ruido", 13,
-		UIKit.GOOD if RoomSystem.noise_level(sim, ruido) == 0 else UIKit.WARN))
+	if RoomSystem.noise_level(sim, ruido) > 0:
+		caixa.add_child(Glossary.label("▲ Ruído: produção -%s" % UIKit.pct(RoomSystem.noise_penalty(sim, ruido), 1), "ruido", 13, UIKit.WARN))
 
 
 func _quem_senta(sim: Simulation, it: Dictionary, caixa: VBoxContainer) -> void:
@@ -875,7 +931,6 @@ func _quem_senta(sim: Simulation, it: Dictionary, caixa: VBoxContainer) -> void:
 	if atual < 0:
 		atual = 0
 		opcoes.push_front(["Mesa vaga", ""])
-	caixa.add_child(UIKit.muted("Quem usa esta mesa", 12))
 	var uid: String = it.id
 	caixa.add_child(_lista_curta(opcoes, atual, func(id):
 		if id != "":
