@@ -173,6 +173,17 @@ func test_objetivo_cumprido_vale_conquista_e_nao_encerra() -> void:
 	assert_eq(fim.size(), 1, "só avisa uma vez")
 
 
+func test_telemetria_marca_o_mes_em_que_cumpriu() -> void:
+	var sim := _criar("universidade")
+	# Meta que qualquer mês cumpre: o assunto aqui é a linha, não o objetivo.
+	var facil: Dictionary = ScenarioSystem.def_of(sim)
+	facil.conditions = [{"metric": "founder_equity", "min": 0.1, "label": "x"}]
+	var linhas := []
+	sim.month_closed.connect(func(row): linhas.append(row.scenario_done))
+	sim.advance_months(1)
+	assert_eq(linhas, [true])
+
+
 func test_um_mes_ruim_zera_a_conta() -> void:
 	var sim := _criar("universidade")
 	_meses(sim, 12, {"ecosystem": 45.0})

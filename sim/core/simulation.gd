@@ -152,6 +152,8 @@ func _on_month_passed(date: SimDate) -> void:
 	var row := build_metrics_row(closed)
 	state.history.append(row)
 	ScenarioSystem.tick_month(self)
+	# O objetivo olha a linha já no histórico; o resultado volta para a mesma linha.
+	row["scenario_done"] = ScenarioSystem.result(self) == ScenarioSystem.DONE
 	AchievementSystem.check(self)
 	row["achievements"] = state.achievements.size()
 	state.research_points_month = 0.0
