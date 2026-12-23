@@ -5,15 +5,15 @@ extends Node3D
 ## Hora -> [altura do sol, direção (graus), força, cor, força do ambiente, cor do
 ## ambiente, noite de 0 a 1]. Ao meio-dia é a luz em que as peças foram pintadas.
 const QUADROS := [
-	[8.0, -36.0, -45.0, 0.46, Color("ffe3b8"), 0.33, Color("c4d2ea"), 0.0],
+	[6.0, -36.0, -45.0, 0.46, Color("ffe3b8"), 0.33, Color("c4d2ea"), 0.0],
 	[12.5, -56.0, 25.0, 0.5, Color("fff1d6"), 0.34, Color("c9d6ea"), 0.0],
 	[16.5, -42.0, 62.0, 0.48, Color("ffe2ad"), 0.33, Color("cdd2e2"), 0.0],
 	[18.5, -24.0, 84.0, 0.42, Color("ffc497"), 0.34, Color("c9b4c6"), 0.35],
 	[20.0, -20.0, 92.0, 0.1, Color("c08cb0"), 0.26, Color("7f86c0"), 0.9],
 	[21.5, -50.0, 60.0, 0.12, Color("9db4ff"), 0.22, Color("6f80c4"), 1.0],
-	[28.5, -50.0, -30.0, 0.12, Color("9db4ff"), 0.22, Color("6f80c4"), 1.0],
-	[30.3, -22.0, -62.0, 0.28, Color("ffb98a"), 0.28, Color("a9a6cc"), 0.5],
-	[32.0, -36.0, -45.0, 0.46, Color("ffe3b8"), 0.33, Color("c4d2ea"), 0.0],
+	[27.0, -50.0, -30.0, 0.12, Color("9db4ff"), 0.22, Color("6f80c4"), 1.0],
+	[28.6, -22.0, -62.0, 0.28, Color("ffb98a"), 0.28, Color("a9a6cc"), 0.5],
+	[30.0, -36.0, -45.0, 0.46, Color("ffe3b8"), 0.33, Color("c4d2ea"), 0.0],
 ]
 const GRAMA := Color("93ad72")
 ## Abaixo desta duração (segundos), o dia vira um piscar: a luz varia menos.

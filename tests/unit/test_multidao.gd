@@ -68,3 +68,15 @@ func test_grupos_se_cruzam() -> void:
 func test_lugar_ocupado_nao_prende_ninguem() -> void:
 	var r := _andar([_pessoa(Vector3(8, 0, 5)), _pessoa(Vector3(2, 0, 5), Vector3(8, 0, 5))])
 	assert_true(r[1] < 10.0, "pediu licença em %.1f s" % r[1])
+
+
+func test_fora_da_rota_nao_entra_no_movel() -> void:
+	caminhos = Caminhos.de({"mesa_reuniao": {"onde": [Transform3D(Basis(), Vector3(5, 0.01, 5))]}}, Rect2(0, 0, 20, 20), Vector3(18, 0, 21))
+	for cede in [0.0, 2.0]:
+		var g := _pessoa(Vector3(5, 0, 2), Vector3(5, 0, 8))
+		g.fora = true
+		g.cede = cede
+		for i in 90:
+			g.pos = Multidao.new().passo(g, VELOCIDADE * QUADRO, QUADRO, VELOCIDADE, caminhos)
+		assert_false(caminhos.tapado(g.pos), "parou antes da mesa")
+		assert_true(g.get("refazer", false), "pediu outro caminho")

@@ -34,7 +34,7 @@ var visible_days: int = 3
 var day_seconds: float = 120.0
 ## O dia visível vai de day_start até day_start + 24. A noite passa mais
 ## depressa: ocupa só `night_share` da duração do dia.
-var day_start: float = 8.0
+var day_start: float = 6.0
 var night_start: float = 20.0
 var night_share: float = 0.25
 
