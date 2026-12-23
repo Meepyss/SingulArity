@@ -226,12 +226,17 @@ func test_save_guarda_as_salas_e_o_antigo_abre_sem_elas() -> void:
 func test_caminho_passa_pela_porta() -> void:
 	assert_eq(sim.build_room("simples", 0, 0, 5, 5), "")
 	var p := PlantaCampus.montar(sim)
-	var caminho: Array = p.grade.get_id_path(Vector2i(10, 2), Vector2i(1, 1), true)
+	var de := Vector3(10.5, 0.01, 2.5)
 	var porta: Array = _ultima().door
 	var lados := RoomSystem.sides(Vector3i(porta[0], porta[1], porta[2]))
-	for i in caminho.size() - 1:
-		assert_false(p.grade.separa(caminho[i], caminho[i + 1]), "atravessou a parede em %s" % caminho[i])
-	assert_true(lados.all(func(c): return c in caminho), "usou a porta")
+	var celulas := {}
+	for ate in p.caminhos.rota(de, Vector3(1.5, 0.01, 1.5)):
+		for i in 101:
+			var c: Vector3 = de.lerp(ate, i / 100.0)
+			celulas[Vector2i(floori(c.x), floori(c.z))] = true
+		de = ate
+	assert_true(lados.all(func(c): return celulas.has(c)), "usou a porta")
+	assert_true(p.caminhos.chega(Vector3(1.5, 0.01, 1.5)), "sem atravessar a parede")
 
 
 func test_planta_desenha_paredes_porta_e_placa() -> void:

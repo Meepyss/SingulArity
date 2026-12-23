@@ -46,9 +46,7 @@ func _conferir(p: Dictionary, de: Vector3, ate: Vector3) -> void:
 
 
 func test_ninguem_atravessa_movel_nem_parede() -> void:
-	for i in 6:
-		assert_true(sim.buy_item("mesa_simples", [0, 2, 5][i % 3], i / 3 * 3) == "")
-	for id in ["mesa_reuniao", "copa", "sofa", "quadro", "pebolim", "aquario", "estante", "planta"]:
+	for id in ["mesa_simples", "mesa_simples", "mesa_simples", "mesa_simples", "mesa_simples", "mesa_simples", "mesa_reuniao", "copa", "sofa", "quadro", "pebolim", "aquario", "estante", "planta"]:
 		var onde := CampusSystem.find_spot(sim, id)
 		assert_eq(sim.buy_item(id, onde.x, onde.z, onde.rot), "", id)
 	var p := PlantaCampus.montar(sim)

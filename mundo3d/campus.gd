@@ -19,6 +19,7 @@ const PASSADA := 1.25              # metros por ciclo de duas pernas
 const PASSADA_MAX := 6.0           # m/s a partir dos quais as pernas não aceleram mais
 const SAIDAS := 0.5                # horas em que as saídas de casa se espalham quando não há tempo de sobra
 const VOLTA := 1.25                # caminho de verdade sobre a linha reta, para saber a que horas sair de casa
+const ORCAMENTO := 3000            # microssegundos por quadro para achar caminhos
 const DESVIO := 0.22               # metros que cada um anda fora da linha dos outros
 const SENTAR := 0.35               # segundos para sentar ou levantar
 const ACENO := 1.3
@@ -224,8 +225,7 @@ func _atualizar_gente(primeira: bool) -> void:
 ## Quem estava no meio do caminho desvia do móvel novo em vez de atravessá-lo.
 func _refazer_rotas() -> void:
 	for g in _gente.values():
-		if not g.rota.is_empty():
-			g.rota = _rota(g.pos, g.alvo.lugar, g.id)
+		g.refazer = not g.rota.is_empty()
 
 
 # --- Rotina -----------------------------------------------------------------------
@@ -239,8 +239,15 @@ func _seguir_agendas(direto: bool = false) -> void:
 	var tempo := relogio.visible_time()
 	var dia := int(tempo)
 	var hora := relogio.hour()
+	var inicio := Time.get_ticks_usec()
 	for id in _gente:
+		if not direto and not relogio.paused and Time.get_ticks_usec() - inicio > ORCAMENTO:
+			break  # o resto da equipe decide no próximo quadro
 		var g: Dictionary = _gente[id]
+		if g.get("refazer", false):
+			g.refazer = false
+			if not g.rota.is_empty():
+				g.rota = _rota(g.pos, g.alvo.lugar, g.id)
 		if g.agenda.is_empty() or g.dia != dia:
 			g.dia = dia
 			g.agenda = Rotina.agenda(id, dia, Rotina.jornada(GameState.sim), g.info.candidato, _vagas_abriram_hoje())
@@ -355,9 +362,11 @@ func _alvo(g: Dictionary) -> Dictionary:
 	for outro in _gente.values():
 		if outro != g and outro.alvo.has("prato"):
 			ocupadas[outro.alvo.lugar] = true
-	var livres: Array = planta.vagas.filter(func(v): return (v.come or not comer) and not ocupadas.has(v.lugar) and planta.caminhos.chega(v.lugar))
-	if not livres.is_empty():
-		return livres[h / 100 % livres.size()]
+	var livres: Array = planta.vagas.filter(func(v): return (v.come or not comer) and not ocupadas.has(v.lugar))
+	for i in livres.size():
+		var v: Dictionary = livres[(h / 100 + i) % livres.size()]
+		if planta.caminhos.chega(v.lugar):
+			return v
 	# Sem onde comer no campus, almoça fora, ou na mesa se não der tempo. Sem o que fazer na pausa, fica na mesa.
 	return rua if comer else g.info
 

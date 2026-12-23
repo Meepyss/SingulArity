@@ -239,7 +239,7 @@ Na aba **Salas**, o jogador escolhe uma função e arrasta no chão. R muda a po
 - **Ruído** vem de móvel barulhento (copa, pebolim, mesa de reunião, estação de agentes) e de gente de outra equipe, até 5 m. Tira até 12% da produção de quem ouve. Com a aba aberta, o chão das mesas marca quem é incomodado (amarelo, uma onda) e quem é muito atrapalhado (vermelho, duas). Enquanto o jogador arrasta, as marcas já mostram como ficaria.
 - **Sentar por equipe** junta cada equipe em mesas vizinhas, de graça. Quem chega já senta perto dos colegas.
 - **A parede fica na linha entre duas células** e não gasta chão. Salas vizinhas dividem a mesma, e encostar no prédio economiza.
-- **Ninguém fica preso:** a obra é recusada se cortar um móvel ou fechar a passagem até a recepção, e móvel não tapa porta. `GradeCampus` faz as pessoas usarem a porta.
+- **Ninguém fica preso:** a obra é recusada se cortar um móvel ou fechar a passagem até a recepção, e móvel não tapa porta. `Caminhos` faz as pessoas usarem a porta e desviarem dos móveis. Se os móveis fecharem tudo, elas passam pelo trecho mais fino em vez de ficar presas. O lugar que o jogo sugere (Mobiliar, conquistas) evita fechar a passagem.
 - **O jogador automático não constrói salas,** só senta por equipe quando o ruído pesa. Planta boa é vantagem de quem joga à mão.
 
 As regras das salas estão em `sim/systems/room_system.gd` e as funções em `data/campus/salas.json`. O resultado fica gravado em cada pessoa (`workplace`, `comfort`, `noise`) e só é refeito quando a planta ou a equipe muda.
