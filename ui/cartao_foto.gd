@@ -12,7 +12,7 @@ static func montar(foto: Texture2D, titulo: String, situacao: Control, numeros: 
 	var cartao := PanelContainer.new()
 	var caixa := UIKit.card_box()
 	caixa.set_border_width_all(3 if marcado else 1)
-	caixa.set_content_margin_all(8.0 if marcado else 10.0)
+	caixa.set_content_margin_all(10.0)
 	if marcado:
 		caixa.border_color = UIKit.ACCENT
 	cartao.add_theme_stylebox_override("panel", caixa)
