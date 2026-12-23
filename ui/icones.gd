@@ -38,6 +38,7 @@ const TRACOS := {
 	"girar": "M19 12a7 7 0 1 1-2.5-5.4M17 2.5v4.5h-4.5",
 	"copiar": "M8 8h12v12H8zM16 8V4H4v12h4",
 	"vender": "M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5",
+	"guardar": "M4 13v7h16v-7M4 13h5l1.5 2.5h3L15 13h5M12 3v8M8.5 7.5L12 11l3.5-3.5",
 	"voltar": "M10 6l-6 6 6 6M4 12h16",
 	"fechar": "M6 6l12 12M18 6L6 18",
 	"ajuda": "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.1",

@@ -249,7 +249,7 @@ func _achar(t: String, passo: Dictionary) -> Rect2:
 
 func _botao_da_janela(janela: Control, texto: String, passo: Dictionary) -> Button:
 	var botoes: Array = janela.find_children("*", "Button", true, false).filter(func(b):
-		return b.text.begins_with(texto) and b.is_visible_in_tree() and not b.is_queued_for_deletion())
+		return (b.text if b.text != "" else b.tooltip_text).begins_with(texto) and b.is_visible_in_tree() and not b.is_queued_for_deletion())
 	if texto == "Contratar" and botoes.size() == GameState.sim.state.candidates.size() and not botoes.is_empty():
 		return botoes[_melhor(passo)]
 	botoes = botoes.filter(func(b): return not b.disabled)

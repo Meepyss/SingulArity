@@ -410,6 +410,15 @@ func move_item(uid: String, x: int, z: int, rot: int) -> String:
 func sell_item(uid: String) -> String:
 	return _done(_blocked() if _blocked() != "" else CampusSystem.sell_item(self, uid))
 
+func store_item(uid: String) -> String:
+	return _done(_blocked() if _blocked() != "" else CampusSystem.store_item(self, uid))
+
+func place_stored(uid: String, x: int, z: int, rot: int = 0) -> String:
+	return _done(_blocked() if _blocked() != "" else CampusSystem.place_stored(self, uid, x, z, rot))
+
+func arrange_stored() -> String:
+	return _done(_blocked() if _blocked() != "" else CampusSystem.arrange_stored(self))
+
 func furnish() -> String:
 	return _done(_blocked() if _blocked() != "" else CampusSystem.furnish(self))
 
@@ -436,9 +445,6 @@ func buy_land(office_id: String, haggle: bool) -> String:
 
 func sell_land() -> String:
 	return _done(_blocked() if _blocked() != "" else SpaceSystem.sell_land(self))
-
-func build_missing_blocks() -> String:
-	return _done(_blocked() if _blocked() != "" else SpaceSystem.build_missing(self))
 
 ## Conserto na hora: uma peça, ou todas do prédio com `uid` vazio.
 func repair_now(dc_id: String, uid: String = "") -> String:

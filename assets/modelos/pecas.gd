@@ -37,6 +37,8 @@ const LIMITES := {
 	"divisoria": 50, "divisoria_poste": 50, "divisoria_porta": 250,
 	"placa_simples": 100, "placa_pesquisa": 100, "placa_treino": 100, "placa_produto": 100, "placa_seguranca": 100, "placa_reuniao": 100, "placa_copa": 100,
 	"ruido_medio": 12, "ruido_alto": 20,
+	"predio_garagem": 900, "predio_andar": 900, "predio_comercial": 1300, "predio_sede": 1500, "predio_campus": 2600,
+	"predio_bairro": 1000, "predio_avenida": 1400, "predio_parque": 2200,
 	"chao_neve": 2, "chao_areia": 2, "chao_patio": 2, "chao_mar": 2,
 	"montanha": 150, "pinheiro": 150, "rocha": 100, "cacto": 200, "painel_solar": 100, "galpao": 100, "chamine": 250,
 	"torre_energia": 450, "conteineres": 450, "palmeira": 400,
