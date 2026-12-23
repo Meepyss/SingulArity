@@ -214,7 +214,7 @@ func test_processamento_entrega_so_os_dias_pagos() -> void:
 
 func test_bot_so_troca_por_hardware_o_que_pode_devolver() -> void:
 	sim.sign_supply("tapajos", "compute", "k1", 4, "anual")
-	sim.state.datacenters.append({"id": "dc", "tier": "sala_servidores", "name": "Sala", "started": "2017-01-01", "ready": "2017-01-01", "announced": true})
+	sim.state.datacenters.append({"id": "dc", "tier": "sala_servidores", "site": "campus", "name": "Sala", "started": "2017-01-01", "ready": "2017-01-01", "announced": true})
 	RackSystem.ensure_state(sim)
 	var bot := AutoPlayer.new("equilibrado")
 	var compradas := func() -> int: return sim.state.owned_gpus.reduce(func(acc, l): return acc + int(l.qty), 0)

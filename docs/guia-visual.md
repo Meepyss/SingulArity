@@ -144,6 +144,7 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 | Terra batida ao lado do prédio | Parte do terreno próprio ainda sem bloco |
 | Chave de boca amarela sobre a peça | Peça quebrada, esperando conserto |
 | Raio vermelho sobre o datacenter, racks apagados | Prédio sem energia da rede |
+| Neve com montanhas, areia com painéis solares, pátio com galpões, areia com contêineres e mar | Terreno fora do campus. O chão diz qual é o lugar, e a torre de energia aparece em todos |
 | Poça no chão | Refrigeração líquida quebrada, vazando nos racks encostados |
 | Caixa clara com chaminé, estante com blocos verdes | Gerador e baterias |
 | Armário claro com ventiladores, tanques azuis, armário baixo com cabos, caixa com aletas | Refrigeração a ar, refrigeração líquida, switch e transformador. A silhueta diz qual é |
@@ -255,7 +256,12 @@ godot --headless --import
 | Espaço apagado: piso / parede / divisa / placa de aluga | 6 / 10 / 36 / 178 |
 | Gerador / baterias | 258 / 414 |
 | Aviso de conserto / de energia / poça | 88 / 40 / 28 |
-| Chão (gramado, caminho, obra) | 2 |
+| Serra: montanha / pinheiro | 81 / 120 |
+| Deserto: rocha / cacto / painel solar | 72 / 138 / 68 |
+| Polo: galpão / chaminé | 58 / 176 |
+| Litoral: contêineres / palmeira | 384 / 310 |
+| Torre de energia | 360 |
+| Chão (gramado, caminho, obra, neve, areia, pátio, mar) | 2 |
 | Troféus: paper / globo / foguete | 158 / 558 / 368 |
 | Troféus: robô / escudo / garagem | 430 / 214 / 238 |
 
@@ -297,6 +303,7 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 | Fonte monoespaçada | Números alinham em coluna sem esforço | Ocupa mais largura; textos longos quebram mais cedo |
 | Sem linhas de tela (`shape.scanlines` em 0) | Texto mais nítido | Menos cara de monitor antigo |
 | Suavização de serrilhado no 3D (MSAA 2x) | Beiradas mais limpas | Custa vídeo; não medido em GPU real. Desliga em `project.godot` |
+| Escolha de lugar por cartão com foto (`ui/cartao_foto.gd`), tirada do próprio jogo | Compara de relance, com pouco texto | A foto envelhece se a cena mudar: rode `tools/fotos_lugares.gd` de novo |
 | Cor chapada sem textura no 3D | Arte barata e poucos materiais | Menos riqueza de perto; o zoom máximo precisa de limite |
 | Pendências calculadas do estado, sem guardar "lido" | Some sozinha quando resolvida e não entra no save | O jogador não consegue dispensar uma sugestão que não quer seguir |
 | Confirmação em ações sem volta | Um clique errado não custa a partida | Um clique a mais para quem já decidiu |

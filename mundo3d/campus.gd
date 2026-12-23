@@ -50,6 +50,7 @@ const FORA := Vector3(0, -50, 0)   # esconde um aviso ou móvel sem refazer o Mu
 
 var camera: CameraCampus
 var planta := {}
+var lugar := SiteSystem.HOME        # o campus ou um terreno fora dele (ver SiteSystem)
 var selecionada := ""
 var apontada := ""                 # pessoa embaixo do cursor
 var zona_apontada := {}
@@ -143,6 +144,15 @@ func reiniciar() -> void:
 	_iluminar(-1.0)
 
 
+## Leva a vista para o campus ou para um terreno do lab. Quem chama enquadra.
+func ir_para(id: String) -> void:
+	if id == lugar:
+		return
+	lugar = id
+	camera.mexida = false
+	reiniciar()
+
+
 ## Refaz o que mudou no estado. Barato quando nada mudou.
 func atualizar() -> void:
 	if not GameState.has_game():
@@ -151,7 +161,9 @@ func atualizar() -> void:
 	var antes := {}
 	for m in planta.get("moveis", []):
 		antes[m.id] = m.area
-	planta = PlantaCampus.montar(GameState.sim, camera.giro)
+	if lugar != SiteSystem.HOME and SiteSystem.owned(GameState.sim, lugar).is_empty():
+		lugar = SiteSystem.HOME  # o terreno foi vendido ou a partida é outra
+	planta = PlantaCampus.montar(GameState.sim, camera.giro, lugar)
 	camera.limites = planta.limites
 	var assinatura := str(hash([planta.pecas, LogoSystem.logo_of(GameState.sim, "player"), GameState.sim.state.company_name.left(1)]))
 	var mudou := assinatura != _assinatura
@@ -1152,7 +1164,7 @@ func _desenhar_calor() -> void:
 			if _previa.dc == predio.id:
 				var rack: bool = RackSystem.def_of(GameState.sim, _previa.item_id).get("rack", false)
 				items.append({"item_id": _previa.item_id, "x": _previa.x, "z": _previa.z, "rot": _previa.rot, "lot": "previa" if rack else ""})
-		var camada := PlantaCampus.camada_de_calor(GameState.sim, predio.area.position, items)
+		var camada := PlantaCampus.camada_de_calor(GameState.sim, predio.area.position, items, RackSystem.climate_of(GameState.sim, RackSystem.dc_by_id(GameState.sim, predio.id)))
 		for peca in camada:
 			_calor_no.add_child(Pecas.varias(peca, camada[peca]))
 
@@ -1298,12 +1310,17 @@ func presentes() -> Array:
 
 func enquadrar(livre: Rect2, suave: bool = false) -> void:
 	if not planta.is_empty():
-		camera.enquadrar(_area_da_obra() if obra else planta.limites, livre, suave)
+		var tudo: Rect2 = planta.limites
+		if lugar != SiteSystem.HOME:
+			tudo = tudo.grow_individual(2, 7, 0, 0)  # a paisagem, que fica ao fundo
+		camera.enquadrar(_area_da_obra() if obra else tudo, livre, suave)
 
 
 ## Na obra a vista chega perto do que se edita: o escritório ou, com a camada de
 ## calor à vista, os datacenters.
 func _area_da_obra() -> Rect2:
+	if lugar != SiteSystem.HOME and planta.predios.is_empty():
+		return planta.limites
 	if not _calor or planta.predios.is_empty():
 		return planta.escritorio.grow(0.5)
 	return planta.predios.map(func(p): return p.area).reduce(func(a, b): return a.merge(b)).grow(1.0)
