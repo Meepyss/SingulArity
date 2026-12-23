@@ -143,6 +143,8 @@ func _process(_delta: float) -> bool:
 				var aberta: Control = _main._panels[_tab]
 				var abas: Array = aberta.subabas()
 				_screenshot("%02d_%s%s" % [_tab + 1, nome.to_lower(), "_" + aberta.sub if aberta.sub != "" else ""])
+				if nome == "Compute" and _sub == 0:
+					_check_compute(gs.sim, aberta)
 				_sub += 1
 				if _sub < abas.size():
 					aberta.trocar_sub(abas[_sub][0])
@@ -762,6 +764,15 @@ func _check_preco_digitado(sim: Simulation) -> void:
 	mercado.rebuild()
 	if not is_equal_approx(sim.state.api_price, 7.77) or not is_nan(mercado._price_draft):
 		_fail("Mercado: aplicar o preço não valeu ou deixou rascunho")
+
+
+## Arrastar a coluna do fluxo muda a divisão da partida.
+func _check_compute(sim: Simulation, aba: Control) -> void:
+	var coluna: Control = aba.fluxo._coluna
+	var topo := coluna.global_position + Vector2(coluna.size.x / 2.0, 0)
+	_drag(topo + Vector2(0, coluna.size.y * 0.6), topo + Vector2(0, coluna.size.y * 0.2 * (1.0 - ComputeSystem.internal_share(sim))))
+	if not is_equal_approx(sim.state.training_share, 0.2):
+		_fail("Compute: arrastar a coluna deixou o treino em %s, esperado 0,2" % sim.state.training_share)
 
 
 ## Toda aba e sub-aba tem um guia próprio no "?" da barra de título.

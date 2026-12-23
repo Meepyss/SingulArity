@@ -29,6 +29,8 @@ static var BAD: Color
 static var WARN: Color
 static var INPUT: Color
 static var OVERLAY: Color
+## Compute que atende a API, ao lado do âmbar do treino.
+static var API: Color
 ## Fundo de botão ligado e a cor do que vai por cima dele.
 static var PRESSED: Color
 static var ON_PRESSED: Color
@@ -91,6 +93,7 @@ static func apply_tokens(id: String) -> bool:
 	WARN = _colors.warn
 	INPUT = _colors.input
 	OVERLAY = _colors.overlay
+	API = _colors.api
 	PRESSED = _colors.button_pressed
 	ON_PRESSED = _colors.on_pressed
 	_body_font = _font(t.fonts.body)
@@ -344,6 +347,30 @@ static func button(text: String, callback: Callable, tooltip: String = "") -> Bu
 	if button_sound.is_valid():
 		b.pressed.connect(button_sound)
 	return b
+
+
+## A ação que decide a tela, em âmbar cheio. No máximo uma à vista por vez.
+static func principal(b: Button) -> Button:
+	for state in ["normal", "hover"]:
+		b.add_theme_stylebox_override(state, control_box(PRESSED, _colors.button_hover_border if state == "normal" else TEXT, 10))
+	for state in ["font_color", "font_hover_color", "font_focus_color"]:
+		b.add_theme_color_override(state, ON_PRESSED)
+	b.add_theme_font_override("font", number_font)
+	b.custom_minimum_size.y = 40
+	return b
+
+
+## Uma opção entre poucas, lado a lado: a escolhida tem contorno âmbar e fundo
+## claro, para o âmbar cheio ficar só no botão que age.
+static func opcao(b: Button, escolhida: bool) -> void:
+	b.toggle_mode = true
+	b.set_pressed_no_signal(escolhida)
+	var caixa := control_box(_colors.button_hover, ACCENT, 10)
+	caixa.set_border_width_all(2)
+	for state in ["pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(state, caixa)
+	for state in ["font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(state, TEXT)
 
 
 ## Pede confirmação antes de uma ação grave ou sem volta. Só para esses casos:

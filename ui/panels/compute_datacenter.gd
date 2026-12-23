@@ -1,90 +1,68 @@
 class_name ComputeDatacenter
 extends RefCounted
-## Datacenter próprio em três decisões: o hardware, os lugares e a energia. A
-## planta de cada prédio é montada no campus (Construir, aba Datacenter); aqui se
-## compra já montado.
+## Datacenter próprio: a gaveta resume o hardware e leva à compra, aos lugares e
+## à energia. A planta de cada prédio é montada no campus (Construir, aba
+## Datacenter); aqui se compra já montado.
 
 var painel: GamePanel
-var _parte := "gpus"
 var _lugar := SiteSystem.HOME
-var _entrega := ""  # lugar que recebe a compra
 
 
 func _init(p_painel: GamePanel) -> void:
 	painel = p_painel
 
 
-func montar(onde: Control) -> void:
-	if _parte == "gpus":
-		onde.add_child(_kpis())
-	onde.add_child(painel._escolha([["gpus", "Hardware"], ["lugares", "Lugares e prédios"], ["energia", "Energia e manutenção"]], _parte, func(id): _parte = id))
-	match _parte:
-		"lugares":
-			Lugares.montar(painel.sim, onde, _lugar, func(id):
-				_lugar = id
-				painel.rebuild())
-		"energia":
-			onde.add_child(_energia())
-			onde.add_child(Obras.manutencao(painel.sim))
-		_:
-			onde.add_child(_comprar())
-			if not painel.sim.state.owned_gpus.is_empty():
-				onde.add_child(_minhas_gpus())
-
-
-func _kpis() -> Control:
+func montar(pilha: Control) -> void:
 	var sim := painel.sim
-	var row := UIKit.hbox(12)
-	var n: int = sim.state.owned_gpus.reduce(func(acc, l): return acc + int(l.qty), 0)
-	row.add_child(Glossary.kpi(UIKit.kpi("Hardware próprio", "%s PFLOPS" % UIKit.num(InfraSystem.owned_pflops(sim)), "%d GPUs compradas" % n), "datacenter_proprio"))
+	var partes: Array = painel.gaveta(pilha, "Datacenter próprio")
+	var corpo: VBoxContainer = partes[1]
+	corpo.add_child(ListaEscolha.par("Funcionando", "%s PFLOPS" % UIKit.num(InfraSystem.owned_pflops(sim)), UIKit.TEXT, true))
 	var usa := InfraSystem.power_used(sim)
 	var cabe := InfraSystem.power_capacity(sim)
-	row.add_child(painel._com_grafico(UIKit.kpi("Energia em uso", "%s kW" % UIKit.num(usa, 0), "de %s kW instalados" % UIKit.num(cabe, 0) if cabe > 0.0 else "nenhum prédio pronto"),
-		BarraMetas.new(usa, maxf(cabe, 1.0))))
-	row.add_child(UIKit.kpi("Operação por mês", UIKit.money_short(InfraSystem.monthly_operating(sim)), "energia, manutenção e custo fixo"))
-	row.add_child(UIKit.kpi("Depreciação por mês", UIKit.money_short(InfraSystem.depreciation(sim)), "perda de valor, não sai do caixa"))
-	return row
+	corpo.add_child(ListaEscolha.par("Energia em uso", "%s de %s kW" % [UIKit.num(usa, 0), UIKit.num(cabe, 0)] if cabe > 0.0 else "nenhum prédio pronto"))
+	var barra := BarraMetas.new(usa, maxf(cabe, 1.0))
+	barra.custom_minimum_size.y = 12
+	corpo.add_child(barra)
+	corpo.add_child(ListaEscolha.par("Operação por mês", UIKit.money_short(InfraSystem.monthly_operating(sim))))
+	corpo.add_child(ListaEscolha.par("Perda de valor por mês", UIKit.money_short(InfraSystem.depreciation(sim))))
+	if not sim.state.owned_gpus.is_empty():
+		corpo.add_child(ListaEscolha.trecho("GPUs do lab"))
+		corpo.add_child(_minhas_gpus())
+	var pe := UIKit.hbox(8)
+	for par in [["Lugares e prédios", "lugares"], ["Energia e manutenção", "energia"]]:
+		var b := UIKit.button(par[0], painel.trocar_sub.bind(par[1]))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pe.add_child(b)
+	partes[2].add_child(pe)
+	partes[2].add_child(UIKit.principal(UIKit.button("Comprar GPUs", painel.trocar_sub.bind("compra"))))
+
+
+## Cinco fotos lado a lado pedem a tela inteira.
+func montar_lugares(pilha: Control) -> void:
+	Lugares.montar(painel.sim, painel.gaveta(pilha, "Lugares e prédios", null, _voltar, 0.0)[1], _lugar, func(id):
+		_lugar = id
+		painel.rebuild())
+
+
+func montar_energia(pilha: Control) -> void:
+	var corpo: VBoxContainer = painel.gaveta(pilha, "Energia e manutenção", null, _voltar, 720.0)[1]
+	corpo.add_child(_energia())
+	corpo.add_child(Obras.manutencao(painel.sim))
+
+
+## Sem prédio não há gaveta do datacenter: volta para o fluxo.
+func _voltar() -> void:
+	painel.trocar_sub("geral" if painel.sim.state.datacenters.is_empty() else "datacenter")
 
 
 func _minhas_gpus() -> Control:
 	var sim := painel.sim
-	var card := UIKit.card("GPUs do lab")
 	var rows := []
 	for lot in sim.state.owned_gpus:
 		var lid: String = lot.id
-		var chegou := RackSystem.has_arrived(sim, lot)
-		rows.append([_geracao(lot.gpu_id), str(int(lot.qty)), UIKit.date_br(lot.bought), "em uso" if chegou else "chega em %s" % UIKit.date_br(lot.arrives),
-			UIKit.money_short(InfraSystem.resale_value(sim, lot)), UIKit.button("Vender 1", func(): UIKit.act(sim.sell_gpus(lid, 1)))])
-	card.add_child(UIKit.table(["Geração", "Unidades", "Comprada em", "Situação", "Revenda/un.", ""], rows))
-	return card.get_parent()
-
-
-func _comprar() -> Control:
-	var sim := painel.sim
-	var card := UIKit.card("Comprar GPUs")
-	if sim.state.datacenters.is_empty():
-		card.add_child(UIKit.muted("Para comprar, construa antes um prédio.", 14))
-	var rows := []
-	var com_predio := SiteSystem.all(sim).filter(func(s): return not SiteSystem.buildings(sim, s.id).is_empty())
-	if not com_predio.any(func(s): return s.id == _entrega):
-		_entrega = "" if com_predio.is_empty() else str(com_predio[0].id)
-	if com_predio.size() > 1:
-		card.add_child(painel._escolha(com_predio.map(func(s): return [s.id, s.name]), _entrega, func(id): _entrega = id))
-	var entrega := _entrega
-	var ofertas := ComputeSystem.available_offers(sim)
-	ofertas.reverse()  # a geração nova primeiro
-	for g in ofertas:
-		var gid: String = g.id
-		var meses := InfraSystem.delivery_months(sim, gid)
-		var linha := [_geracao(gid), UIKit.num(float(g.pflops), 2 if float(g.pflops) < 1.0 else 1), UIKit.money_short(InfraSystem.unit_price(sim, g)),
-			"%s kW" % UIKit.num(float(g.get("power_kw", 0.0)), 0), "%d meses" % meses if meses != 1 else "1 mês"]
-		for n in [1, 10]:
-			var b := UIKit.button("Comprar %d" % n, func(): UIKit.act(sim.buy_gpus(gid, n, entrega)), "Já montado, com a refrigeração que faltar")
-			b.disabled = sim.state.datacenters.is_empty()
-			linha.append(b)
-		rows.append(linha)
-	card.add_child(UIKit.table(["Geração", Glossary.label("PFLOPS/un.", "pflops", 13), "Preço/un.", "Energia/un.", "Entrega", "", ""], rows))
-	return card.get_parent()
+		rows.append(["%d x %s" % [int(lot.qty), _geracao(lot.gpu_id)], "em uso" if RackSystem.has_arrived(sim, lot) else "chega em %s" % UIKit.month_br(str(lot.arrives).left(7)),
+			UIKit.money_short(InfraSystem.resale_value(sim, lot)), UIKit.button("Vender 1", func(): UIKit.act(sim.sell_gpus(lid, 1)), "Comprada em %s" % UIKit.date_br(lot.bought))])
+	return UIKit.table(["GPUs", "Situação", "Revenda", ""], rows)
 
 
 func _geracao(gpu_id: String) -> String:

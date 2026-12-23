@@ -358,7 +358,7 @@ Cinco empresas fictícias vendem compute, armazenamento e processamento de dados
 - **Armazenamento:** os primeiros 100 bi de tokens comprados cabem no lab. O excedente é cobrado sozinho no avulso da Tapajós.
 - **Processamento:** a cada mês leva o volume contratado até a qualidade da fornecedora, da pior fonte para a melhor. Conta por dia, como a cobrança.
 - **Relação (0 a 100):** cliente, conta-chave (35), parceiro (60) e estratégico (85) dão desconto, cota e visão dos lançamentos. Parceiro com contrato ativo recebe o benefício próprio dela. Ações: reunião, negociar, caso de sucesso e desenvolver a próxima geração juntos.
-- **Telas:** o Compute tem uma sub-aba por pergunta. Visão geral (uso, divisão e avisos), GPUs e Dados (contratar), Contratos (travar preço e devolver), Fornecedoras (relação) e Datacenter próprio. As quatro do meio usam o mesmo desenho, lista à esquerda e detalhe à direita (`ListaEscolha`). `SupplierSystem.quote` faz a conta que aparece antes de assinar, e é a mesma da assinatura.
+- **Telas:** o Compute é um fluxo (`FluxoCompute`): origens à esquerda, a divisão entre treino e API no meio, destinos à direita. Alugar, comprar, dados, contratos, fornecedoras e datacenter abrem em gavetas por cima das origens (`compute_*.gd`), com o fluxo à vista ao lado. `ComputeSystem.split` faz a conta de qualquer divisão, e `ModelSystem.pflops_for_deadline` diz quanto o treino precisa para terminar no prazo mínimo. `SupplierSystem.quote` faz a conta que aparece antes de assinar, e é a mesma da assinatura.
 - **Marca e história:** cada empresa tem logo em `assets/fornecedoras/<id>.svg` ([Figma](https://www.figma.com/design/2cu8ieWG5A5Z5Q7as1ERLK)) e história em `lore`, no mesmo JSON. O botão História mostra o texto na aba Fornecedoras. A história explica o porquê das regras, acontece antes de 2017 e não muda nenhum número.
 - **Contabilidade:** GPU fica na linha de compute; dados, reuniões e multas, na linha "Fornecedoras".
 
@@ -1087,7 +1087,7 @@ Comparando seed com seed, a mediana do caixa final cai 2,0% e a da participaçã
 
 ![Os quatro lugares: polo industrial, serra fria, deserto solar e zona franca do litoral](docs/img/datacenter-lugares.png)
 
-Em **Compute, Datacenter próprio, Lugares e prédios**, o jogador compara os lugares por foto e quatro números, compra o terreno, espera a licença e constrói. "Visitar" leva até lá, e com terreno próprio surge uma barra embaixo da data para trocar de lugar.
+Em **Compute, Datacenter próprio, Lugares e prédios** (sem prédio ainda: Mais compute, Compra), o jogador compara os lugares por foto e quatro números, compra o terreno, espera a licença e constrói. "Visitar" leva até lá, e com terreno próprio surge uma barra embaixo da data para trocar de lugar.
 
 ![Menu com a foto de cada lugar](docs/img/datacenter-lugares-menu.png)
 
