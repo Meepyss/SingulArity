@@ -131,6 +131,7 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 
 - [x] Cinco fornecedoras de compute, armazenamento e processamento de dados
 - [x] Contratos avulsos, de 12 e 36 meses, com multa, exclusividade e crises de oferta
+- [x] Logo e história de cada fornecedora, com o arquivo editável no Figma
 - [x] Tecnologia das fornecedoras evolui, com datas e desempenho próprios por partida
 - [x] Relacionamento com níveis, benefícios e ações
 - [ ] Comprar hardware escolhendo o fabricante (depende do datacenter montado à mão)

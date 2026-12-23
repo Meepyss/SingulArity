@@ -26,11 +26,6 @@ const TRACOS := {
 	"area_alinhamento": "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",
 	"area_eficiencia": "M13 3L5 14h6l-1 7 8-11h-6z",
 	"area_produto": "M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5",
-	"forn_tapajos": "M3 7c3-3 6-3 9 0s6 3 9 0M3 12c3-3 6-3 9 0s6 3 9 0M3 17c3-3 6-3 9 0s6 3 9 0",
-	"forn_viridia": "M5 19C4 9 10 4 20 4c0 10-5 16-15 15zM5 19l8-8",
-	"forn_rubra": "M12 3l8 9-8 9-8-9zM8 12h8",
-	"forn_prisma": "M12 5l8 14H4zM2 11l6.5 1.5M15.5 12l6-2M16.5 14.5l5 1",
-	"forn_vitral": "M6 21V10a6 6 0 0 1 12 0v11zM12 4v17M6 14h12",
 	"fechar": "M6 6l12 12M18 6L6 18",
 	"ajuda": "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.1",
 	"canto": "M20 9L9 20M20 15l-5 5",
@@ -77,6 +72,17 @@ static func conquista(id: String, acesa: bool) -> Texture2D:
 	return _cache[chave]
 
 
+## Marca de uma fornecedora, nas cores dela. O desenho vem de
+## assets/fornecedoras/<id>.svg e vale nos dois temas, por isso não troca de cor.
+static func fornecedora(id: String, lado: int = 22) -> TextureRect:
+	var chave := "fornecedora_%s_%d" % [id, lado]
+	if not _cache.has(chave):
+		var img := Image.new()
+		img.load_svg_from_string(FileAccess.get_file_as_string("res://assets/fornecedoras/%s.svg" % id), lado * 2 / 48.0)
+		_cache[chave] = ImageTexture.create_from_image(img)
+	return _quadro(_cache[chave], lado)
+
+
 ## Caixinha de seleção de 18 px, vazia ou marcada.
 static func caixa(marcada: bool, fundo: Color, traco: Color) -> Texture2D:
 	var svg := "<rect x='1.5' y='1.5' width='15' height='15' rx='3' fill='#%s' stroke='#%s' stroke-width='1.5'/>" % [fundo.to_html(false), traco.to_html(false)]
@@ -104,12 +110,17 @@ static func limpar() -> void:
 
 
 static func novo(nome: String, cor: Color, lado: int = 22) -> TextureRect:
+	var r := _quadro(textura(nome, lado), lado)
+	r.modulate = cor
+	return r
+
+
+static func _quadro(tex: Texture2D, lado: int) -> TextureRect:
 	var r := TextureRect.new()
-	r.texture = textura(nome, lado)
+	r.texture = tex
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	r.custom_minimum_size = Vector2(lado, lado)
 	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	r.modulate = cor
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r

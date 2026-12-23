@@ -198,7 +198,7 @@ const SCHEMAS := {
 	"supplier": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
-		"icon": TYPE_STRING,
+		"lore": TYPE_DICTIONARY,
 		"description": TYPE_STRING,
 		"gains": TYPE_STRING,
 		"pays": TYPE_STRING,
@@ -482,6 +482,7 @@ const SUPPLIER_SERVICES := {
 	"processing": ["price", "improve", "quality", "quality_per_year"],
 }
 const SUPPLIER_PERKS := ["inference_capacity", "training_speed", "break_fee", "processing_quality", "lawsuit_risk"]
+const SUPPLIER_LORE := ["founded", "base", "founder", "motto", "story"]
 const INCIDENT_SOURCES := ["api", "open_weights", "internal", "control"]
 
 var errors: Array[String] = []
@@ -634,6 +635,9 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 					if not item.services[kind].has(field):
 						errors.append("%s: serviço \"%s\" sem o campo \"%s\"" % [source, kind, field])
 			_check_value(item.perk.get("effect", ""), SUPPLIER_PERKS, source, "perk")
+			for field in SUPPLIER_LORE:
+				if not item.lore.has(field):
+					errors.append("%s: história de \"%s\" sem o campo \"%s\"" % [source, item.id, field])
 		"supply_crisis":
 			if SimDate.from_iso(str(item.start) + "-01") == null:
 				errors.append("%s: \"start\" deve ser AAAA-MM" % source)

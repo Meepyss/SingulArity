@@ -27,7 +27,9 @@ func test_dados_validos() -> void:
 	assert_eq(data.errors, [] as Array[String], "\n".join(data.errors))
 	for id in FORNECEDORAS:
 		assert_true(SupplierSystem.relation(sim, id) > 0.0, id)
-		assert_true(Icones.TRACOS.has(data.get_item("supplier", id).icon), "ícone de %s" % id)
+		assert_true(FileAccess.file_exists("res://assets/fornecedoras/%s.svg" % id), "marca de %s" % id)
+		assert_eq(Icones.fornecedora(id, 20).texture.get_width(), 40, "marca de %s" % id)
+		assert_true(int(data.get_item("supplier", id).lore.founded) < 2017, "%s é anterior à partida" % id)
 	for kind in SupplierSystem.SERVICES:
 		assert_true(data.get_all("supplier").filter(func(d): return d.services.has(kind)).size() >= 3, "%s tem escolha" % kind)
 
@@ -37,8 +39,9 @@ func test_registro_recusa_fornecedora_mal_escrita() -> void:
 	var item: Dictionary = data.get_item("supplier", "rubra").duplicate(true)
 	item.services["frete"] = {}
 	item.services.compute.erase("quota")
+	item.lore.erase("motto")
 	reg.load_text(JSON.stringify({"type": "supplier", "items": [item]}))
-	assert_true(reg.errors.size() >= 2, "serviço desconhecido e campo ausente")
+	assert_true(reg.errors.size() >= 3, "serviço desconhecido, campo ausente e história incompleta")
 
 
 func test_referencia_mantem_preco_e_desempenho_de_lista() -> void:

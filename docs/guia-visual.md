@@ -113,6 +113,7 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 - **Teclado:** F1 a F12 abrem as doze primeiras abas (o Glossário, última, só pelo dock ou pelos "?"), L abre o log, Esc fecha a janela aberta e, sem nenhuma, chama o menu.
 - **Ícones** são traços de 1,8 px em grade de 24, sempre com o nome embaixo no dock.
 - **Emblemas das conquistas** são outra família: um SVG por conquista em `assets/conquistas/<id>.svg`, editável no [Figma](https://www.figma.com/design/sK3RyhHr85fxV3x1TVrXRI). Grade de 48, margem de 3 a 5, traço de 2,4 com pontas redondas e só três cores: grafite `#2C3230`, âmbar `#FFB000` e papel `#FFFDF7`, que `Icones.conquista` troca pelas do tema. O desenho ilustra o nome da conquista, não a categoria, e o âmbar vai na forma principal. Apagado, o âmbar vira areia e o grafite vira cinza. Ganha: cada uma se reconhece sem ler. Paga: conquista nova pede um desenho novo, e o teste cobra.
+- **Marcas das fornecedoras** são a terceira família: `assets/fornecedoras/<id>.svg`, editável no [Figma](https://www.figma.com/design/2cu8ieWG5A5Z5Q7as1ERLK) (página "Marcas e história"). Grade de 48, formas cheias em tons médios, sem fundo, e as cores são da empresa: não mudam com o tema. Servem só para identificar a empresa, ao lado do nome; verde e vinho ali não são estado, e a silhueta distingue cada uma sem depender da cor. Ganha: a tabela de ofertas se lê pela marca. Paga: cinco paletas a mais na tela, por isso a marca nunca passa de 36 px.
 
 ### Como o campus é montado
 

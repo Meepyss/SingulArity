@@ -248,6 +248,7 @@ Cinco empresas fictícias vendem compute, armazenamento e processamento de dados
 - **Armazenamento:** os primeiros 100 bi de tokens comprados cabem no lab. O excedente é cobrado sozinho no avulso da Tapajós.
 - **Processamento:** a cada mês leva o volume contratado até a qualidade da fornecedora, da pior fonte para a melhor. Conta por dia, como a cobrança.
 - **Relação (0 a 100):** cliente, conta-chave (35), parceiro (60) e estratégico (85) dão desconto, cota e visão dos lançamentos. Parceiro com contrato ativo recebe o benefício próprio dela. Ações: reunião, negociar, caso de sucesso e desenvolver a próxima geração juntos.
+- **Marca e história:** cada empresa tem logo em `assets/fornecedoras/<id>.svg` ([Figma](https://www.figma.com/design/2cu8ieWG5A5Z5Q7as1ERLK)) e história em `lore`, no mesmo JSON. O botão História vira o card na aba Fornecedoras. A história explica o porquê das regras, acontece antes de 2017 e não muda nenhum número.
 - **Contabilidade:** GPU fica na linha de compute; dados, reuniões e multas, na linha "Fornecedoras".
 
 **Save versão 26:** o aluguel antigo vira avulso da Tapajós, no mesmo preço.

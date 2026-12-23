@@ -269,6 +269,33 @@ static func unit_price(sim: Simulation, id: String, kind: String, gpu_id: String
 	return roundf(p) if kind == COMPUTE else snappedf(p, 0.01)
 
 
+## Conta de um contrato antes de assinar. `unit` e `month` já são o que sai do
+## caixa; `fee` é a multa de quem quebrasse no primeiro dia.
+static func quote(sim: Simulation, id: String, kind: String, gpu_id: String, qty: int, plan_id: String, exclusive: bool = false) -> Dictionary:
+	var plan := sim.data.get_item("supply_plan", plan_id)
+	var months := int(plan.get("months", 0))
+	var unit := unit_price(sim, id, kind, gpu_id, plan_id, exclusive)
+	var month := roundf(unit * qty)
+	var row := {"supplier_id": id, "plan": plan_id, "qty": qty, "unit_price": unit, "until": _shift(sim.clock.date, months).to_iso() if months > 0 else ""}
+	var mult := _bill_mult(sim, kind)
+	return {"unit": unit * mult, "month": int(roundf(month * mult)), "until": row.until, "total": int(roundf(month * mult * months)),
+		"fee": break_fee(sim, row), "credit": _signing_credit(sim, id, kind, int(month), months)}
+
+
+## O fundador pode baratear o aluguel de GPU; os dados pagam o preço cheio.
+static func _bill_mult(sim: Simulation, kind: String) -> float:
+	return FounderSystem.mult(sim, "compute_cost") if kind == COMPUTE else 1.0
+
+
+## O que a linha custa de fato por mês.
+static func row_cost(sim: Simulation, row: Dictionary) -> float:
+	return float(row.monthly_cost) * _bill_mult(sim, service_of(row))
+
+
+static func _signing_credit(sim: Simulation, id: String, kind: String, month: int, months: int) -> int:
+	return int(float(month) * months * float(get_def(sim, id).get("signing_credit", 0.0))) if kind == COMPUTE else 0
+
+
 ## Unidades de GPU que a fornecedora ainda entrega ao lab (-1 = sem limite).
 static func quota_left(sim: Simulation, id: String) -> int:
 	var quota := int(service(sim, id, COMPUTE).quota[level_index(sim, id)])
@@ -383,7 +410,7 @@ static func commit(sim: Simulation, row_id: String, plan_id: String, exclusive: 
 	if exclusive:
 		_cool_others(sim, id, float(cfg(sim).exclusive_rival_loss), "Exclusividade com a %s" % def.name)
 	var text := "%s com a %s assinado: %s por mês até %s." % [plan.name, def.name, FinanceSystem.format_money(int(row.monthly_cost)), row.until]
-	var credit := int(float(row.monthly_cost) * int(plan.months) * float(def.get("signing_credit", 0.0))) if service_of(row) == COMPUTE else 0
+	var credit := _signing_credit(sim, id, service_of(row), int(row.monthly_cost), int(plan.months))
 	if credit > 0:
 		sim.state.compute_credit += credit
 		text += " Veio com %s em créditos de nuvem." % FinanceSystem.format_money(credit)
