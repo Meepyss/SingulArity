@@ -313,6 +313,7 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [x] Pesquisa desenhada como rede neural
 - [ ] Tipografia Painel condensado (Barlow) e linhas novas em toda a interface (em andamento)
 - [ ] Refazer o bloco "Situação do lab" do Painel (em andamento)
+- [x] Dock em quatro grupos de abas, com resumo de cada um e as abas do grupo em cima da janela (pedido do Rodrigo, 22/12/2026)
 - [x] Conquistas: lista ampliada para 48, aviso na tela, aba própria e coleção entre partidas (pedido do Rodrigo, 22/12/2026)
 - [ ] Dispensar sugestões e escolher o que pausa o jogo, por tipo de aviso
 - [ ] Teste de usabilidade com 3 a 5 pessoas que nunca viram o jogo, nos primeiros 20 minutos

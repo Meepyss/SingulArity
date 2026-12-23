@@ -67,7 +67,8 @@ ui/                  Interface por cima do campus, montada em código
   roteiro.gd         Tutorial guiado: que passo mostrar e quando ele está cumprido
   tutorial.gd        Card e contorno do tutorial por cima da tela
   vagas.gd           Escolha da área que o lab procura
-  main.gd            Barra, dock, janelas, pendências, log, menu, rodada seed, fim de jogo
+  dock.gd            Barra de baixo: grupos de abas, resumo de cada um e a tira em cima da janela
+  main.gd            Barra do topo, janelas, pendências, log, menu, rodada seed, fim de jogo
   dia_lancamento.gd  Cena do lançamento de um modelo; sons.gd toca os efeitos
   etiquetas.gd       Plaquinhas presas aos lugares do campus
   editor_logo.gd    Editor da logo do lab, na nova partida e no card Construir
