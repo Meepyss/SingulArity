@@ -53,6 +53,8 @@ sim/                 Simulação (sem dependência de cena)
   telemetry/         TelemetryWriter: CSV por partida, uma linha por mês
   autoload/          EventBus, GameState, GameClock, Telemetry
 arte/blender/          Fonte das peças 3D (script do Blender)
+arte/som/              Fonte dos efeitos sonoros (sons.py, com numpy)
+assets/sons/          Efeitos em WAV
 assets/modelos/       Peças 3D em glTF, paleta, shader e catálogo (Pecas)
 mundo3d/             O campus 3D, que é a tela do jogo (só lê a simulação)
   planta_campus.gd   O que fica onde, calculado do estado; testável sem cena
@@ -66,6 +68,7 @@ ui/                  Interface por cima do campus, montada em código
   tutorial.gd        Card e contorno do tutorial por cima da tela
   vagas.gd           Escolha da área que o lab procura
   main.gd            Barra, dock, janelas, pendências, log, menu, rodada seed, fim de jogo
+  dia_lancamento.gd  Cena do lançamento de um modelo; sons.gd toca os efeitos
   etiquetas.gd       Plaquinhas presas aos lugares do campus
   editor_logo.gd    Editor da logo do lab, na nova partida e no card Construir
   construir.gd       Card do modo construção: catálogo, prédio, marca e móvel escolhido
@@ -77,9 +80,9 @@ ui/                  Interface por cima do campus, montada em código
   pendencias.gd      O que pede decisão agora, lido do estado
   colecao.gd         Conquistas do jogador em todas as partidas, em user://conquistas.cfg (fora do save)
   conquistas.gd      Cartões de conquista da aba e do menu; aviso_conquista.gd é o aviso na tela
-  preferencias.gd    Tamanho da interface e tela cheia, em user://interface.cfg (fora do save)
+  preferencias.gd    Tamanho da interface, tela cheia, volume e cena do lançamento, em user://interface.cfg (fora do save)
   panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
-  widgets/           LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio, TelaVertices (desenho da logo por vértices), LogoLab (logo dos labs) e BlockBar
+  widgets/           Peças do lançamento (FundoLancamento, PistaTeste, LetreiroAnimado, Jornal, Confete), LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio, TelaVertices (desenho da logo por vértices), LogoLab (logo dos labs) e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
   fontes/            Barlow e IBM Plex Mono (licença OFL)
   theme_tokens.gd    Lê e valida os tokens
@@ -529,6 +532,35 @@ Ritmo medido com o bot, 8 seeds e 96 meses, antes e depois desta etapa:
 Com menos modelos, cada lançamento pesa mais, e o holofote cai entre um e outro. O cauteloso perdeu sobreviventes porque paga 30 dias de red teaming em todo modelo. O equilibrado e o agressivo ganharam, porque gastam menos compute em modelos que ficariam pouco tempo no ar. As quebras se dividem entre o vale de 2021-2022 (bolsas encolhendo) e o fim de 2024. Técnicas pesquisadas até 2018 não mudaram (6); os custos de pesquisa sobem na etapa da árvore nova.
 
 **Save versão 4:** modelos de saves antigos ainda não lançados ficam prontos, e um treino em andamento perde o prazo mínimo.
+
+### Dia do lançamento
+
+![Veredito de um lançamento com recorde: logo do lab, raios e confete](docs/img/dia-do-lancamento.png)
+
+Lançar um modelo pela primeira vez para o relógio e abre uma cena em tela cheia, só de interface (`DiaLancamento`). Trocar o modelo da API por um já lançado não abre a cena.
+
+| Ato | O que se mexe |
+|---|---|
+| Abertura | O papel se abre em círculo sobre o campus, a rede neural liga da esquerda para a direita, a logo salta e o nome do modelo cai letra por letra |
+| Testes | Cada benchmark é uma corrida: a logo do lab corre até a nota e, se passa a do melhor rival, ela tomba |
+| Ranking | O modelo entra por baixo e troca de lugar com cada rival que passou. Se não passou nenhum, tenta e volta |
+| Veredito | Letras caindo e uma onda; em recorde, estreia ou marco, também raios, confete e fanfarra |
+| Balanço | O jornal chega girando, os rivais digitam e respondem, e os números sobem |
+
+- **A cena não muda regra nenhuma.** `ModelSystem.launch` aplica os efeitos como antes. `LaunchSystem` tira uma foto do estado antes, compara depois e devolve um relatório, que sai no sinal `Simulation.launched`. Por isso o bot, o save e o balanceamento ficaram iguais.
+- **É uma lista de passos com hora marcada.** Clique, Espaço ou Enter vão para o próximo ato; "Pular" ou Esc vão para o balanço. Pular roda os passos que faltam com as animações já no fim (`Tween.custom_step`), então o balanço é sempre o mesmo.
+- **Duração:** cerca de 18 segundos em recorde, estreia e marco, e 12 nos outros, que correm 1,5 vez mais rápido.
+- **O 3D para enquanto a cena cobre a tela** (`Viewport.disable_3d`), e volta na saída.
+- **As falas dos rivais** estão em `data/rivals/reacoes_lancamento.json`, por arquétipo e por humor: `antecipa` (o rival adiantou o próximo modelo por causa do seu), `passou` e `frente`. A data que aparece embaixo da fala é a real.
+- **Preferências:** no menu, em Configurações, ficam o volume e a chave que troca a cena por um aviso curto.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Cena na interface, sem palco no campus | Animação livre, sem peça 3D nem câmera; cabe em qualquer campus | A equipe não aparece comemorando |
+| Cena que para o relógio | O lançamento vira o ponto alto do ciclo | Interrompe quem joga rápido; por isso pula por ato, pula tudo e desliga |
+| Relatório só de leitura | Balanceamento e saves intactos | A cena não traz decisão nova além do atalho para o preço |
+| Falas em JSON, por arquétipo | Texto novo sem mexer em código | Com cerca de 15 lançamentos por partida, elas se repetem |
+| Sons gerados por script | Sem licença de terceiros, ajustáveis no código | Timbre mais simples que o de um som gravado |
 
 ### Pesquisa em profundidade: áreas, projetos com incerteza e árvore até 2030
 

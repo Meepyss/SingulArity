@@ -23,6 +23,8 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | 22/12 | Tutorial guiado para iniciantes | O novato aprende jogando | Mudar o rótulo de um botão pode quebrar um passo |
 | 22/12 | O jogo tem conquistas: 48, com aba, aviso e uma coleção que atravessa as partidas. O pedido é do Rodrigo; o formato é proposta do Claude | Metas extras e motivo para jogar de novo; 13 viram objeto do escritório | Não dão bônus nem dinheiro, só o objeto, e cada mudança de balanceamento pode deixar uma fácil ou impossível |
 | 22/12 | O datacenter é montado à mão na grade: racks, refrigeração, energia e rede. Escritório com salas e obra em etapas ficam para as entregas seguintes | Planta boa rende mais, e o prédio vira decisão | Mais uma coisa para cuidar; "Montar por mim" atende quem não quer |
+| 22/12 | Tornar o jogo mais viciante, começando pelo dia do lançamento. A ordem do resto (dinheiro que aperta, histórias, rival pessoal, marcas e modo infinito) é proposta do Claude e está no backlog | O momento mais esperado do ciclo ganha cena, som e reação dos rivais | Interrompe o ritmo umas 15 vezes por partida; dá para pular ou desligar |
+| 22/12 | O dia do lançamento acontece só na interface, com mais animações | Movimento livre, sem peça 3D nem câmera | A equipe não aparece comemorando no campus |
 
 ### Interface
 
@@ -61,6 +63,7 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 
 - **Renderer Compatibility.** Foi o mais rápido no notebook dele em 16/12 e mantém o build web. O preço é uma iluminação mais simples.
 - **A malha da logo é gerada no jogo,** única exceção à regra do Blender, porque a logo só existe depois que o jogador a desenha. Ele foi avisado em 22/12 e não comentou. O suporte e os refletores continuam no Blender.
+- **Os sons são gerados por script,** não gravados nem comprados. Ninguém os ouviu antes da entrega; falta a opinião do Rodrigo sobre timbre e volume.
 
 ## Em aberto
 
@@ -77,4 +80,5 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | 21/12 | Mundo 3D só depois da Fase 3 | Campus 3D já é a tela do jogo | Interface e campus pareciam dois jogos |
 | 21/12 | Terminal de Operações, escuro | Tema claro | O Rodrigo não gostou do escuro |
 | 22/12 | Núcleos 3D para os LLMs, no datacenter | Arte 2D na interface | Ele pensava na interface, não em objetos 3D |
+| 22/12 | Dia do lançamento num palco 3D no campus | Cena de interface em tela cheia | O Rodrigo não precisa do evento físico e pediu mais animações |
 | 22/12 | Arte 2D por modelo, a capa Planeta | Nenhuma imagem por modelo | O Rodrigo descartou a ideia, depois de achar o Ranking confuso |

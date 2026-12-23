@@ -103,7 +103,18 @@ func _process(_delta: float) -> bool:
 		_screenshot("00_construir")
 		_main._on_escape()
 		_main._on_escape()
-	if _frames >= 38 and _frames % 6 == 0:
+	if _frames == 36:
+		_abrir_lancamento(gs.sim)
+	if _frames == 37:
+		_main._overlay.avancar()
+		if _main._overlay.pronto or _main._overlay._passos.is_empty():
+			_fail("Avançar pulou mais que um ato do lançamento")
+		_main._overlay.pular()
+	if _frames == 38:
+		_check_lancamento(gs.sim)
+	if _frames == 40 and root.disable_3d:  # a cena só sai da árvore no fim do quadro
+		_fail("O campus continuou desligado depois do lançamento")
+	if _frames >= 42 and _frames % 6 == 0:
 		var total: int = _main.PANELS.size()
 		if _tab < total:
 			var nome: String = _main.PANELS[_tab][0]
@@ -324,6 +335,42 @@ func _check_datacenter(sim: Simulation) -> void:
 	if dc.items.size() != antes:
 		_fail("Desfazer não devolveu a peça do datacenter")
 	campus.soltar()
+
+
+## Lança um modelo com a aba Modelos aberta e o relógio parado.
+func _abrir_lancamento(sim: Simulation) -> void:
+	sim.state.models.append({"id": "smoke_model", "name": "Aurora", "lab_id": "player", "size_name": "1B", "techs": [],
+		"inference_cost": 1.0, "trained": "2017-01-01", "capability": 60.0, "safety": 50.0, "launched": false,
+		"launch_date": "", "stage": "pronto"})
+	_main.abrir("Modelos")
+	var erro := sim.launch_model("smoke_model")
+	if erro != "":
+		_fail("O modelo de teste não foi lançado: %s" % erro)
+	if _main._overlay == null or _main._barra.visible:
+		_fail("Lançar um modelo não abriu o dia do lançamento")
+
+
+## Pular mostra o balanço inteiro, que cabe na interface maior; fechar devolve tudo.
+func _check_lancamento(sim: Simulation) -> void:
+	_screenshot("00_lancamento")
+	var cena: Control = _main._overlay
+	if not cena.pronto:
+		_fail("Pular o dia do lançamento não chegou ao balanço")
+	if cena._fundo.abertura < 1.0 or cena._fundo.raios > 0.0:
+		_fail("Pular o lançamento deixou a animação do fundo pela metade")
+	var area: Vector2 = cena._palco.size
+	if area.x > 1600 / float(Preferencias.ESCALAS.max()) or area.y > 900 / float(Preferencias.ESCALAS.max()):
+		_fail("O dia do lançamento não cabe na interface maior: %s" % area)
+	for no in cena._pagina.get_children():
+		if not no.is_queued_for_deletion() and not Rect2(Vector2.ZERO, area).grow(4.0).encloses(Rect2(no.position, no.size)):
+			_fail("Balanço do lançamento: %s sai da página (%s, %s)" % [no, no.position, no.size])
+	cena.avancar()
+	if _main._overlay != null or not _main._barra.visible:
+		_fail("Fechar o dia do lançamento não devolveu o campus")
+	if _main._painel_aberto() != "":
+		_fail("Voltar ao campus deixou a aba %s aberta" % _main._painel_aberto())
+	if not sim.clock.paused:
+		_fail("O relógio estava parado e andou depois do lançamento")
 
 
 func _click(pos: Vector2) -> void:

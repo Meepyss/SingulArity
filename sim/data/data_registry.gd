@@ -326,6 +326,12 @@ const SCHEMAS := {
 		"value": TYPE_FLOAT,
 		"description": TYPE_STRING,
 	},
+	"launch_reaction": {
+		"id": TYPE_STRING,
+		"archetype": TYPE_STRING,
+		"mood": TYPE_STRING,
+		"text": TYPE_STRING,
+	},
 	"headline": {
 		"id": TYPE_STRING,
 		"kind": TYPE_STRING,
@@ -619,6 +625,8 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 			_check_achievement(item, source)
 		"incident":
 			_check_incident(item, source)
+		"launch_reaction":
+			_check_value(item.mood, LaunchSystem.HUMORES, source, "mood")
 		"headline":
 			_check_value(item.tone, HEADLINE_TONES, source, "tone")
 			_check_value(item.kind, HEADLINE_KINDS, source, "kind")
@@ -721,6 +729,10 @@ func _validate_strategy_references() -> void:
 				errors.append("ramo \"%s\" exclui \"%s\", mas não o contrário" % [id, ex])
 	var archetypes: Dictionary = _items.get("rival_archetype", {})
 	if not archetypes.is_empty():
+		var reactions: Dictionary = _items.get("launch_reaction", {})
+		for id in reactions:
+			if not archetypes.has(reactions[id].archetype):
+				errors.append("reação \"%s\": arquétipo \"%s\" não existe" % [id, reactions[id].archetype])
 		for id in archetypes:
 			for b in archetypes[id].branch_preferences:
 				if not branches.has(b):

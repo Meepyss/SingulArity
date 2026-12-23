@@ -136,6 +136,26 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 | Tampa verde, amarela ou vermelha, com uma, duas ou três barras | Só na aba Datacenter: rack frio, morno ou quente. O número de barras repete a cor, para quem não a distingue |
 | Argola azul em volta da tampa | Só na aba Datacenter: rack ligado a um switch |
 
+## Animação de comemoração
+
+Vale para o dia do lançamento e para o próximo momento grande que ganhar cena.
+
+- **Entrada passa do ponto e assenta** (`TRANS_BACK`), número sobe desacelerando, página velha sai pelo lado. Nada treme a tela.
+- **A festa é proporcional.** Raios, confete e fanfarra só em recorde, estreia ou marco. Resultado comum tem letreiro e uma onda; o último lugar tem um tropeço, sem deboche.
+- **O âmbar da rede e dos raios é máquina ligada:** o modelo novo acendendo. O verde continua só para teste vencido e recorde.
+- **O meio da tela fica sem rede** (`CLAREIRA`), porque é onde está o texto.
+- **Sem clarão:** nada pisca a tela inteira, por causa de quem tem fotossensibilidade.
+- **Toda animação aceita ser cortada** e termina no mesmo lugar. Use `_anima()`, não `create_tween()` solto.
+
+## Som
+
+A fonte é [`arte/som/sons.py`](../arte/som/sons.py), que gera os WAV de `assets/sons/` com numpy (`python3 arte/som/sons.py`). `Sons.tocar(nome)` toca um efeito.
+
+- **Som confirma, nunca informa sozinho.** Tudo o que ele diz também está na tela.
+- **Só em momento raro.** Hoje, só o dia do lançamento tem som. Clique, aba e relógio ficam em silêncio.
+- **Teste vencido sobe um degrau da escala; teste perdido toca uma nota grave.** A sequência de vitórias se ouve crescer.
+- **Volume** em Configurações, com 70% de início e zero como mudo.
+
 ## Mundo 3D: Campus diurno
 
 Direção escolhida pelo Rodrigo em 21/12/2026 entre três versões da mesma cena (maquete escura, holograma e campus diurno).

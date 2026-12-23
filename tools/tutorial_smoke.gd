@@ -95,6 +95,11 @@ func _na_janela(sim: Simulation) -> bool:
 		_foto("00_menu_mundo")
 		janela._avancar.pressed.emit()
 		return false
+	if "relatorio" in janela:
+		_foto("00_dia_do_lancamento")
+		janela.avancar()  # pula
+		janela.avancar()  # volta ao campus
+		return false
 	var passo: String = Roteiro.atual(sim).get("id", "")
 	if not _vistos.has(passo):
 		_vistos.append(passo)

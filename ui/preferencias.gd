@@ -36,6 +36,22 @@ static func tela_cheia() -> bool:
 	return ler("tela_cheia", false) == true
 
 
+## Volume dos efeitos, de 0 (mudo) a 1.
+static func volume() -> float:
+	var v: Variant = ler("volume", 0.7)
+	return clampf(float(v), 0.0, 1.0) if v is float or v is int else 0.7
+
+
+static func aplicar_som() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(volume()))
+	AudioServer.set_bus_mute(0, volume() <= 0.0)
+
+
+## Mostrar a cena do dia do lançamento? Sem ela, sai só um aviso na tela.
+static func cena_lancamento() -> bool:
+	return ler("cena_lancamento", true) != false
+
+
 static func aplicar_tela() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
