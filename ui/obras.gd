@@ -5,6 +5,10 @@ extends RefCounted
 ## Construir e Compute mostrarem a mesma coisa.
 
 
+const LARGURA := 230.0        # de um cartão
+const LARGURA_MAPA := 440.0   # do cartão que tem o mapa dos espaços
+
+
 static func _travar(b: Button, motivo: String) -> void:
 	b.disabled = motivo != ""
 	if motivo != "":
@@ -13,26 +17,46 @@ static func _travar(b: Button, motivo: String) -> void:
 
 # --- Espaço do escritório ---------------------------------------------------------
 
-## A aba Prédio inteira: o endereço de hoje, outros prédios e terrenos.
-static func enderecos(sim: Simulation, lista: Control) -> void:
+## A aba Prédio inteira, em cartões lado a lado: o endereço de hoje, o terreno do
+## lab, prédios para alugar e terrenos à venda.
+static func enderecos(sim: Simulation, lista: HBoxContainer) -> void:
 	var o := CampusSystem.office(sim)
-	var c := UIKit.card(o.name)
-	c.add_child(Glossary.label("%s · %s/mês" % ["Próprio" if SpaceSystem.is_own(o) else "Alugado", UIKit.money(CampusSystem.monthly_cost(sim))], "espacos", 12, UIKit.TEXT))
-	c.add_child(_mapa(sim, o, false))
-	_contas_do_bloco(sim, o, SpaceSystem.blocks(sim), c)
+	var c := _cartao(o, LARGURA_MAPA)
+	var lados := _mapa_e_dados(sim, o, false, c)
+	lados.add_child(Glossary.label("✓ %s · %s/mês" % ["Próprio" if SpaceSystem.is_own(o) else "Alugado", UIKit.money(CampusSystem.monthly_cost(sim))], "espacos", 12, UIKit.GOOD))
+	_contas_do_bloco(sim, o, SpaceSystem.blocks(sim), lados)
 	lista.add_child(c.get_parent())
 	if not SpaceSystem.plot(sim).is_empty():
 		lista.add_child(_terreno(sim))
-	var maiores := CampusSystem.offices(sim).filter(func(x): return x.id != o.id and (SpaceSystem.is_own(o) or int(x.order) > int(o.order)))
-	if not maiores.is_empty():
-		lista.add_child(UIKit.muted("Alugar outro prédio", 13))
-	for x in maiores:
+	lista.add_child(VSeparator.new())
+	for x in CampusSystem.offices(sim).filter(func(x): return x.id != o.id and (SpaceSystem.is_own(o) or int(x.order) > int(o.order))):
 		lista.add_child(_predio(sim, x))
 	if SpaceSystem.plot(sim).is_empty():
-		lista.add_child(UIKit.muted("Comprar um terreno e construir", 13))
 		for x in SpaceSystem.plots(sim):
 			if x.id != o.id:
 				lista.add_child(_a_venda(sim, x))
+
+
+## Cartão baixo, para caber na barra de Construir.
+static func _cartao(o: Dictionary, largura: float) -> VBoxContainer:
+	var c := UIKit.card(o.name)
+	c.custom_minimum_size.x = largura
+	c.add_theme_constant_override("separation", 5)
+	c.get_parent().tooltip_text = Glossary.wrap_text(o.description)
+	return c
+
+
+## Põe o mapa à esquerda do cartão e devolve a coluna da direita.
+static func _mapa_e_dados(sim: Simulation, o: Dictionary, no_terreno: bool, c: Control) -> VBoxContainer:
+	var linha := UIKit.hbox(12)
+	var mapa := _mapa(sim, o, no_terreno)
+	mapa.custom_minimum_size.x = 170
+	linha.add_child(mapa)
+	var dados := UIKit.vbox(4)
+	dados.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	linha.add_child(dados)
+	c.add_child(linha)
+	return dados
 
 
 ## Planta do endereço, um botão por bloco, com a recepção embaixo.
@@ -46,7 +70,7 @@ static func _mapa(sim: Simulation, o: Dictionary, no_terreno: bool) -> Control:
 		var bloco: int = b
 		var tem := SpaceSystem.block_of(sim, b, no_terreno)
 		var botao := UIKit.button("", func(): _tocar(bloco, no_terreno))
-		botao.custom_minimum_size = Vector2(0, 34)
+		botao.custom_minimum_size = Vector2(0, 28)
 		botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		botao.add_theme_font_size_override("font_size", UIKit.font_size(12))
 		if tem.is_empty():
@@ -82,40 +106,40 @@ static func _tocar(bloco: int, no_terreno: bool) -> void:
 
 static func _contas_do_bloco(sim: Simulation, o: Dictionary, tem: Array, c: Control) -> void:
 	var proprio := SpaceSystem.is_own(o)
-	c.add_child(UIKit.wrap("%d de %d espaços · cada um %d x %d m" % [tem.size(), SpaceSystem.total(o), int(o.block.width), int(o.block.depth)], 12, UIKit.TEXT))
+	c.add_child(UIKit.label("%d de %d espaços, de %d x %d m" % [tem.size(), SpaceSystem.total(o), int(o.block.width), int(o.block.depth)], 12, UIKit.TEXT))
 	if tem.size() < SpaceSystem.total(o):
-		c.add_child(UIKit.wrap("%s: %s, e mais %s/mês" % ["Construir um" if proprio else "Alugar mais um", UIKit.money(o.block.price), UIKit.money(o.block.monthly_cost)], 12))
+		c.add_child(UIKit.muted("%s: %s, e mais %s/mês" % ["Construir um" if proprio else "Alugar mais um", UIKit.money_short(o.block.price), UIKit.money(o.block.monthly_cost)], 12))
 
 
 static func _terreno(sim: Simulation) -> Control:
 	var o := SpaceSystem.plot_office(sim)
-	var t := SpaceSystem.plot(sim)
-	var c := UIKit.card(o.name)
+	var c := _cartao(o, LARGURA_MAPA if SpaceSystem.has_deed(sim) else LARGURA)
 	if not SpaceSystem.has_deed(sim):
-		c.add_child(Glossary.label("Pago. A escritura sai em %s." % UIKit.date_br(t.ready), "terreno_proprio", 12, UIKit.TEXT))
+		c.add_child(Glossary.label("Pago. Escritura em %s" % UIKit.date_br(SpaceSystem.plot(sim).ready), "terreno_proprio", 12, UIKit.TEXT))
+		c.add_child(UIKit.progress(SpaceSystem.deed_progress(sim), 1.0))
 		return c.get_parent()
-	c.add_child(Glossary.label("✓ É do lab", "terreno_proprio", 12, UIKit.GOOD))
-	c.add_child(_mapa(sim, o, true))
-	_contas_do_bloco(sim, o, t.blocks, c)
+	var dados := _mapa_e_dados(sim, o, true, c)
+	_contas_do_bloco(sim, o, SpaceSystem.plot(sim).blocks, dados)
 	var falta := SpaceSystem.missing_on_plot(sim)
-	if not falta.is_empty():
+	if falta.is_empty():
+		dados.add_child(_mudar(sim, o))
+	else:
 		var preco: int = falta.size() * int(o.block.price)
-		var b := UIKit.button("Construir o que falta para mudar · %s" % UIKit.money_short(preco), func(): UIKit.act(GameState.sim.build_missing_blocks()),
+		var b := UIKit.button("Construir para mudar · %s" % UIKit.money_short(preco), func(): UIKit.act(GameState.sim.build_missing_blocks()),
 			"São %d blocos: os que cobrem os móveis e as salas de hoje" % falta.size())
 		_travar(b, CampusSystem._afford(sim, preco))
-		c.add_child(b)
-	c.add_child(_mudar(sim, o))
-	c.add_child(UIKit.button("Vender por %s" % UIKit.money_short(SpaceSystem.plot_value(sim)), func(): UIKit.confirm("Vender %s?" % str(o.name).to_lower(),
+		dados.add_child(b)
+	dados.add_child(UIKit.button("Vender por %s" % UIKit.money_short(SpaceSystem.plot_value(sim)), func(): UIKit.confirm("Vender %s?" % str(o.name).to_lower(),
 		"O terreno e o que foi construído voltam por %s." % UIKit.money(SpaceSystem.plot_value(GameState.sim)), "Vender", func(): UIKit.act(GameState.sim.sell_land()))))
 	return c.get_parent()
 
 
 static func _predio(sim: Simulation, o: Dictionary) -> Control:
-	var c := UIKit.card(o.name)
-	c.get_parent().tooltip_text = Glossary.wrap_text(o.description)
+	var c := _cartao(o, LARGURA)
 	var q := SpaceSystem.move_quote(sim, o.id)
-	c.add_child(UIKit.wrap("%d espaços de %d x %d m" % [SpaceSystem.total(o), int(o.block.width), int(o.block.depth)], 12, UIKit.TEXT))
-	c.add_child(UIKit.wrap("Com os móveis de hoje: %d espaços, %s/mês" % [q.blocos.size(), UIKit.money(q.aluguel)], 12))
+	c.add_child(Glossary.label("Para alugar · %d espaços" % SpaceSystem.total(o), "espacos", 12, UIKit.TEXT))
+	c.add_child(UIKit.label("Cada um %d x %d m, %s/mês" % [int(o.block.width), int(o.block.depth), UIKit.money(o.block.monthly_cost)], 12, UIKit.TEXT))
+	c.add_child(UIKit.muted("Sua planta ocupa %d: %s/mês" % [q.blocos.size(), UIKit.money(q.aluguel)], 12))
 	c.add_child(_mudar(sim, o))
 	return c.get_parent()
 
@@ -139,9 +163,8 @@ static func _confirmar_mudanca(id: String) -> void:
 
 
 static func _a_venda(sim: Simulation, o: Dictionary) -> Control:
-	var c := UIKit.card(o.name)
-	c.get_parent().tooltip_text = Glossary.wrap_text(o.description)
-	c.add_child(Glossary.label("%d x %d m · cada bloco %s" % [int(o.width), int(o.depth), UIKit.money_short(o.block.price)], "terreno_proprio", 12, UIKit.TEXT))
+	var c := _cartao(o, LARGURA)
+	c.add_child(Glossary.label("À venda · %d x %d m · bloco %s" % [int(o.width), int(o.depth), UIKit.money_short(o.block.price)], "terreno_proprio", 12, UIKit.TEXT))
 	var id: String = o.id
 	for negociar in [false, true]:
 		var preco := SpaceSystem.land_price(sim, o, negociar)

@@ -108,6 +108,8 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 - **Pessoa se resolve no mundo.** Clicar em alguém abre um card com contratar, trocar de equipe e dar aumento (`Cartoes.pessoa`). Demitir fica só na aba Pessoas, de propósito.
 - **Card** (316 px) fica num canto: "Precisa de você", Placar, Log e Pessoa. O dock mostra e esconde os três primeiros.
 - **Dock por grupos** (`Dock`), escolhido pelo Rodrigo em 22/12/2026 entre cinco versões. As abas se juntam pela pergunta que leva o jogador até elas: **Lab** (com quem e com o que trabalho), **Criação** (o que estamos fazendo), **Setor** (o que acontece lá fora) e **Empresa** (dinheiro e rumo). Cada grupo mostra um resumo curto e abre a última aba usada; as irmãs ficam na tira de abas em cima da janela. Conquistas e Glossário são consulta e ficam fora dos grupos. Aba nova entra em `Dock.GRUPOS`, e um teste cobra. Ganha: o dock não cresce mais para os lados, e cada botão já diz algo. Paga: chegar a uma aba irmã custa um segundo clique, a janela perde 38 px de altura, e Mercado e Estratégia ficam com dois níveis de abas.
+- **Construir troca o dock por uma barra própria** (`Construir`), pedida pelo Rodrigo em 23/12/2026 com The Sims como referência. Categorias na barra de título, catálogo em quadros que rolam para o lado, e à direita o que faz o item sob o cursor. Com um móvel ou sala escolhido, a mesma barra vira a ficha dele, com ações em botões. A câmera desliza até o escritório, ou até os datacenters na categoria deles. Ganha: o campus fica livre dos lados, e a foto do item é grande. Paga: a barra ocupa pouco mais de um quarto da altura, e as outras abas pedem sair do modo antes.
+- **Contorno diz o estado do móvel** (`Realce`): claro é "o clique pega este", âmbar é "escolhido", verde é "cabe" e vermelho é "não cabe". A cor nunca vai sozinha: o apontado leva o nome, o que não cabe leva X no chão e o motivo escrito, e o de origem leva a moldura tracejada. O contorno usa a malha da própria peça, então móvel novo já nasce com ele. Ele aparece através do que está na frente, de propósito.
 - **Barra do topo** tem rótulo em cima e valor embaixo, em grupos separados por linha: tempo, dinheiro, mercado e controles. No dock, o grupo da aba aberta é o botão âmbar cheio, e na tira, a própria aba; cartão à vista é só um traço âmbar. A pendência mais grave das abas marca também o grupo.
 - **Aba** abre no centro (até 1264 x 760), uma por vez. Enquanto há aba aberta, cards e plaquinhas saem da frente. O campus em volta também não responde: nada se destaca nem se clica até a aba fechar, só a câmera segue o mouse. Construir e o card da pessoa não travam o campus.
 - **Janela** tem fundo opaco, borda de 1 px, sombra e título em grafite com ícone e uma linha embaixo. Arrasta pelo título e nunca sai da área entre as barras. Só aba muda de tamanho.
@@ -134,11 +136,10 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 | Mesa na recepção, ao lado da fila | O fundador, com a aparência que o jogador escolheu; clicar abre a aba Fundador |
 | Losango vermelho | Moral abaixo do ponto em que a pessoa pode pedir demissão |
 | Antena | GPUs alugadas na nuvem |
-| Placa, guindaste, salão de concreto | Terreno livre, obra e datacenter pronto. Cada rack é uma GPU comprada |
-| Caixote de madeira | Rack que ainda não chegou ou peça em instalação |
+| Placa, salão de concreto | Terreno livre e datacenter. Cada rack é uma GPU comprada |
+| Caixote de madeira | Rack que ainda não chegou |
 | Parte escura atrás de uma divisória, com placa de chave | Espaço do prédio que o lab não alugou. A placa marca o próximo da fila |
-| Laje, depois pórticos, depois andaime | As três etapas de um bloco em obra: fundação, estrutura e acabamento |
-| Tapume baixo | Limite do terreno comprado ou de uma sala em obra |
+| Terra batida ao lado do prédio | Parte do terreno próprio ainda sem bloco |
 | Chave de boca amarela sobre a peça | Peça quebrada, esperando conserto |
 | Raio vermelho sobre o datacenter, racks apagados | Prédio sem energia da rede |
 | Poça no chão | Refrigeração líquida quebrada, vazando nos racks encostados |
@@ -246,8 +247,8 @@ godot --headless --import
 | Árvore / planta | 420 / 346 |
 | Módulos de parede, coluna e piso (1 m) | 4 a 46 |
 | Quadro / aviso grave / aviso de atenção | 62 / 16 / 336 |
+| Marcas de obra: grade / origem / proibida / seta | 16 / 24 / 6 / 2 |
 | Antena / guindaste / placa de terreno | 478 / 472 / 88 |
-| Obra: tapume / laje / pórtico / andaime / material | 80 / 94 / 160 / 252 / 288 |
 | Espaço apagado: piso / parede / divisa / placa de aluga | 6 / 10 / 36 / 178 |
 | Gerador / baterias | 258 / 414 |
 | Aviso de conserto / de energia / poça | 88 / 40 / 28 |

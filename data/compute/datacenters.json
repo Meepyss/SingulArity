@@ -2,10 +2,10 @@
 	"type": "datacenter",
 	"items": [
 		{"id": "sala_servidores", "name": "Sala de servidores", "unlock_year": 2017, "build_cost": 300000, "power_kw": 500, "width": 8, "depth": 6, "monthly_fixed": 10000,
-		 "description": "Uma sala refrigerada no escritório. Cabe pouco, mas sai rápido e barato."},
+		 "description": "Uma sala refrigerada no escritório. Cabe pouco, mas sai barato."},
 		{"id": "datacenter_pequeno", "name": "Datacenter próprio", "unlock_year": 2019, "build_cost": 3000000, "power_kw": 6000, "width": 12, "depth": 12, "monthly_fixed": 60000,
-		 "description": "Um prédio com subestação e refrigeração industrial. Seis meses de obra."},
+		 "description": "Um prédio com subestação e refrigeração industrial. Caro, e só rende quando enche."},
 		{"id": "campus", "name": "Campus de compute", "unlock_year": 2023, "build_cost": 40000000, "power_kw": 72000, "width": 20, "depth": 24, "monthly_fixed": 400000,
-		 "description": "Vários prédios e contrato direto com a rede elétrica. Um ano de obra e uma aposta de longo prazo."}
+		 "description": "Vários prédios e contrato direto com a rede elétrica. Uma aposta de longo prazo."}
 	]
 }

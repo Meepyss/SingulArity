@@ -432,7 +432,6 @@ func sell_land() -> String:
 func build_missing_blocks() -> String:
 	return _done(_blocked() if _blocked() != "" else SpaceSystem.build_missing(self))
 
-## Turno extra numa obra: `id` é de um datacenter, uma sala ou um bloco.
 ## Conserto na hora: uma peça, ou todas do prédio com `uid` vazio.
 func repair_now(dc_id: String, uid: String = "") -> String:
 	return _done(_blocked() if _blocked() != "" else FaultSystem.repair_now(self, dc_id, uid))

@@ -3,6 +3,7 @@
 	"items": [
 		{"id": "Construir", "points": [
 			{"title": "Tempo", "text": "O jogo para enquanto você constrói e volta ao ritmo de antes quando você sai. Espaço solta o tempo sem sair daqui."},
+			{"title": "Mover e vender", "text": "Clique num móvel do campus para pegá-lo e clique de novo para soltar, ou arraste. R gira, Del vende e Esc devolve ao lugar. A moldura no chão marca de onde ele saiu, e a seta, para onde está virado. Vender no dia da compra devolve tudo; depois, só uma parte."},
 			{"title": "Datacenter", "text": "Você decide onde fica cada peça. Rack precisa de corredor na frente, mas duas fileiras frente a frente dividem o mesmo. A refrigeração alcança só os racks em volta: as tampas mostram quem está frio (verde, uma barra), morno (amarelo, duas) ou quente (vermelho, três), e a argola azul mostra quem está em rede. Com uma peça na mão, as tampas já mostram como ficaria. Se preferir não pensar nisso, use Montar por mim: fica tudo frio, mas sem rede."},
 			{"title": "Prédio", "text": "Alugar é pegar um prédio pronto e abrir um espaço por vez: o que não é seu fica apagado. Comprar é ter um terreno e construir em blocos, com custo mensal menor. Você continua no endereço de hoje até mandar mudar, e a planta vai junto."},
 			{"title": "Falhas", "text": "Peça quebrada mostra uma chave amarela; prédio sem luz, um raio vermelho. Baterias e gerador seguram a queda de energia, e o plano de manutenção fica em Compute, Datacenter próprio."},

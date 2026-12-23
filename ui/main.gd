@@ -52,10 +52,14 @@ var _dirty: Dictionary = {}  # nome da janela -> precisa refazer
 var _janelas: Dictionary = {}  # nome -> Janela
 var _cards: Control   # camada dos cards; some enquanto há aba aberta
 var _abas: Control    # camada das abas
+var _camada_obra: Control  # a barra de Construir, no lugar do dock
 var _etiquetas: Etiquetas
 var _tutorial: Tutorial
 var _barra: PanelContainer
 var _dock: Dock
+var _agarrado := ""   # móvel sob o botão apertado; vira arrasto se o mouse andar
+var _levando := false # arrastando um móvel com o botão apertado
+var _obra_mudou := false  # entrou ou saiu da obra: a câmera desliza até o novo enquadramento
 var _niveis: Dictionary = {}  # aba -> pior pendência
 var _pessoa_id := ""
 
@@ -170,11 +174,11 @@ func _process(delta: float) -> void:
 func _atualizar_mundo() -> void:
 	var livre := _area()
 	var com_dica: bool = GameState.has_game() and _overlay == null and get_viewport().gui_get_hovered_control() == null
-	Etiquetas.escrever(_na_mao, campus.dica_da_mao() if com_dica else "", campus.cursor - Vector2(0, 14))
-	_etiquetas.visible = _overlay == null and _painel_aberto() == "" and not _janelas[CONSTRUIR].visible
+	Etiquetas.escrever(_na_mao, campus.dica_da_mao() if com_dica else "", campus.lugar_da_dica())
+	_etiquetas.visible = _overlay == null and _painel_aberto() == "" and not campus.obra
 	campus.clicavel = _mundo_clicavel()
 	if not _etiquetas.visible or not GameState.has_game():
-		Input.set_default_cursor_shape(Input.CURSOR_DRAG if _arrastando else Input.CURSOR_ARROW)
+		Input.set_default_cursor_shape(_cursor_da_obra() if campus.obra and com_dica else (Input.CURSOR_DRAG if _arrastando else Input.CURSOR_ARROW))
 		return
 	var ocupados := _janelas.values().filter(func(j): return j.is_visible_in_tree()).map(func(j): return Rect2(j.position, j.size))
 	_etiquetas.posicionar(campus, livre, ocupados)
@@ -184,6 +188,16 @@ func _atualizar_mundo() -> void:
 	_etiquetas.nomear(("★ " if e.get("star", false) else "") + str(e.get("name", "")) + (" · " + fazendo if fazendo != "" else ""), campus.cabeca_na_tela(quem))
 	var em_algo: bool = campus.apontada != "" or not campus.zona_apontada.is_empty()
 	Input.set_default_cursor_shape(Input.CURSOR_DRAG if _arrastando else (Input.CURSOR_POINTING_HAND if em_algo else Input.CURSOR_ARROW))
+
+
+func _cursor_da_obra() -> Input.CursorShape:
+	if campus.marcando_sala():
+		return Input.CURSOR_CROSS
+	if campus.construindo():
+		return Input.CURSOR_DRAG if campus.previa().erro == "" else Input.CURSOR_FORBIDDEN
+	if _arrastando:
+		return Input.CURSOR_DRAG
+	return Input.CURSOR_POINTING_HAND if campus.movel_apontado != "" or campus.sala_apontada != "" else Input.CURSOR_ARROW
 
 
 func _achar_pessoa(id: String) -> Dictionary:
@@ -223,10 +237,16 @@ func _mouse_no_mundo(event: InputEventMouse) -> void:
 			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT:
 				if event.pressed:
 					_clique = event.position
-					if event.button_index == MOUSE_BUTTON_LEFT and campus.marcando_sala() and _mundo_clicavel():
-						campus.comecar_sala()
+					if event.button_index == MOUSE_BUTTON_LEFT and _mundo_clicavel():
+						if campus.marcando_sala():
+							campus.comecar_sala()
+						elif campus.obra and not campus.construindo():
+							_agarrado = campus.movel_em(event.position)
 				else:
-					if _clique != Vector2.INF and not _arrastando:
+					if _levando:
+						# Arrastou o móvel: soltar o botão é soltar o móvel.
+						_colocar(event.position)
+					elif _clique != Vector2.INF and not _arrastando:
 						if event.button_index == MOUSE_BUTTON_LEFT and _mundo_clicavel():
 							if campus.marcando_sala():
 								# Soltar na mesma célula deixa a quina marcada: dá para arrastar
@@ -237,14 +257,27 @@ func _mouse_no_mundo(event: InputEventMouse) -> void:
 								_colocar(event.position)
 							else:
 								campus.clicar(event.position)
-						elif event.button_index == MOUSE_BUTTON_RIGHT:
-							campus.soltar()
+						elif event.button_index == MOUSE_BUTTON_RIGHT and campus.construindo():
+							_devolver()
 					_clique = Vector2.INF
 					_arrastando = false
+					_agarrado = ""
+					_levando = false
 	elif event is InputEventMouseMotion and _clique != Vector2.INF:
 		if event.button_mask == 0:  # soltou em cima de uma janela
 			_clique = Vector2.INF
 			_arrastando = false
+			_agarrado = ""
+			_levando = false
+		elif _levando:
+			pass  # o móvel segue o cursor; a câmera fica
+		elif _agarrado != "" and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			if event.position.distance_to(_clique) > ARRASTO_MIN:
+				_levando = true
+				# Preso no ponto em que o jogador apertou, não onde o cursor já está.
+				campus.cursor = _clique
+				_pegar(_agarrado)
+				campus.cursor = event.position
 		elif campus.marcando_sala() and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			pass  # o arrasto marca a sala, não move a câmera
 		elif _arrastando or event.position.distance_to(_clique) > ARRASTO_MIN:
@@ -269,7 +302,17 @@ func _tecla(tecla: Key) -> bool:
 		KEY_B:
 			alternar(CONSTRUIR)
 		KEY_R:
-			campus.girar_previa()
+			if not campus.obra:
+				return false
+			if campus.construindo():
+				campus.girar_previa()
+			else:
+				_construir.girar_escolhido()
+			_audio.cue(Sonorizacao.Cue.TAP)
+		KEY_DELETE, KEY_BACKSPACE:
+			if not campus.obra:
+				return false
+			_construir.vender_escolhido()
 		KEY_L:
 			alternar("Log de eventos")
 		KEY_Q:
@@ -298,7 +341,12 @@ func _on_campus_clicou(pessoa: String, zona: Dictionary) -> void:
 		abrir(zona.painel)
 
 
+## Na obra, o clique põe o móvel na mão. Fora dela, só entra na obra com ele
+## escolhido: um clique perdido no campus não pode tirar nada do lugar.
 func _on_campus_clicou_movel(id: String) -> void:
+	if campus.obra:
+		_pegar(id)
+		return
 	_construir.escolher_movel(id)
 	abrir(CONSTRUIR)
 
@@ -308,11 +356,27 @@ func _on_campus_clicou_sala(id: String) -> void:
 	abrir(CONSTRUIR)
 
 
+func _pegar(id: String) -> void:
+	_construir.pegar_movel(id)
+	_audio.cue(Sonorizacao.Cue.TAP)
+
+
+## Larga o que está na mão: a compra some e o móvel volta para onde estava.
+func _devolver() -> void:
+	campus.soltar()
+	_construir.refazer()
+	_audio.cue(Sonorizacao.Cue.CLOSE)
+
+
 ## Clique com um item na mão: compra ou muda de lugar.
 func _colocar(tela: Vector2) -> void:
 	var feito := _construir.colocar()
 	if feito.erro != "":
-		_show_toast(feito.erro, "warning")
+		if campus.construindo() and not campus.marcando_sala():
+			campus.recusar()
+			_audio.cue(Sonorizacao.Cue.ALERT)
+		else:
+			_show_toast(feito.erro, "warning")
 		return
 	_audio.cue(Sonorizacao.Cue.PLACE)
 	var pulse := Centelha.new()
@@ -333,6 +397,7 @@ func _build_ui() -> void:
 	campus.clicou.connect(_on_campus_clicou)
 	campus.clicou_movel.connect(_on_campus_clicou_movel)
 	campus.clicou_sala.connect(_on_campus_clicou_sala)
+	campus.clicou_vazio.connect(func(): _construir.limpar_escolha())
 
 	_etiquetas = Etiquetas.new()
 	_etiquetas.ao_abrir = abrir
@@ -341,6 +406,7 @@ func _build_ui() -> void:
 	add_child(_na_mao)
 	_cards = _nova_camada()
 	_abas = _nova_camada()
+	_camada_obra = _nova_camada()
 	_barra = _build_top_bar()
 	add_child(_barra)
 	_dock = Dock.new(PANELS, CARDS, alternar, abrir)
@@ -366,7 +432,15 @@ func _build_ui() -> void:
 	_build_log(_novo_card(CARDS[2][0], CARDS[2][2]))
 	_pessoa = _novo_card(PESSOA, "pessoas")
 	_construir = Construir.new(campus)
-	_novo_card(CONSTRUIR, "construir").add_child(_construir)
+	_nova_janela(CONSTRUIR, "construir").add_child(_construir)
+	_janelas[CONSTRUIR].fixar(_construir.barra, _construir.sair)
+	_construir.trocou_aba.connect(func():
+		# Datacenter e escritório são lugares diferentes: a câmera vai junto.
+		_arrumar_pendente = true
+		_obra_mudou = true)
+	_construir.sair.pressed.connect(_janelas[CONSTRUIR].fechar)
+	_janelas[CONSTRUIR].reparent(_camada_obra, false)
+	_janelas[CONSTRUIR].minimum_size_changed.connect(func(): _arrumar_pendente = true)
 	for c in CARDS:
 		_janelas[c[0]].visible = c[4]
 	_marcar_dock()
@@ -476,11 +550,16 @@ func _build_top_bar() -> PanelContainer:
 
 # --- Janelas ----------------------------------------------------------------------
 
-## Faixa entre a barra e o dock, em que as janelas podem ficar.
+## A barra de baixo que está à vista: o dock ou, na obra, a de Construir.
+func _rodape() -> Control:
+	return _janelas[CONSTRUIR] if _janelas[CONSTRUIR].visible else _dock
+
+
+## Faixa entre as barras de cima e de baixo, em que as janelas podem ficar.
 func _area() -> Rect2:
 	var tela := get_viewport_rect().size
 	var topo := MARGEM * 2 + _barra.size.y
-	return Rect2(MARGEM, topo, tela.x - MARGEM * 2, tela.y - topo - _dock.size.y - MARGEM * 2)
+	return Rect2(MARGEM, topo, tela.x - MARGEM * 2, tela.y - topo - _rodape().size.y - MARGEM * 2)
 
 
 ## Onde o campus é enquadrado. Os cards ficam nos cantos, que a vista em losango
@@ -489,6 +568,8 @@ func _area_do_mundo() -> Rect2:
 	if _overlay is MenuInicial:
 		# À direita do menu.
 		return get_viewport_rect().grow_individual(-MenuInicial.MARGEM - MenuInicial.LARGURA_MENU, -80, -40, -80)
+	if campus.obra:
+		return _area().grow_individual(-60, -50, -60, -20)
 	return _area().grow_individual(-CARD_WIDTH * 0.75, -80, -CARD_WIDTH * 0.35, -10)
 
 
@@ -503,9 +584,14 @@ func _arrumar() -> void:
 	_aviso.position.x = roundf((tela.x - AvisoConquista.LARGURA) / 2.0)
 	_dock.position.y = tela.y - _dock.size.y - MARGEM
 	_encostar_tira()
+	var obra: Janela = _janelas[CONSTRUIR]
+	obra.size = Vector2(tela.x - MARGEM * 2, 0)  # a altura é a do conteúdo
+	obra.position = Vector2(MARGEM, tela.y - obra.size.y - MARGEM)
 	var area := _area()
 	for nome in _janelas:
 		var j: Janela = _janelas[nome]
+		if j == obra:
+			continue
 		var livre := area
 		if Dock.grupo_de(nome) != "":
 			livre = area.grow_side(SIDE_TOP, -Dock.ALTURA_TIRA)  # as abas do grupo vão em cima dela
@@ -526,7 +612,8 @@ func _arrumar() -> void:
 			j.position = (area.position + (area.size - j.size) * canto).round()
 		j.encaixar()
 	if not campus.camera.mexida:
-		campus.enquadrar(_area_do_mundo())
+		campus.enquadrar(_area_do_mundo(), _obra_mudou)
+	_obra_mudou = false
 
 
 func _eh_painel(nome: String) -> bool:
@@ -558,12 +645,15 @@ func abrir(nome: String) -> void:
 		_janelas[CONSTRUIR].fechar()
 	var j: Janela = _janelas[nome]
 	if nome == CONSTRUIR and not j.visible:
-		# A obra usa o lado esquerdo inteiro.
+		# Na obra, só o campus e o catálogo.
 		if _janelas[PESSOA].visible:
 			_janelas[PESSOA].fechar()
 		_pausar_obra()
 		_placar_antes = _janelas["Placar"].visible
 		_janelas["Placar"].visible = false
+		campus.modo_obra(true)
+		_arrumar_pendente = true
+		_obra_mudou = true
 	if antes != "" and antes != nome and Dock.grupo_de(antes) != "" and Dock.grupo_de(antes) == Dock.grupo_de(nome):
 		# Trocar de aba no grupo não pode parecer outra janela.
 		j.size = _janelas[antes].size
@@ -582,6 +672,9 @@ func _ao_fechar(nome: String) -> void:
 		campus.selecionada = ""
 	elif nome == CONSTRUIR:
 		_construir.encerrar()
+		campus.modo_obra(false)
+		_arrumar_pendente = true
+		_obra_mudou = true
 		_janelas["Placar"].visible = _placar_antes
 		if _retomar_obra:
 			GameClock.set_paused(false)
@@ -597,6 +690,7 @@ func _pausar_obra() -> void:
 
 func _marcar_dock() -> void:
 	_cards.visible = _painel_aberto() == ""
+	_dock.visible = _barra.visible and not _janelas[CONSTRUIR].visible
 	_dock.marcar(_painel_aberto(), func(nome): return _janelas[nome].visible)
 	_encostar_tira()
 
@@ -652,7 +746,7 @@ func _abrir_menu_inicial(tela: String = "") -> void:
 
 
 func _mostrar_hud(visivel: bool) -> void:
-	for c in [_barra, _dock, _cards, _abas, _tutorial]:
+	for c in [_barra, _dock, _cards, _abas, _camada_obra, _tutorial]:
 		c.visible = visivel
 	if visivel:
 		_marcar_dock()
@@ -689,9 +783,11 @@ func _on_escape() -> void:
 	if _overlay == null:
 		# Fecha a aba, depois a pessoa. Os cards do canto só saem pelo dock.
 		if campus.construindo():
-			campus.soltar()
+			_devolver()
 		elif _painel_aberto() != "":
 			_janelas[_painel_aberto()].fechar()
+		elif _janelas[CONSTRUIR].visible and _construir.tem_escolha():
+			_construir.limpar_escolha()
 		elif _janelas[CONSTRUIR].visible:
 			_janelas[CONSTRUIR].fechar()
 		elif _janelas[PESSOA].visible:
@@ -970,7 +1066,7 @@ func _show_toast(message: String, level: String, seconds: float = 4.0) -> void:
 	_toast.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, color, 12))
 	_toast.visible = true
 	_toast.reset_size()
-	_toast.position = Vector2((size.x - _toast.size.x) / 2.0, _dock.position.y - _toast.size.y - MARGEM).round()
+	_toast.position = Vector2((size.x - _toast.size.x) / 2.0, _rodape().position.y - _toast.size.y - MARGEM).round()
 	_toast_timer = seconds
 	_toast.move_to_front()
 

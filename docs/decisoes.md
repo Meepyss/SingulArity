@@ -27,7 +27,7 @@ Atualizado em 23/12/2026. As datas seguem o horário de Brasília. Ganhos e cust
 | 22/12 | O datacenter é montado à mão na grade: racks, refrigeração, energia e rede. Escritório com salas e obra em etapas ficam para as entregas seguintes | Planta boa rende mais, e o prédio vira decisão | Mais uma coisa para cuidar; "Montar por mim" atende quem não quer |
 | 23/12 | O escritório tem salas com paredes, porta e função, ruído e alcance dos móveis. O pedido é do Rodrigo; funções e números são proposta do Claude | Onde cada equipe senta passa a importar | Mais uma coisa para arrumar; "Sentar por equipe" atende quem não quer. Relações andam mais devagar atrás da parede |
 | 23/12 | O escritório se aluga por espaços, com o resto do prédio apagado, ou se constrói em terreno comprado. O pedido é do Rodrigo; prédios, prazos e números são proposta do Claude | O espaço vira decisão de dinheiro e de tempo, e o limite do prédio aparece no chão | Mais uma conta antes de contratar; comprar prende caixa por meses |
-| 23/12 | Salas e peças do datacenter têm prazo de obra, e o datacenter quebra, fica sem luz e pede manutenção. A ideia foi aprovada pelo Rodrigo; os números são proposta do Claude | Reserva, planta e plano de manutenção passam a valer | Mais avisos para atender; azar pesa em algum mês |
+| 23/12 | O datacenter quebra, fica sem luz e pede manutenção. A ideia foi aprovada pelo Rodrigo; os números são proposta do Claude | Reserva, planta e plano de manutenção passam a valer | Mais avisos para atender; azar pesa em algum mês |
 | 22/12 | A pausa congela também as pessoas e a luz, e Construir pausa sozinho. Sair volta ao ritmo de antes (a volta é proposta do Claude) | Pausa de verdade, e obra sem perder tempo de jogo | Quem é contratado na pausa aparece no posto, sem a caminhada |
 | 22/12 | Tornar o jogo mais viciante, começando pelo dia do lançamento. A ordem do resto (dinheiro que aperta, histórias, rival pessoal, marcas e modo infinito) é proposta do Claude e está no backlog | O momento mais esperado do ciclo ganha cena, som e reação dos rivais | Interrompe o ritmo umas 15 vezes por partida; dá para pular ou desligar |
 | 22/12 | O dia do lançamento acontece só na interface, com mais animações | Movimento livre, sem peça 3D nem câmera | A equipe não aparece comemorando no campus |
@@ -46,6 +46,7 @@ Atualizado em 23/12/2026. As datas seguem o horário de Brasília. Ganhos e cust
 | 22/12 | A árvore de pesquisa é uma rede neural | Progresso visível de relance | As colunas deixam de ser anos |
 | 22/12 | Tipografia C, Painel condensado (Barlow), entre três (em andamento) | Cabe mais texto, com cara de placar | Os números das tabelas não se alinham sozinhos |
 | 22/12 | Dock em grupos com abas na janela, entre cinco versões inspiradas em The Sims, RollerCoaster Tycoon e Software Inc. | A barra não cresce mais para os lados, e cada grupo resume a própria situação | Uma aba irmã custa um segundo clique, e as 14 abas deixam de estar todas à vista |
+| 23/12 | No modo construção, a barra de baixo vira o catálogo, e o móvel sob o mouse ou na mão dá retorno visual, com The Sims como referência. O pedido é do Rodrigo; contorno por cor, clique que já pega o móvel, arrastar e Del são proposta do Claude | O jogador vê o que vai pegar, onde cabe e por que não cabe | A barra ocupa mais altura que o dock, e gente não se clica durante a obra |
 | 22/12 | Refazer do zero o bloco "Situação do lab" (em andamento) | Informação agrupada em vez de solta | A definir no PR |
 
 ### Arte e marca
@@ -67,6 +68,7 @@ Atualizado em 23/12/2026. As datas seguem o horário de Brasília. Ganhos e cust
 | --- | --- | --- | --- |
 | 15/12 | Godot como motor | Bom para 2D e 3D, com linguagem parecida com Python | Menos material pronto que motores maiores |
 | 15/12 | Documentos em Markdown no repositório, para outros agents lerem | O plano anda junto com o código | O Claude Doc não se atualiza sozinho |
+| 23/12 | Toda feature nova é entregue com prints ou uma gravação. O pedido é do Rodrigo; quando usar cada um e onde anexar é proposta do Claude | Dá para ver e avaliar sem abrir o jogo | Cada entrega demora um pouco mais, para capturar e conferir |
 
 ## Em uso, sem confirmação do Rodrigo
 
@@ -91,3 +93,4 @@ Atualizado em 23/12/2026. As datas seguem o horário de Brasília. Ganhos e cust
 | 22/12 | Dia do lançamento num palco 3D no campus | Cena de interface em tela cheia | O Rodrigo não precisa do evento físico e pediu mais animações |
 | 22/12 | Arte 2D por modelo, a capa Planeta | Nenhuma imagem por modelo | O Rodrigo descartou a ideia, depois de achar o Ranking confuso |
 | 23/12 | Ampliar o prédio por alas | Alugar por espaços ou comprar terreno e construir | O Rodrigo quis uma aquisição mais realista |
+| 23/12 | Obra com etapas e prazo em blocos, salas, peças e datacenters | Construção instantânea; só escritura e entrega de GPU demoram | O Rodrigo preferiu ver o resultado na hora. Planejar com antecedência passa a valer menos |
