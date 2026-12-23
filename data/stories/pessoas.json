@@ -1,0 +1,365 @@
+{
+	"type": "story",
+	"items": [
+		{
+			"id": "abelhas",
+			"name": "Abelhas no terraço",
+			"text": "{a} quer instalar três colmeias no terraço do lab.",
+			"cast": {"a": "any"},
+			"conditions": [{"metric": "headcount", "min": 2}],
+			"default_choice": "negar",
+			"choices": [
+				{"id": "liberar", "name": "Liberar o terraço", "effects": {"people": {"a": {"morale": 8}}},
+				 "later": {"months": [4, 8], "chance": {"axis": "morale", "role": "a", "base": 0.3, "per_point": 0.005},
+					"good": {"text": "O mel do lab virou presente para clientes e saiu numa revista.", "effects": {"public": 3, "spotlight": 4}},
+					"bad": {"text": "Uma colmeia se mudou para a sala de reunião. Foram dias de trabalho perdidos.", "effects": {"research_days": -6}}}},
+				{"id": "horta", "name": "Propor uma horta", "cost_months": 0.04, "effects": {"team_morale": 2}},
+				{"id": "negar", "name": "Dizer que não", "effects": {"people": {"a": {"morale": -4}}}}
+			]
+		},
+		{
+			"id": "paper_recusado",
+			"name": "O artigo recusado",
+			"text": "Uma conferência recusou o artigo de {a}. Um dos pareceres claramente não leu o texto.",
+			"cast": {"a": "research"},
+			"default_choice": "arquivar",
+			"choices": [
+				{"id": "contestar", "name": "Contestar em público", "effects": {"scientific": -2, "people": {"a": {"morale": 5}}},
+				 "later": {"months": [2, 5], "chance": {"axis": "scientific", "base": 0.25, "per_point": 0.007},
+					"good": {"text": "A conferência reviu o caso e deu destaque ao artigo.", "effects": {"scientific": 6, "people": {"a": {"skill": 2}}}},
+					"bad": {"text": "A contestação virou piada no meio acadêmico.", "effects": {"scientific": -3, "people": {"a": {"morale": -6}}}}}},
+				{"id": "refazer", "name": "Refazer com calma", "effects": {"research_days": -8},
+				 "later": {"months": [5, 9], "chance": {"axis": "skill", "role": "a", "base": 0.2, "per_point": 0.006},
+					"good": {"text": "A versão nova é muito melhor. Já citam {a} como referência.", "effects": {"scientific": 4, "people": {"a": {"skill": 5}}}},
+					"bad": {"text": "Outro grupo publicou a mesma ideia uma semana antes.", "effects": {"people": {"a": {"morale": -6}}}}}},
+				{"id": "arquivar", "name": "Arquivar e seguir", "effects": {"research_days": 4, "people": {"a": {"morale": -5}}}}
+			]
+		},
+		{
+			"id": "casamento",
+			"name": "Casamento no lab",
+			"text": "{a} e {b} vão se casar e querem fazer a festa no escritório.",
+			"cast": {"a": "any", "b": "partner"},
+			"default_choice": "fora",
+			"choices": [
+				{"id": "festa", "name": "Pagar a festa", "cost_months": 0.1, "effects": {"team_morale": 5},
+				 "later": {"months": [8, 14], "chance": {"axis": "bond", "base": 0.35, "per_point": 0.005},
+					"good": {"text": "No primeiro aniversário, o casal recusou uma proposta de fora para continuar aqui.", "effects": {"bond": 15, "people": {"a": {"morale": 8}, "b": {"morale": 8}}}},
+					"bad": {"text": "{a} e {b} se separaram. A sala ficou pequena.", "effects": {"bond": -90, "people": {"a": {"morale": -8}, "b": {"morale": -8}}}, "next": "lados"}}},
+				{"id": "folga", "name": "Dar uma semana de folga", "effects": {"research_days": -5, "people": {"a": {"morale": 6}, "b": {"morale": 6}}}},
+				{"id": "fora", "name": "Pedir que façam fora", "effects": {"people": {"a": {"morale": -4}, "b": {"morale": -4}}}}
+			]
+		},
+		{
+			"id": "lados",
+			"name": "A mesa do meio",
+			"text": "{a} e {b} não se falam, e a equipe já escolheu lados.",
+			"cast": {"a": "any", "b": "any"},
+			"chain": true,
+			"default_choice": "esperar",
+			"choices": [
+				{"id": "conversar", "name": "Juntar todo mundo numa sala", "effects": {"research_days": -3},
+				 "later": {"months": [1, 3], "chance": {"axis": "team", "base": 0.2, "per_point": 0.007},
+					"good": {"text": "Foi uma tarde difícil. Na semana seguinte, o almoço voltou a ser um só.", "effects": {"bond": 45, "team_morale": 4}},
+					"bad": {"text": "A conversa piorou tudo. Teve porta batendo.", "effects": {"team_morale": -5}}}},
+				{"id": "separar", "name": "Separar as rotinas", "effects": {"research_days": -6, "people": {"a": {"morale": 4}, "b": {"morale": 4}}}},
+				{"id": "esperar", "name": "Esperar passar", "effects": {"team_morale": -3}}
+			]
+		},
+		{
+			"id": "bicicleta",
+			"name": "Atravessar o continente",
+			"text": "{a} pede três meses fora para atravessar o continente de bicicleta.",
+			"cast": {"a": "veteran"},
+			"conditions": [{"metric": "headcount", "min": 4}],
+			"default_choice": "agora_nao",
+			"choices": [
+				{"id": "liberar", "name": "Liberar com salário", "cost_months": 0.05, "effects": {"research_days": -6, "team_morale": 2},
+				 "later": {"months": [3, 4], "chance": {"axis": "morale", "role": "a", "base": 0.3, "per_point": 0.006},
+					"good": {"text": "{a} voltou com um caderno cheio e uma ideia que adianta a pesquisa.", "effects": {"research_days": 25, "people": {"a": {"morale": 10, "skill": 3}}}},
+					"bad": {"text": "{a} mandou um cartão-postal: abriu uma pousada e não volta.", "effects": {"people": {"a": {"leave": true}}}}}},
+				{"id": "um_mes", "name": "Oferecer um mês", "effects": {"research_days": -3, "people": {"a": {"morale": 3}}}},
+				{"id": "agora_nao", "name": "Dizer que agora não dá", "effects": {"people": {"a": {"morale": -8}}},
+				 "later": {"months": [4, 7], "chance": {"axis": "morale", "role": "a", "base": 0.25, "per_point": 0.008},
+					"good": {"text": "{a} entendeu o momento do lab e adiou a viagem sem mágoa.", "effects": {"people": {"a": {"morale": 6}}}},
+					"bad": {"text": "{a} foi mesmo assim. A mesa ficou vazia numa segunda-feira.", "effects": {"people": {"a": {"leave": true}}}}}}
+			]
+		},
+		{
+			"id": "salarios",
+			"name": "A folha na impressora",
+			"text": "Alguém esqueceu a folha de salários na impressora. {a} viu quanto {b} ganha.",
+			"cast": {"a": "any", "b": "any"},
+			"conditions": [{"metric": "headcount", "min": 4}],
+			"default_choice": "fingir",
+			"choices": [
+				{"id": "abrir", "name": "Abrir todos os salários", "effects": {"team_morale": -3},
+				 "later": {"months": [5, 8], "chance": {"axis": "team", "base": 0.2, "per_point": 0.007},
+					"good": {"text": "Com tudo às claras, falar de salário ficou simples.", "effects": {"team_morale": 8}},
+					"bad": {"text": "Cada aumento virou uma assembleia.", "effects": {"team_morale": -5}}}},
+				{"id": "aumento", "name": "Dar um aumento a {a}", "effects": {"people": {"a": {"raise": 0.15, "morale": 8}}}},
+				{"id": "fingir", "name": "Fingir que nada houve", "effects": {"bond": -15, "people": {"a": {"morale": -4}}},
+				 "later": {"months": [2, 4], "chance": {"axis": "team", "base": 0.2, "per_point": 0.006},
+					"good": {"text": "O assunto morreu sozinho.", "effects": {"team_morale": 1}},
+					"bad": {"text": "A folha reapareceu, agora no grupo da equipe inteira.", "effects": {"team_morale": -6}}}}
+			]
+		},
+		{
+			"id": "pergunta",
+			"name": "A pergunta de quem chegou",
+			"text": "No primeiro mês, {a} perguntou por que o lab limpa os dados desse jeito. Ninguém soube responder.",
+			"cast": {"a": "newcomer"},
+			"conditions": [{"metric": "headcount", "min": 3}],
+			"default_choice": "focar",
+			"choices": [
+				{"id": "investigar", "name": "Mandar investigar", "effects": {"research_days": -6},
+				 "later": {"months": [2, 5], "chance": {"axis": "skill", "role": "a", "base": 0.2, "per_point": 0.006},
+					"good": {"text": "A pergunta valia ouro: metade da limpeza era desperdício.", "effects": {"research_days": 18, "people": {"a": {"morale": 8, "skill": 4}}}},
+					"bad": {"text": "Havia um motivo, sim. Levou dois meses para lembrar qual.", "effects": {"people": {"a": {"morale": -4}}}}}},
+				{"id": "focar", "name": "Pedir foco na tarefa", "effects": {"research_days": 3, "people": {"a": {"morale": -5}}}}
+			]
+		},
+		{
+			"id": "podcast",
+			"name": "Microfone aberto",
+			"text": "Um podcast enorme quer entrevistar {a} sobre o lab, sem pauta combinada.",
+			"cast": {"a": "any"},
+			"default_choice": "recusar",
+			"choices": [
+				{"id": "liberar", "name": "Liberar sem roteiro", "effects": {"spotlight": 5},
+				 "later": {"months": [1, 3], "chance": {"axis": "leadership", "role": "a", "base": 0.35, "per_point": 0.006},
+					"good": {"text": "O trecho de {a} viralizou pelo motivo certo.", "effects": {"public": 5, "spotlight": 8, "people": {"a": {"morale": 6}}}},
+					"bad": {"text": "{a} contou, rindo, um plano que era segredo.", "effects": {"public": -3, "board_pressure": 6, "people": {"a": {"morale": -5}}}}}},
+				{"id": "treinar", "name": "Treinar antes, com roteiro", "cost_months": 0.06, "effects": {"public": 2, "spotlight": 2}},
+				{"id": "recusar", "name": "Recusar o convite", "effects": {"people": {"a": {"morale": -3}}}}
+			]
+		},
+		{
+			"id": "maratona",
+			"name": "48 horas livres",
+			"text": "{a} quer dois dias para a equipe construir o que quiser.",
+			"cast": {"a": "any"},
+			"conditions": [{"metric": "headcount", "min": 4}],
+			"default_choice": "agora_nao",
+			"choices": [
+				{"id": "parar", "name": "Parar tudo por dois dias", "effects": {"research_days": -4, "team_morale": 4},
+				 "later": {"months": [2, 6], "chance": {"axis": "team", "base": 0.2, "per_point": 0.006},
+					"good": {"text": "Um protótipo daqueles dois dias virou ferramenta do dia a dia.", "effects": {"research_days": 16}},
+					"bad": {"text": "Nada saiu do papel, mas a louça ficou.", "effects": {"team_morale": -2}}}},
+				{"id": "fim_de_semana", "name": "Fazer no fim de semana", "effects": {"team_morale": -3, "spotlight": 2},
+				 "later": {"months": [1, 2], "chance": {"axis": "team", "base": 0.05, "per_point": 0.007},
+					"good": {"text": "Foi tanta gente que faltou pizza. Saiu até uma demonstração pública.", "effects": {"spotlight": 9, "team_morale": 4}},
+					"bad": {"text": "Três pessoas apareceram.", "effects": {"people": {"a": {"morale": -5}}}}}},
+				{"id": "agora_nao", "name": "Agora não", "effects": {"research_days": 2, "people": {"a": {"morale": -4}}}}
+			]
+		},
+		{
+			"id": "ensinar",
+			"name": "Alguém para ensinar",
+			"text": "{a} se oferece para formar {b}. Vai custar horas das duas agendas.",
+			"cast": {"a": "veteran", "b": "newcomer"},
+			"conditions": [{"metric": "headcount", "min": 4}],
+			"default_choice": "cada_um",
+			"choices": [
+				{"id": "aceitar", "name": "Aceitar a oferta", "effects": {"research_days": -6, "bond": 15},
+				 "later": {"months": [5, 9], "chance": {"axis": "leadership", "role": "a", "base": 0.35, "per_point": 0.006},
+					"good": {"text": "{b} já resolve sem ajuda o que antes travava a equipe.", "effects": {"people": {"a": {"leadership": 8}, "b": {"skill": 10, "morale": 6}}}},
+					"bad": {"text": "{a} refaz tudo o que {b} entrega. A paciência acabou.", "effects": {"bond": -40}}}},
+				{"id": "curso", "name": "Pagar um curso para {b}", "cost_months": 0.05, "effects": {"people": {"b": {"skill": 3}}}},
+				{"id": "cada_um", "name": "Cada um no seu trabalho", "effects": {"research_days": 3, "people": {"b": {"morale": -5}}}}
+			]
+		},
+		{
+			"id": "autoria",
+			"name": "De quem é a ideia?",
+			"text": "{a} e {b} brigam pela autoria da mesma ideia. O rascunho não tem assinatura.",
+			"cast": {"a": "any", "b": "any"},
+			"conditions": [{"metric": "headcount", "min": 4}],
+			"default_choice": "dividir",
+			"choices": [
+				{"id": "dar_a_a", "name": "Dar o crédito a {a}", "effects": {"bond": -25, "people": {"a": {"morale": 9}, "b": {"morale": -8}}},
+				 "later": {"months": [3, 7], "chance": {"axis": "morale", "role": "b", "base": 0.25, "per_point": 0.008},
+					"good": {"text": "{b} engoliu a decisão e seguiu em frente.", "effects": {"bond": 15}},
+					"bad": {"text": "{b} levou a mágoa, e o crachá, para outro lab.", "effects": {"people": {"b": {"leave": true}}}}}},
+				{"id": "dividir", "name": "Dividir o crédito", "effects": {"bond": 5, "people": {"a": {"morale": -3}, "b": {"morale": -3}}}},
+				{"id": "lab", "name": "Publicar só com o nome do lab", "effects": {"scientific": 2, "people": {"a": {"morale": -5}, "b": {"morale": -5}}}}
+			]
+		},
+		{
+			"id": "bilhete",
+			"name": "O bilhete anônimo",
+			"text": "Um bilhete na sua mesa diz que {a} exagerou um resultado.",
+			"cast": {"a": "research"},
+			"conditions": [{"metric": "headcount", "min": 4}],
+			"default_choice": "rasgar",
+			"choices": [
+				{"id": "refazer", "name": "Refazer o experimento", "effects": {"research_days": -9},
+				 "later": {"months": [1, 3], "chance": {"axis": "skill", "role": "a", "base": 0.3, "per_point": 0.005},
+					"good": {"text": "O número de {a} estava certo. O bilhete, não.", "effects": {"scientific": 3, "people": {"a": {"morale": 6}}}},
+					"bad": {"text": "O resultado não se repete. Melhor descobrir aqui do que na imprensa.", "effects": {"culture": 4, "people": {"a": {"morale": -10}}}}}},
+				{"id": "perguntar", "name": "Perguntar a {a}", "effects": {"people": {"a": {"morale": -5}}},
+				 "later": {"months": [3, 8], "chance": {"axis": "morale", "role": "a", "base": 0.35, "per_point": 0.005},
+					"good": {"text": "{a} mostrou os registros, e a confiança ficou maior.", "effects": {"people": {"a": {"morale": 12}}}},
+					"bad": {"text": "O erro apareceu depois de publicado, com o nome do lab.", "effects": {"scientific": -6}}}},
+				{"id": "rasgar", "name": "Rasgar o bilhete", "effects": {"research_days": 1},
+				 "later": {"months": [4, 9], "chance": {"axis": "culture", "base": 0.2, "per_point": 0.006},
+					"good": {"text": "Nunca mais se falou nisso.", "effects": {"people": {"a": {"morale": 2}}}},
+					"bad": {"text": "Quem escreveu o bilhete procurou a imprensa.", "effects": {"public": -4, "scientific": -4}, "next": "segunda_parte"}}}
+			]
+		},
+		{
+			"id": "segunda_parte",
+			"name": "A segunda parte",
+			"text": "A jornalista do caso do bilhete quer a sua versão antes de publicar a segunda parte.",
+			"cast": {"a": "any"},
+			"chain": true,
+			"default_choice": "silencio",
+			"choices": [
+				{"id": "contar", "name": "Contar tudo, com os dados", "effects": {"scientific": 2, "board_pressure": 5},
+				 "later": {"months": [1, 3], "chance": {"axis": "public", "base": 0.4, "per_point": 0.006},
+					"good": {"text": "A reportagem mostrou um lab que corrige os próprios erros.", "effects": {"public": 6, "scientific": 3}},
+					"bad": {"text": "Usaram só a pior frase.", "effects": {"public": -4}}}},
+				{"id": "advogados", "name": "Responder pelos advogados", "cost_months": 0.12, "effects": {"public": -2}},
+				{"id": "silencio", "name": "Não responder", "effects": {"public": -4}}
+			]
+		},
+		{
+			"id": "cafe",
+			"name": "A aposta do café",
+			"text": "{a} apostou um café com {b} que uma ideia maluca de treino funciona. Falta compute para provar.",
+			"cast": {"a": "any", "b": "any"},
+			"conditions": [{"metric": "headcount", "min": 3}],
+			"default_choice": "papel",
+			"choices": [
+				{"id": "emprestar", "name": "Emprestar GPUs por uma semana", "cost_months": 0.1, "effects": {"bond": 5},
+				 "later": {"months": [1, 3], "chance": {"axis": "skill", "role": "a", "base": 0.05, "per_point": 0.006},
+					"good": {"text": "Funcionou. {b} deve café até 2040.", "effects": {"research_days": 22, "people": {"a": {"morale": 8}}}},
+					"bad": {"text": "Não funcionou. A curva de erro virou quadro na parede.", "effects": {"people": {"a": {"morale": -3}}}}}},
+				{"id": "papel", "name": "Só no papel, por enquanto", "effects": {"research_days": 2, "people": {"a": {"morale": -4}}}}
+			]
+		},
+		{
+			"id": "luz_acesa",
+			"name": "A luz acesa às três",
+			"text": "A vigilância avisa: {a} dormiu no lab pela quarta noite seguida.",
+			"cast": {"a": "any"},
+			"default_choice": "nao_se_meter",
+			"choices": [
+				{"id": "casa", "name": "Mandar para casa uma semana", "effects": {"research_days": -4},
+				 "later": {"months": [1, 2], "chance": {"axis": "morale", "role": "a", "base": 0.35, "per_point": 0.006},
+					"good": {"text": "{a} voltou dormindo bem e achou o erro em dez minutos.", "effects": {"research_days": 9, "people": {"a": {"morale": 10}}}},
+					"bad": {"text": "{a} trabalhou de casa a semana inteira, sem contar a ninguém.", "effects": {"people": {"a": {"morale": -5}}}}}},
+				{"id": "sofa_cama", "name": "Comprar um sofá-cama", "cost_months": 0.02, "effects": {"research_days": 6, "culture": -3},
+				 "later": {"months": [3, 6], "chance": {"axis": "morale", "role": "a", "base": 0.1, "per_point": 0.007},
+					"good": {"text": "O sofá-cama virou o canto do cochilo da equipe.", "effects": {"team_morale": 4}},
+					"bad": {"text": "{a} desmaiou numa reunião. Passou do limite faz tempo.", "effects": {"team_morale": -5, "people": {"a": {"morale": -15}}}}}},
+				{"id": "nao_se_meter", "name": "Não se meter", "effects": {"research_days": 4},
+				 "later": {"months": [2, 5], "chance": {"axis": "morale", "role": "a", "base": 0.2, "per_point": 0.008},
+					"good": {"text": "{a} terminou o que queria e tirou férias.", "effects": {"people": {"a": {"skill": 3}}}},
+					"bad": {"text": "{a} pediu demissão por mensagem, às três da manhã.", "effects": {"people": {"a": {"leave": true}}}}}}
+			]
+		},
+		{
+			"id": "geladeira",
+			"name": "A guerra da geladeira",
+			"text": "{a} e {b} disputam a geladeira da copa com bilhetes cada vez piores.",
+			"cast": {"a": "any", "b": "any"},
+			"conditions": [{"metric": "headcount", "min": 3}],
+			"default_choice": "proibir",
+			"choices": [
+				{"id": "mediar", "name": "Marcar um almoço entre {a} e {b}", "effects": {"research_days": -1, "bond": 10},
+				 "later": {"months": [2, 4], "chance": {"axis": "bond", "base": 0.55, "per_point": 0.006},
+					"good": {"text": "A dupla agora cozinha para todo mundo às sextas.", "effects": {"bond": 25, "team_morale": 3}},
+					"bad": {"text": "Os bilhetes viraram e-mails, com cópia para todos.", "effects": {"bond": -25}}}},
+				{"id": "comprar", "name": "Comprar outra geladeira", "cost_months": 0.03, "effects": {"team_morale": 2}},
+				{"id": "proibir", "name": "Proibir bilhetes", "effects": {"team_morale": -2}}
+			]
+		},
+		{
+			"id": "familia",
+			"name": "Gente da família",
+			"text": "{a} indica alguém da família para uma vaga que você nem abriu.",
+			"cast": {"a": "any"},
+			"default_choice": "recusar",
+			"choices": [
+				{"id": "entrevistar", "name": "Entrevistar como qualquer pessoa", "effects": {"research_days": -1},
+				 "later": {"months": [1, 2], "chance": {"base": 0.5},
+					"good": {"text": "A entrevista surpreendeu. É talento de família.", "effects": {"candidate": "good", "people": {"a": {"morale": 4}}}},
+					"bad": {"text": "Não passou. O almoço de domingo na casa de {a} foi tenso.", "effects": {"people": {"a": {"morale": -6}}}}}},
+				{"id": "recusar", "name": "Não aceitar indicações", "effects": {"culture": 2, "people": {"a": {"morale": -4}}}}
+			]
+		},
+		{
+			"id": "carta_aberta",
+			"name": "A carta aberta",
+			"text": "{a} quer assinar uma carta que pede cautela com a IA. O seu lab é citado nela.",
+			"cast": {"a": "safety"},
+			"from_year": 2019,
+			"default_choice": "pessoal",
+			"choices": [
+				{"id": "assinar", "name": "Assinar junto", "effects": {"public": 2, "culture": 5, "board_pressure": 4},
+				 "later": {"months": [3, 8], "chance": {"axis": "government", "base": 0.35, "per_point": 0.006},
+					"good": {"text": "A carta virou base para uma lei, e o lab foi ouvido.", "effects": {"government": 6}},
+					"bad": {"text": "Os rivais aceleraram enquanto você assinava.", "effects": {"spotlight": -6}}}},
+				{"id": "pessoal", "name": "Deixar que assine em nome próprio", "effects": {"people": {"a": {"morale": 7}}},
+				 "later": {"months": [2, 5], "chance": {"axis": "public", "base": 0.35, "per_point": 0.006},
+					"good": {"text": "O respeito do lab pela opinião de {a} foi elogiado.", "effects": {"public": 4}},
+					"bad": {"text": "\"Nem quem trabalha lá confia\", diz a manchete.", "effects": {"public": -5}}}},
+				{"id": "pedir", "name": "Pedir que não assine", "effects": {"culture": -4, "people": {"a": {"morale": -10}}},
+				 "later": {"months": [2, 6], "chance": {"axis": "morale", "role": "a", "base": 0.25, "per_point": 0.008},
+					"good": {"text": "{a} ficou, para mudar as coisas por dentro.", "effects": {"people": {"a": {"leadership": 6}}}},
+					"bad": {"text": "{a} assinou, saiu e deu entrevista.", "effects": {"public": -4, "people": {"a": {"leave": true}}}}}}
+			]
+		},
+		{
+			"id": "carta_na_gaveta",
+			"name": "A carta na gaveta",
+			"text": "Você encontra, sem querer, a carta de demissão de {a}. Ainda sem data.",
+			"cast": {"a": "unhappy"},
+			"weight": 2,
+			"default_choice": "fingir",
+			"choices": [
+				{"id": "conversar", "name": "Chamar para conversar", "effects": {"research_days": -1, "people": {"a": {"morale": 6}}},
+				 "later": {"months": [2, 4], "chance": {"axis": "morale", "role": "a", "base": 0.25, "per_point": 0.009},
+					"good": {"text": "{a} rasgou a carta na sua frente.", "effects": {"people": {"a": {"morale": 15}}}},
+					"bad": {"text": "{a} já tinha outro lugar para ir.", "effects": {"people": {"a": {"leave": true}}}}}},
+				{"id": "aumento", "name": "Dar um aumento, sem explicar", "effects": {"people": {"a": {"raise": 0.15, "morale": 12}}}},
+				{"id": "fingir", "name": "Fingir que não viu", "effects": {},
+				 "later": {"months": [1, 4], "chance": {"axis": "morale", "role": "a", "base": 0.05, "per_point": 0.01},
+					"good": {"text": "A carta continua na gaveta, com poeira.", "effects": {"people": {"a": {"morale": 3}}}},
+					"bad": {"text": "A carta ganhou data.", "effects": {"people": {"a": {"leave": true}}}}}}
+			]
+		},
+		{
+			"id": "quatro_dias",
+			"name": "Quatro dias",
+			"text": "{a} traz um gráfico: quanto mais horas a equipe trabalha, menos resultado sai.",
+			"cast": {"a": "leader"},
+			"default_choice": "seguir",
+			"choices": [
+				{"id": "testar", "name": "Testar a semana de quatro dias", "effects": {"research_days": -6, "team_morale": 6},
+				 "later": {"months": [3, 5], "chance": {"axis": "team", "base": 0.2, "per_point": 0.007},
+					"good": {"text": "Um dia a menos, o mesmo resultado. Outros labs copiaram.", "effects": {"spotlight": 5, "team_morale": 5}},
+					"bad": {"text": "As entregas atrasaram, e a ideia foi arquivada.", "effects": {"research_days": -6, "team_morale": -4}}}},
+				{"id": "reunioes", "name": "Só cortar reuniões", "effects": {"culture": -3, "team_morale": 2}},
+				{"id": "seguir", "name": "Agradecer e seguir igual", "effects": {"people": {"a": {"morale": -6}}}}
+			]
+		},
+		{
+			"id": "voz",
+			"name": "A voz da casa",
+			"text": "O público quer que {m} fale, e adorou a voz de {a} numa demonstração.",
+			"cast": {"a": "any", "m": "model"},
+			"from_year": 2019,
+			"default_choice": "adiar",
+			"choices": [
+				{"id": "gravar", "name": "Gravar com contrato", "cost_months": 0.1, "effects": {"people": {"a": {"morale": 5}}},
+				 "later": {"months": [3, 7], "chance": {"axis": "morale", "role": "a", "base": 0.3, "per_point": 0.006},
+					"good": {"text": "A voz de {a} virou a marca do lab.", "effects": {"public": 5, "spotlight": 5, "people": {"a": {"morale": 6}}}},
+					"bad": {"text": "{a} não aguenta mais ouvir a própria voz no ônibus.", "effects": {"people": {"a": {"morale": -14}}}}}},
+				{"id": "sintetica", "name": "Usar uma voz inventada", "cost_months": 0.05, "effects": {"public": 1}},
+				{"id": "adiar", "name": "Deixar o modelo mudo", "effects": {"spotlight": -3}}
+			]
+		}
+	]
+}

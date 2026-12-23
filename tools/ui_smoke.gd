@@ -94,6 +94,7 @@ func _process(_delta: float) -> bool:
 		# O mês fecha às 8h, com o escritório vazio: vai para as 11h, em expediente.
 		gs.sim.clock._accumulator = gs.sim.clock.fraction_at(11.0) / gs.sim.clock.visible_days * 31.0
 		_main.campus.reiniciar()
+		_limpar_historias(gs.sim)
 		_main._close_overlay()
 	if _frames == 23:
 		_main._show_menu()
@@ -104,6 +105,14 @@ func _process(_delta: float) -> bool:
 		if center.get_combined_minimum_size().y > 900.0 / float(Preferencias.ESCALAS.max()):
 			_fail("Menu de pausa não cabe com a interface maior: %s" % center.get_combined_minimum_size())
 		_main._on_escape()
+	if _frames == 26:
+		_abrir_historia(gs.sim)
+	if _frames == 28:
+		_screenshot("00_historia")
+		_check_historia(gs.sim)
+	if _frames == 29:
+		_screenshot("00_historia_volta")
+		_check_volta(gs.sim)
 	if _frames == 30:  # antes dos cliques: a janela fechada segura o mouse até o fim do quadro
 		_check_pausa(gs.sim)
 		_check_chegada(gs.sim)
@@ -165,6 +174,49 @@ func _process(_delta: float) -> bool:
 func _fail(text: String) -> void:
 	printerr(text)
 	_failed = true
+
+
+## O bot não abre janela: o que as histórias dele deixaram na fila sai da frente dos testes.
+func _limpar_historias(sim: Simulation) -> void:
+	sim.state.stories.news.clear()
+	sim.state.stories.pending.clear()
+	sim.state.stories.later.clear()
+
+
+## A cena abre sozinha. "bilhete" é a mais alta: três escolhas que voltam depois.
+func _abrir_historia(sim: Simulation) -> void:
+	var e: Dictionary = sim.state.employees[0]
+	StorySystem.start(sim, "bilhete", {"a": {"kind": "person", "id": e.id, "name": e.name}})
+	_main._mostrar_historias()
+	if _main._overlay == null:
+		_fail("A história não abriu sozinha")
+
+
+func _check_historia(sim: Simulation) -> void:
+	var tela: Control = _main._overlay.get_child(0).get_child(0)
+	if tela.get_combined_minimum_size().y > 900.0 / float(Preferencias.ESCALAS.max()):
+		_fail("História: não cabe com a interface maior: %s" % tela.get_combined_minimum_size())
+	_main._on_escape()
+	_main._mostrar_historias()
+	if _main._overlay != null:
+		_fail("História: decidir depois abriu a mesma cena de novo")
+	var p: Dictionary = sim.state.stories.pending[0]
+	_main._abrir_historia(p.key)
+	_main._overlay.get_child(0).get_child(0).escolheu.emit(StorySystem.def_of(sim, "bilhete").choices[0].id)
+	if _main._overlay != null or not sim.state.stories.pending.is_empty() or sim.state.stories.later.size() != 1:
+		_fail("História: escolher não fechou a cena nem marcou a volta")
+		return
+	StorySystem._return(sim, sim.state.stories.later.pop_back())
+	_main._mostrar_historias()
+	if _main._overlay == null:
+		_fail("História: a volta não abriu")
+
+
+func _check_volta(sim: Simulation) -> void:
+	_main._on_escape()
+	_main._mostrar_historias()
+	if _main._overlay != null or not sim.state.stories.news.is_empty():
+		_fail("História: a volta fechada continuou na fila")
 
 
 ## O jogo abre no menu, sem barra nem dock, e o Esc não o fecha.

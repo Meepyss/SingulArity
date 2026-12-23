@@ -82,6 +82,7 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	AutomationSystem.ensure_state(sim)
 	TeamSystem.ensure_state(sim)
 	LogoSystem.ensure_state(sim)
+	StorySystem.ensure_state(sim)
 	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
 	sim._update_summary()
 	sim._connect_clock()
@@ -108,6 +109,7 @@ func _on_day_passed(date: SimDate) -> void:
 	ModelSystem.tick_day(self)
 	ProjectSystem.tick_day(self)
 	TalentSystem.tick_day(self)
+	StorySystem.tick_day(self)
 	CampusSystem.refresh(self)  # alguém pode ter saído hoje
 	TeamSystem.refresh(self)
 
@@ -127,6 +129,7 @@ func _on_month_passed(date: SimDate) -> void:
 	TeamSystem.tick_month(self)
 	PeopleSystem.tick_month(self)
 	TalentSystem.tick_month(self)
+	StorySystem.tick_month(self)
 	FounderSystem.tick_month(self)
 	RivalSystem.tick_month(self, date)
 	IntelSystem.tick_month(self)
@@ -600,6 +603,9 @@ func respond_incident(key: String, response_id: String) -> String:
 func resolve_world_event(key: String, choice_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else WorldSystem.resolve(self, key, choice_id))
 
+func resolve_story(key: String, choice_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else StorySystem.resolve(self, key, choice_id))
+
 func set_auto_pause(value: bool) -> void:
 	state.auto_pause = value
 
@@ -685,6 +691,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	AutomationSystem.ensure_state(sim)
 	TeamSystem.ensure_state(sim)
 	LogoSystem.ensure_state(sim)
+	StorySystem.ensure_state(sim)
 	if not d.get("state", {}).has("achievements"):
 		AchievementSystem.init_silent(sim)
 	if not d.get("state", {}).has("thresholds_active"):

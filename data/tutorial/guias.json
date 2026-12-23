@@ -25,6 +25,7 @@
 		]},
 		{"id": "Mundo", "points": [
 			{"title": "Decisões do calendário", "text": "Os eventos do ano aparecem aqui no mês deles. Quem não decide até o fechamento do mês seguinte fica com a escolha padrão."},
+			{"title": "Histórias do lab", "text": "De tempos em tempos alguém do lab, um rival ou o mundo pede uma escolha sua. Muitas voltam meses depois. A chance de acabar bem usa o valor do dia da volta, então dá para melhorar até lá: cuidar da moral de quem está na história, da reputação ou da relação com o rival. Sem escolha até o prazo, vale a opção mais discreta."},
 			{"title": "Clima do mercado", "text": "Hype aumenta a demanda e os valuations, inverno derruba os dois. Sem nenhum deles, vale só a maturidade do mercado."},
 			{"title": "Imprensa", "text": "Lançamentos, papers, marcos e eventos viram manchete."}
 		]},

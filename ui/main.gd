@@ -83,6 +83,7 @@ var _placar_antes := true  # o placar volta como estava quando a obra acaba
 var _log_filter := 0
 var _notif_list: VBoxContainer
 var _aviso: AvisoConquista
+var _adiadas: Dictionary = {}  # histórias que já abriram sozinhas nesta sessão
 var _novas: Array = []  # conquistas que entraram na coleção nesta sessão da partida
 var _toast: Label
 var _toast_timer: float = 0.0
@@ -109,6 +110,7 @@ func _ready() -> void:
 	UIKit.confirmer = _show_confirm
 	CriacaoFundador.abridor = _show_founder
 	EditorLogo.abridor = _show_logo_editor
+	Historia.abridor = _abrir_historia
 	get_window().content_scale_factor = Preferencias.escala()
 	Preferencias.aplicar_tela()
 	get_viewport().size_changed.connect(func(): _arrumar_pendente = true)
@@ -153,6 +155,7 @@ func _exit_tree() -> void:
 	UIKit.button_sound = Callable()
 	CriacaoFundador.abridor = Callable()
 	EditorLogo.abridor = Callable()
+	Historia.abridor = Callable()
 	Icones.limpar()
 
 
@@ -171,6 +174,7 @@ func _process(delta: float) -> void:
 			_refazer(nome)
 	_atualizar_mundo()
 	_atualizar_hora()
+	_mostrar_historias()
 
 
 ## Plaquinhas e nome da pessoa seguem a câmera a cada quadro.
@@ -867,6 +871,7 @@ func _on_game_started(_loaded: bool) -> void:
 	_arrumar_pendente = true
 	_pend_seen = ""
 	_novas = []
+	_adiadas = {}
 	_aviso.limpar()
 	Colecao.juntar(GameState.sim.state.achievements, GameState.sim.state.company_name)
 	_rebuild_log()
@@ -949,6 +954,55 @@ func _on_launched(relatorio: Dictionary) -> void:
 	_overlay = cena
 	add_child(cena)
 	_mostrar_hud(false)
+
+
+## Mostra sozinha o que as histórias trazem, quando nada mais pede atenção: primeiro
+## a volta de uma escolha, depois a cena nova. Com a pausa automática desligada, a
+## cena espera em "Precisa de você" e a volta fica no log.
+func _mostrar_historias() -> void:
+	if _overlay != null or not _in_progress() or not GameState.sim.state.auto_pause or campus.obra or _arrastando:
+		return
+	var st: Dictionary = GameState.sim.state.stories
+	if not st.news.is_empty():
+		_abrir_volta(st.news[0])
+		return
+	for p in st.pending:
+		if not _adiadas.has(p.key):
+			_abrir_historia(p.key)
+			return
+
+
+func _abrir_historia(key: String) -> void:
+	var p := StorySystem.find_pending(GameState.sim, key)
+	if p.is_empty():
+		return
+	_adiadas[key] = true  # sair sem decidir não abre de novo sozinha
+	var tela := Historia.cena(GameState.sim, p)
+	tela.adiou.connect(_dismiss_overlay)
+	tela.escolheu.connect(func(id):
+		if UIKit.act(GameState.sim.resolve_story(key, id)):
+			_dismiss_overlay())
+	_por_historia(tela, Sonorizacao.Cue.OPEN)
+
+
+func _abrir_volta(n: Dictionary) -> void:
+	# Sai da fila ao abrir: fechar de qualquer jeito já é ter visto.
+	GameState.sim.state.stories.news.erase(n)
+	var tela := Historia.volta(GameState.sim, n)
+	tela.seguiu.connect(_dismiss_overlay)
+	_por_historia(tela, Sonorizacao.Cue.SUCCESS if n.good else Sonorizacao.Cue.ALERT)
+
+
+func _por_historia(tela: Historia, som: Sonorizacao.Cue) -> void:
+	var caixa := _open_overlay(Historia.LARGURA, true)
+	var cartao := caixa.get_parent()
+	var centro := cartao.get_parent()
+	centro.remove_child(cartao)  # a história traz a própria moldura
+	cartao.queue_free()
+	centro.add_child(tela)
+	_toast.visible = false
+	_aviso.segurar(true)  # a conquista espera a história fechar
+	_audio.cue(som)
 
 
 func _on_sim_notification(entry: Dictionary) -> void:

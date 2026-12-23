@@ -16,7 +16,7 @@ const LINES := [
 	["data", "Dados de treino", true],
 	["suppliers", "Fornecedoras (dados, reuniões e multas)", true],
 	["legal", "Processos e acordos", true],
-	["events", "Eventos (conferências, feiras)", true],
+	["events", "Eventos e histórias", true],
 	["intel", "Inteligência e parcerias", true],
 	["incidents", "Respostas a incidentes", true],
 	["talent", "Headhunter", true],

@@ -1,0 +1,219 @@
+{
+	"type": "story",
+	"items": [
+		{
+			"id": "escola",
+			"name": "A carta da escola",
+			"text": "Uma escola do interior pede ajuda para ensinar IA a 40 alunos. {a} quer ir.",
+			"cast": {"a": "any"},
+			"default_choice": "video",
+			"choices": [
+				{"id": "ir", "name": "Mandar {a} por um mês", "effects": {"research_days": -5, "public": 2, "people": {"a": {"morale": 8}}},
+				 "later": {"months": [12, 20], "chance": {"base": 0.65},
+					"good": {"text": "Alguém daquela turma mandou um currículo. É excelente.", "effects": {"candidate": "star", "public": 2}},
+					"bad": {"text": "A escola mudou de direção, e o projeto acabou.", "effects": {"people": {"a": {"morale": -4}}}}}},
+				{"id": "doar", "name": "Doar computadores", "cost_months": 0.08, "effects": {"public": 3}},
+				{"id": "video", "name": "Mandar um vídeo", "effects": {"public": 1, "people": {"a": {"morale": -5}}}}
+			]
+		},
+		{
+			"id": "prodigio",
+			"name": "Quinze anos e um notebook",
+			"text": "Alguém de 15 anos refez o seu último artigo num notebook velho e apontou um erro.",
+			"cast": {"r": "rival"},
+			"conditions": [{"metric": "papers", "min": 1}],
+			"default_choice": "ignorar",
+			"choices": [
+				{"id": "bolsa", "name": "Pagar os estudos", "cost_months": 0.06, "effects": {"public": 2},
+				 "later": {"months": [18, 28], "chance": {"base": 0.6},
+					"good": {"text": "Os estudos acabaram, e o lab foi a primeira escolha.", "effects": {"candidate": "star"}},
+					"bad": {"text": "Os estudos acabaram. {r} ofereceu mais.", "effects": {"spotlight": -2}}}},
+				{"id": "corrigir", "name": "Corrigir e dar o crédito", "effects": {"scientific": 3, "research_days": -4}},
+				{"id": "ignorar", "name": "Ignorar a mensagem", "effects": {},
+				 "later": {"months": [2, 5], "chance": {"axis": "scientific", "base": 0.2, "per_point": 0.005},
+					"good": {"text": "Ninguém mais notou o erro.", "effects": {"scientific": 1}},
+					"bad": {"text": "O erro virou aula em três universidades.", "effects": {"scientific": -5}}}}
+			]
+		},
+		{
+			"id": "cracha",
+			"name": "O crachá esquecido",
+			"text": "Um crachá de {r} apareceu na sua copa. Ninguém convidou ninguém.",
+			"cast": {"r": "rival"},
+			"conditions": [{"metric": "headcount", "min": 3}],
+			"default_choice": "fechaduras",
+			"choices": [
+				{"id": "bolo", "name": "Devolver com um bolo", "cost_months": 0.01, "effects": {"relation": 10},
+				 "later": {"months": [2, 5], "chance": {"axis": "relation", "base": 0.5, "per_point": 0.005},
+					"good": {"text": "Em troca, {r} avisou de uma falha antes que virasse notícia.", "effects": {"relation": 10, "government": 2, "public": 2}},
+					"bad": {"text": "{r} contou a história de um jeito bem diferente.", "effects": {"public": -3, "relation": -10}}}},
+				{"id": "expor", "name": "Expor o caso", "effects": {"spotlight": 5, "relation": -20},
+				 "later": {"months": [1, 3], "chance": {"axis": "public", "base": 0.3, "per_point": 0.006},
+					"good": {"text": "A opinião pública ficou do seu lado.", "effects": {"public": 5}},
+					"bad": {"text": "O crachá era de quem entrega o almoço.", "effects": {"public": -4}}}},
+				{"id": "fechaduras", "name": "Trocar as fechaduras", "cost_months": 0.05, "effects": {"culture": 2}}
+			]
+		},
+		{
+			"id": "incendio",
+			"name": "Fumaça no vizinho",
+			"text": "Um incêndio parou os servidores de {r}. Eles pedem compute emprestado.",
+			"cast": {"r": "rival"},
+			"conditions": [{"metric": "compute_pflops", "min": 1}],
+			"default_choice": "alugar",
+			"choices": [
+				{"id": "emprestar", "name": "Emprestar", "cost_months": 0.15, "effects": {"relation": 30, "public": 3},
+				 "later": {"months": [5, 10], "chance": {"axis": "relation", "base": 0.35, "per_point": 0.008},
+					"good": {"text": "{r} devolveu o favor com dados que levariam meses para reunir.", "effects": {"research_days": 20}},
+					"bad": {"text": "{r} voltou a crescer e esqueceu de agradecer.", "effects": {"relation": -20}}}},
+				{"id": "alugar", "name": "Alugar, com lucro", "effects": {"cash_months": 0.2, "relation": -10}},
+				{"id": "contratar", "name": "Chamar o pessoal parado", "effects": {"candidate": "good", "relation": -30}}
+			]
+		},
+		{
+			"id": "jantar",
+			"name": "Um jantar sem assunto",
+			"text": "A direção de {r} convida você para um jantar. Ninguém disse o assunto.",
+			"cast": {"r": "rival"},
+			"from_year": 2018,
+			"default_choice": "recusar",
+			"choices": [
+				{"id": "ir", "name": "Ir", "effects": {"relation": 8},
+				 "later": {"months": [2, 4], "chance": {"axis": "relation", "base": 0.5, "per_point": 0.005},
+					"good": {"text": "Do jantar saiu uma proposta séria.", "effects": {"relation": 12}, "next": "pesquisa_conjunta"},
+					"bad": {"text": "Uma foto do jantar vazou. Já falam em cartel.", "effects": {"government": -5}}}},
+				{"id": "imprensa", "name": "Ir e contar à imprensa", "effects": {"spotlight": 6, "relation": -15}},
+				{"id": "recusar", "name": "Recusar", "effects": {"relation": -8}}
+			]
+		},
+		{
+			"id": "pesquisa_conjunta",
+			"name": "Dois labs, um problema",
+			"text": "{r} propõe pesquisar com você um problema de segurança que ninguém resolve só.",
+			"cast": {"r": "rival"},
+			"chain": true,
+			"default_choice": "recusar",
+			"choices": [
+				{"id": "aceitar", "name": "Aceitar", "effects": {"research_days": -7, "relation": 10},
+				 "later": {"months": [5, 9], "chance": {"axis": "relation", "base": 0.4, "per_point": 0.006},
+					"good": {"text": "O trabalho conjunto virou padrão do setor.", "effects": {"scientific": 6, "government": 4, "safety": 4}},
+					"bad": {"text": "{r} publicou sem o seu nome.", "effects": {"scientific": -3, "relation": -35}}}},
+				{"id": "dinheiro", "name": "Só pôr dinheiro", "cost_months": 0.15, "effects": {"scientific": 2}},
+				{"id": "recusar", "name": "Recusar", "effects": {"relation": -10}}
+			]
+		},
+		{
+			"id": "ministra",
+			"name": "A visita da ministra",
+			"text": "Uma ministra quer conhecer o lab amanhã, no meio de uma troca de servidores.",
+			"cast": {},
+			"default_choice": "adiar",
+			"choices": [
+				{"id": "receber", "name": "Receber assim mesmo", "effects": {"research_days": -2},
+				 "later": {"months": [2, 6], "chance": {"axis": "team", "base": 0.2, "per_point": 0.007},
+					"good": {"text": "A ministra gostou da bagunça. O lab entrou num programa público.", "effects": {"government": 5, "cash_months": 0.3}},
+					"bad": {"text": "Um cabo solto, um tombo e uma foto.", "effects": {"government": -4, "public": -2}}}},
+				{"id": "demonstracao", "name": "Montar uma demonstração", "cost_months": 0.08, "effects": {"government": 3, "research_days": -4}},
+				{"id": "adiar", "name": "Pedir outra data", "effects": {"government": -3}}
+			]
+		},
+		{
+			"id": "consciencia",
+			"name": "Primeiro de abril",
+			"text": "{a} anunciou, de brincadeira, que o lab criou uma consciência artificial. Três jornais acreditaram.",
+			"cast": {"a": "any"},
+			"default_choice": "desmentir",
+			"choices": [
+				{"id": "brincar", "name": "Entrar na brincadeira", "effects": {"spotlight": 10, "scientific": -3},
+				 "later": {"months": [1, 2], "chance": {"axis": "public", "base": 0.35, "per_point": 0.006},
+					"good": {"text": "O público riu junto.", "effects": {"public": 4}},
+					"bad": {"text": "Uma autoridade citou a notícia num discurso.", "effects": {"government": -5}}}},
+				{"id": "desmentir", "name": "Desmentir na hora", "effects": {"spotlight": 3, "public": -1, "people": {"a": {"morale": -3}}}},
+				{"id": "suspender", "name": "Suspender {a}", "effects": {"government": 1, "scientific": 1, "people": {"a": {"morale": -12}}}}
+			]
+		},
+		{
+			"id": "perfil_falso",
+			"name": "Falando em seu nome",
+			"text": "Um perfil falso seu faz sucesso dando conselhos melhores que os seus.",
+			"cast": {},
+			"default_choice": "derrubar",
+			"choices": [
+				{"id": "contratar", "name": "Contratar quem escreve", "cost_months": 0.04, "effects": {"spotlight": 2},
+				 "later": {"months": [2, 6], "chance": {"base": 0.55},
+					"good": {"text": "O perfil agora é oficial, e melhor.", "effects": {"public": 4, "spotlight": 4}},
+					"bad": {"text": "Descobriram que você não escreve o que assina.", "effects": {"public": -5}}}},
+				{"id": "humor", "name": "Responder com humor", "effects": {"spotlight": 4},
+				 "later": {"months": [1, 3], "chance": {"axis": "public", "base": 0.3, "per_point": 0.006},
+					"good": {"text": "A conversa entre vocês virou atração.", "effects": {"public": 3}},
+					"bad": {"text": "Ninguém sabe mais quem é quem, e um golpe usou o seu nome.", "effects": {"public": -4}}}},
+				{"id": "derrubar", "name": "Derrubar o perfil", "effects": {"government": 1, "public": -2}}
+			]
+		},
+		{
+			"id": "musica",
+			"name": "O sucesso que ninguém assinou",
+			"text": "Uma das músicas mais tocadas do mês foi feita com {m}. O artista não contou a ninguém.",
+			"cast": {"m": "model"},
+			"from_year": 2019,
+			"default_choice": "calar",
+			"choices": [
+				{"id": "celebrar", "name": "Comemorar em público", "effects": {"spotlight": 8, "public": -1},
+				 "later": {"months": [2, 5], "chance": {"axis": "public", "base": 0.3, "per_point": 0.006},
+					"good": {"text": "Outros artistas aderiram, agora com crédito.", "effects": {"public": 5}},
+					"bad": {"text": "Um sindicato de músicos processou o lab.", "effects": {"cash_months": -0.35, "public": -3}}}},
+				{"id": "artista", "name": "Falar antes com o artista", "effects": {"research_days": -1},
+				 "later": {"months": [1, 3], "chance": {"base": 0.65},
+					"good": {"text": "O artista contou tudo e virou parceiro do lab.", "effects": {"public": 4, "spotlight": 4}},
+					"bad": {"text": "O artista contou antes, do jeito dele.", "effects": {"public": -3, "spotlight": 3}}}},
+				{"id": "calar", "name": "Não comentar", "effects": {"public": -1}}
+			]
+		},
+		{
+			"id": "carta_82",
+			"name": "Carta de quem usa",
+			"text": "Uma senhora de 82 anos escreveu: {m} a ajudou a entender as cartas antigas do marido.",
+			"cast": {"m": "model"},
+			"default_choice": "equipe",
+			"choices": [
+				{"id": "publicar", "name": "Publicar, com a permissão dela", "effects": {"spotlight": 3},
+				 "later": {"months": [1, 3], "chance": {"base": 0.6},
+					"good": {"text": "A carta correu o mundo.", "effects": {"public": 5, "spotlight": 5}},
+					"bad": {"text": "Duvidaram da carta, e a família se magoou.", "effects": {"public": -4}}}},
+				{"id": "convidar", "name": "Convidá-la para uma visita", "cost_months": 0.03, "effects": {"team_morale": 5}},
+				{"id": "equipe", "name": "Ler só para a equipe", "effects": {"team_morale": 3, "spotlight": -1}}
+			]
+		},
+		{
+			"id": "lingua",
+			"name": "Duzentas vozes",
+			"text": "As últimas 200 pessoas que falam uma língua pedem ajuda de {m} para registrá-la.",
+			"cast": {"m": "model"},
+			"from_year": 2020,
+			"default_choice": "recusar",
+			"choices": [
+				{"id": "junto", "name": "Fazer junto com elas", "cost_months": 0.12, "effects": {"research_days": -4},
+				 "later": {"months": [6, 12], "chance": {"axis": "scientific", "base": 0.35, "per_point": 0.006},
+					"good": {"text": "Nasceram um dicionário, um arquivo de voz e uma escola.", "effects": {"scientific": 5, "public": 5}},
+					"bad": {"text": "Faltaram gravações, e o projeto parou na metade.", "effects": {"team_morale": -3}}}},
+				{"id": "acesso", "name": "Dar acesso gratuito", "cost_months": 0.04, "effects": {"public": 2}},
+				{"id": "recusar", "name": "Dizer que não é prioridade", "effects": {"research_days": 2, "public": -2}}
+			]
+		},
+		{
+			"id": "previsao",
+			"name": "A previsão errada de um famoso",
+			"text": "Um economista famoso apostou na TV que o seu lab fecha em um ano.",
+			"cast": {},
+			"default_choice": "ignorar",
+			"choices": [
+				{"id": "apostar", "name": "Apostar de volta, ao vivo", "effects": {"spotlight": 6, "board_pressure": 3},
+				 "later": {"months": [11, 13], "chance": {"axis": "team", "base": 0.35, "per_point": 0.005},
+					"good": {"text": "Um ano depois, o economista pagou a aposta usando a camiseta do lab.", "effects": {"public": 5, "spotlight": 7, "team_morale": 3}},
+					"bad": {"text": "O lab segue de pé, mas a TV só lembrou dos seus tropeços.", "effects": {"public": -4}}}},
+				{"id": "numeros", "name": "Mostrar os números", "effects": {"public": 2, "spotlight": -1}},
+				{"id": "ignorar", "name": "Ignorar", "effects": {"team_morale": -2}}
+			]
+		}
+	]
+}

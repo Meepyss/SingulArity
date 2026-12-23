@@ -34,6 +34,7 @@ Atualizado em 23/12/2026. As datas seguem o horário de Brasília. Ganhos e cust
 | 22/12 | O dia do lançamento acontece só na interface, com mais animações | Movimento livre, sem peça 3D nem câmera | A equipe não aparece comemorando no campus |
 | 22/12 | Cada fornecedora tem logo, feita no Figma, e história. O pedido é do Rodrigo; os desenhos e os textos são proposta do Claude | As empresas se reconhecem de relance e a história explica as regras | Empresa nova pede desenho e texto |
 | 22/12 | O Compute separa responsabilidades em seis abas: Visão geral, GPUs, Dados, Contratos, Fornecedoras e Datacenter próprio | Cada aba responde uma pergunta, e a conta aparece antes de assinar | Comparar e assinar pede um clique a mais que o botão na linha |
+| 23/12 | Histórias inesperadas, com gente do lab, uma escolha e a volta meses depois. O pedido é do Rodrigo; as 45 histórias, os números e mostrar a chance antes da escolha são proposta do Claude | Surpresa ligada a quem o jogador conhece, e a sorte tem causa à vista | Mais uma janela a cada 4 a 6 meses, e a chance à vista tira parte do suspense |
 
 ### Interface
 

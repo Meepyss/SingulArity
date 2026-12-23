@@ -224,6 +224,7 @@ static func morale_parts(sim: Simulation, e: Dictionary) -> Array:
 	]
 	out.append_array(CampusSystem.morale_parts(sim, e))
 	out.append_array(TeamSystem.morale_parts(sim, e))
+	out.append_array(StorySystem.morale_parts(sim, e))
 	out.append({"id": "fundador", "text": "Fundador", "value": FounderSystem.bonus(sim, "morale")})
 	return out.filter(func(x): return x.value != 0.0)
 

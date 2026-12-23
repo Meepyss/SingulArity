@@ -8,7 +8,7 @@ extends RefCounted
 ## disputam a atenção da pessoa na mesma escala.
 ##
 ## Frases em `data/people/pensamentos.json`: `good` e `bad` por motivo, com {colega},
-## {lider}, {foco} e {desejo} trocados pelo nome certo.
+## {lider}, {foco}, {desejo} e {historia} trocados pelo nome certo.
 
 ## Entram na conta da moral, mas ninguém pensa sobre a própria personalidade.
 const SILENT := ["personalidade"]
@@ -71,15 +71,16 @@ static func _with_line(sim: Simulation, e: Dictionary, reason: Dictionary, pick:
 	if lines.is_empty():
 		return {}
 	var out := reason.duplicate()
-	out.merge({"good": good, "line": str(lines[pick % lines.size()]).format(_names(sim, e, good)), "piece": def.piece})
+	out.merge({"good": good, "line": str(lines[pick % lines.size()]).format(_names(sim, e, reason, good)), "piece": def.piece})
 	return out
 
 
 ## Nomes que as frases citam. O colega é o melhor ou o pior da equipe, conforme o caso.
-static func _names(sim: Simulation, e: Dictionary, good: bool) -> Dictionary:
+static func _names(sim: Simulation, e: Dictionary, reason: Dictionary, good: bool) -> Dictionary:
 	var bonds := TeamSystem.bonds_of(sim, e)
 	var mate: String = bonds[0 if good else -1].person.name if not bonds.is_empty() else "a equipe"
 	return {"colega": mate.get_slice(" ", 0) if not bonds.is_empty() else mate,
 		"lider": str(TeamSystem.leader_of(sim, e.team).get("name", "")).get_slice(" ", 0),
 		"foco": str(TeamSystem.focus_of(sim, e.team).get("name", "")).to_lower(),
+		"historia": str(reason.text),
 		"desejo": str(sim.data.get_item("wish", str(e.get("wish", ""))).get("name", "")).to_lower()}

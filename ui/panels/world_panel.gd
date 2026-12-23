@@ -10,6 +10,7 @@ func rebuild() -> void:
 	if not sim.state.pending_incidents.is_empty():
 		content.add_child(_incidents_card())
 	content.add_child(_pending_card())
+	content.add_child(Historia.cartao(sim))
 	if LoopSystem.pact_active(sim):
 		content.add_child(Laco.pacto(sim))
 	var row := UIKit.hbox(12)

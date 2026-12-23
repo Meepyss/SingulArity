@@ -387,6 +387,14 @@ const SCHEMAS := {
 		"default_response": TYPE_STRING,
 		"responses": TYPE_ARRAY,
 	},
+	"story": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"text": TYPE_STRING,
+		"cast": TYPE_DICTIONARY,
+		"default_choice": TYPE_STRING,
+		"choices": TYPE_ARRAY,
+	},
 	# --- Reputação com memória e imprensa ----------------------------------
 	"reputation_threshold": {
 		"id": TYPE_STRING,
@@ -494,6 +502,7 @@ const OPTIONAL := {
 	"research_area": {"description": TYPE_STRING},
 	"world_event": {"to_year": TYPE_FLOAT, "every_years": TYPE_FLOAT},
 	"hype_cycle": {"description": TYPE_STRING},
+	"story": {"from_year": TYPE_FLOAT, "conditions": TYPE_ARRAY, "weight": TYPE_FLOAT, "chain": TYPE_BOOL},
 	"reputation_threshold": {"event": TYPE_STRING, "data_kind": TYPE_STRING},
 	"rival": {"description": TYPE_STRING, "entry": TYPE_STRING},
 	"rival_archetype": {"description": TYPE_STRING},
@@ -550,6 +559,13 @@ const SUPPLIER_SERVICES := {
 }
 const SUPPLIER_PERKS := ["inference_capacity", "training_speed", "break_fee", "processing_quality", "lawsuit_risk"]
 const SUPPLIER_LORE := ["founded", "base", "founder", "motto", "story"]
+## Histórias inesperadas: quem pode estar no elenco, o que muda e do que a chance depende.
+const STORY_PICKS := ["any", "veteran", "newcomer", "unhappy", "leader", "partner", "rival", "model",
+	"research", "engineering", "data", "safety"]
+const STORY_EFFECTS := ["cash_months", "spotlight", "public", "scientific", "government", "board_pressure", "team_morale",
+	"research_days", "culture", "safety", "relation", "bond", "candidate", "people"]
+const STORY_PERSON_EFFECTS := ["morale", "skill", "leadership", "raise", "leave"]
+const STORY_AXES := ["morale", "leadership", "skill", "bond", "relation", "team", "culture", "public", "scientific", "government"]
 const INCIDENT_SOURCES := ["api", "open_weights", "internal", "control"]
 
 var errors: Array[String] = []
@@ -731,6 +747,8 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 			_check_achievement(item, source)
 		"incident":
 			_check_incident(item, source)
+		"story":
+			_check_story(item, source)
 		"launch_reaction":
 			_check_value(item.mood, LaunchSystem.HUMORES, source, "mood")
 		"headline":
@@ -801,6 +819,55 @@ func _check_incident(item: Dictionary, source: String) -> void:
 			_check_value(r.chance.get("axis", ""), WORLD_CHANCE_AXES, source, "chance.axis")
 	if not item.default_response in ids:
 		errors.append("%s: default_response \"%s\" não é uma das respostas" % [source, item.default_response])
+
+
+## Erro de digitação em papel, efeito ou eixo deixaria a história muda ou com chance errada.
+func _check_story(item: Dictionary, source: String) -> void:
+	for role in item.cast:
+		_check_value(item.cast[role], STORY_PICKS, source, "cast.%s" % role)
+	var ids := []
+	var texts := [item.text]
+	for c in item.choices:
+		if typeof(c) != TYPE_DICTIONARY or not c.has("id") or not c.has("name"):
+			errors.append("%s: escolha precisa de id e name" % source)
+			continue
+		ids.append(c.id)
+		texts.append(c.name)
+		_check_story_effects(item, c.get("effects", {}), source)
+		if not c.has("later"):
+			continue
+		if not c.later.has_all(["months", "chance", "good", "bad"]) or not c.later.chance.has("base"):
+			errors.append("%s: volta de \"%s\" precisa de months, chance, good e bad" % [source, c.id])
+			continue
+		var chance: Dictionary = c.later.chance
+		if chance.has("axis"):
+			_check_value(chance.axis, STORY_AXES, source, "chance.axis")
+			var needs := {"bond": "b", "relation": "r"}
+			var role := str(chance.get("role", "a" if chance.axis in StorySystem.PEOPLE_AXES else needs.get(chance.axis, "")))
+			if role != "" and not item.cast.has(role):
+				errors.append("%s: a chance de \"%s\" usa o papel \"%s\", fora do elenco" % [source, c.id, role])
+		for side in [c.later.good, c.later.bad]:
+			texts.append(str(side.get("text", "")))
+			_check_story_effects(item, side.get("effects", {}), source)
+	if not item.default_choice in ids:
+		errors.append("%s: default_choice \"%s\" não é uma das escolhas" % [source, item.default_choice])
+	var re := RegEx.create_from_string("\\{(\\w*)\\}")
+	for t in texts:
+		if str(t) == "":
+			errors.append("%s: texto vazio" % source)
+		for m in re.search_all(str(t)):
+			if not item.cast.has(m.get_string(1)):
+				errors.append("%s: \"%s\" cita um papel fora do elenco" % [source, t])
+
+
+func _check_story_effects(item: Dictionary, effects: Dictionary, source: String) -> void:
+	_check_keys(effects, STORY_EFFECTS, source, "efeito")
+	if (effects.has("relation") and not item.cast.has("r")) or (effects.has("bond") and not item.cast.has("b")):
+		errors.append("%s: efeito de relação sem o papel no elenco" % source)
+	for role in effects.get("people", {}):
+		if not item.cast.has(role):
+			errors.append("%s: efeito em \"%s\", fora do elenco" % [source, role])
+		_check_keys(effects.people[role], STORY_PERSON_EFFECTS, source, "efeito")
 
 
 func _check_keys(d: Dictionary, valid: Array, source: String, what: String) -> void:
@@ -925,6 +992,11 @@ func validate_references() -> void:
 		for r in inc.responses:
 			if r.has("fail_next") and not _items["incident"].has(str(r.fail_next)):
 				errors.append("incidente \"%s\": fail_next \"%s\" não existe" % [inc.id, r.fail_next])
+	for st in get_all("story"):
+		for c in st.choices:
+			for side in [c.get("later", {}).get("good", {}), c.get("later", {}).get("bad", {})]:
+				if side.has("next") and not bool(get_item("story", side.next).get("chain", false)):
+					errors.append("história \"%s\": next \"%s\" não existe ou não é \"chain\"" % [st.id, side.next])
 	_validate_strategy_references()
 	_validate_glossary_references()
 	for perk in get_all("founder_perk"):

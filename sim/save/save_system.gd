@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 30
+const CURRENT_SAVE_VERSION := 31
 const SAVE_DIR := "user://saves"
 ## Espaços de save que o jogador escolhe no menu.
 const SLOTS := ["slot1", "slot2", "slot3"]
@@ -332,6 +332,10 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			# Lugares: nenhum terreno fora, e os prédios de hoje ficam no campus
 			# (SiteSystem.ensure_state), mesmo que passem do limite da rede.
 			d.get("sim", {}).get("state", {})["sites"] = []
+		30:
+			# Histórias inesperadas: a primeira é marcada no StorySystem.ensure_state.
+			# Ninguém tem lembranças ainda.
+			d.get("sim", {}).get("state", {}).get_or_add("stories", {})
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

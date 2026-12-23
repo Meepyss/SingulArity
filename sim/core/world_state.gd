@@ -108,6 +108,8 @@ var incident_log: Array = []          # [{date, incident_id, model, response_id,
 var incidents_total: int = 0          # incidentes do jogador desde o começo
 var last_incident: String = ""        # data do último incidente (para o intervalo)
 var model_offline_until: String = ""  # API fora do ar até essa data (resposta a incidente)
+# Histórias inesperadas (ver StorySystem)
+var stories: Dictionary = {}          # {next, seen, pending, later, news, log, decided}
 var area_xp: Dictionary = {}          # área -> experiência (custo base das técnicas concluídas + descobertas)
 var research_attempts: Dictionary = {} # tech id -> tentativas que falharam (zera ao concluir)
 
@@ -254,6 +256,9 @@ func _normalize_after_load() -> void:
 	for s in sites:
 		_ints(s, ["paid"])
 	_ints(campus, ["office_paid", "land"])
+	_ints(stories, ["decided"])
+	for x in stories.get("pending", []) + stories.get("later", []):
+		_ints(x, ["scale"])
 	_ints(upkeep, ["breaks", "outages"])
 	_ints(campus.get("plot", {}), ["paid"])
 	for b in campus.get("blocks", []) + campus.get("plot", {}).get("blocks", []):
@@ -371,6 +376,8 @@ func _base_metrics() -> Dictionary:
 		"thresholds_active": thresholds_active.size(),
 		"intel_avg": _rival_avg("intel"),
 		"incidents_total": incidents_total,
+		"stories_seen": stories.get("seen", {}).size(),
+		"stories_decided": int(stories.get("decided", 0)),
 		"owned_units": owned_gpus.reduce(func(acc, l): return acc + int(l.qty), 0),
 		"datacenters": datacenters.size(),
 		"dc_sites": sites.size(),
@@ -419,7 +426,7 @@ const _FIELDS := [
 	"area_xp", "research_attempts",
 	"era_id", "era_goals", "era_history", "pending_events", "event_log", "events_joined",
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
-	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
+	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until", "stories",
 	"datacenters", "sites", "owned_gpus", "energy", "upkeep", "suppliers", "supply_contracts", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
 	"campus", "lab_logos", "founder", "teams", "bonds", "summary",
 	"projects", "products", "internal", "projects_done", "automation", "tutorial", "achievements",

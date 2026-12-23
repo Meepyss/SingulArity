@@ -1,7 +1,7 @@
 class_name Retrato
 extends SubViewportContainer
-## Retrato 3D do fundador, com as mesmas peças do campus. Tem mundo próprio,
-## então não aparece no jogo. Arrastar gira.
+## Retrato 3D do fundador ou de alguém da equipe, com as mesmas peças do
+## campus. Tem mundo próprio, então não aparece no jogo. Arrastar gira.
 
 const GRAUS_POR_PIXEL := 0.6
 
@@ -36,8 +36,8 @@ func _init(tamanho: Vector2, corpo_inteiro: bool = true) -> void:
 	vista.add_child(sol)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 1.85 if corpo_inteiro else 0.95
-	camera.position = Vector3(0, 1.25 if corpo_inteiro else 1.45, 3)
+	camera.size = 1.85 if corpo_inteiro else 1.02
+	camera.position = Vector3(0, 1.25 if corpo_inteiro else 1.5, 3)
 	camera.rotation_degrees.x = -9
 	vista.add_child(camera)
 	_palco = Node3D.new()
@@ -46,11 +46,20 @@ func _init(tamanho: Vector2, corpo_inteiro: bool = true) -> void:
 
 
 func mostrar(look: Dictionary) -> void:
+	_vestir(Pecas.do_fundador(look), Pecas.cor_fundador(look))
+
+
+## A mesma cara e a mesma roupa que a pessoa tem no campus.
+func mostrar_equipe(id: String, equipe: String) -> void:
+	_vestir(Pecas.da_equipe(id), Pecas.cor_da_equipe(id, equipe))
+
+
+func _vestir(camadas: Array, cor: Color) -> void:
 	for c in _palco.get_children():
 		_palco.remove_child(c)
 		c.queue_free()
-	for nome in ["avatar_em_pe"] + Pecas.do_fundador(look):
-		_palco.add_child(Pecas.varias(nome, [Transform3D()], [Pecas.cor_fundador(look)]))
+	for nome in ["avatar_em_pe"] + camadas:
+		_palco.add_child(Pecas.varias(nome, [Transform3D()], [cor]))
 
 
 func _gui_input(event: InputEvent) -> void:

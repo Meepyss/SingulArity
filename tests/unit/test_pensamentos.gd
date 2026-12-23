@@ -85,7 +85,7 @@ func test_todo_motivo_tem_frase_e_simbolo() -> void:
 	# Lê os ids do código: motivo novo sem frase deixaria a pessoa muda.
 	var ids := {}
 	var re := RegEx.create_from_string("\"id\": \"(\\w+)\", \"text\"")
-	for arquivo in ["people_system", "campus_system", "team_system", "mood_system"]:
+	for arquivo in ["people_system", "campus_system", "team_system", "mood_system", "story_system"]:
 		for m in re.search_all(FileAccess.get_file_as_string("res://sim/systems/%s.gd" % arquivo)):
 			ids[m.get_string(1)] = true
 	assert_true(ids.size() >= 14, str(ids.keys()))

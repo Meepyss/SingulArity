@@ -200,6 +200,23 @@
 			"wish_late_morale": -4,
 			"bot_leader_from": 3
 		},
+		"stories": {
+			"first_days": [100, 170],
+			"gap_days": [110, 200],
+			"retry_days": 20,
+			"decide_days": 31,
+			"memory_months": 12,
+			"min_scale": 40000,
+			"chance_min": 0.1,
+			"chance_max": 0.9,
+			"veteran_months": 24,
+			"newcomer_months": 6,
+			"unhappy_below": 45,
+			"candidate_skill": [82, 95],
+			"log_size": 60,
+			"bot_max_cash_share": 0.1
+		},
+
 		"talent": {
 			"poach_min_skill": 80,
 			"poach_base_chance": 0.04,
