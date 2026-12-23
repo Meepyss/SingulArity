@@ -22,6 +22,7 @@ const VARIACAO_CURTA := 0.5
 const SUAVE := 3.0
 
 var noite := 0.0
+var giro := 0.0  # graus a mais no sol: a cena do lançamento o deixa sempre atrás da câmera
 
 var _sol: DirectionalLight3D
 var _env: Environment
@@ -68,7 +69,7 @@ func atualizar(hora: float, dia: float, delta: float) -> void:
 
 func _aplicar(q: Array) -> void:
 	_atual = q
-	_sol.rotation_degrees = Vector3(q[1], q[2], 0)
+	_sol.rotation_degrees = Vector3(q[1], q[2] + giro, 0)
 	_sol.light_energy = q[3]
 	_sol.light_color = q[4]
 	_env.ambient_light_energy = q[5]

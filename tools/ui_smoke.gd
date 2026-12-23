@@ -103,7 +103,13 @@ func _process(_delta: float) -> bool:
 		_screenshot("00_construir")
 		_main._on_escape()
 		_main._on_escape()
-	if _frames >= 38 and _frames % 6 == 0:
+	if _frames == 36:
+		_abrir_lancamento(gs.sim)
+	if _frames == 37:
+		_main._overlay.avancar()
+	if _frames == 38:
+		_check_lancamento(gs.sim)
+	if _frames >= 42 and _frames % 6 == 0:
 		var total: int = _main.PANELS.size()
 		if _tab < total:
 			var nome: String = _main.PANELS[_tab][0]
@@ -290,6 +296,40 @@ func _check_construir(sim: Simulation) -> void:
 	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Usar esta logo")[0].pressed.emit()
 	if sim.state.lab_logos.player != editor.logo or _main._overlay != null:
 		_fail("O editor não gravou a logo do lab")
+
+
+## Lança um modelo com a aba Modelos aberta e o relógio parado.
+func _abrir_lancamento(sim: Simulation) -> void:
+	sim.state.models.append({"id": "smoke_model", "name": "Aurora", "lab_id": "player", "size_name": "1B", "techs": [],
+		"inference_cost": 1.0, "trained": "2017-01-01", "capability": 60.0, "safety": 50.0, "launched": false,
+		"launch_date": "", "stage": "pronto"})
+	_main.abrir("Modelos")
+	var erro := sim.launch_model("smoke_model")
+	if erro != "":
+		_fail("O modelo de teste não foi lançado: %s" % erro)
+	if _main._overlay == null or _main.campus._palco == null or _main._barra.visible:
+		_fail("Lançar um modelo não abriu o dia do lançamento")
+
+
+## Pular mostra o balanço inteiro, que cabe na interface maior; fechar devolve tudo.
+func _check_lancamento(sim: Simulation) -> void:
+	_screenshot("00_lancamento")
+	var cena: Control = _main._overlay
+	if not cena.pronto:
+		_fail("Pular o dia do lançamento não chegou ao balanço")
+	var alto: float = cena.get_child(0).get_combined_minimum_size().y
+	if alto > 900 / float(Preferencias.ESCALAS.max()):
+		_fail("O balanço do lançamento não cabe na interface maior: %d px" % alto)
+	cena.avancar()
+	if _main._overlay != null or _main.campus._palco != null or not _main._barra.visible:
+		_fail("Fechar o dia do lançamento não devolveu o campus")
+	if _main._painel_aberto() != "":
+		_fail("Voltar ao campus deixou a aba %s aberta" % _main._painel_aberto())
+	if not sim.clock.paused:
+		_fail("O relógio estava parado e andou depois do lançamento")
+	for id in _main.campus._gente:
+		if _main.campus._gente[id].fazer == "lancamento":
+			_fail("%s continuou na plateia depois do lançamento" % id)
 
 
 func _click(pos: Vector2) -> void:

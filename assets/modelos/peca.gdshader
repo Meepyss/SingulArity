@@ -37,6 +37,7 @@ const int CANECA = 2;       // em pé, com a caneca na mão
 const int DIGITAR = 3;      // sentado
 const int COMER = 4;        // sentado
 const int JOGAR = 5;        // em pé, braços na mesa de jogo
+const int COMEMORAR = 6;    // em pé, braços para cima
 
 varying flat vec4 escolha;
 varying vec3 mundo;
@@ -73,6 +74,9 @@ void vertex() {
 		} else if (gesto == JOGAR && !perna) {
 			raiz = 0.45 + 0.12 * sin(tempo * 9.0 * (0.8 + 0.2 * lado) + fase);
 			meio = 0.75;
+		} else if (gesto == COMEMORAR && !perna) {
+			raiz = 2.75 + 0.3 * sin(tempo * 10.0 + fase + lado * 0.8);
+			meio = 0.35;
 		} else if (gesto == DIGITAR && !perna) {
 			raiz = 0.035 * sin(tempo * 11.0 + fase + lado * 1.6) * step(-0.4, sin(tempo * 0.7 + fase));
 		} else if (gesto == COMER && membro == 3) {

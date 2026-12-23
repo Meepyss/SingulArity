@@ -19,6 +19,8 @@ signal changed
 signal notified(entry: Dictionary)
 ## Saiu uma conquista. def = item de data/achievements.
 signal achieved(def: Dictionary)
+## Um modelo do jogador estreou. report = LaunchSystem.relatorio().
+signal launched(report: Dictionary)
 ## A partida terminou (falência). Os detalhes estão em state.game_over.
 signal game_over(info: Dictionary)
 
@@ -478,7 +480,13 @@ func cancel_training() -> String:
 ## `open_weights`: lança já com pesos abertos (mesmo efeito de liberar depois,
 ## mas sem a cobrança de filosofias abertas por lançamento fechado).
 func launch_model(model_id: String, open_weights: bool = false, override: bool = false) -> String:
-	return _done(_blocked() if _blocked() != "" else ModelSystem.launch(self, model_id, open_weights, override))
+	# Lançar de novo só troca o modelo que está na API: não é dia de lançamento.
+	var estreia: bool = not state.get_model(model_id).get("launched", true)
+	var antes := LaunchSystem.antes(self) if estreia else {}
+	var err := _done(_blocked() if _blocked() != "" else ModelSystem.launch(self, model_id, open_weights, override))
+	if err == "" and estreia:
+		launched.emit(LaunchSystem.relatorio(self, model_id, antes, open_weights))
+	return err
 
 func red_team_model(model_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else ModelSystem.red_team(self, model_id))

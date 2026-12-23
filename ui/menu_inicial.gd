@@ -319,3 +319,28 @@ static func ajustes(caixa: VBoxContainer, ao_mudar_escala: Callable) -> void:
 		Preferencias.aplicar_tela())
 	tela.add_child(cheia)
 	caixa.add_child(tela)
+	var som := UIKit.hbox(8)
+	som.add_child(UIKit.label("Volume"))
+	som.add_child(UIKit.spacer())
+	var volume := HSlider.new()
+	volume.focus_mode = FOCUS_NONE
+	volume.custom_minimum_size.x = 160
+	volume.size_flags_vertical = SIZE_SHRINK_CENTER
+	volume.max_value = 1.0
+	volume.step = 0.1
+	volume.set_value_no_signal(Preferencias.volume())
+	volume.value_changed.connect(func(v):
+		Preferencias.gravar("volume", v)
+		Preferencias.aplicar_som())
+	volume.drag_ended.connect(func(_mudou): Sons.tocar("nota"))
+	som.add_child(volume)
+	caixa.add_child(som)
+	var cena := UIKit.hbox(8)
+	cena.add_child(UIKit.label("Cena do dia do lançamento"))
+	cena.add_child(UIKit.spacer())
+	var ligada := CheckButton.new()
+	ligada.focus_mode = FOCUS_NONE
+	ligada.set_pressed_no_signal(Preferencias.cena_lancamento())
+	ligada.toggled.connect(func(v): Preferencias.gravar("cena_lancamento", v))
+	cena.add_child(ligada)
+	caixa.add_child(cena)

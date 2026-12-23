@@ -22,6 +22,7 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | 21/12 | Menu inicial com configurações do mundo e criação do personagem | Cada partida é ajustável | Mais combinações para testar |
 | 22/12 | Tutorial guiado para iniciantes | O novato aprende jogando | Mudar o rótulo de um botão pode quebrar um passo |
 | 22/12 | O jogo tem conquistas: 48, com aba, aviso e uma coleção que atravessa as partidas. O pedido é do Rodrigo; o formato é proposta do Claude | Metas extras e motivo para jogar de novo; 13 viram objeto do escritório | Não dão bônus nem dinheiro, só o objeto, e cada mudança de balanceamento pode deixar uma fácil ou impossível |
+| 22/12 | Tornar o jogo mais viciante, começando pelo dia do lançamento. A ordem do resto (dinheiro que aperta, histórias, rival pessoal, marcas e modo infinito) é proposta do Claude e está no backlog | O momento mais esperado do ciclo ganha cena, som e reação dos rivais | Interrompe o ritmo umas 15 vezes por partida; dá para pular ou desligar |
 
 ### Interface
 
@@ -60,6 +61,7 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 
 - **Renderer Compatibility.** Foi o mais rápido no notebook dele em 16/12 e mantém o build web. O preço é uma iluminação mais simples.
 - **A malha da logo é gerada no jogo,** única exceção à regra do Blender, porque a logo só existe depois que o jogador a desenha. Ele foi avisado em 22/12 e não comentou. O suporte e os refletores continuam no Blender.
+- **Os sons são gerados por script,** não gravados nem comprados. Ninguém os ouviu antes da entrega; falta a opinião do Rodrigo sobre timbre e volume.
 
 ## Em aberto
 

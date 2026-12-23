@@ -26,6 +26,8 @@ const USOS := {
 	"pebolim": [[Vector3(-1.0, 0, 0.17), 90.0, false, Pecas.Gesto.JOGAR, false, Vector3.INF], [Vector3(1.0, 0, -0.17), -90.0, false, Pecas.Gesto.JOGAR, false, Vector3.INF]],
 }
 const CADEIRAS_REUNIAO := 6
+const PRACA := 8.0         # metros da rua até o meio da praça
+const PRACA_RAIO := 9.0    # sem árvores em volta: é onde o palco do lançamento sobe
 const ESCALA_ESCULTURA := 1.5
 const ESCALA_LOGO := 1.25  # no letreiro; a logo é chata e precisa de mais altura para se ler
 ## Vagas de rack por tipo de datacenter, em [colunas, fileiras]. O número é
@@ -42,6 +44,7 @@ const VAGAS_RACK := {"sala_servidores": [6, 2], "datacenter_pequeno": [9, 4], "c
 ##   grade:   AStarGrid2D do escritório, com os móveis como obstáculo
 ##   vagas:   [{lugar, giro, sentado, gesto, come, prato}] onde dá para usar um móvel;
 ##            `come` = serve para a refeição, `prato` = onde ela fica (INF = na mão)
+##   praca:   meio do gramado em frente, do outro lado da rua (Vector3)
 ## `giro` é o ângulo da câmera em graus: as paredes viradas para ela ficam baixas.
 static func montar(sim: Simulation, giro: float = 45.0) -> Dictionary:
 	var p := {"pecas": {}, "pessoas": {}, "zonas": [], "moveis": []}
@@ -100,7 +103,7 @@ static func pecas_do_movel(sim: Simulation, def: Dictionary, x: int, z: int, rot
 		Logo3D.preparar(sim)
 	if def.piece == "escultura":
 		var emblema := Transform3D(Basis.from_scale(Vector3.ONE * ESCALA_ESCULTURA), Vector3(0, 0.4, 0))
-		return [["base_escultura", base, Pecas.variacao()], [_emblema(sim), base * emblema, Pecas.variacao()]]
+		return [["base_escultura", base, Pecas.variacao()], [emblema(sim), base * emblema, Pecas.variacao()]]
 	return [[def.piece, base, Pecas.variacao()]]
 
 
@@ -190,7 +193,7 @@ static func _recepcao(sim: Simulation, p: Dictionary, giro: float) -> void:
 
 
 ## A peça da marca: a logo do jogador ou um dos emblemas do Blender.
-static func _emblema(sim: Simulation) -> String:
+static func emblema(sim: Simulation) -> String:
 	var peca: String = CampusSystem.style_of(sim, "emblem").piece
 	return Logo3D.preparar(sim) if peca == Logo3D.PECA else peca
 
@@ -198,7 +201,7 @@ static func _emblema(sim: Simulation) -> String:
 ## Nome e emblema na calçada, virados para quem chega.
 static func _letreiro(sim: Simulation, p: Dictionary, onde: Vector3) -> void:
 	_por(p, "letreiro", onde)
-	var peca := _emblema(sim)
+	var peca := emblema(sim)
 	_por_em(p, peca, Transform3D(Basis.from_scale(Vector3.ONE * (ESCALA_LOGO if peca == Logo3D.PECA else 0.9)), onde + Vector3(0, 1.0, 0)))
 	p.letreiro = {"texto": sim.state.company_name, "onde": onde + Vector3(0, 0.54, 0.135)}
 
@@ -287,7 +290,9 @@ static func _entorno(p: Dictionary) -> void:
 	_chao(p, "chao_caminho", rua, -0.02)
 	_chao(p, "chao_caminho", travessa, -0.015)
 	_chao(p, "chao_caminho", entrada, -0.01)
-	var livres := [rua.grow(0.9), travessa.grow(0.9), p.escritorio.grow(1.6)]
+	p.praca = Vector3(p.escritorio.get_center().x, 0, rua.end.y + PRACA)
+	var praca := Rect2(p.praca.x, p.praca.z, 0, 0).grow(PRACA_RAIO)
+	var livres := [rua.grow(0.9), travessa.grow(0.9), p.escritorio.grow(1.6), praca]
 	for z in p.zonas:
 		livres.append(z.area.grow(1.6))
 	# Grade com desvio fixo por posição: a árvore não pula quando o prédio cresce.
