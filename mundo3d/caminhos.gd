@@ -128,6 +128,20 @@ func livre(p: Vector3) -> bool:
 	return _custo(celula(p)) <= COLADO
 
 
+## Tem móvel ou parede aqui?
+func tapado(p: Vector3) -> bool:
+	return _custo(celula(p)) >= ATRAVESSAR and _grade.region.has_point(celula(p))
+
+
+## Dá para ir reto de um ponto ao outro sem atravessar nada?
+func desimpedido(a: Vector3, b: Vector3) -> bool:
+	var n := ceili(a.distance_to(b) / LADO * 2.0)
+	for i in n + 1:
+		if tapado(a.lerp(b, float(i) / maxi(n, 1))):
+			return false
+	return true
+
+
 ## Dá para vir da porta até aqui sem atravessar nada?
 func chega(p: Vector3) -> bool:
 	if not _chega.has(p):
@@ -185,7 +199,7 @@ func rota(de: Vector3, ate: Vector3, desvio: Vector3 = Vector3.ZERO) -> Array:
 		while j + 1 < quinas.size() and _reta(quinas[i], quinas[j + 1]):
 			j += 1
 		var ponto: Vector3 = quinas[j]
-		if j < quinas.size() - 1 and _reta(r[-1], ponto + desvio) and _reta(ponto + desvio, quinas[j + 1]):
+		if j < quinas.size() - 1 and _reta(r[-1], ponto + desvio, COLADO) and _reta(ponto + desvio, quinas[j + 1], COLADO):
 			ponto += desvio
 		r.append(ponto)
 		i = j
@@ -197,9 +211,9 @@ func rota(de: Vector3, ate: Vector3, desvio: Vector3 = Vector3.ZERO) -> Array:
 
 
 ## Dá para ir reto de um ponto ao outro com folga dos dois lados?
-func _reta(a: Vector3, b: Vector3) -> bool:
+func _reta(a: Vector3, b: Vector3, custo: float = 1.0) -> bool:
 	var n := ceili(a.distance_to(b) / LADO * 2.0)
 	for i in n + 1:
-		if _custo(celula(a.lerp(b, float(i) / maxi(n, 1)))) > 1.0:
+		if _custo(celula(a.lerp(b, float(i) / maxi(n, 1)))) > custo:
 			return false
 	return true
