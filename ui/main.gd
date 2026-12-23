@@ -987,7 +987,7 @@ func _abrir_historia(key: String) -> void:
 
 func _abrir_volta(n: Dictionary) -> void:
 	# Sai da fila ao abrir: fechar de qualquer jeito já é ter visto.
-	GameState.sim.state.stories.news.erase(n)
+	GameState.sim.read_story(n.story_id)
 	var tela := Historia.volta(GameState.sim, n)
 	tela.seguiu.connect(_dismiss_overlay)
 	_por_historia(tela, Sonorizacao.Cue.SUCCESS if n.good else Sonorizacao.Cue.ALERT)

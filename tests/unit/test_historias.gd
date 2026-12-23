@@ -214,3 +214,20 @@ func test_save_antigo_ganha_a_primeira_historia() -> void:
 	d.state.erase("stories")
 	var volta := Simulation.from_dict(d, data)
 	assert_true(str(volta.state.stories.next) > volta.clock.date.to_iso())
+
+
+func test_talento_da_historia_fica_ate_o_prazo() -> void:
+	StorySystem._bring_candidate(sim, true)
+	var id: String = sim.state.candidates[0].id
+	var tem := func(): return sim.state.candidates.any(func(c): return c.id == id)
+	PeopleSystem.refresh_candidates(sim)
+	assert_true(tem.call(), "a virada do mês não leva quem acabou de chegar")
+	sim.advance_months(3)
+	assert_false(tem.call(), "depois do prazo a pessoa desiste")
+
+
+func test_volta_vista_sai_da_fila() -> void:
+	sim.state.stories.news.append({"story_id": "gato"})
+	assert_eq(sim.read_story("gato"), "")
+	assert_true(sim.state.stories.news.is_empty())
+	assert_true(sim.read_story("gato") != "", "só dá para ver uma vez")

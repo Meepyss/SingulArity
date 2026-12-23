@@ -255,6 +255,16 @@ static func money(months: float, entry: Dictionary) -> int:
 	return int(roundf(months * float(entry.scale) / 1000.0)) * 1000
 
 
+## Tira da fila a volta que o jogador já viu.
+static func read_news(sim: Simulation, story_id: String) -> String:
+	var news: Array = sim.state.stories.news
+	for n in news:
+		if n.story_id == story_id:
+			news.erase(n)
+			return ""
+	return "Essa volta já foi vista."
+
+
 ## Motivo para não poder escolher ("" = pode).
 static func choice_blocked(sim: Simulation, entry: Dictionary, choice: Dictionary) -> String:
 	return WorldSystem.choice_blocked(sim, {"cost": cost_of(entry, choice)})
@@ -461,6 +471,7 @@ static func _bring_candidate(sim: Simulation, star: bool) -> void:
 		p.star = true
 		TalentSystem.assign_perk(sim, p)
 	p.salary = PeopleSystem.market_salary(sim, p)
+	p.stays_until = _in_days(sim, int(c.candidate_days))
 	sim.state.candidates.push_front(p)
 
 

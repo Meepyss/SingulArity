@@ -212,7 +212,7 @@
 			"veteran_months": 24,
 			"newcomer_months": 6,
 			"unhappy_below": 45,
-			"candidate_skill": [82, 95],
+			"candidate_skill": [82, 95], "candidate_days": 45,
 			"log_size": 60,
 			"bot_max_cash_share": 0.1
 		},

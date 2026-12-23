@@ -606,6 +606,9 @@ func resolve_world_event(key: String, choice_id: String) -> String:
 func resolve_story(key: String, choice_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else StorySystem.resolve(self, key, choice_id))
 
+func read_story(story_id: String) -> String:
+	return _done(StorySystem.read_news(self, story_id))
+
 func set_auto_pause(value: bool) -> void:
 	state.auto_pause = value
 
