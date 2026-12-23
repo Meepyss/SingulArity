@@ -14,6 +14,7 @@ var _servico := SupplierSystem.STORAGE  # à vista em Dados
 var _lojas := {}
 var _contratos := ComputeContratos.new(self)
 var _empresas := ComputeFornecedoras.new(self)
+var _datacenter := ComputeDatacenter.new(self)
 
 
 func subabas() -> Array:
@@ -31,21 +32,22 @@ func rebuild() -> void:
 		"gpus":
 			content.add_child(_loja(SupplierSystem.COMPUTE))
 		"dados":
-			content.add_child(_data_kpis())
-			content.add_child(_escolha_servico())
-			content.add_child(_loja(_servico))
+			# Guardar e tratar são compras diferentes: uma por vez.
+			content.add_child(_escolha([[SupplierSystem.STORAGE, "Contratar armazenamento"], [SupplierSystem.PROCESSING, "Contratar processamento"]],
+				_servico, func(id): _servico = id))
+			content.add_child(_loja(_servico, _data_kpis()))
 		"contratos":
 			_contratos.montar(content)
 		"fornecedoras":
 			content.add_child(_empresas.montar())
 		"datacenter":
-			content.add_child(_infra_card())
+			_datacenter.montar(content)
 
 
-func _loja(kind: String) -> Control:
+func _loja(kind: String, topo: Control = null) -> Control:
 	if not _lojas.has(kind):
 		_lojas[kind] = ComputeLoja.new(self, kind)
-	return _lojas[kind].montar()
+	return _lojas[kind].montar(topo)
 
 
 # --- Visão geral ------------------------------------------------------------------------
@@ -63,7 +65,9 @@ func _avisos(avisos: Array) -> Control:
 	var card := UIKit.card("Precisa de atenção")
 	for p in avisos:
 		var h := UIKit.hbox(10)
-		h.add_child(UIKit.level_mark(p.nivel))
+		var marca := UIKit.level_mark(p.nivel)
+		marca.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(marca)
 		h.add_child(UIKit.label(p.texto, 14))
 		var d := UIKit.wrap(p.detalhe, 13)
 		d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -171,20 +175,21 @@ func _internal_row() -> Control:
 func _update_split_label() -> void:
 	var total := ComputeSystem.total_pflops(sim) * (1.0 - ComputeSystem.internal_share(sim))
 	var t := _slider.value / 100.0
-	_split_label.text = "%s treino (%s PF) · %s inferência (%s PF)" % [UIKit.pct(t, 0), UIKit.num(total * t), UIKit.pct(1.0 - t, 0), UIKit.num(total * (1.0 - t))]
+	var rede := (InfraSystem.owned_training_pflops(sim) - InfraSystem.owned_pflops(sim)) * (1.0 - ComputeSystem.internal_share(sim))
+	_split_label.text = "%s treino (%s PF) · %s inferência (%s PF)" % [UIKit.pct(t, 0), UIKit.num((total + rede) * t), UIKit.pct(1.0 - t, 0), UIKit.num(total * (1.0 - t))]
 
 
 # --- Dados ---------------------------------------------------------------------------------
 
-## Guardar e tratar são compras diferentes: uma por vez.
-func _escolha_servico() -> Control:
+## Botões que trocam o que está à vista dentro da sub-aba.
+func _escolha(opcoes: Array, atual: String, ao_trocar: Callable) -> Control:
 	var h := UIKit.hbox(6)
-	for par in [[SupplierSystem.STORAGE, "Contratar armazenamento"], [SupplierSystem.PROCESSING, "Contratar processamento"]]:
+	for par in opcoes:
 		var b := UIKit.button(par[1], func():
-			_servico = par[0]
+			ao_trocar.call(par[0])
 			rebuild())
 		b.toggle_mode = true
-		b.set_pressed_no_signal(par[0] == _servico)
+		b.set_pressed_no_signal(par[0] == atual)
 		b.focus_mode = Control.FOCUS_NONE
 		h.add_child(b)
 	return h
@@ -205,45 +210,3 @@ func _data_kpis() -> Control:
 	row.add_child(_com_grafico(Glossary.kpi(UIKit.kpi("Qualidade média", UIKit.pct(qualidade, 0), "%s bi em tratamento por mês" % UIKit.num(SupplierSystem.contracted(sim, SupplierSystem.PROCESSING), 0)),
 		"processamento_dados"), BarraMetas.new(qualidade, 1.0)))
 	return row
-
-
-# --- Datacenter --------------------------------------------------------------------------------
-
-## Datacenter próprio, hardware comprado e energia. Painel provisório: a
-## interface 3D deve ler `state.datacenters`, `state.owned_gpus` e
-## `state.energy`, e chamar as ações da Simulation.
-func _infra_card() -> Control:
-	var card := Glossary.title(UIKit.card("Datacenter próprio"), "datacenter_proprio")
-	card.add_child(UIKit.wrap("Energia: %s de %s kW em uso · %s/MWh (%s) · operação %s/mês · depreciação %s/mês" % [
-		UIKit.num(InfraSystem.power_used(sim), 0), UIKit.num(InfraSystem.power_capacity(sim), 0), UIKit.money(int(InfraSystem.energy_price(sim))),
-		InfraSystem.contract(sim).get("name", ""), UIKit.money(InfraSystem.monthly_operating(sim)), UIKit.money(InfraSystem.depreciation(sim))], 14, UIKit.TEXT))
-	var trow := []
-	for t in sim.data.get_all("datacenter"):
-		var id: String = t.id
-		var b := UIKit.button("Construir", func(): UIKit.act(sim.build_datacenter(id)))
-		b.disabled = int(t.unlock_year) > sim.clock.date.year
-		trow.append([t.name, UIKit.money_short(int(t.build_cost)), "%d meses" % int(t.build_months), "%s kW" % UIKit.num(float(t.power_kw), 0),
-			UIKit.money(int(t.monthly_fixed)), "agora" if int(t.unlock_year) <= sim.clock.date.year else str(int(t.unlock_year)), b])
-	card.add_child(UIKit.table(["Tipo", "Obra", "Prazo", "Energia", "Fixo/mês", "Disponível", ""], trow))
-	for dc in sim.state.datacenters:
-		card.add_child(UIKit.muted("%s: %s" % [dc.name, "pronto" if InfraSystem.is_ready(sim, dc) else "em obra até %s" % UIKit.date_br(dc.ready)], 13))
-	var brow := []
-	for g in ComputeSystem.available_offers(sim):
-		var gid: String = g.id
-		brow.append([g.name, UIKit.money_short(InfraSystem.unit_price(sim, g)), "%s kW" % UIKit.num(float(g.get("power_kw", 0.0)), 0),
-			UIKit.button("Comprar 1", func(): UIKit.act(sim.buy_gpus(gid, 1))), UIKit.button("Comprar 10", func(): UIKit.act(sim.buy_gpus(gid, 10)))])
-	card.add_child(UIKit.table(["Geração", "Preço/un.", "Energia/un.", "", ""], brow))
-	for lot in sim.state.owned_gpus:
-		var lid: String = lot.id
-		var h := UIKit.hbox(10)
-		h.add_child(UIKit.label("%d × %s (comprado em %s, revenda %s/un.)" % [int(lot.qty), lot.name, UIKit.date_br(lot.bought), UIKit.money_short(InfraSystem.resale_value(sim, lot))], 13))
-		h.add_child(UIKit.button("Vender 1", func(): UIKit.act(sim.sell_gpus(lid, 1))))
-		card.add_child(h)
-	var erow := UIKit.hbox(10)
-	for e in sim.data.get_all("energy_contract"):
-		var eid: String = e.id
-		var b := UIKit.button(e.name, func(): UIKit.act(sim.sign_energy_contract(eid)), e.description)
-		b.disabled = eid == str(sim.state.energy.get("contract_id", ""))
-		erow.add_child(b)
-	card.add_child(erow)
-	return card.get_parent()

@@ -53,6 +53,8 @@ sim/                 Simulação (sem dependência de cena)
   telemetry/         TelemetryWriter: CSV por partida, uma linha por mês
   autoload/          EventBus, GameState, GameClock, Telemetry
 arte/blender/          Fonte das peças 3D (script do Blender)
+arte/som/              Fonte dos efeitos sonoros (sons.py, com numpy)
+assets/sons/          Efeitos em WAV
 assets/modelos/       Peças 3D em glTF, paleta, shader e catálogo (Pecas)
 mundo3d/             O campus 3D, que é a tela do jogo (só lê a simulação)
   planta_campus.gd   O que fica onde, calculado do estado; testável sem cena
@@ -66,6 +68,7 @@ ui/                  Interface por cima do campus, montada em código
   tutorial.gd        Card e contorno do tutorial por cima da tela
   vagas.gd           Escolha da área que o lab procura
   main.gd            Barra, dock, janelas, pendências, log, menu, rodada seed, fim de jogo
+  dia_lancamento.gd  Cena do lançamento de um modelo; sons.gd toca os efeitos
   etiquetas.gd       Plaquinhas presas aos lugares do campus
   editor_logo.gd    Editor da logo do lab, na nova partida e no card Construir
   construir.gd       Card do modo construção: catálogo, prédio, marca e móvel escolhido
@@ -77,9 +80,9 @@ ui/                  Interface por cima do campus, montada em código
   pendencias.gd      O que pede decisão agora, lido do estado
   colecao.gd         Conquistas do jogador em todas as partidas, em user://conquistas.cfg (fora do save)
   conquistas.gd      Cartões de conquista da aba e do menu; aviso_conquista.gd é o aviso na tela
-  preferencias.gd    Tamanho da interface e tela cheia, em user://interface.cfg (fora do save)
+  preferencias.gd    Tamanho da interface, tela cheia, volume e cena do lançamento, em user://interface.cfg (fora do save)
   panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
-  widgets/           LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio, TelaVertices (desenho da logo por vértices), LogoLab (logo dos labs) e BlockBar
+  widgets/           Peças do lançamento (FundoLancamento, PistaTeste, LetreiroAnimado, Jornal, Confete), LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio, TelaVertices (desenho da logo por vértices), LogoLab (logo dos labs) e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
   fontes/            Barlow e IBM Plex Mono (licença OFL)
   theme_tokens.gd    Lê e valida os tokens
@@ -248,10 +251,11 @@ Cinco empresas fictícias vendem compute, armazenamento e processamento de dados
 - **Armazenamento:** os primeiros 100 bi de tokens comprados cabem no lab. O excedente é cobrado sozinho no avulso da Tapajós.
 - **Processamento:** a cada mês leva o volume contratado até a qualidade da fornecedora, da pior fonte para a melhor. Conta por dia, como a cobrança.
 - **Relação (0 a 100):** cliente, conta-chave (35), parceiro (60) e estratégico (85) dão desconto, cota e visão dos lançamentos. Parceiro com contrato ativo recebe o benefício próprio dela. Ações: reunião, negociar, caso de sucesso e desenvolver a próxima geração juntos.
-- **Marca e história:** cada empresa tem logo em `assets/fornecedoras/<id>.svg` ([Figma](https://www.figma.com/design/2cu8ieWG5A5Z5Q7as1ERLK)) e história em `lore`, no mesmo JSON. O botão História vira o card na aba Fornecedoras. A história explica o porquê das regras, acontece antes de 2017 e não muda nenhum número.
+- **Telas:** o Compute tem uma sub-aba por pergunta. Visão geral (uso, divisão e avisos), GPUs e Dados (contratar), Contratos (travar preço e devolver), Fornecedoras (relação) e Datacenter próprio. As quatro do meio usam o mesmo desenho, lista à esquerda e detalhe à direita (`ListaEscolha`). `SupplierSystem.quote` faz a conta que aparece antes de assinar, e é a mesma da assinatura.
+- **Marca e história:** cada empresa tem logo em `assets/fornecedoras/<id>.svg` ([Figma](https://www.figma.com/design/2cu8ieWG5A5Z5Q7as1ERLK)) e história em `lore`, no mesmo JSON. O botão História mostra o texto na aba Fornecedoras. A história explica o porquê das regras, acontece antes de 2017 e não muda nenhum número.
 - **Contabilidade:** GPU fica na linha de compute; dados, reuniões e multas, na linha "Fornecedoras".
 
-**Save versão 26:** o aluguel antigo vira avulso da Tapajós, no mesmo preço.
+**Save versão 27:** o aluguel antigo vira avulso da Tapajós, no mesmo preço.
 
 
 ## Arquitetura
@@ -555,6 +559,35 @@ Com menos modelos, cada lançamento pesa mais, e o holofote cai entre um e outro
 
 **Save versão 4:** modelos de saves antigos ainda não lançados ficam prontos, e um treino em andamento perde o prazo mínimo.
 
+### Dia do lançamento
+
+![Veredito de um lançamento com recorde: logo do lab, raios e confete](docs/img/dia-do-lancamento.png)
+
+Lançar um modelo pela primeira vez para o relógio e abre uma cena em tela cheia, só de interface (`DiaLancamento`). Trocar o modelo da API por um já lançado não abre a cena.
+
+| Ato | O que se mexe |
+|---|---|
+| Abertura | O papel se abre em círculo sobre o campus, a rede neural liga da esquerda para a direita, a logo salta e o nome do modelo cai letra por letra |
+| Testes | Cada benchmark é uma corrida: a logo do lab corre até a nota e, se passa a do melhor rival, ela tomba |
+| Ranking | O modelo entra por baixo e troca de lugar com cada rival que passou. Se não passou nenhum, tenta e volta |
+| Veredito | Letras caindo e uma onda; em recorde, estreia ou marco, também raios, confete e fanfarra |
+| Balanço | O jornal chega girando, os rivais digitam e respondem, e os números sobem |
+
+- **A cena não muda regra nenhuma.** `ModelSystem.launch` aplica os efeitos como antes. `LaunchSystem` tira uma foto do estado antes, compara depois e devolve um relatório, que sai no sinal `Simulation.launched`. Por isso o bot, o save e o balanceamento ficaram iguais.
+- **É uma lista de passos com hora marcada.** Clique, Espaço ou Enter vão para o próximo ato; "Pular" ou Esc vão para o balanço. Pular roda os passos que faltam com as animações já no fim (`Tween.custom_step`), então o balanço é sempre o mesmo.
+- **Duração:** cerca de 18 segundos em recorde, estreia e marco, e 12 nos outros, que correm 1,5 vez mais rápido.
+- **O 3D para enquanto a cena cobre a tela** (`Viewport.disable_3d`), e volta na saída.
+- **As falas dos rivais** estão em `data/rivals/reacoes_lancamento.json`, por arquétipo e por humor: `antecipa` (o rival adiantou o próximo modelo por causa do seu), `passou` e `frente`. A data que aparece embaixo da fala é a real.
+- **Preferências:** no menu, em Configurações, ficam o volume e a chave que troca a cena por um aviso curto.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Cena na interface, sem palco no campus | Animação livre, sem peça 3D nem câmera; cabe em qualquer campus | A equipe não aparece comemorando |
+| Cena que para o relógio | O lançamento vira o ponto alto do ciclo | Interrompe quem joga rápido; por isso pula por ato, pula tudo e desliga |
+| Relatório só de leitura | Balanceamento e saves intactos | A cena não traz decisão nova além do atalho para o preço |
+| Falas em JSON, por arquétipo | Texto novo sem mexer em código | Com cerca de 15 lançamentos por partida, elas se repetem |
+| Sons gerados por script | Sem licença de terceiros, ajustáveis no código | Timbre mais simples que o de um som gravado |
+
 ### Pesquisa em profundidade: áreas, projetos com incerteza e árvore até 2030
 
 Etapa 4 do [plano de ritmo](docs/plano-ritmo-fase2.md). A árvore foi de 28 para 61 técnicas, de 2017 a 2030 (`data/techs/arvore_2030.json`), e ganhou três camadas. Números em `research` (`data/config/balance.json`).
@@ -777,17 +810,16 @@ Medido com o bot, 8 seeds e 96 meses, contra a main de antes deste épico:
 
 Até aqui todo compute era alugado na nuvem. Agora o lab pode construir um datacenter e comprar GPUs. As regras ficam em `InfraSystem` (`sim/systems/infra_system.gd`), os números em `data/compute/datacenters.json`, `data/compute/energia.json` e no bloco `infra` de `balance.json`.
 
-| Datacenter | Libera | Obra | Tempo | Energia | Custo fixo/mês |
-|---|---|---|---|---|---|
-| Sala de servidores | 2017 | $300 mil | 2 meses | 400 kW | $10 mil |
-| Datacenter pequeno | 2019 | $3 mi | 6 meses | 5.000 kW | $60 mil |
-| Campus | 2023 | $40 mi | 12 meses | 60.000 kW | $400 mil |
+| Datacenter | Libera | Obra | Tempo | Tamanho | Energia | Custo fixo/mês |
+|---|---|---|---|---|---|---|
+| Sala de servidores | 2017 | $300 mil | 2 meses | 8 x 6 m | 500 kW | $10 mil |
+| Datacenter pequeno | 2019 | $3 mi | 6 meses | 12 x 12 m | 6.000 kW | $60 mil |
+| Campus | 2023 | $40 mi | 12 meses | 20 x 24 m | 72.000 kW | $400 mil |
 
-- **Hardware próprio:** cada unidade custa 18 meses do aluguel da mesma GPU e fica presa à sua geração. Por mês, paga só manutenção (15% do aluguel), energia e o fixo do datacenter. A troca se paga em uns 22 meses, perto do intervalo entre gerações, então comprar é uma aposta: barato por mês, mas o caixa fica preso e a geração seguinte chega.
-- **Energia é limite e custo:** cada GPU consome kW (`power_kw` em `nuvem.json`). Só cabe o que a soma dos datacenters prontos aguenta. O preço sobe 5% ao ano.
+- **Hardware próprio:** cada unidade custa 18 meses do aluguel da mesma GPU e fica presa à sua geração. Por mês, paga só manutenção (15% do aluguel), energia e o fixo do datacenter. Chega de 1 a 4 meses depois da compra (ver "Datacenter montado à mão"). A troca se paga em uns 22 meses, perto do intervalo entre gerações, então comprar é uma aposta: barato por mês, mas o caixa fica preso e a geração seguinte chega.
+- **Energia é limite e custo:** cada GPU consome kW (`power_kw` em `nuvem.json`). Racks, refrigeração e rede dividem o limite de cada prédio. O preço sobe 5% ao ano.
 - **Contratos de energia:** mercado livre (preço do mês, oscila até 25%), contrato fixo (trava o preço com 10% a mais por 3 anos) ou renovável (30% a mais por 3 anos, dá reputação com público e governo). Contrato com prazo é compromisso: não dá para trocar antes de vencer. No fim do contrato volta ao mercado livre.
-- **Contabilidade:** obra e compra são investimento (capex). Saem do caixa no fechamento do mês, mas não entram na DRE de uma vez: o hardware deprecia em linha reta por 4 anos. Vender devolve o valor depreciado, com piso de 10%. O runway já desconta o que foi comprado no mês.
-- **Leituras para o 3D:** `power_capacity`, `power_used`, `owned_pflops`, `monthly_operating`, `depreciation`, `resale_value` e os datacenters com data de pronto ficam prontos para a camada 3D.
+- **Contabilidade:** obra e compra são investimento (capex). Saem do caixa no fechamento do mês, mas não entram na DRE de uma vez: o hardware deprecia em linha reta por 4 anos, a partir da chegada. No dia da compra, vender devolve tudo; depois, 85% do preço menos a idade, e 35% a menos a cada geração nova no mercado, com piso de 10%. O runway já desconta o que foi comprado no mês.
 
 | Escolha | Ganha | Paga |
 |---|---|---|
@@ -813,6 +845,44 @@ Medido com o bot, 8 seeds e 96 meses, contra a main de antes deste épico:
 - Energia hoje é pequena perto do aluguel. Ela pesa mais no campus e nas gerações mais novas.
 
 **Save versão 10:** saves antigos começam sem datacenter, sem hardware e no mercado livre de energia.
+
+### Datacenter montado à mão
+
+O prédio pronto é um salão vazio com uma grade de 1 m. Em **Construir, aba Datacenter**, o jogador põe racks, refrigeração, rede e transformador. As regras ficam em `RackSystem` (`sim/systems/rack_system.gd`), as peças em `data/compute/pecas_datacenter.json` e os números no bloco `infra` de `balance.json`.
+
+![Montagem do datacenter com a camada de calor](docs/img/datacenter-calor.png)
+
+| Peça | Faz | Paga |
+|---|---|---|
+| Rack (uma GPU) | Compute | Uma célula, mais um corredor livre na frente |
+| Refrigeração a ar | Tira 240 kW dos racks a até 3 células, no máximo 120 kW de cada um | O lugar de um rack e 40 kW |
+| Refrigeração líquida (2022) | Tira 1.500 kW, sem limite por rack | $900 mil e 60 kW |
+| Switch de treino | Liga 12 racks a até 4 células | O lugar de um rack |
+| Transformador (até 3 por prédio) | +15% da energia do prédio | O lugar de quatro racks |
+
+- **Calor:** rack sem refrigeração rende 40%; com parte dela, algo entre 40% e 100%. As gerações B-5 em diante passam de 120 kW, então pedem refrigeração líquida.
+- **Rede:** no treino, rack em rede rende 110% e rack solto rende 85%. Na inferência os dois rendem 100%, e a nuvem fica sempre em 100%. Quem só atende clientes não precisa de switch.
+- **Fila de entrega:** 4 meses no ano em que a geração sai, 2 no seguinte e 1 depois. Paga na encomenda; até chegar, o rack só reserva lugar e energia.
+- **Montar por mim:** arruma os racks em fileiras e compra a refrigeração que falta. Comprar pela aba Compute já faz isso. Não põe switch nem transformador, então treina pior que uma boa planta.
+- **Camada de calor:** com a aba aberta, cada rack ganha uma tampa verde (frio), amarela (morno) ou vermelha (quente), com uma, duas ou três barras. Com uma peça na mão, as tampas já mostram o resultado.
+
+Medido com o bot equilibrado, nas mesmas 16 seeds e 96 meses, contra a main de antes. O bot compra já montado e não usa switch:
+
+| Mediana | Antes | Depois |
+|---|---|---|
+| Sobreviventes | 16 de 16 | 16 de 16 |
+| Caixa no fim | $1.407 mi | $1.355 mi |
+| Participação de mercado | 18,4% | 20,3% |
+| GPUs próprias | 50 | 49 |
+
+Comparando seed com seed, o caixa final muda -0,9% na mediana.
+
+**Pontos de atenção:**
+- O switch é barato perto dos racks ($60 mil para 12 racks). Quem treina no próprio datacenter quase sempre vai querer um; o custo de verdade é o lugar na grade.
+- Uma compra de GPU recém-lançada passa meses sem render, então a nuvem continua sendo o caminho rápido.
+- Calor, rede e compute são recalculados só quando algo muda (ação, chegada de lote ou fim de obra), e o resultado fica guardado em cada prédio.
+
+**Save versão 26:** cada GPU já comprada ganha um rack, com refrigeração de graça. Se não couber tudo, o lab recebe um datacenter pequeno extra, para ninguém perder hardware. O extra também cobra custo fixo mensal.
 
 ### Produtos: chat, contratos enterprise, foco e apps
 

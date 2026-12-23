@@ -58,9 +58,11 @@ static func internal_pflops(sim: Simulation) -> float:
 	return total_pflops(sim) * internal_share(sim)
 
 
-## `training_share` divide o que sobra do trabalho interno.
+## `training_share` divide o que sobra do trabalho interno. A rede do datacenter
+## só muda o que o hardware próprio rende no treino.
 static func training_pflops(sim: Simulation) -> float:
-	return total_pflops(sim) * (1.0 - internal_share(sim)) * sim.state.training_share
+	var network := InfraSystem.owned_training_pflops(sim) - InfraSystem.owned_pflops(sim)
+	return (total_pflops(sim) + network) * (1.0 - internal_share(sim)) * sim.state.training_share
 
 
 static func inference_pflops(sim: Simulation) -> float:

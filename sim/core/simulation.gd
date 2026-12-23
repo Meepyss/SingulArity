@@ -19,6 +19,8 @@ signal changed
 signal notified(entry: Dictionary)
 ## Saiu uma conquista. def = item de data/achievements.
 signal achieved(def: Dictionary)
+## Um modelo do jogador estreou. report = LaunchSystem.relatorio().
+signal launched(report: Dictionary)
 ## A partida terminou (falência). Os detalhes estão em state.game_over.
 signal game_over(info: Dictionary)
 
@@ -93,6 +95,7 @@ func _connect_clock() -> void:
 func _on_day_passed(date: SimDate) -> void:
 	if state.is_game_over():
 		return
+	RackSystem.tick_day(self)
 	FinanceSystem.accrue_day(self, date)
 	AutomationSystem.tick_day(self)
 	AuditSystem.tick_day(self)
@@ -184,6 +187,8 @@ func _update_summary() -> void:
 		"supplier_contracts": (state.clusters + state.supply_contracts).filter(SupplierSystem.is_term).size(),
 		"supplier_relation_max": state.suppliers.values().reduce(func(a, st): return maxf(a, float(st.relation)), 0.0),
 		"supplier_partners": state.suppliers.keys().filter(func(id): return SupplierSystem.has_perk(self, id)).size(),
+		"dc_cooling": RackSystem.average(self, "cool"),
+		"dc_linked": RackSystem.average(self, "net"),
 		"wishes_done": state.employees.filter(func(e): return str(e.get("wish_done", "")) != "").size(),
 	}
 
@@ -266,6 +271,7 @@ func _plus_days(days: int) -> String:
 
 func _done(err: String) -> String:
 	if err == "":
+		RackSystem.refresh(self)
 		CampusSystem.refresh(self)
 		TeamSystem.refresh(self)
 		_update_summary()
@@ -362,6 +368,20 @@ func sell_gpus(lot_id: String, qty: int = 0) -> String:
 
 func sign_energy_contract(contract_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else InfraSystem.sign_contract(self, contract_id))
+
+# Datacenter montado à mão.
+
+func place_rack_item(dc_id: String, item_id: String, x: int, z: int, rot: int = 0) -> String:
+	return _done(_blocked() if _blocked() != "" else RackSystem.place(self, dc_id, item_id, x, z, rot))
+
+func move_rack_item(uid: String, dc_id: String, x: int, z: int, rot: int) -> String:
+	return _done(_blocked() if _blocked() != "" else RackSystem.move(self, uid, dc_id, x, z, rot))
+
+func sell_rack_item(uid: String) -> String:
+	return _done(_blocked() if _blocked() != "" else RackSystem.sell(self, uid))
+
+func tidy_datacenter(dc_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else RackSystem.tidy(self, dc_id))
 
 # Campus: construir e personalizar.
 
@@ -505,7 +525,13 @@ func cancel_training() -> String:
 ## `open_weights`: lança já com pesos abertos (mesmo efeito de liberar depois,
 ## mas sem a cobrança de filosofias abertas por lançamento fechado).
 func launch_model(model_id: String, open_weights: bool = false, override: bool = false) -> String:
-	return _done(_blocked() if _blocked() != "" else ModelSystem.launch(self, model_id, open_weights, override))
+	# Lançar de novo só troca o modelo que está na API: não é dia de lançamento.
+	var estreia: bool = not state.get_model(model_id).get("launched", true)
+	var antes := LaunchSystem.antes(self) if estreia else {}
+	var err := _done(_blocked() if _blocked() != "" else ModelSystem.launch(self, model_id, open_weights, override))
+	if err == "" and estreia:
+		launched.emit(LaunchSystem.relatorio(self, model_id, antes, open_weights))
+	return err
 
 func red_team_model(model_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else ModelSystem.red_team(self, model_id))

@@ -25,7 +25,8 @@ func _gpu() -> bool:
 	return kind == SupplierSystem.COMPUTE
 
 
-func montar() -> Control:
+## `topo` fica sobre a lista, para o pedido começar no alto da tela.
+func montar(topo: Control = null) -> Control:
 	var ofertas := _ofertas()
 	if ofertas.is_empty():
 		var vazio := UIKit.card()
@@ -34,7 +35,11 @@ func montar() -> Control:
 	if not ofertas.any(func(o): return o.id == _oferta):
 		_oferta = ofertas[0].id
 	var atual: Dictionary = ofertas.filter(func(o): return o.id == _oferta)[0]
-	return ListaEscolha.com_detalhe(_lista(ofertas), _pedido(atual))
+	var esquerda := UIKit.vbox(12)
+	if topo != null:
+		esquerda.add_child(topo)
+	esquerda.add_child(_lista(ofertas))
+	return ListaEscolha.com_detalhe(esquerda, _pedido(atual))
 
 
 ## Da melhor compra para a pior: menor custo por PFLOPS ou por bi de tokens.
@@ -86,7 +91,7 @@ func _lista(ofertas: Array) -> Control:
 		match kind:
 			SupplierSystem.COMPUTE:
 				var cota := SupplierSystem.quota_left(sim, sid)
-				celulas += [SupplierSystem.short_gpu(o.gpu), UIKit.num(o.rende, 2 if o.rende < 1.0 else 1), UIKit.money(o.preco), UIKit.money(o.por),
+				celulas += [SupplierSystem.short_gpu(o.gpu), UIKit.num(o.rende, 2 if o.rende < 1.0 else 1), UIKit.money(roundf(o.preco)), UIKit.money(roundf(o.por)),
 					UIKit.muted("sem limite") if cota < 0 else UIKit.label("mais %d" % cota, 14, UIKit.WARN if cota == 0 else UIKit.TEXT)]
 			SupplierSystem.STORAGE:
 				celulas.append(UIKit.preco(o.preco))

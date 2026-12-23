@@ -10,7 +10,7 @@ Tarefas de desenvolvimento em Godot 4, por fase. O porquê de cada escolha do Ro
 - **Fases 0 e 1:** concluídas, menos ter várias equipes da mesma função.
 - **Fase 2:** todos os épicos principais estão no jogo, inclusive os modelos que substituem as equipes. Sobram complementos, marcados com `[ ]`.
 - **Fase 3:** começou. Já tem menu inicial, tutorial, glossário e cinco finais.
-- **Fase 4:** o campus 3D é a tela do jogo, e o jogador compra prédio e móveis. Faltam paredes e salas, e o datacenter ainda se monta sozinho.
+- **Fase 4:** o campus 3D é a tela do jogo, e o jogador compra prédio e móveis. Faltam paredes e salas. O datacenter já se monta à mão.
 - **Em andamento:** acabamento da interface (tipografia e bloco "Situação do lab"), na Fase 3.
 
 ## Pilares de design
@@ -124,13 +124,14 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 - [x] Construir datacenter próprio: investimento alto, custo mensal menor, tempo de obra (só a regra na simulação; a construção física em 3D é da Fase 4)
 - [x] Energia como custo e limite, com contratos de fornecimento
 - [x] Gerações de GPU que destravam com o tempo (já existiam como ofertas da nuvem por ano; agora o hardware comprado fica preso à geração e deprecia)
-- [ ] Construção física do datacenter no mundo 3D (Fase 4), usando as leituras prontas do `InfraSystem`
+- [x] Construção física do datacenter no mundo 3D (Fase 4)
 - [ ] Escassez de GPUs da geração nova (fila de entrega) e eventos de preço de energia
 
 ### Fornecedoras e contratos
 
 - [x] Cinco fornecedoras de compute, armazenamento e processamento de dados
 - [x] Contratos avulsos, de 12 e 36 meses, com multa, exclusividade e crises de oferta
+- [x] Compute em seis abas, com a conta do contrato antes de assinar
 - [x] Logo e história de cada fornecedora, com o arquivo editável no Figma
 - [x] Tecnologia das fornecedoras evolui, com datas e desempenho próprios por partida
 - [x] Relacionamento com níveis, benefícios e ações
@@ -316,9 +317,21 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Dispensar sugestões e escolher o que pausa o jogo, por tipo de aviso
 - [ ] Teste de usabilidade com 3 a 5 pessoas que nunca viram o jogo, nos primeiros 20 minutos
 - [x] Ícones da interface
-- [ ] Áudio: efeitos e música
+- [ ] Áudio: efeitos e música (os efeitos do dia do lançamento já existem; faltam os do resto do jogo e a música)
 - [ ] Localização em português e inglês
 - [ ] Build e publicação (itch.io para testes, Steam depois)
+
+### Emoção: perigo, surpresa e recompensa
+
+Pedido do Rodrigo em 22/12/2026, a partir da análise do que falta para o jogo prender mais. Medido com o bot em 18 partidas até 2030: nenhum mês no vermelho, 42 decisões de calendário vindas de só 5 eventos, e lançar um modelo era só um botão. A ordem abaixo é a de entrega.
+
+- [x] **1. Dia do lançamento:** cena animada na interface, com benchmarks em corrida, subida no ranking, reação da imprensa e dos rivais, balanço do que mudou e os primeiros sons do jogo. Curta e pulável, porque são uns 15 lançamentos por partida
+- [ ] **2. Dinheiro que aperta:** apostas grandes que comprometem o caixa e rivais que tomam clientes. Pede rodada de balanceamento com o bot, antes e depois. Antes de mexer, fazer o teste de usabilidade com 3 a 5 pessoas (Fase 3)
+- [ ] **3. Histórias inesperadas:** 30 a 40 eventos sorteados, com consequência meses depois e ligados às pessoas do lab. O jogador precisa ver a causa, para a sorte não parecer injusta
+- [ ] **4. Rival pessoal:** um lab que provoca, copia e disputa os marcos com o jogador, com limite de aparições para não cansar
+- [ ] **5. Cenários e final melhor:** começos diferentes, linha do tempo da partida na tela final e os finais de dominância de mercado e código aberto (itens da Fase 3). Só compensa depois do 2 e do 3
+- [ ] Marco menor antes do primeiro modelo: hoje ele sai depois de cerca de 1 hora em 1x
+- [ ] Criação de produtos em fases (protótipo, beta, lançamento), depois do item 2
 
 ## Fase 4: mundo em 3D, escritório e datacenter
 
@@ -408,10 +421,11 @@ O que evitar, para não virar cópia:
 Depende do épico "Compute avançado" da Fase 2: o custo, a energia e o prazo da obra ficam na simulação. Aqui entra a construção física e as escolhas de engenharia.
 
 - [ ] Comprar terreno para datacenter, com preço de energia, clima e risco regulatório por local
-- [ ] Montar à mão os racks de GPU por geração, com consumo, calor e taxa de falha
+- [x] Montar à mão os racks de GPU por geração, com consumo e calor
+- [ ] Taxa de falha dos racks e manutenção
 - [ ] Rede elétrica: subestação, contrato de energia, geradores de backup e energia renovável (custo maior, reputação melhor)
-- [ ] Refrigeração a ar ou líquida, que limita a densidade de racks e o custo
-- [ ] Rede interna (switches, cabeamento) que afeta a eficiência do treino distribuído
+- [x] Refrigeração a ar ou líquida, que limita a densidade de racks e o custo
+- [x] Rede interna (switches) que afeta a eficiência do treino distribuído
 - [ ] Obra com etapas visíveis e expansão por módulos
 
 ### Câmera e interface

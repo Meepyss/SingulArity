@@ -50,7 +50,20 @@ const SCHEMAS := {
 		"build_cost": TYPE_FLOAT,
 		"build_months": TYPE_FLOAT,
 		"power_kw": TYPE_FLOAT,
+		"width": TYPE_FLOAT,
+		"depth": TYPE_FLOAT,
 		"monthly_fixed": TYPE_FLOAT,
+	},
+	"dc_item": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"piece": TYPE_STRING,
+		"width": TYPE_FLOAT,
+		"depth": TYPE_FLOAT,
+		"price": TYPE_FLOAT,
+		"unlock_year": TYPE_FLOAT,
+		"power_kw": TYPE_FLOAT,
 	},
 	"office": {
 		"id": TYPE_STRING,
@@ -342,6 +355,12 @@ const SCHEMAS := {
 		"value": TYPE_FLOAT,
 		"description": TYPE_STRING,
 	},
+	"launch_reaction": {
+		"id": TYPE_STRING,
+		"archetype": TYPE_STRING,
+		"mood": TYPE_STRING,
+		"text": TYPE_STRING,
+	},
 	"headline": {
 		"id": TYPE_STRING,
 		"kind": TYPE_STRING,
@@ -416,6 +435,8 @@ const SCHEMAS := {
 ## Campos opcionais: só checa o tipo quando o campo existe.
 const OPTIONAL := {
 	"gpu": {"power_kw": TYPE_FLOAT},
+	"dc_item": {"cooling_kw": TYPE_FLOAT, "cooling_kind": TYPE_STRING, "reach": TYPE_FLOAT, "ports": TYPE_FLOAT,
+		"power_share": TYPE_FLOAT, "max_per_building": TYPE_FLOAT},
 	"campus_item": {"unlock_year": TYPE_FLOAT, "seat": TYPE_BOOL, "walkable": TYPE_BOOL, "productivity": TYPE_FLOAT,
 		"comfort": TYPE_FLOAT, "serves": TYPE_FLOAT,
 		"review": TYPE_FLOAT, "agents": TYPE_FLOAT, "tech": TYPE_STRING},
@@ -474,6 +495,7 @@ const HEADLINE_KINDS := ["launch", "record", "paper", "open_weights", "milestone
 	"event_fail", "threshold_gain", "threshold_loss", "rival_bankrupt", "philosophy", "rival_launch",
 	"rival_record", "rival_paper", "partnership", "incident", "rival_incident"]
 const CAMPUS_CATEGORIES := ["mesa", "convivio", "trabalho", "marca", "conquista"]
+const COOLING_KINDS := ["ar", "liquida"]
 const ACHIEVEMENT_CATEGORIES := ["modelos", "pesquisa", "negocio", "pessoas", "infra", "seguranca", "desafios", "finais"]
 ## O que uma fornecedora vende, com os campos de cada serviço, e o benefício de parceira.
 const SUPPLIER_SERVICES := {
@@ -641,6 +663,11 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 		"supply_crisis":
 			if SimDate.from_iso(str(item.start) + "-01") == null:
 				errors.append("%s: \"start\" deve ser AAAA-MM" % source)
+		"dc_item":
+			if item.has("cooling_kw"):
+				_check_value(item.get("cooling_kind", ""), COOLING_KINDS, source, "cooling_kind")
+			if (item.has("cooling_kw") or item.has("ports")) and not item.has("reach"):
+				errors.append("%s: item \"%s\" precisa de \"reach\"" % [source, item.id])
 		"campus_item":
 			_check_value(item.category, CAMPUS_CATEGORIES, source, "category")
 			if (item.has("comfort") or item.has("productivity") or item.has("review")) and not item.get("seat", false) and not item.has("serves"):
@@ -649,6 +676,8 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 			_check_achievement(item, source)
 		"incident":
 			_check_incident(item, source)
+		"launch_reaction":
+			_check_value(item.mood, LaunchSystem.HUMORES, source, "mood")
 		"headline":
 			_check_value(item.tone, HEADLINE_TONES, source, "tone")
 			_check_value(item.kind, HEADLINE_KINDS, source, "kind")
@@ -751,6 +780,10 @@ func _validate_strategy_references() -> void:
 				errors.append("ramo \"%s\" exclui \"%s\", mas não o contrário" % [id, ex])
 	var archetypes: Dictionary = _items.get("rival_archetype", {})
 	if not archetypes.is_empty():
+		var reactions: Dictionary = _items.get("launch_reaction", {})
+		for id in reactions:
+			if not archetypes.has(reactions[id].archetype):
+				errors.append("reação \"%s\": arquétipo \"%s\" não existe" % [id, reactions[id].archetype])
 		for id in archetypes:
 			for b in archetypes[id].branch_preferences:
 				if not branches.has(b):

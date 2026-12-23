@@ -4,8 +4,8 @@ extends VBoxContainer
 ## e o móvel escolhido no campus. Quem desenha a prévia e sabe onde o cursor
 ## está é o Campus; quem compra é a Simulation.
 
-const ABAS := [["mesa", "Mesas"], ["convivio", "Convívio"], ["trabalho", "Trabalho"], ["conquista", "Conquistas"], ["predio", "Prédio"], ["marca", "Marca"]]
-const ALTURA_LISTA := 372.0
+const ABAS := [["mesa", "Mesas"], ["convivio", "Convívio"], ["trabalho", "Trabalho"], ["conquista", "Conquistas"], ["datacenter", "Datacenter"], ["predio", "Prédio"], ["marca", "Marca"]]
+const ALTURA_LISTA := 338.0
 
 var _campus: Campus
 var _aba := "mesa"
@@ -34,8 +34,13 @@ func refazer() -> void:
 	var altura := _rolagem.scroll_vertical if is_instance_valid(_rolagem) and _rolagem.get_meta("aba") == _aba else 0
 	UIKit.clear(self)
 	var sim := GameState.sim
+	_campus.mostrar_calor(_aba == "datacenter")
 	if not CampusSystem.find_item(sim, _movel).is_empty():
 		_ficha(sim)
+		return
+	if not RackSystem.find_item(sim, _movel).is_empty():
+		_campus.mostrar_calor(true)
+		_ficha_datacenter(sim)
 		return
 	_movel = ""
 	var abas := GridContainer.new()
@@ -62,6 +67,8 @@ func refazer() -> void:
 	match _aba:
 		"predio":
 			_predio(sim, lista)
+		"datacenter":
+			_datacenter(sim, lista)
 		"marca":
 			_marca(sim, lista)
 			_itens(sim, lista)
@@ -85,12 +92,21 @@ func _trocar_aba(id: String) -> void:
 func encerrar() -> void:
 	_movel = ""
 	_campus.soltar()
+	_campus.mostrar_calor(false)
 
 
 # --- Catálogo ---------------------------------------------------------------------
 
 ## O que o item faz, em uma linha.
 static func efeito(def: Dictionary) -> String:
+	if def.get("rack", false):
+		return "%s PF · %s kW" % [UIKit.num(def.pflops), UIKit.num(def.power_kw, 0)]
+	if def.has("cooling_kw"):
+		return "esfria %s kW ao redor · gasta %s kW" % [UIKit.num(def.cooling_kw, 0), UIKit.num(def.power_kw, 0)]
+	if def.has("ports"):
+		return "liga %d racks · gasta %s kW" % [int(def.ports), UIKit.num(def.power_kw, 0)]
+	if def.has("power_share"):
+		return "+%s de energia no prédio" % UIKit.pct(def.power_share, 0)
 	var partes := []
 	if def.has("comfort"):
 		partes.append("conforto +%s" % UIKit.num(float(def.comfort)))
@@ -115,7 +131,8 @@ func _itens(sim: Simulation, lista: VBoxContainer) -> void:
 
 
 func _linha(sim: Simulation, def: Dictionary) -> Control:
-	var motivo := CampusSystem.block_reason(sim, def.id)
+	var no_datacenter := RackSystem.is_dc_item(sim, def.id)
+	var motivo := RackSystem.block_reason(sim, def.id) if no_datacenter else CampusSystem.block_reason(sim, def.id)
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.toggle_mode = true
@@ -134,7 +151,7 @@ func _linha(sim: Simulation, def: Dictionary) -> Control:
 	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	textos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	textos.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tem: int = sim.state.campus.items.filter(func(i): return i.item_id == def.id).size()
+	var tem := _todos(sim).filter(func(i): return i.item_id == def.id).size()
 	textos.add_child(UIKit.wrap(def.name, 13, UIKit.TEXT))
 	textos.add_child(UIKit.wrap(motivo if motivo != "" else efeito(def), 12, UIKit.ON_PRESSED if b.button_pressed else UIKit.MUTED))
 	var preco := "grátis" if int(def.price) == 0 else UIKit.money(def.price)
@@ -162,9 +179,11 @@ func colocar() -> Dictionary:
 	if p.erro != "":
 		return {"erro": p.erro, "preco": 0}
 	if p.movendo != "":
-		var erro := sim.move_item(p.movendo, p.x, p.z, p.rot)
+		var erro := sim.move_item(p.movendo, p.x, p.z, p.rot) if p.dc == "" else sim.move_rack_item(p.movendo, p.dc, p.x, p.z, p.rot)
 		_campus.soltar()
 		return {"erro": erro, "preco": 0}
+	if p.dc != "":
+		return {"preco": int(RackSystem.def_of(sim, p.item_id).price), "erro": sim.place_rack_item(p.dc, p.item_id, p.x, p.z, p.rot)}
 	var def := sim.data.get_item("campus_item", p.item_id)
 	var err := sim.buy_item(p.item_id, p.x, p.z, p.rot)
 	# Continua na mão para pôr outro igual, menos o que só existe uma vez.
@@ -173,16 +192,29 @@ func colocar() -> Dictionary:
 	return {"erro": err, "preco": int(def.price)}
 
 
+## Tudo o que foi posto no escritório e nos datacenters.
+static func _todos(sim: Simulation) -> Array:
+	var r: Array = sim.state.campus.items.duplicate()
+	for dc in sim.state.datacenters:
+		r.append_array(dc.items)
+	return r
+
+
 ## Devolve a última compra, se foi hoje: o dinheiro volta inteiro.
 func desfazer() -> void:
 	var sim := GameState.sim
-	var itens: Array = sim.state.campus.items
-	if itens.is_empty() or str(itens[-1].bought) != sim.clock.date.to_iso() or int(itens[-1].paid) == 0:
+	var ultimo := {}
+	for it in _todos(sim):
+		# O número do id cresce a cada compra, no escritório ou no datacenter.
+		if str(it.bought) == sim.clock.date.to_iso() and int(it.paid) > 0 and (ultimo.is_empty() or int(it.id) > int(ultimo.id)):
+			ultimo = it
+	if ultimo.is_empty():
 		EventBus.notify.emit("Nada para desfazer hoje. Clique num móvel para vender.", "info")
 		return
-	var nome: String = CampusSystem.def_of(sim, itens[-1]).name
-	if UIKit.act(sim.sell_item(itens[-1].id)):
-		EventBus.notify.emit("Compra desfeita: %s. O dinheiro voltou inteiro." % str(nome).to_lower(), "info")
+	var no_datacenter := RackSystem.is_dc_item(sim, ultimo.item_id)
+	var nome: String = (RackSystem.def_of(sim, ultimo.item_id) if no_datacenter else CampusSystem.def_of(sim, ultimo)).name
+	if UIKit.act(sim.sell_rack_item(ultimo.id) if no_datacenter else sim.sell_item(ultimo.id)):
+		EventBus.notify.emit("Compra desfeita: %s. O dinheiro voltou inteiro." % nome.to_lower(), "info")
 
 
 func _mobiliar(sim: Simulation, lista: VBoxContainer) -> void:
@@ -200,6 +232,71 @@ func _conforto(sim: Simulation, lista: VBoxContainer) -> void:
 	var esperado := CampusSystem.comfort_expected(sim)
 	lista.add_child(Glossary.label("Conforto %s · a equipe espera %s" % [UIKit.num(tem), UIKit.num(esperado)], "conforto", 13,
 		UIKit.GOOD if tem >= esperado else UIKit.WARN))
+
+
+# --- Datacenter -------------------------------------------------------------------
+
+func _datacenter(sim: Simulation, lista: VBoxContainer) -> void:
+	var prontos := RackSystem.ready_dcs(sim)
+	if prontos.is_empty():
+		var obras: Array = sim.state.datacenters
+		lista.add_child(UIKit.wrap("Nenhum datacenter ainda. A obra começa na aba Compute." if obras.is_empty()
+			else "Em obra até %s. Depois é só montar aqui." % UIKit.date_br(obras[0].ready), 13, UIKit.TEXT))
+	for dc in prontos:
+		lista.add_child(_resumo_datacenter(sim, dc))
+	var pecas := ComputeSystem.available_offers(sim).slice(-3)
+	pecas.reverse()
+	for g in pecas:
+		lista.add_child(_linha(sim, RackSystem.def_of(sim, g.id)))
+	for def in sim.data.get_all("dc_item"):
+		lista.add_child(_linha(sim, def))
+
+
+func _resumo_datacenter(sim: Simulation, dc: Dictionary) -> Control:
+	var c := UIKit.card(dc.name)
+	var usa := RackSystem.used_kw(sim, dc)
+	var cabe := RackSystem.capacity_kw(sim, dc)
+	c.add_child(Glossary.label("%s de %s kW · %s PF" % [UIKit.num(usa, 0), UIKit.num(cabe, 0), UIKit.num(dc.out.pflops)], "energia_datacenter", 12))
+	c.add_child(UIKit.progress(usa, cabe))
+	var racks := RackSystem.racks(sim, dc)
+	if racks.is_empty():
+		return c.get_parent()
+	var quentes := racks.filter(func(it): return float(it.cool) < 0.995).size()
+	var ligados := racks.filter(func(it): return it.net).size()
+	c.add_child(Glossary.label("✓ Todos os racks frios" if quentes == 0 else "▲ %d de %d racks quentes" % [quentes, racks.size()], "calor_racks", 12,
+		UIKit.GOOD if quentes == 0 else UIKit.WARN))
+	c.add_child(Glossary.label("%d de %d racks em rede" % [ligados, racks.size()], "rede_treino", 12))
+	c.add_child(UIKit.button("Montar por mim", _confirmar_montagem.bind(dc), "Arruma os racks em fileiras e compra a refrigeração que falta"))
+	return c.get_parent()
+
+
+func _confirmar_montagem(dc: Dictionary) -> void:
+	var sim := GameState.sim
+	var conta := RackSystem.tidy_quote(sim, dc.id)
+	if conta.erro != "":
+		UIKit.act(conta.erro)
+		return
+	UIKit.confirm("Montar %s?" % str(dc.name).to_lower(), "Os racks mudam de lugar, em fileiras com corredor. %s A rede continua por sua conta." % [
+		"Nada a comprar." if conta.custo == 0 else "A refrigeração que falta custa %s." % UIKit.money(conta.custo)], "Montar",
+		func(): UIKit.act(GameState.sim.tidy_datacenter(dc.id)))
+
+
+func _ficha_datacenter(sim: Simulation) -> void:
+	var it := RackSystem.find_item(sim, _movel)
+	var def := RackSystem.def_of(sim, it.item_id)
+	_topo(sim, def)
+	add_child(UIKit.wrap(def.description, 13))
+	if it.lot != "":
+		if it.on:
+			var rende := RackSystem.performance(sim, it)
+			add_child(Glossary.label("✓ Frio, rende tudo" if it.cool >= 0.995 else "▲ Quente: rende %s" % UIKit.pct(rende, 0), "calor_racks", 13,
+				UIKit.GOOD if it.cool >= 0.995 else UIKit.WARN))
+			add_child(Glossary.label("✓ Em rede para treinar" if it.net else "Fora da rede: treina pior", "rede_treino", 13, UIKit.GOOD if it.net else UIKit.MUTED))
+		else:
+			add_child(Glossary.label("Chega em %s" % UIKit.date_br(RackSystem.lot_of(sim, it).arrives), "fila_entrega", 13, UIKit.TEXT))
+	var valor := RackSystem.sale_value(sim, it)
+	var uid: String = it.id
+	_acoes(it, "Vender por %s" % UIKit.money(valor) if valor > 0 else "Remover", func(): UIKit.act(GameState.sim.sell_rack_item(uid)))
 
 
 # --- Prédio -----------------------------------------------------------------------
@@ -283,19 +380,14 @@ func _opcao(sim: Simulation, chave: String, o: Dictionary) -> Control:
 func escolher_movel(id: String) -> void:
 	_soltar_campo()
 	_movel = id
+	if not RackSystem.find_item(GameState.sim, id).is_empty():
+		_aba = "datacenter"
 
 
 func _ficha(sim: Simulation) -> void:
 	var it := CampusSystem.find_item(sim, _movel)
 	var def := CampusSystem.def_of(sim, it)
-	var topo := UIKit.hbox(8)
-	topo.add_child(Miniatura.new(sim, def))
-	var textos := UIKit.vbox(0)
-	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	textos.add_child(UIKit.wrap(def.name, 16, UIKit.TEXT))
-	textos.add_child(UIKit.wrap(efeito(def), 12))
-	topo.add_child(textos)
-	add_child(topo)
+	_topo(sim, def)
 	add_child(UIKit.wrap(def.description, 13))
 	if def.category == CampusSystem.AWARD:
 		add_child(UIKit.wrap("Conquistado em %s." % UIKit.date_br(sim.state.achievements[AchievementSystem.of_item(sim, def.id).id]), 13, UIKit.TEXT))
@@ -305,14 +397,30 @@ func _ficha(sim: Simulation) -> void:
 		_quem_senta(sim, it)
 	elif def.has("agents"):
 		_equipe_da_estacao(sim, it)
-	var acoes := UIKit.hbox(6)
 	var uid: String = it.id
-	var mover := UIKit.button("Mover", func(): _campus.segurar(it.item_id, int(it.rot), uid), "Depois clique no lugar novo; R gira")
+	var valor := CampusSystem.sale_value(sim, it)
+	_acoes(it, "Guardar" if def.category == CampusSystem.AWARD else ("Vender por %s" % UIKit.money(valor) if valor > 0 else "Remover"),
+		func(): UIKit.act(GameState.sim.sell_item(uid)))
+
+
+func _topo(sim: Simulation, def: Dictionary) -> void:
+	var topo := UIKit.hbox(8)
+	topo.add_child(Miniatura.new(sim, def))
+	var textos := UIKit.vbox(0)
+	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	textos.add_child(UIKit.wrap(def.name, 16, UIKit.TEXT))
+	textos.add_child(UIKit.wrap(efeito(def), 12))
+	topo.add_child(textos)
+	add_child(topo)
+
+
+## Mover, vender e voltar ao catálogo.
+func _acoes(it: Dictionary, texto_venda: String, ao_vender: Callable) -> void:
+	var acoes := UIKit.hbox(6)
+	var mover := UIKit.button("Mover", func(): _campus.segurar(it.item_id, int(it.rot), it.id), "Depois clique no lugar novo; R gira")
 	mover.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acoes.add_child(mover)
-	var valor := CampusSystem.sale_value(sim, it)
-	var vender := UIKit.button("Guardar" if def.category == CampusSystem.AWARD else ("Vender por %s" % UIKit.money(valor) if valor > 0 else "Remover"),
-		func(): UIKit.act(GameState.sim.sell_item(uid)))
+	var vender := UIKit.button(texto_venda, ao_vender)
 	vender.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acoes.add_child(vender)
 	add_child(acoes)

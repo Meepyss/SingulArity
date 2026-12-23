@@ -36,8 +36,7 @@ func linha(id: String, celulas: Array, escolhida: bool, dica: String = "") -> vo
 		l.mouse_exited.connect(func(): l.add_theme_stylebox_override("panel", normal))
 	l.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			l.accept_event()
-			_ao_escolher.call_deferred(id))
+			_ao_escolher.call(id))
 	add_child(l)
 
 
@@ -58,9 +57,10 @@ func _linha(celulas: Array, fundo: StyleBox) -> PanelContainer:
 				c.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			elif c is BoxContainer:
 				c.alignment = BoxContainer.ALIGNMENT_END
-		# O clique é da linha: só o que tem dica própria segura o mouse.
-		if c.mouse_filter == Control.MOUSE_FILTER_STOP and not c is BaseButton:
-			c.mouse_filter = Control.MOUSE_FILTER_PASS
+		# O clique é da linha: uma barra no meio dela não pode segurá-lo.
+		for filho in [c] + c.find_children("*", "Control", true, false):
+			if filho.mouse_filter == Control.MOUSE_FILTER_STOP and not filho is BaseButton and not filho is Label:
+				filho.mouse_filter = Control.MOUSE_FILTER_PASS
 		h.add_child(c)
 	painel.add_child(h)
 	return painel

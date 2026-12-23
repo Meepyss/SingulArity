@@ -23,7 +23,8 @@ func montar(onde: Control) -> void:
 		onde.add_child(vazio.get_parent())
 		return
 	if not todos.any(func(c): return c.id == _aberto):
-		_aberto = todos[0].id
+		var primeiros: Array = GRUPOS.map(func(g): return _ordenados(g[0])).filter(func(l): return not l.is_empty())
+		_aberto = primeiros[0][0].id
 	onde.add_child(_kpis(todos))
 	onde.add_child(ListaEscolha.com_detalhe(_lista(), _detalhe(SupplierSystem.find_row(sim, _aberto)), 380.0))
 
@@ -57,19 +58,25 @@ func _lista() -> Control:
 		_aberto = id
 		painel.rebuild())
 	for g in GRUPOS:
-		var linhas: Array = SupplierSystem.rows(sim, g[0]).duplicate()
+		var linhas := _ordenados(g[0])
 		if linhas.is_empty():
 			continue
-		linhas.sort_custom(func(a, b): return int(a.monthly_cost) > int(b.monthly_cost))
 		lista.grupo(g[1])
 		for c in linhas:
 			var quem := UIKit.hbox(8)
 			quem.add_child(Icones.fornecedora(c.supplier_id, 22))
 			quem.add_child(UIKit.label(SupplierSystem.get_def(sim, c.supplier_id).name, 14))
-			lista.linha(c.id, [quem, entrega(sim, c), UIKit.money(SupplierSystem.row_cost(sim, c)),
+			lista.linha(c.id, [quem, entrega(sim, c), UIKit.money(roundf(SupplierSystem.row_cost(sim, c))),
 				UIKit.label("Até %s" % UIKit.date_br(c.until), 14) if SupplierSystem.is_term(c) else UIKit.muted("Avulso", 14)], c.id == _aberto)
 	card.add_child(lista)
 	return card.get_parent()
+
+
+## Do mais caro para o mais barato.
+func _ordenados(kind: String) -> Array:
+	var linhas: Array = SupplierSystem.rows(painel.sim, kind).duplicate()
+	linhas.sort_custom(func(a, b): return int(a.monthly_cost) > int(b.monthly_cost))
+	return linhas
 
 
 static func entrega(sim: Simulation, c: Dictionary) -> String:
@@ -94,7 +101,7 @@ func _detalhe(c: Dictionary) -> Control:
 	card.add_child(ListaEscolha.par("Preço travado até" if SupplierSystem.is_term(c) else "Preço", UIKit.date_br(c.until) if SupplierSystem.is_term(c) else "muda com o mercado"))
 	if bool(c.get("exclusive", false)):
 		card.add_child(ListaEscolha.par("Exclusividade", "sim"))
-	card.add_child(ListaEscolha.par("Por mês", UIKit.money(SupplierSystem.row_cost(sim, c)), UIKit.TEXT, true))
+	card.add_child(ListaEscolha.par("Por mês", UIKit.money(roundf(SupplierSystem.row_cost(sim, c))), UIKit.TEXT, true))
 
 	if not SupplierSystem.is_term(c):
 		card.add_child(ListaEscolha.trecho("Travar o preço"))

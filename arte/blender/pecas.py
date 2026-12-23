@@ -1591,6 +1591,113 @@ def base_escultura():
     caixa((1.3, 1.3, 0.24), (0, 0, 0.28), "parede_topo", 0.03)
 
 
+# --- Datacenter montado à mão -------------------------------------------------
+# O tamanho no grid de cada peça está em data/compute/pecas_datacenter.json. A
+# silhueta diz o que ela é, porque de longe todas são armários.
+
+def dc_ar():
+    """Climatizador: armário claro com dois ventiladores na frente."""
+    caixa((0.92, 0.88, 1.7), (0, 0.03, 0.88), "parede_topo", 0.04)
+    caixa((0.84, 0.8, 0.1), (0, 0.03, 0.05), "equipamento", sem=("z-",))
+    for z in (0.55, 1.2):
+        placa(0.7, 0.58, (0, -0.415, z), "equipamento")
+        anel(0.25, 0.022, (0, -0.42, z), "metal", voltas=12, lados=4)
+        for i in range(3):
+            caixa((0.42, 0.012, 0.07), (0, -0.425, z), "piso_dc", sem=("y+",), rot=Matrix.Rotation(i * math.pi / 3, 3, "Y"))
+    # Saída de ar no topo, que é o que a câmera do jogo mais vê.
+    caixa((0.7, 0.66, 0.1), (0, 0.03, 1.77), "metal", 0.02)
+    for i in range(5):
+        tampo(0.58, 0.05, (0, -0.17 + i * 0.1, 1.825), "equipamento")
+    placa(0.1, 0.04, (0.34, -0.416, 1.62), "led")
+
+
+def dc_liquida():
+    """Unidade de refrigeração líquida: dois tanques azuis e canos por cima."""
+    caixa((0.92, 0.88, 0.5), (0, 0.03, 0.25), "equipamento", 0.03, sem=("z-",))
+    for x in (-0.23, 0.23):
+        tubo([((x, 0.08, 0.5), 0.2), ((x, 0.08, 1.45), 0.2), ((x, 0.08, 1.6), 0.12), ((x, 0.08, 1.6), 0)],
+             ["cristal", "metal", "metal"], 12)
+        anel(0.205, 0.018, (x, 0.08, 0.95), "metal", giro=Matrix.Rotation(math.pi / 2, 3, "X"), voltas=12, lados=4)
+        tubo([((x, 0.08, 1.58), 0.05), ((x, 0.08, 1.8), 0.05), ((0, 0.08, 1.88), 0.05)], "ouro", 6)
+    tubo([((0, 0.08, 1.86), 0.06), ((0, 0.42, 1.86), 0.06)], "ouro", 6)
+    caixa((0.5, 0.06, 0.26), (0, -0.4, 0.3), "servidor", 0.01)
+    placa(0.26, 0.12, (-0.05, -0.435, 0.31), "tela")
+    placa(0.06, 0.06, (0.16, -0.435, 0.31), "led")
+
+
+def dc_switch():
+    """Switch: armário baixo e aberto, com o leque de cabos subindo."""
+    for x in (-0.38, 0.38):
+        for y in (-0.33, 0.38):
+            caixa((0.06, 0.06, 1.25), (x, y, 0.625), "metal", sem=("z-",))
+    caixa((0.86, 0.82, 0.08), (0, 0.03, 0.06), "equipamento")
+    caixa((0.86, 0.82, 0.06), (0, 0.03, 1.27), "equipamento", 0.02)
+    for i in range(3):
+        z = 0.32 + i * 0.32
+        caixa((0.74, 0.62, 0.2), (0, 0.03, z), "servidor", 0.01)
+        for k in range(6):
+            placa(0.07, 0.07, (-0.28 + k * 0.112, -0.29, z), "led" if (i + k) % 3 else "tela")
+    for k in range(4):
+        x = -0.24 + k * 0.16
+        tubo([((x, 0.03, 1.28), 0.032), ((x, 0.03, 1.5), 0.032), ((x * 0.35, 0.2, 1.72), 0.032)], "cristal", 5)
+    esfera(0.1, (0, 0.2, 1.75), "equipamento", 8, 5)
+
+
+def dc_transformador():
+    """Transformador: tanque com aletas, três isoladores e base de concreto."""
+    caixa((1.9, 1.9, 0.14), (0, 0, 0.07), "piso_dc", 0.03, sem=("z-",))
+    caixa((1.15, 0.95, 1.1), (0, 0, 0.72), "metal", 0.04)
+    for lado in (-1, 1):
+        for i in range(5):
+            caixa((0.05, 0.28, 0.85), (-0.42 + i * 0.21, lado * 0.6, 0.7), "servidor")
+    for x in (-0.36, 0, 0.36):
+        tubo([((x, 0, 1.25), 0.1), ((x, 0, 1.4), 0.06), ((x, 0, 1.45), 0.1), ((x, 0, 1.58), 0.06), ((x, 0, 1.75), 0.05), ((x, 0, 1.8), 0)],
+             ["parede_topo", "parede_topo", "parede_topo", "ouro", "ouro"], 8)
+    tubo([((0.72, -0.35, 0.5), 0.13), ((0.72, 0.35, 0.5), 0.13)], "equipamento", 8)
+    caixa((0.42, 0.04, 0.42), (0, -0.78, 0.75), "equipamento", 0.01)
+    # Raio, no lugar da placa de perigo.
+    malha([Vector((x, -0.803, 0.75 + z)) for x, z in ((0.05, 0.16), (-0.1, -0.03), (-0.01, -0.03), (-0.05, -0.16), (0.1, 0.03), (0.01, 0.03))],
+          [(0, 1, 2, 5), (3, 4, 5, 2)], "aviso_atencao", False)
+
+
+def dc_caixote():
+    """Rack encomendado que ainda não chegou."""
+    caixa((0.84, 0.84, 1.5), (0, 0, 0.83), "madeira", 0.02)
+    for x in (-0.3, 0.3):
+        caixa((0.14, 0.9, 0.08), (x, 0, 0.04), "tronco", sem=("z-",))
+    for z in (0.14, 0.83, 1.52):
+        caixa((0.9, 0.9, 0.09), (0, 0, z), "tronco", sem=("z-",) if z < 0.2 else ())
+    # Seta de "este lado para cima", na frente e na tampa.
+    for m in (Matrix.Translation((0, -0.455, 1.18)), Matrix.Translation((0, 0, 1.568)) @ Matrix.Rotation(-math.pi / 2, 4, "X")):
+        pts = ((-0.16, 0), (0.16, 0), (0, 0.18), (-0.06, -0.18), (0.06, -0.18), (0.06, 0), (-0.06, 0))
+        malha([m @ Vector((x, 0, z)) for x, z in pts], [(0, 1, 2), (3, 4, 5, 6)], "equipamento", False)
+
+
+def _termometro(cor, barras):
+    """Tampa de rack da camada de calor: cor e número de barras dizem o mesmo."""
+    caixa((0.94, 0.92, 0.05), (0, 0.03, 2.03), cor, sem=("z-",))
+    for i in range(barras):
+        tampo(0.56, 0.12, (0, 0.03 + (i - (barras - 1) / 2) * 0.22, 2.062), "contorno")
+
+
+def calor_frio():
+    _termometro("celula_ok", 1)
+
+
+def calor_morno():
+    _termometro("aviso_atencao", 2)
+
+
+def calor_quente():
+    _termometro("celula_ruim", 3)
+
+
+def rede_ligada():
+    """Rack ligado a um switch, na camada de calor: argola azul em volta da tampa."""
+    for x, y, a, b in ((0, -0.46, 1.02, 0.06), (0, 0.52, 1.02, 0.06), (-0.48, 0.03, 0.06, 0.92), (0.48, 0.03, 0.06, 0.92)):
+        caixa((a, b, 0.12), (x, y, 2.05), "cristal")
+
+
 PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          rosto_redondo, rosto_oval, rosto_quadrado, rosto_fino,
          cabelo_curto, cabelo_coque, cabelo_longo, cabelo_raspado, cabelo_cacheado, cabelo_rabo, cabelo_topete, cabelo_franja, roupa_blazer, roupa_moletom, roupa_colete, barba,
@@ -1602,7 +1709,8 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          tapete, piso_carpete, celula_ok, celula_ruim, trofeu_equipe, trofeu_modelo, trofeu_receita, trofeu_gpu, trofeu_produto,
          trofeu_lider, sino, trofeu_paper, trofeu_globo, trofeu_foguete, trofeu_robo, trofeu_escudo, trofeu_garagem,
          emblema_nucleo, emblema_camadas, emblema_prisma, emblema_orbita, emblema_chip, emblema_broto,
-         letreiro, base_escultura]
+         letreiro, base_escultura,
+         dc_ar, dc_liquida, dc_switch, dc_transformador, dc_caixote, calor_frio, calor_morno, calor_quente, rede_ligada]
 
 
 def main():

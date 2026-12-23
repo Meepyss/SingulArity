@@ -87,8 +87,8 @@ var reputation_scars: Array = []     # [{axis, amount, source, date}] tetos abai
 var thresholds_active: Dictionary = {} # limiar -> data em que ligou
 var press: Array = []                 # [{date, kind, tone, text}] manchetes
 # Compute avançado
-var datacenters: Array = []           # [{id, tier, name, started, ready, announced}]
-var owned_gpus: Array = []            # [{id, gpu_id, name, qty, pflops_each, power_kw, unit_price, bought}]
+var datacenters: Array = []           # [{id, tier, name, started, ready, announced, items, out}] (ver RackSystem)
+var owned_gpus: Array = []            # [{id, gpu_id, name, qty, pflops_each, power_kw, unit_price, bought, arrives}]
 var energy: Dictionary = {}           # {contract_id, price (por MWh), until}
 var chat: Dictionary = {}             # {launched, price, users, launched_on, served}
 var enterprise_offers: Array = []     # ofertas abertas (cópia do cliente + id, client_id, expires)
@@ -246,6 +246,9 @@ func _normalize_after_load() -> void:
 		_ints(c, ["qty", "monthly_cost"])
 	for l in owned_gpus:
 		_ints(l, ["qty", "unit_price"])
+	for dc in datacenters:
+		for it in dc.get("items", []):
+			_ints(it, ["x", "z", "rot", "paid"])
 	_ints(campus, ["office_paid"])
 	for it in campus.get("items", []):
 		_ints(it, ["x", "z", "rot", "paid"])

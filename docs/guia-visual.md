@@ -113,11 +113,12 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 - **Teclado:** F1 a F12 abrem as doze primeiras abas (o Glossário, última, só pelo dock ou pelos "?"), L abre o log, Esc fecha a janela aberta e, sem nenhuma, chama o menu.
 - **Ícones** são traços de 1,8 px em grade de 24, sempre com o nome embaixo no dock.
 - **Emblemas das conquistas** são outra família: um SVG por conquista em `assets/conquistas/<id>.svg`, editável no [Figma](https://www.figma.com/design/sK3RyhHr85fxV3x1TVrXRI). Grade de 48, margem de 3 a 5, traço de 2,4 com pontas redondas e só três cores: grafite `#2C3230`, âmbar `#FFB000` e papel `#FFFDF7`, que `Icones.conquista` troca pelas do tema. O desenho ilustra o nome da conquista, não a categoria, e o âmbar vai na forma principal. Apagado, o âmbar vira areia e o grafite vira cinza. Ganha: cada uma se reconhece sem ler. Paga: conquista nova pede um desenho novo, e o teste cobra.
+- **Lista com detalhe** (`ListaEscolha`): para escolher entre opções parecidas. A linha inteira se clica, a escolhida ganha traço âmbar à esquerda, e o detalhe ao lado traz números, ações e motivo de bloqueio. Ganha: a lista só compara e o detalhe só age. Paga: um clique antes de agir. Usada no Compute.
 - **Marcas das fornecedoras** são a terceira família: `assets/fornecedoras/<id>.svg`, editável no [Figma](https://www.figma.com/design/2cu8ieWG5A5Z5Q7as1ERLK) (página "Marcas e história"). Grade de 48, formas cheias em tons médios, sem fundo, e as cores são da empresa: não mudam com o tema. Servem só para identificar a empresa, ao lado do nome; verde e vinho ali não são estado, e a silhueta distingue cada uma sem depender da cor. Ganha: a tabela de ofertas se lê pela marca. Paga: cinco paletas a mais na tela, por isso a marca nunca passa de 36 px.
 
 ### Como o campus é montado
 
-`PlantaCampus.montar(sim)` calcula a planta a partir do estado; `Campus` desenha. O escritório vem de `state.campus`: o jogador compra, posiciona e gira cada móvel (card Construir, à esquerda, que esconde plaquinhas e placar enquanto está aberto). Os datacenters ainda se montam sozinhos.
+`PlantaCampus.montar(sim)` calcula a planta a partir do estado; `Campus` desenha. O escritório vem de `state.campus`: o jogador compra, posiciona e gira cada móvel (card Construir, à esquerda, que esconde plaquinhas e placar enquanto está aberto). Nos datacenters, ele faz o mesmo com racks, refrigeração, switch e transformador, na grade de cada prédio.
 
 **Marca do lab.** A cor escolhida pinta letreiro, emblema, sofá, copa, tapete, carpete e divisórias; a parede tem cor própria. São dois parâmetros do shader (`Pecas.pintar`), então valem para todas as peças sem chamada de desenho a mais. Peça nova que deva seguir a marca usa `marca` ou `marca_clara` da paleta. A roupa das equipes e o âmbar das telas não mudam: eles são informação.
 
@@ -130,8 +131,32 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 | Mesa na recepção, ao lado da fila | O fundador, com a aparência que o jogador escolheu; clicar abre a aba Fundador |
 | Losango vermelho | Moral abaixo do ponto em que a pessoa pode pedir demissão |
 | Antena | GPUs alugadas na nuvem |
-| Placa, guindaste, prédio com racks | Terreno livre, obra e datacenter pronto. Racks seguem a energia em uso, não a contagem de GPUs |
-| LEDs vermelhos nos racks | API fora do ar |
+| Placa, guindaste, salão de concreto | Terreno livre, obra e datacenter pronto. Cada rack é uma GPU comprada |
+| Caixote de madeira | Rack encomendado que ainda não chegou |
+| Armário claro com ventiladores, tanques azuis, armário baixo com cabos, caixa com aletas | Refrigeração a ar, refrigeração líquida, switch e transformador. A silhueta diz qual é |
+| LEDs vermelhos nos racks | Rack quente, ou API fora do ar quando são todos |
+| Tampa verde, amarela ou vermelha, com uma, duas ou três barras | Só na aba Datacenter: rack frio, morno ou quente. O número de barras repete a cor, para quem não a distingue |
+| Argola azul em volta da tampa | Só na aba Datacenter: rack ligado a um switch |
+
+## Animação de comemoração
+
+Vale para o dia do lançamento e para o próximo momento grande que ganhar cena.
+
+- **Entrada passa do ponto e assenta** (`TRANS_BACK`), número sobe desacelerando, página velha sai pelo lado. Nada treme a tela.
+- **A festa é proporcional.** Raios, confete e fanfarra só em recorde, estreia ou marco. Resultado comum tem letreiro e uma onda; o último lugar tem um tropeço, sem deboche.
+- **O âmbar da rede e dos raios é máquina ligada:** o modelo novo acendendo. O verde continua só para teste vencido e recorde.
+- **O meio da tela fica sem rede** (`CLAREIRA`), porque é onde está o texto.
+- **Sem clarão:** nada pisca a tela inteira, por causa de quem tem fotossensibilidade.
+- **Toda animação aceita ser cortada** e termina no mesmo lugar. Use `_anima()`, não `create_tween()` solto.
+
+## Som
+
+A fonte é [`arte/som/sons.py`](../arte/som/sons.py), que gera os WAV de `assets/sons/` com numpy (`python3 arte/som/sons.py`). `Sons.tocar(nome)` toca um efeito.
+
+- **Som confirma, nunca informa sozinho.** Tudo o que ele diz também está na tela.
+- **Só em momento raro.** Hoje, só o dia do lançamento tem som. Clique, aba e relógio ficam em silêncio.
+- **Teste vencido sobe um degrau da escala; teste perdido toca uma nota grave.** A sequência de vitórias se ouve crescer.
+- **Volume** em Configurações, com 70% de início e zero como mudo.
 
 ## Mundo 3D: Campus diurno
 

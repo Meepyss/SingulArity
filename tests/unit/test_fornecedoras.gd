@@ -215,11 +215,14 @@ func test_processamento_entrega_so_os_dias_pagos() -> void:
 func test_bot_so_troca_por_hardware_o_que_pode_devolver() -> void:
 	sim.sign_supply("tapajos", "compute", "k1", 4, "anual")
 	sim.state.datacenters.append({"id": "dc", "tier": "sala_servidores", "name": "Sala", "started": "2017-01-01", "ready": "2017-01-01", "announced": true})
+	RackSystem.ensure_state(sim)
 	var bot := AutoPlayer.new("equilibrado")
-	assert_eq(bot._manage_infra(sim, data.get_item("gpu", "k1")), 0, "contrato com prazo não é substituível")
+	var compradas := func() -> int: return sim.state.owned_gpus.reduce(func(acc, l): return acc + int(l.qty), 0)
+	bot._manage_infra(sim, data.get_item("gpu", "k1"))
+	assert_eq(compradas.call(), 0, "contrato com prazo não é substituível")
 	sim.rent_compute("k1", 2)
-	assert_eq(bot._manage_infra(sim, data.get_item("gpu", "k1")), 2)
-	assert_eq(sim.state.clusters.map(func(c): return int(c.qty)), [4])
+	bot._manage_infra(sim, data.get_item("gpu", "k1"))
+	assert_eq(compradas.call(), 2)
 
 
 func test_tecnologia_melhora_com_os_anos() -> void:
@@ -302,7 +305,7 @@ func test_save_antigo_vira_avulso_no_mesmo_preco() -> void:
 	sim.rent_compute("k1", 3)
 	var custo := ComputeSystem.monthly_cost(sim)
 	var save := SaveSystem.serialize(sim)
-	save.save_version = 25
+	save.save_version = 26
 	var st: Dictionary = save.sim.state
 	st.erase("suppliers")
 	st.erase("supply_contracts")
@@ -315,3 +318,31 @@ func test_save_antigo_vira_avulso_no_mesmo_preco() -> void:
 	assert_eq(r.sim.rent_compute("k1", 1), "")
 	r.sim.advance_months(2)
 	assert_eq(r.sim.state.clusters.size(), 1)
+
+
+func test_cotacao_bate_com_o_que_se_assina() -> void:
+	_ate(2020)
+	for plano in ["avulso", "anual", "trienal"]:
+		var q := SupplierSystem.quote(sim, "vitral", "compute", "k1", 3, plano)
+		var credito: int = sim.state.compute_credit
+		assert_eq(sim.sign_supply("vitral", "compute", "k1", 3, plano), "", plano)
+		var c: Dictionary = sim.state.clusters.filter(func(r): return r.plan == plano)[0]
+		assert_eq(q.month, int(roundf(SupplierSystem.row_cost(sim, c))), plano)
+		assert_eq(q.until, c.until, plano)
+		assert_eq(q.fee, SupplierSystem.break_fee(sim, c), plano)
+		assert_eq(q.credit, sim.state.compute_credit - credito, plano)
+
+
+func test_clicar_na_linha_escolhe() -> void:
+	var escolhido := []
+	var lista := ListaEscolha.new([["Nome", 0]], func(id): escolhido.append(id))
+	lista.linha("a", ["A"], true)
+	var barra := BarraMetas.new(1.0, 2.0)
+	lista.linha("b", [barra], false)
+	var clique := InputEventMouseButton.new()
+	clique.button_index = MOUSE_BUTTON_LEFT
+	clique.pressed = true
+	lista.get_child(2).gui_input.emit(clique)
+	assert_eq(escolhido, ["b"])
+	assert_ne(barra.mouse_filter, Control.MOUSE_FILTER_STOP, "a barra deixa o clique passar para a linha")
+	lista.free()

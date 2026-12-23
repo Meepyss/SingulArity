@@ -95,6 +95,10 @@ static func _campus(sim: Simulation, out: Array) -> void:
 	var sem := CampusSystem.without_desk(sim).size()
 	if sem > 0:
 		_add(out, ATENCAO, CONSTRUIR, "1 pessoa sem mesa" if sem == 1 else "%d pessoas sem mesa" % sem, "Rende menos e perde moral. Compre uma mesa ou mude para um lugar maior.")
+	for dc in sim.state.datacenters:
+		var quentes := RackSystem.hot_racks(sim, dc)
+		if quentes > 0:
+			_add(out, ATENCAO, CONSTRUIR, "1 rack quente" if quentes == 1 else "%d racks quentes" % quentes, "Rendem menos. Ponha refrigeração perto deles ou use Montar por mim na aba Datacenter.")
 	for id in sim.state.achievements:
 		var item := str(sim.data.get_item("achievement", id).get("item", ""))
 		if item != "" and CampusSystem.block_reason(sim, item) == "":
