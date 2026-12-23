@@ -82,8 +82,8 @@ ui/                  Interface por cima do campus, montada em código
   main.gd            Barra do topo, janelas, pendências, log, menu, rodada seed, fim de jogo
   dia_lancamento.gd  Cena do lançamento de um modelo; sons.gd toca os efeitos
   etiquetas.gd       Plaquinhas presas aos lugares do campus
-  editor_logo.gd    Editor da logo do lab, na nova partida e no card Construir
-  construir.gd       Card do modo construção: catálogo, prédio, marca e móvel escolhido
+  editor_logo.gd    Editor da logo do lab, na nova partida e na barra Construir
+  construir.gd       Barra do modo construção, no lugar do dock: catálogo, prédio, marca e móvel escolhido
   miniatura.gd       Foto 3D de um móvel para o catálogo
   criacao_fundador.gd  Tela de criação do fundador
   visual_fundador.gd   Escolhas de aparência com retrato 3D
@@ -187,7 +187,21 @@ Textos em `data/tutorial/`: `passos.json` (ordem, meta, alvos) e `guias.json`. A
 
 ### Construir o campus
 
-O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: escolha um móvel, clique no chão, R gira. Clicar num móvel do campus mostra a ficha dele, com mover, vender e quem usa a mesa. O jogo pausa enquanto o card está aberto e, ao fechar, volta à velocidade de antes. Se já estava pausado, continua pausado. Espaço solta o tempo sem sair da obra.
+O lab começa numa garagem com duas mesas. A tecla B entra no modo **Construir**: a barra de baixo vira um catálogo, no jeito do modo construção de The Sims. Escolha um móvel, clique no chão, R gira. O jogo pausa enquanto o modo está aberto e, ao sair, volta à velocidade de antes. Se já estava pausado, continua pausado. Espaço solta o tempo sem sair da obra.
+
+**Mexer no que já está no campus**, dentro do modo:
+
+| Gesto | O que acontece | O que se vê |
+|---|---|---|
+| Passar o mouse | Nada muda | Contorno claro e o nome do móvel |
+| Clicar, ou apertar e arrastar | O móvel vai para a mão | Ele flutua, uma moldura âmbar marca de onde saiu e a barra mostra a ficha dele |
+| Levar pelo chão | Desliza pelo grid | Contorno verde se cabe; vermelho, com X no chão e o motivo escrito, se não cabe. A seta mostra a frente |
+| Clicar ou soltar o botão | Muda de lugar | O móvel assenta e continua escolhido, com contorno âmbar. Onde não cabe, ele sacode |
+| R, Del, Esc | Gira, vende, devolve ao lugar | R e Del valem também com o móvel só escolhido |
+
+Fora do modo, clicar num móvel entra em Construir com ele escolhido, sem tirá-lo do chão. Dentro, as pessoas não respondem ao clique, para não tapar as mesas.
+
+![Mesa na mão, com o lugar de origem marcado](docs/img/construir-mover.png)
 
 | Decisão | Ganha | Paga |
 |---|---|---|
@@ -204,7 +218,7 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 - **Marca:** nome do lab, logo, cor, emblema, piso e parede são de graça e sem efeito na partida. O emblema "Sua logo" leva a logo, em 3D, para o letreiro e a escultura.
 - **Dinheiro:** compra é investimento, como a de GPU: sai do caixa no fechamento e fica fora da DRE. A barra do topo já desconta o comprometido, e "Bens" soma o que o lab comprou. Vender devolve metade; no mesmo dia da compra, tudo.
 
-![Card Construir na aba Marca](docs/img/construir.png)
+![Barra Construir, com um móvel apontado no campus](docs/img/construir.png)
 
 #### Salas do escritório
 

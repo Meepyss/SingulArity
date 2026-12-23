@@ -220,6 +220,9 @@ func _achar(t: String, passo: Dictionary) -> Rect2:
 	var nome := t.get_slice(":", 1)
 	match t.get_slice(":", 0):
 		"dock":
+			# Na obra o dock dá lugar ao catálogo: o caminho é sair dela primeiro.
+			if tela.campus.obra:
+				return _a_vista(tela._construir.sair, t)
 			return _a_vista(tela._dock.onde(nome, tela._painel_aberto()), t)
 		"barra":
 			return _a_vista({"pausa": tela._pause_button, "tempo": tela._pause_button if GameClock.is_paused() else tela._speed_buttons[2],
