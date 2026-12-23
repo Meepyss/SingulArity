@@ -127,6 +127,7 @@ func _process(_delta: float) -> bool:
 					var width: float = panel.content.get_combined_minimum_size().x
 					if width > MAX_CONTENT_WIDTH:
 						_fail("Aba %s %s: conteúdo com %d px, máximo %d" % [panel.name, a[0], width, MAX_CONTENT_WIDTH])
+			_check_dock()  # antes dos que abrem overlay: ele segura o clique até o fim do quadro
 			_check_preco_digitado(gs.sim)
 			_check_guias()
 			_check_windows()
@@ -329,6 +330,40 @@ func _check_guias() -> void:
 			_main._on_escape()
 			if _main._overlay != null:
 				_fail("Esc não fechou o guia %s" % id)
+
+
+## Grupos do dock, com cliques de verdade: abre na última aba usada, troca pela
+## tira, a janela arrastada não pula e clicar de novo fecha.
+func _check_dock() -> void:
+	var dock: Control = _main._dock
+	if _main._painel_aberto() != "":
+		_main._janelas[_main._painel_aberto()].fechar()
+	dock.esquecer()
+	for g in dock.GRUPOS:
+		var botao: Control = dock._grupos[g[0]].botao
+		_click(botao.get_global_rect().get_center())
+		if _main._painel_aberto() != g[2][0]:
+			_fail("Dock: o grupo %s abriu %s, e não %s" % [g[0], _main._painel_aberto(), g[2][0]])
+			return
+		var janela: Control = _main._janelas[g[2][0]]
+		janela.position += Vector2(20, 14)
+		janela.movida = true
+		var onde := janela.position
+		for aba in g[2]:
+			_click(dock._da_tira[aba].get_global_rect().get_center())
+			if _main._painel_aberto() != aba or _main._janelas[aba].position != onde:
+				_fail("Dock: a aba %s não abriu no lugar da janela do grupo" % aba)
+			if not is_equal_approx(dock.tira.position.y + dock.tira.size.y, onde.y):
+				_fail("Dock: as abas de %s não encostam na janela (%s + %s, janela em %s)" % [g[0], dock.tira.position, dock.tira.size, onde])
+		if dock.tira.size.x > janela.size.x:
+			_fail("Dock: as abas de %s passam da janela" % g[0])
+		_click(botao.get_global_rect().get_center())
+		if _main._painel_aberto() != "" or dock.tira.visible:
+			_fail("Dock: clicar no grupo aberto não fechou a janela")
+		_click(botao.get_global_rect().get_center())
+		if _main._painel_aberto() != g[2][-1]:
+			_fail("Dock: o grupo %s não lembrou a última aba" % g[0])
+		_main._on_escape()
 
 
 ## Menu, confirmação e o maior tamanho de interface.

@@ -7,7 +7,7 @@ extends Control
 ## Alvos de um passo, na ordem de preferência (vale o primeiro à vista):
 ##   painel:JANELA/BOTÃO  botão que começa com esse texto, com a janela aberta
 ##   painel:JANELA        a janela inteira
-##   dock:JANELA          o botão dela embaixo
+##   dock:JANELA          o botão dela embaixo, ou o do grupo e depois a aba na tira
 ##   barra:pausa|tempo|runway
 ##   candidato            o melhor candidato para o passo, no campus
 ##   tecnica              a técnica obrigatória que falta, na árvore
@@ -195,7 +195,7 @@ func _achar(t: String, passo: Dictionary) -> Rect2:
 	var nome := t.get_slice(":", 1)
 	match t.get_slice(":", 0):
 		"dock":
-			return _a_vista(tela._dock_buttons.get(nome), t)
+			return _a_vista(tela._dock.onde(nome, tela._painel_aberto()), t)
 		"barra":
 			return _a_vista({"pausa": tela._pause_button, "tempo": tela._pause_button if GameClock.is_paused() else tela._speed_buttons[2],
 				"runway": tela._runway_label.get_parent()}[nome], t)
