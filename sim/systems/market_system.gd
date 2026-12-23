@@ -13,8 +13,9 @@ extends RefCounted
 ## anda `share_inertia` (padrão 50%) do caminho por mês em direção ao alvo do
 ## logit. Um lançamento rival tira metade do efeito no primeiro mês, o que dá
 ## tempo de reagir. Custo: um modelo novo também demora para pegar tração.
-## Limite conhecido: a demanda que o jogador não atende por falta de compute
-## some, não vai para os rivais. Chat e contratos enterprise usam o compute
+## Saída mais rápida que a chegada: quando o alvo do jogador cai, a fatia dele
+## anda `customers.leave_rate`. A demanda que ele não atende por falta de compute
+## vai em parte para os rivais (`customers.unserved_to_rivals`). Chat e contratos enterprise usam o compute
 ## antes da API (`ProductSystem.api_capacity`).
 
 const PLAYER := "player"
@@ -105,7 +106,7 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 		var u: float = float(c.capability_weight) * o.model.capability + float(c.safety_weight) * o.model.safety \
 			- float(c.price_elasticity) * log(maxf(o.price, 0.0001) / ref)
 		if o.lab_id == PLAYER:
-			u += product_bonus(sim) * (1.0 + TeamSystem.focus_effect(sim, "product", "appeal")) + ReputationSystem.market_utility(sim) + OpennessSystem.market_utility(sim) + ProductSystem.api_utility(sim, o.model)
+			u += product_bonus(sim) * (1.0 + TeamSystem.focus_effect(sim, "product", "appeal")) + ReputationSystem.market_utility(sim) + OpennessSystem.market_utility(sim) + ProductSystem.api_utility(sim, o.model) + BetSystem.effect(sim, "appeal")
 		utils[o.lab_id] = u
 		exp_sum += exp(u)
 	var potential := potential_tokens(sim, date)
@@ -117,15 +118,28 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 	var served := {}
 	var revenue := {}
 	var total_served := 0.0
+	var unserved := 0.0
+	# Clientes que assinaram com um rival não voltam antes do fim do contrato.
+	var gone := CustomerSystem.gone_share(sim)
+	var wish: float = exp(utils.get(PLAYER, -INF)) / exp_sum
 	for o in offers:
 		var target: float = exp(utils[o.lab_id]) / exp_sum
-		var frac: float = inertia * float(prev.get(o.lab_id, 0.0)) + (1.0 - inertia) * target
+		if o.lab_id == PLAYER:
+			target *= 1.0 - gone
+		else:
+			target += wish * _gone_to(sim, o.lab_id, gone)
+		var before := float(prev.get(o.lab_id, 0.0))
+		var move := 1.0 - inertia
+		if o.lab_id == PLAYER and target < before:
+			move = CustomerSystem.leave_rate(sim)
+		var frac: float = before + move * (target - before)
 		fractions[o.lab_id] = frac
 		targets[o.lab_id] = potential * target
 		var d: float = potential * frac
 		var sv := d
 		if o.lab_id == PLAYER:
 			sv = minf(d, ProductSystem.api_capacity(sim, o.model))
+			unserved = d - sv
 		demand[o.lab_id] = d
 		served[o.lab_id] = sv
 		revenue[o.lab_id] = sv * o.price
@@ -133,6 +147,16 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 			# Pesos abertos: muita gente roda o modelo por conta própria.
 			revenue[o.lab_id] *= OpennessSystem.revenue_mult(sim, o.model) * IdentitySystem.modifier(sim, "revenue") * FounderSystem.mult(sim, "revenue")
 		total_served += sv
+	# Quem ficou sem resposta procura outro lab, na proporção do tamanho de cada um.
+	var others: float = demand.keys().reduce(func(a, id): return a + (0.0 if id == PLAYER else demand[id]), 0.0)
+	if unserved > 0.0 and others > 0.0:
+		var moved := unserved * float(CustomerSystem.cfg(sim).unserved_to_rivals)
+		for o in offers:
+			if o.lab_id != PLAYER:
+				var extra: float = moved * demand[o.lab_id] / others
+				served[o.lab_id] += extra
+				revenue[o.lab_id] += extra * o.price
+		total_served += moved
 	var shares := {}
 	for lab_id in served:
 		shares[lab_id] = served[lab_id] / total_served if total_served > 0.0 else 0.0
@@ -154,6 +178,12 @@ static func simulate(sim: Simulation, date: SimDate, player_price: float) -> Dic
 	}
 
 
+## Parte dos clientes do jogador que está presa neste rival.
+static func _gone_to(sim: Simulation, lab_id: String, limit: float) -> float:
+	var mine: float = sim.state.customers.gone.reduce(func(a, g): return a + (float(g.slice) if g.rival_id == lab_id else 0.0), 0.0)
+	return minf(mine, limit)
+
+
 ## Previsão para o painel de preço: mês corrente, preço hipotético.
 static func preview(sim: Simulation, price: float) -> Dictionary:
 	return simulate(sim, sim.clock.date, price)
@@ -162,6 +192,9 @@ static func preview(sim: Simulation, price: float) -> Dictionary:
 static func set_price(sim: Simulation, price: float) -> String:
 	if price <= 0.0:
 		return "O preço precisa ser positivo."
+	var cap := CustomerSystem.price_cap(sim)
+	if cap > 0.0 and price > cap:
+		return "Você prometeu aos clientes manter $%s até %s." % [Simulation.fmt(cap, 2), str(sim.state.customers.cap_until).left(7)]
 	sim.state.api_price = snappedf(price, 0.01)
 	return ""
 

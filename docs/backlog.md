@@ -275,8 +275,8 @@ Etapa 7 do [plano de ritmo](plano-ritmo-fase2.md).
 
 ### Mercado avançado
 
-- [ ] Demanda que o jogador não atende migra para os rivais, em vez de sumir
-- [ ] Churn de clientes quando um rival lança modelo melhor
+- [x] Demanda que o jogador não atende migra para os rivais, em vez de sumir
+- [x] Churn de clientes quando um rival lança modelo melhor
 
 ### Eventos do mundo
 
@@ -301,7 +301,7 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [x] Tutorial guiado até o primeiro modelo lançado, e guia de cada aba no "?" do título
 - [ ] Metas progressivas que destravam sistemas aos poucos
 - [ ] Suporte a mods carregando os arquivos de dados de uma pasta externa (o carregamento com override já existe)
-- [ ] Rodada de balanceamento guiada pela telemetria, incluindo o caixa das rodadas de investimento, que hoje está alto para a economia
+- [x] Rodada de balanceamento guiada pela telemetria, incluindo o caixa das rodadas de investimento (feita com o item 2 de "Emoção")
 - [x] Bot de teste que aluga só o compute que usa e troca GPU velha
 - [ ] Bot de teste que prevê lançamentos rivais
 - [ ] Rever a dificuldade do fim de jogo: auditar todas as gerações parece fácil demais (8 de 12 partidas do bot equilibrado terminaram em AGI segura)
@@ -328,10 +328,10 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 Pedido do Rodrigo em 22/12/2026, a partir da análise do que falta para o jogo prender mais. Medido com o bot em 18 partidas até 2030: nenhum mês no vermelho, 42 decisões de calendário vindas de só 5 eventos, e lançar um modelo era só um botão. A ordem abaixo é a de entrega.
 
 - [x] **1. Dia do lançamento:** cena animada na interface, com benchmarks em corrida, subida no ranking, reação da imprensa e dos rivais, balanço do que mudou e os primeiros sons do jogo. Curta e pulável, porque são uns 15 lançamentos por partida
-- [ ] **2. Dinheiro que aperta:** apostas grandes que comprometem o caixa e rivais que tomam clientes. Pede rodada de balanceamento com o bot, antes e depois. Antes de mexer, fazer o teste de usabilidade com 3 a 5 pessoas (Fase 3)
+- [x] **2. Dinheiro que aperta:** quatro apostas grandes pagas em parcelas, custo de atendimento e investidas de rivais sobre os clientes. Medido com o bot antes e depois; as metas de dois cenários e do final de dominância foram refeitas. O teste com 3 a 5 pessoas não foi feito antes e continua na Fase 3
 - [x] **3. Histórias inesperadas:** 45 histórias com pessoas, rivais e modelos da partida. Cada escolha mostra a chance e do que ela depende, e a volta, meses depois, mostra a escolha que a causou
 - [ ] **4. Rival pessoal:** um lab que provoca, copia e disputa os marcos com o jogador, com limite de aparições para não cansar
-- [x] **5. Cenários e final melhor:** cinco começos com objetivo e prazo, linha do tempo da partida na tela final e os finais de dominância de mercado e código aberto. O Rodrigo adiantou este item em 23/12/2026, antes do 2 e do 4; quando o 2 entrar, as metas dos cenários precisam ser medidas de novo
+- [x] **5. Cenários e final melhor:** cinco começos com objetivo e prazo, linha do tempo da partida na tela final e os finais de dominância de mercado e código aberto. O Rodrigo adiantou este item em 23/12/2026, antes do 2 e do 4. As metas foram medidas de novo com o item 2
 - [ ] Marco menor antes do primeiro modelo: hoje ele sai depois de cerca de 1 hora em 1x
 - [ ] Criação de produtos em fases (protótipo, beta, lançamento), depois do item 2
 

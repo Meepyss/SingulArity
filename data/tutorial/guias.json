@@ -90,7 +90,7 @@
 			{"title": "Apps sobre a sua API", "text": "Mais share e preço menor atraem desenvolvedores; cada app deixa a API mais atraente."}
 		]},
 		{"id": "Mercado/api", "points": [
-			{"title": "Preço da API", "text": "Clientes escolhem entre os modelos no ar pesando capacidade, segurança e preço. Preço baixo traz volume, mas só vende o que o compute de inferência consegue servir. Eles migram aos poucos: metade da mudança acontece a cada mês. A previsão usa o mercado de hoje."}
+			{"title": "Preço da API", "text": "Clientes escolhem entre os modelos no ar pesando capacidade, segurança e preço. Preço baixo traz volume, mas só vende o que o compute de inferência consegue servir. Eles chegam aos poucos: {pct:market.share_inertia} do caminho por mês. Para sair são mais rápidos, e o nível de atendimento, em Clientes, muda esse ritmo. A previsão usa o mercado de hoje."}
 		]},
 		{"id": "Mercado/ranking", "points": [
 			{"title": "Ranking", "text": "Benchmarks saturam: os fáceis chegam perto de 100 e testes novos aparecem com o tempo."}
@@ -102,7 +102,17 @@
 			{"title": "Labs rivais", "text": "Cada lab tem um perfil. Startups vivem de rodadas, cortam preço quando você ganha mercado e podem quebrar. Big techs têm a matriz por trás. Labs abertos publicam papers, que barateiam a sua pesquisa."},
 			{"title": "Inteligência e relações", "text": "Quanto você sabe de cada rival vem da reputação científica, de quem veio de lá para a sua equipe, de analistas ({cfg:strategy.intel.analysts_cost}/mês por lab) e de parcerias. Com {cfg:strategy.intel.levels.cash} você vê o caixa estimado, com {cfg:strategy.intel.levels.research} a pesquisa, com {cfg:strategy.intel.levels.launch} o próximo lançamento e recebe um aviso antes."}
 		]},
-		{"id": "Finanças", "points": [
+		{"id": "Mercado/clientes", "points": [
+			{"title": "Custo de atender", "text": "Suporte, vendas e cobrança levam uma parte da receita, que cresce com o tamanho do lab. O nível escolhido troca margem por fidelidade e só muda a cada {cfg:customers.service_lock_months} meses."},
+			{"title": "Investidas", "text": "Rivais miram labs com muita fatia, e miram mais quando o modelo deles é melhor ou quando não gostam de você. Sem resposta até o prazo, os clientes vão embora."},
+			{"title": "Clientes que saem", "text": "Assinam com o rival por {cfg:customers.gone_months} meses e só depois voltam a escolher. Pedido que a sua API não atende também acaba, em parte, nos rivais."}
+		]},
+		{"id": "Finanças/apostas", "points": [
+			{"title": "Uma por vez", "text": "O preço é uma parte do valuation no dia, para pesar em lab de qualquer tamanho. {pct:bets.upfront_share} saem na hora e o resto em parcelas, que já contam no runway."},
+			{"title": "Perder e desistir", "text": "Perder custa só o que foi pago. Desistir cobra mais {pct:bets.quit_share} do que falta. Fechar um mês no vermelho derruba a aposta e arranha a reputação."},
+			{"title": "Descanso", "text": "Entre uma aposta e outra passam pelo menos {cfg:bets.rest_months} meses. As parcelas entram na DRE, então atrapalham objetivos de lucro."}
+		]},
+		{"id": "Finanças/resultado", "points": [
 			{"title": "DRE", "text": "Regime de competência simplificado: salários e compute são cobrados por dia de uso; o escritório é fixo. Aportes não são receita: aparecem abaixo do resultado, porque mexem no caixa e não no lucro. Créditos de nuvem reduzem a linha de compute."},
 			{"title": "Capital", "text": "Rodadas, board e IPO ficam na aba Investidores."}
 		]},

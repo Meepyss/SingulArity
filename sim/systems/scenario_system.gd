@@ -98,6 +98,11 @@ static func _live_until(sim: Simulation, date: SimDate, bot_style: String) -> vo
 	s.tutorial = ""
 	s.stories = {}
 	StorySystem.ensure_state(sim)
+	# Aposta e atendimento são escolhas de quem manda: o jogador começa sem herdar.
+	s.bets = {}
+	s.customers = {}
+	BetSystem.ensure_state(sim)
+	CustomerSystem.ensure_state(sim)
 	for list in [s.pending_events, s.pending_incidents, s.poach_offers, s.round_offers]:
 		list.clear()
 	if bot != null:

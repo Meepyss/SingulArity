@@ -661,6 +661,25 @@
       "short": "Os jeitos de terminar a partida por escolha sua: AGI, dominância de mercado e código aberto.",
       "long": "Cada final tem condições, à vista em Estratégia. Cumpridas todas, você decide se encerra ou segue. Na dominância de mercado, a chance de passar pelo antitruste é a média da reputação com o público e o governo dividida por 50. No de código aberto não há sorteio. Falência, demissão pelo board e intervenção do governo também encerram a partida, sem você pedir.",
       "related": ["cenario", "reputacao", "ecossistema"], "tab": "Estratégia"
+    },
+    {
+      "id": "aposta", "term": "Aposta grande", "category": "financas",
+      "short": "Dinheiro preso por meses atrás de uma meta. Uma por vez.",
+      "long": "O preço é uma parte do valuation do lab, com entrada e parcelas mensais. As parcelas contam no runway. No fim, a meta é conferida: cumprida, vem o prêmio; perdida, o dinheiro já foi.",
+      "gains": "Um salto que o crescimento normal não dá.", "pays": "Caixa curto por meses, sem garantia de resultado.",
+      "related": ["runway", "valuation", "caixa"], "tab": "Finanças"
+    },
+    {
+      "id": "atendimento", "term": "Atendimento e vendas", "category": "mercado",
+      "short": "Parte da receita gasta para atender e manter os clientes. Cresce com o tamanho do lab.",
+      "long": "Vai de {pct:customers.cost_min} da receita num lab pequeno a {pct:customers.cost_max} num gigante, vezes o nível de atendimento escolhido em Mercado, Clientes.",
+      "related": ["investida", "market_share", "dre"], "tab": "Mercado"
+    },
+    {
+      "id": "investida", "term": "Investida de rival", "category": "mercado",
+      "short": "Um rival faz proposta a parte dos seus clientes. Você cobre, baixa o preço ou deixa ir.",
+      "long": "A chance cresce com a sua fatia do mercado, com a vantagem do modelo do rival e com a hostilidade dele. Atendimento dedicado corta pela metade. Quem sai fica {cfg:customers.gone_months} meses com o rival.",
+      "related": ["atendimento", "market_share", "preco_api"], "tab": "Mercado"
     }
   ]
 }

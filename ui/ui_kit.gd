@@ -391,6 +391,27 @@ static func spacer() -> Control:
 	return c
 
 
+## Linha de uma escolha: "✓" no que ela ganha, "●" no que ela paga.
+static func ganho(text: String) -> Control:
+	return _com_sinal("✓", GOOD, text)
+
+
+static func preco_a_pagar(text: String) -> Control:
+	return _com_sinal("●", WARN, text)
+
+
+static func _com_sinal(sinal: String, cor: Color, text: String) -> Control:
+	var h := hbox(8)
+	var s := label(sinal, 14, cor)
+	s.custom_minimum_size.x = 14
+	s.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(s)
+	var t: Label = UIKit.wrap(text, 14, TEXT)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(t)
+	return h
+
+
 static func kpi(title: String, value: String, sub: String = "", value_color: Color = TEXT) -> Control:
 	var box := card()
 	var caption := muted(title, 12)

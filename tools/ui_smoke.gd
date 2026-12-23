@@ -533,6 +533,7 @@ func _check_construir(sim: Simulation) -> void:
 	var card: Control = _main._construir  # sem o tipo: ele puxaria os autoloads cedo demais
 	var antes: int = sim.state.campus.items.size()
 	_main.abrir(_main.CONSTRUIR)
+	_main._etiquetas.visible = false  # no jogo some no quadro seguinte; aqui o clique sai no mesmo
 	# Editar o nome do lab não pode prender o card na aba Marca.
 	card._trocar_aba("marca")
 	card.find_children("*", "LineEdit", true, false)[0].grab_focus()

@@ -516,11 +516,11 @@ Todos os pesos estão em `data/config/balance.json`.
 - **Capacidade** = (base + 20·log10(params/0,1 + 1) + 6·log2(orçamento × (1 − alinhamento)) + bônus das técnicas) × qualidade da equipe de treino (0,8 a 1,2). O mesmo cálculo vale para os rivais, então o leaderboard é comparável.
 - **Segurança** = base + técnicas + 0,25 × habilidade média de segurança da equipe + 100 × fração de alinhamento (limite 100).
 - **Prazo do treino** = PF-dias necessários ÷ (PFLOPS de treino × eficiência da equipe × bônus de infraestrutura).
-- **Demanda** = logit multinomial com uma "opção de fora" (não usar LLM): utilidade = 0,05·capacidade + 0,01·segurança − 1,2·ln(preço/preço de referência) + bônus da equipe de produto. A fatia de cada lab anda 50% do caminho até o alvo a cada mês (clientes migram aos poucos).
+- **Demanda** = logit multinomial com uma "opção de fora" (não usar LLM): utilidade = 0,05·capacidade + 0,01·segurança − 1,2·ln(preço/preço de referência) + bônus da equipe de produto. A fatia de cada lab anda 50% do caminho até o alvo a cada mês. Quando o jogador perde fatia, anda 65%, vezes o nível de atendimento.
 - **Capacidade de atendimento** = PFLOPS de inferência × 1,3 milhão de M tokens ÷ custo de inferência do modelo. O que passa disso não é atendido.
 
 **Pontos de atenção:**
-- A demanda que o jogador não atende some, não vai para os rivais. Churn e ecossistema são Fase 2.
+- Da demanda que o jogador não atende, 60% vai para os rivais e o resto some (ver "Dinheiro que aperta").
 - Rivais não têm caixa próprio na Fase 1: lançam por calendário (intervalo do JSON com variação sorteada) e não reagem ao jogador.
 - Benchmarks saturam: `100 × (1 − e^(−capacidade/dificuldade))` mais um ruído fixo por modelo. Testes difíceis aparecem com os anos.
 
@@ -1450,9 +1450,9 @@ Cenários em `data/scenarios/`, finais em `data/endings/`. As regras ficam em qu
 |---|---|---|---|
 | Partida livre | O começo de sempre | Nenhum objetivo marca o caminho | - |
 | Herança da universidade (2017) | Reputação científica 55, duas técnicas e a filosofia Ciência aberta | Rodada seed pela metade | Ecossistema 40 por 12 meses, com metade da empresa, até dez/2025 |
-| O longo inverno (2017) | Salários 20% menores, rivais captam menos | Mercado mais lento, seed 40% menor, valuation pela metade | 24 meses de lucro e $50 mi, até dez/2024 |
+| O longo inverno (2017) | Salários 20% menores, rivais captam menos | Mercado mais lento, seed 40% menor, valuation pela metade | 9 meses de lucro e $50 mi, até dez/2024 |
 | Sem chips no mercado (2017) | Os rivais pagam o mesmo preço | GPU 2,5 vezes mais cara a partida toda | Capacidade 100 e 25% do mercado, até dez/2023 |
-| A virada (2021) | Lab pronto, com equipe, técnicas e modelos | API fora do ar por 4 meses, $15 mi, público 15, pressão do board 55 | 12 meses de lucro, público 20 e pressão até 30, até dez/2023 |
+| A virada (2021) | Lab pronto, com equipe, técnicas e modelos | API fora do ar por 4 meses, $15 mi, público 15, pressão do board 55 | 6 meses de lucro, público 15 e pressão até 30, até dez/2023 |
 | Chegada tardia (2022) | Seed 25 vezes maior e técnicas até 2020 | Rivais com cinco anos de vantagem | 15% do mercado por 6 meses, até dez/2027 |
 
 - **Começo tardio.** O jogo roda de janeiro de 2017 até o dia da chegada, com o bot no lugar do jogador (A virada) ou com a garagem parada (Chegada tardia). Rivais, marcos e preços saem coerentes e mudam com a seed. O custo é esperar alguns segundos na criação; `GameState.new_game_in_background` faz isso em outra thread, e a tela não trava.
@@ -1464,7 +1464,7 @@ Dois finais novos, na sub-aba **Finais** de Estratégia. Cumprir as condições 
 
 | Final | Condições | Ganha | Paga |
 |---|---|---|---|
-| Dominância de mercado | 70% do mercado por 24 meses | Não depende do laço nem da AGI | Chance de `confiança / 50`, em que a confiança é a média da reputação com o público e o governo. Se falhar, o antitruste divide o lab |
+| Dominância de mercado | 60% do mercado por 12 meses | Não depende do laço nem da AGI | Chance de `confiança / 50`, em que a confiança é a média da reputação com o público e o governo. Se falhar, o antitruste divide o lab |
 | Código aberto vencedor | Ecossistema 85 por 24 meses, 5 modelos abertos, reputação científica 60, metade da empresa e capital fechado | Sem sorteio | Receita menor com pesos abertos, menos investimento e nada de bolsa |
 
 ![Tela final com a linha do tempo da partida](docs/img/tela-final.png)
@@ -1476,15 +1476,16 @@ Medido com o bot, 3 seeds por estilo. O estilo `aberto` é novo: abre os pesos d
 | Cenário | Cauteloso | Equilibrado | Agressivo | Aberto |
 |---|---|---|---|---|
 | Herança da universidade | 0 | 0 | 0 | 3 |
-| O longo inverno | 1 | 2 | 3 | 2 |
+| O longo inverno | 2 | 2 | 1 | 1 |
 | Sem chips no mercado | 0 | 1 | 3 | 1 |
-| A virada | 1 | 1 | 3 | 0 |
+| A virada | 2 | 2 | 2 | 1 |
 | Chegada tardia | 0 | 0 | 3 | 0 |
 
-Nenhuma das 60 partidas faliu nem foi afastada pelo board até o prazo. Dominância: o agressivo cumpre as condições entre dezembro de 2026 e julho de 2029 nas 3 seeds; cauteloso e equilibrado não cumprem até o fim de 2031. Código aberto: o `aberto` encerra em maio de 2029 e em setembro de 2030, em 2 de 2 seeds. A partida livre não mudou: 60 meses do agressivo na seed 1 dão os mesmos números de antes em todas as colunas.
+Medido de novo em 23/12/2026, com a economia de "Dinheiro que aperta". Das 60 partidas, 3 faliram antes do prazo; antes, nenhuma. Duas metas ficaram impossíveis, porque pediam 24 e 12 meses seguidos de lucro, e foram refeitas. Dominância: com 70% do mercado por 24 meses, nenhuma das 12 partidas do equilibrado e do agressivo chegava lá até 2030. Com 60% por 12 meses, 3 das 12 chegam. Código aberto: o `aberto` encerra em março de 2028 e em abril de 2030, em 2 de 2 seeds.
 
 **Pontos de atenção:**
-- O agressivo cumpre quatro dos cinco objetivos em todas as seeds. O mercado premia escala, e um cenário que castigue crescer rápido ainda falta.
+- O agressivo cumpre dois dos cinco objetivos em todas as seeds; antes eram quatro. O longo inverno passou a premiar quem guarda dinheiro.
+- São 3 seeds por caso. Uma partida a mais ou a menos muda a tabela, então ela serve para dizer se a meta é possível, não quão difícil ela é.
 - O bot não muda de estilo para mirar o objetivo. Os números dizem que dá para cumprir, não quanto um jogador vai sofrer.
 - A reputação com o público cai para menos de 20 em quase toda partida do bot depois de 2025. Sem cuidar dela, a dominância é um sorteio ruim.
 - Nos cenários de 2021 e 2022 não há tutorial: ele ensina o começo de 2017.
@@ -1492,6 +1493,64 @@ Nenhuma das 60 partidas faliu nem foi afastada pelo board até o prazo. Dominân
 **Bot:** `tools/simulate.gd` aceita `--cenario=ID` e `--bot=aberto`; `--months` conta do dia em que o jogador assume. **Telemetria:** `scenario`, `scenario_done` e `house_capability`.
 
 **Save versão 33:** saves antigos viram partida livre.
+
+### Dinheiro que aperta: apostas, atendimento e investidas
+
+Antes, dinheiro deixava de importar em 2020: do quarto ano em diante, a mediana do caixa cobria de 5 a 11 anos de custos. O lucro mediano ficava entre 53% e 84% da receita; agora fica entre 11% e 24%. Três regras fazem isso. Elas ficam em `BetSystem` e `CustomerSystem`, o conteúdo em `data/bets/` e `data/market/atendimento.json`, e os números em `bets` e `customers` no `balance.json`.
+
+![Uma aposta com a conta antes de assinar](docs/img/apostas.png)
+
+**Apostas grandes** (Finanças, Apostas). Uma por vez. O preço é uma parte do valuation do dia: 25% saem na hora e o resto em parcelas.
+
+| Aposta | Meses | Preço | Meta | Ganha | Paga |
+|---|---|---|---|---|---|
+| Treino recorde | 12 | 10% | Lançar um modelo melhor que todos os dos rivais | Modelos 8% mais capazes; depois, holofote e um ano de API mais atraente | Atraso no treino perde tudo |
+| Tomada de mercado | 6 | 7% | Terminar com a fatia 25% maior | API muito mais atraente; depois, metade das investidas por um ano | Cliente novo pede compute |
+| Salto de pesquisa | 8 | 6% | Sorteio de 35% a 85%, conforme o nível da área | A técnica mais cara ao alcance | Se falhar, sobra parte do progresso |
+| Assistente nacional | 12 | 12% | Segurança 45 e reputação com o governo 45 no fim | 1,7 vez o valor, em 24 parcelas | O dinheiro fica parado mais tempo |
+
+Desistir perde o que foi pago e cobra 20% do que falta. Fechar o mês com caixa negativo derruba a aposta e tira 4 de reputação com o público. Entre duas apostas passam 4 meses.
+
+**Atendimento.** Suporte e vendas levam de 15% da receita, num lab pequeno, a 50%, num gigante, em escala logarítmica. O nível muda a conta e a fidelidade, com 3 meses de espera entre trocas:
+
+| Nível | Custo | Clientes saem | Investidas |
+|---|---|---|---|
+| Enxuto | × 0,75 | × 1,35 | × 1,8 |
+| Padrão | × 1 | × 1 | × 1 |
+| Dedicado | × 1,25 | × 0,6 | × 0,5 |
+
+![Um rival faz proposta aos clientes do lab](docs/img/clientes.png)
+
+**Investidas** (Mercado, Clientes). Um rival faz proposta a 10% a 40% dos clientes. A chance cresce com a fatia do jogador, com a vantagem do modelo do rival e com a hostilidade dele. Há um mês para responder:
+
+| Resposta | Ganha | Paga |
+|---|---|---|
+| Cobrir a oferta | Ninguém sai | 3 meses do que esses clientes pagam, na hora |
+| Baixar o preço | Só um terço sai | API 15% mais barata por 6 meses, para todos |
+| Deixar ir | Não custa nada | Eles ficam 12 meses com o rival |
+
+Medido com o bot, 18 partidas até 2030 (seeds 1 a 6), a partir do quarto ano:
+
+| | Cauteloso | Equilibrado | Agressivo |
+|---|---|---|---|
+| Caixa em meses de custo, antes | 67 | 111 | 135 |
+| Caixa em meses de custo, agora | 9 | 9 | 9 |
+| Meses no prejuízo, antes | 8% | 1% | 1% |
+| Meses no prejuízo, agora | 35% | 22% | 25% |
+| Caixa mediano em dez/2030, antes | $1,7 bi | $24,7 bi | $53,6 bi |
+| Caixa mediano em dez/2030, agora | $0,5 bi | $6,0 bi | $6,4 bi |
+
+O caixa final do cauteloso é das 3 partidas que chegaram a 2030; nas outras 3 o board afastou o jogador, antes e agora.
+
+As rodadas de investimento também encolheram (`revenue_multiple` de 6 para 5 e `value_per_point` do holofote de 600 mil para 400 mil), porque o caixa delas pagava qualquer aposta.
+
+**Pontos de atenção:**
+- Nenhuma das 18 partidas livres faliu. O aperto é de escolha, não de sobrevivência; com a GPU 2,5 vezes mais cara, no cenário Sem chips, 2 de 12 quebraram.
+- O bot segura quase toda investida, porque quase sempre tem caixa para cobrir. Se jogar der a mesma sensação, o ajuste é `cover_months`.
+- As parcelas entram na DRE, então apostar atrapalha objetivos que pedem lucro seguido.
+- O bot mede a economia, não a diversão. O teste com 3 a 5 pessoas continua no backlog.
+
+**Telemetria:** `service_cost`, `bet_cost`, `bets_won`, `bets_lost`, `raids_total`, `raids_held` e `customers_gone`. **Save versão 34:** saves antigos abrem sem aposta e com atendimento padrão.
 
 ### Pessoas avançado: disputa de talentos, estrelas e cultura
 

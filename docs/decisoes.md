@@ -38,6 +38,7 @@ Atualizado em 23/12/2026. As datas seguem o horário de Brasília. Ganhos e cust
 | 23/12 | Histórias inesperadas, com gente do lab, uma escolha e a volta meses depois. O pedido é do Rodrigo; as 45 histórias, os números e mostrar a chance antes da escolha são proposta do Claude | Surpresa ligada a quem o jogador conhece, e a sorte tem causa à vista | Mais uma janela a cada 4 a 6 meses, e a chance à vista tira parte do suspense |
 | 23/12 | Cenários e finais novos antes do dinheiro que aperta e do rival pessoal. O pedido é do Rodrigo; os cinco cenários, as metas e as regras dos finais são proposta do Claude | Motivo para começar outra partida, e três jeitos de vencer em vez de um | As metas foram medidas na economia de hoje e precisam de outra medição quando o dinheiro apertar |
 | 23/12 | Cenário que começa depois de 2017 simula os anos anteriores, em vez de trazer um histórico escrito à mão. Proposta do Claude | Rivais e marcos coerentes, e um passado diferente a cada seed | Alguns segundos de espera, e um lab herdado que às vezes vem melhor ou pior |
+| 23/12 | Dinheiro que aperta: apostas grandes que comprometem o caixa e rivais que tomam clientes. O Rodrigo aprovou começar; as quatro apostas, o custo de atendimento, as três respostas e os números são proposta do Claude | Dinheiro volta a pesar em cada decisão, e liderar o mercado passa a ter preço | Lucro menor o jogo todo, mais avisos para responder, e metas de cenários e de um final refeitas |
 
 ### Interface
 
