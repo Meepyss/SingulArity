@@ -118,6 +118,8 @@ static func efeito(def: Dictionary) -> String:
 		return "esfria %s kW ao redor · gasta %s kW" % [UIKit.num(def.cooling_kw, 0), UIKit.num(def.power_kw, 0)]
 	if def.has("ports"):
 		return "liga %d racks · gasta %s kW" % [int(def.ports), UIKit.num(def.power_kw, 0)]
+	if def.has("backup_share"):
+		return "segura %s do prédio %s" % [UIKit.pct(def.backup_share, 0), "por 1 dia" if def.has("backup_days") else "até a energia voltar"]
 	if def.has("power_share"):
 		return "+%s de energia no prédio" % UIKit.pct(def.power_share, 0)
 	var partes := []
@@ -262,8 +264,12 @@ func _datacenter(sim: Simulation, lista: VBoxContainer) -> void:
 	var prontos := RackSystem.ready_dcs(sim)
 	if prontos.is_empty():
 		var obras: Array = sim.state.datacenters
-		lista.add_child(UIKit.wrap("Nenhum datacenter ainda. A obra começa na aba Compute." if obras.is_empty()
-			else "Em obra até %s. Depois é só montar aqui." % UIKit.date_br(obras[0].ready), 13, UIKit.TEXT))
+		if obras.is_empty():
+			lista.add_child(UIKit.wrap("Nenhum datacenter ainda. A obra começa na aba Compute.", 13, UIKit.TEXT))
+	for dc in sim.state.datacenters.filter(func(d): return not InfraSystem.is_ready(sim, d)):
+		var obra := UIKit.card(dc.name)
+		obra.add_child(Obras.andamento(sim, dc))
+		lista.add_child(obra.get_parent())
 	for dc in prontos:
 		lista.add_child(_resumo_datacenter(sim, dc))
 	var pecas := ComputeSystem.available_offers(sim).slice(-3)
@@ -280,6 +286,7 @@ func _resumo_datacenter(sim: Simulation, dc: Dictionary) -> Control:
 	var cabe := RackSystem.capacity_kw(sim, dc)
 	c.add_child(Glossary.label("%s de %s kW · %s PF" % [UIKit.num(usa, 0), UIKit.num(cabe, 0), UIKit.num(dc.out.pflops)], "energia_datacenter", 12))
 	c.add_child(UIKit.progress(usa, cabe))
+	Obras.falhas(sim, dc, c)
 	var racks := RackSystem.racks(sim, dc)
 	if racks.is_empty():
 		return c.get_parent()
@@ -308,12 +315,14 @@ func _ficha_datacenter(sim: Simulation) -> void:
 	var def := RackSystem.def_of(sim, it.item_id)
 	_topo(sim, def)
 	add_child(UIKit.wrap(def.description, 13))
-	if it.lot != "":
+	if not Obras.peca_parada(sim, RackSystem.dc_of_item(sim, it.id), it, self) and it.lot != "":
 		if it.on:
 			var rende := RackSystem.performance(sim, it)
 			add_child(Glossary.label("✓ Frio, rende tudo" if it.cool >= 0.995 else "▲ Quente: rende %s" % UIKit.pct(rende, 0), "calor_racks", 13,
 				UIKit.GOOD if it.cool >= 0.995 else UIKit.WARN))
 			add_child(Glossary.label("✓ Em rede para treinar" if it.net else "Fora da rede: treina pior", "rede_treino", 13, UIKit.GOOD if it.net else UIKit.MUTED))
+		elif RackSystem.has_arrived(sim, RackSystem.lot_of(sim, it)):
+			add_child(Glossary.label("▲ Desligado: falta energia", "queda_energia", 13, UIKit.WARN))
 		else:
 			add_child(Glossary.label("Chega em %s" % UIKit.date_br(RackSystem.lot_of(sim, it).arrives), "fila_entrega", 13, UIKit.TEXT))
 	var valor := RackSystem.sale_value(sim, it)
@@ -422,6 +431,8 @@ func _ficha_sala(sim: Simulation) -> void:
 	titulo.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(titulo)
 	add_child(UIKit.wrap("%d x %d m · %d pessoas" % [int(r.w), int(r.d), RoomSystem.people_in(sim, r).size()], 13, UIKit.TEXT))
+	if not WorksSystem.is_done(sim, r):
+		add_child(Obras.andamento(sim, r))
 	var falta := RoomSystem.missing(sim, r)
 	if falta != "":
 		add_child(Glossary.label("▲ Falta: %s" % falta, "funcao_sala", 13, UIKit.WARN))
@@ -456,25 +467,7 @@ func _confirmar_reforma(funcao: String, uid: String, preco: int) -> void:
 # --- Prédio -----------------------------------------------------------------------
 
 func _predio(sim: Simulation, lista: VBoxContainer) -> void:
-	var atual := CampusSystem.office(sim)
-	lista.add_child(UIKit.muted("Não dá para voltar a um lugar menor.", 13))
-	for o in CampusSystem.offices(sim).filter(func(x): return int(x.order) >= int(atual.order)):
-		var c := UIKit.card(o.name)
-		c.add_child(UIKit.wrap(o.description, 12))
-		c.add_child(UIKit.wrap("%d x %d m · aluguel %s/mês" % [int(o.width), int(o.depth), UIKit.money(o.monthly_cost)], 12, UIKit.TEXT))
-		if o.id == atual.id:
-			c.add_child(UIKit.label("✓ Vocês estão aqui", 13, UIKit.GOOD))
-		else:
-			var b := UIKit.button("Mudar por %s" % UIKit.money_short(o.move_cost), _confirmar_mudanca.bind(o, atual))
-			b.disabled = int(o.move_cost) > sim.state.cash - InfraSystem.committed(sim)
-			b.tooltip_text = "Caixa insuficiente" if b.disabled else ""
-			c.add_child(b)
-		lista.add_child(c.get_parent())
-
-
-func _confirmar_mudanca(o: Dictionary, atual: Dictionary) -> void:
-	UIKit.confirm("Mudar para %s?" % str(o.name).to_lower(), "Custa %s agora, e o aluguel passa de %s para %s por mês. Não dá para voltar." % [
-		UIKit.money(o.move_cost), UIKit.money(atual.monthly_cost), UIKit.money(o.monthly_cost)], "Mudar", func(): UIKit.act(GameState.sim.move_office(o.id)))
+	Obras.enderecos(sim, lista)
 
 
 # --- Marca ------------------------------------------------------------------------

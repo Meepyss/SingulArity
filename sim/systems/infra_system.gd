@@ -31,6 +31,8 @@ static func ensure_state(sim: Simulation) -> void:
 	if sim.state.energy.is_empty():
 		sim.state.energy = {"contract_id": "spot", "price": base_energy_price(sim, sim.clock.date), "until": ""}
 	RackSystem.ensure_state(sim)
+	FaultSystem.ensure_state(sim)
+	RackSystem.refresh(sim)
 
 
 # --- Energia ----------------------------------------------------------------------
@@ -122,13 +124,11 @@ static func build(sim: Simulation, tier_id: String) -> String:
 	var cost := int(t.build_cost)
 	if cost > sim.state.cash - committed(sim):
 		return "Caixa insuficiente: a obra custa %s." % FinanceSystem.format_money(cost)
-	var ready := sim.clock.date.copy()
-	for i in int(t.build_months):
-		ready = RivalSystem._add_month(ready)
+	var ready := WorksSystem._date_after(sim, int(t.build_months))
 	sim.state.datacenters.append({"id": sim.state.new_id("dc"), "tier": t.id, "name": t.name, "started": sim.clock.date.to_iso(),
-		"ready": ready.to_iso(), "announced": false, "items": [], "out": {}})
+		"ready": ready, "announced": false, "items": [], "out": {}, "blackout": {}})
 	sim.state.month_acc["capex"] = committed(sim) + cost
-	sim.notify("Obra iniciada: %s, pronto em %s." % [t.name, ready.to_year_month()], "info")
+	sim.notify("Obra iniciada: %s, pronto em %s." % [t.name, SimDate.from_iso(ready).to_year_month()], "info")
 	return ""
 
 
@@ -247,10 +247,16 @@ static func energy_cost(sim: Simulation) -> float:
 	return kw * float(cfg(sim).hours_per_month) / 1000.0 * energy_price(sim)
 
 
+## Contrato de manutenção dos racks, pelo plano escolhido, mais a reserva de energia.
 static func maintenance_cost(sim: Simulation) -> float:
 	var total := 0.0
 	for lot in sim.state.owned_gpus.filter(func(l): return RackSystem.has_arrived(sim, l)):
 		total += float(lot.qty) * float(lot.unit_price) / float(cfg(sim).purchase_months) * float(cfg(sim).maintenance_share)
+	total *= float(FaultSystem.plan(sim).cost_mult)
+	# Gerador e baterias: combustível e teste todo mês.
+	for dc in RackSystem.ready_dcs(sim):
+		for it in dc.items:
+			total += float(RackSystem.def_of(sim, it.item_id).get("monthly_cost", 0.0))
 	return total
 
 
@@ -284,8 +290,4 @@ static func depreciation(sim: Simulation, date: SimDate = null) -> int:
 
 static func tick_month(sim: Simulation, date: SimDate) -> void:
 	_update_energy(sim, date)
-	for dc in sim.state.datacenters:
-		if not bool(dc.get("announced", false)) and date.to_iso() >= str(dc.ready):
-			dc.announced = true
-			sim.notify("%s pronto: %s kW esperando racks (Construir, aba Datacenter)." % [dc.name,
-				Simulation.fmt(RackSystem.capacity_kw(sim, dc), 0)], "success", true)
+	FaultSystem.tick_month(sim)

@@ -2,7 +2,8 @@ class_name RoomSystem
 extends RefCounted
 ## A planta do escritório: salas, ruído e alcance dos móveis.
 ##
-## Salas em `state.campus.rooms`: [{id, kind, x, z, w, d, door, paid, bought}].
+## Salas em `state.campus.rooms`: [{id, kind, x, z, w, d, door, paid, bought,
+## started, ready, announced, rushed}].
 ## `x, z, w, d` são as células de dentro. As paredes ficam na linha entre duas
 ## células, então não gastam chão, e salas vizinhas dividem a mesma parede.
 ## `door` é a linha aberta: [x, z, eixo]. Eixo 0 separa (x-1, z) de (x, z); eixo
@@ -15,6 +16,8 @@ extends RefCounted
 ##   `noise_reach` metros. A parede deixa passar só `noise_wall` do barulho.
 ## - **Função:** a sala com o tamanho e os móveis que a função pede dá produção à
 ##   equipe dela, ou faz os móveis de dentro renderem mais.
+## - **Obra:** levantar ou reformar leva dias (WorksSystem). Até o fim as paredes já
+##   ocupam o lugar, mas não seguram som nem dão função, e a obra faz barulho.
 ## - **Relações:** no salão, colegas se aproximam no ritmo normal; na mesma sala
 ##   fechada, mais devagar; em ambientes diferentes, mais devagar ainda.
 ##
@@ -52,8 +55,14 @@ static func room_at(sim: Simulation, cell: Vector2i) -> String:
 	return OPEN
 
 
+## O mesmo, mas sala em obra ainda é salão: não isola nem funciona.
+static func closed_room_at(sim: Simulation, cell: Vector2i) -> String:
+	var id := room_at(sim, cell)
+	return id if id != OPEN and WorksSystem.is_done(sim, find(sim, id)) else OPEN
+
+
 static func _item_room(sim: Simulation, it: Dictionary) -> String:
-	return room_at(sim, Vector2i(int(it.x), int(it.z)))
+	return closed_room_at(sim, Vector2i(int(it.x), int(it.z)))
 
 
 static func items_in(sim: Simulation, room: Dictionary) -> Array:
@@ -100,11 +109,9 @@ static func walls(sim: Simulation, extra: Array = []) -> Dictionary:
 	return out
 
 
-## A linha fica entre duas células do prédio?
+## A linha fica entre duas células abertas do prédio?
 static func _inside(sim: Simulation, edge: Vector3i) -> bool:
-	var o := CampusSystem.office(sim)
-	var all := Rect2i(0, 0, int(o.width), int(o.depth))
-	return sides(edge).all(func(c): return all.has_point(c))
+	return sides(edge).all(func(c): return Rect2i(Vector2i.ZERO, CampusSystem.office_size(sim)).has_point(c) and SpaceSystem.is_open(sim, Rect2i(c, Vector2i.ONE)))
 
 
 ## Células tampadas por móveis. Da mesa, só o tampo: na cadeira dá para passar.
@@ -161,16 +168,15 @@ static func door_options(sim: Simulation, rect: Rect2i, ignore: String = "") -> 
 
 ## Células a que se chega andando da recepção, sem atravessar `blocked`.
 static func _reachable(sim: Simulation, blocked: Dictionary) -> Dictionary:
-	var o := CampusSystem.office(sim)
-	var all := Rect2i(0, 0, int(o.width), int(o.depth))
-	var seen := {Vector2i(0, all.end.y - 1): true}
+	var open := SpaceSystem.open_cells(sim)
+	var seen := {Vector2i(0, CampusSystem.office_size(sim).y - 1): true}
 	var queue := seen.keys()
 	while not queue.is_empty():
 		var c: Vector2i = queue.pop_back()
 		for step in [[Vector2i(1, 0), Vector3i(c.x + 1, c.y, 0)], [Vector2i(-1, 0), Vector3i(c.x, c.y, 0)],
 				[Vector2i(0, 1), Vector3i(c.x, c.y + 1, 1)], [Vector2i(0, -1), Vector3i(c.x, c.y, 1)]]:
 			var n: Vector2i = c + step[0]
-			if all.has_point(n) and not seen.has(n) and not blocked.has(step[1]):
+			if open.has(n) and not seen.has(n) and not blocked.has(step[1]):
 				seen[n] = true
 				queue.append(n)
 	return seen
@@ -201,6 +207,8 @@ static func build_error(sim: Simulation, kind: String, rect: Rect2i, door_step: 
 		return "Função de sala não encontrada."
 	if not CampusSystem.build_area(sim).encloses(rect):
 		return "Fora da área de construção."
+	if not SpaceSystem.is_open(sim, rect):
+		return "Este espaço ainda não é do lab."
 	var side := int(cfg(sim).room_min_side)
 	if rect.size.x < side or rect.size.y < side or rect.get_area() < int(def.min_area):
 		return "Pequena demais: precisa de %d m²." % int(def.min_area)
@@ -226,8 +234,7 @@ static func _all_reachable(sim: Simulation, all_walls: Dictionary) -> bool:
 	for e in all_walls:
 		if all_walls[e]:
 			closed[e] = true
-	var o := CampusSystem.office(sim)
-	return _reachable(sim, closed).size() == int(o.width) * int(o.depth)
+	return _reachable(sim, closed).size() == SpaceSystem.open_cells(sim).size()
 
 
 static func build(sim: Simulation, kind: String, rect: Rect2i, door_step: int = 0) -> String:
@@ -235,10 +242,21 @@ static func build(sim: Simulation, kind: String, rect: Rect2i, door_step: int = 
 	if err != "":
 		return err
 	var price := cost(sim, rect)
-	sim.state.campus.rooms.append({"id": sim.state.new_id("s"), "kind": kind, "x": rect.position.x, "z": rect.position.y, "w": rect.size.x, "d": rect.size.y,
-		"door": door_for(sim, rect, door_step), "paid": price, "bought": sim.clock.date.to_iso()})
+	var r := {"id": sim.state.new_id("s"), "kind": kind, "x": rect.position.x, "z": rect.position.y, "w": rect.size.x, "d": rect.size.y,
+		"door": door_for(sim, rect, door_step), "paid": price, "bought": sim.clock.date.to_iso()}
+	_start_work(sim, r, 1.0)
+	sim.state.campus.rooms.append(r)
 	CampusSystem._spend(sim, price)
 	return ""
+
+
+static func work_days(sim: Simulation, rect: Rect2i) -> int:
+	return roundi(float(sim.cfg.works.room_days) + rect.get_area() * float(sim.cfg.works.room_days_per_cell))
+
+
+static func _start_work(sim: Simulation, r: Dictionary, share: float) -> void:
+	r.merge({"started": sim.clock.date.to_iso(), "ready": sim._plus_days(roundi(work_days(sim, rect_of(r)) * share)),
+		"announced": false, "rushed": false}, true)
 
 
 ## Derrubar devolve como móvel: tudo no dia, depois só uma parte.
@@ -263,6 +281,8 @@ static func set_kind(sim: Simulation, uid: String, kind: String) -> String:
 		return "Sala não encontrada."
 	if r.kind == kind:
 		return ""
+	if not WorksSystem.is_done(sim, r):
+		return "Espere a obra desta sala terminar."
 	if rect_of(r).get_area() < int(def.min_area):
 		return "Pequena demais: precisa de %d m²." % int(def.min_area)
 	var price := change_cost(sim, r)
@@ -271,6 +291,7 @@ static func set_kind(sim: Simulation, uid: String, kind: String) -> String:
 		return err
 	CampusSystem._spend(sim, price)
 	r.kind = kind
+	_start_work(sim, r, 0.5)  # as paredes já existem
 	return ""
 
 
@@ -327,7 +348,7 @@ static func missing(sim: Simulation, room: Dictionary) -> String:
 
 static func has_function(sim: Simulation, room: Dictionary) -> bool:
 	var def := kind_of(sim, room)
-	return (def.has("productivity") or def.has("boost")) and missing(sim, room) == ""
+	return (def.has("productivity") or def.has("boost")) and missing(sim, room) == "" and WorksSystem.is_done(sim, room)
 
 
 # --- Ruído ------------------------------------------------------------------------
@@ -348,6 +369,15 @@ static func noise_sources(sim: Simulation) -> Array:
 			value = 0.0
 		if value > 0.0:
 			out.append({"at": center(def, it), "room": _item_room(sim, it), "value": value, "team": teams.get(it.person, "")})
+	# Obra incomoda todo mundo em volta, inclusive a do bloco ao lado, do outro lado da parede.
+	var loud := float(sim.cfg.works.noise)
+	for r in rooms(sim):
+		if not WorksSystem.is_done(sim, r):
+			out.append({"at": Rect2(rect_of(r)).get_center(), "room": OPEN, "value": loud, "team": ""})
+	var o := CampusSystem.office(sim)
+	for b in SpaceSystem.blocks(sim) if SpaceSystem.is_own(o) else []:
+		if not WorksSystem.is_done(sim, b):
+			out.append({"at": Rect2(SpaceSystem.block_rect(o, int(b.block))).get_center(), "room": OPEN, "value": loud, "team": ""})
 	return out
 
 
@@ -388,7 +418,7 @@ static func noise_loss(sim: Simulation) -> float:
 # --- Efeito em cada pessoa --------------------------------------------------------
 
 static func refresh(sim: Simulation) -> void:
-	var key := hash([sim.state.campus.office, sim.state.campus.items, rooms(sim), sim.state.employees.map(func(e): return [e.id, e.team, e.has("noise")])])
+	var key := hash([sim.state.campus.office, SpaceSystem.blocks(sim).map(func(b): return [b.block, WorksSystem.is_done(sim, b)]), rooms(sim).map(func(r): return WorksSystem.is_done(sim, r)), sim.state.campus.items, rooms(sim), sim.state.employees.map(func(e): return [e.id, e.team, e.has("noise")])])
 	if key == sim.layout_key:
 		return
 	sim.layout_key = key

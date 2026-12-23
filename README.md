@@ -191,7 +191,9 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 
 | Decisão | Ganha | Paga |
 |---|---|---|
-| Mudar de prédio (garagem, andar, prédio, sede, campus) | Espaço para mais mesas e móveis | Custo à vista e aluguel maior, sem volta |
+| Alugar mais um espaço do prédio | Lugar para mesas em poucos dias | Luvas na entrada e aluguel maior |
+| Mudar para um prédio maior (andar, prédio, sede, campus) | Um limite maior de espaços | A mudança, as luvas dos espaços que a planta ocupa e aluguel maior |
+| Comprar terreno e construir | Planta livre e custo mensal bem menor | Dinheiro preso e meses de obra |
 | Mesa melhor | +4% ou +8% de produção de quem senta nela | 5 ou 20 vezes o preço da mesa simples |
 | Móveis de convívio | Conforto, que sobe o alvo de moral de todos | Dinheiro e espaço que seriam de mesas |
 | Móveis de trabalho | +1% ou +2% de produção da equipe | O mesmo |
@@ -205,6 +207,38 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 - **Dinheiro:** compra é investimento, como a de GPU: sai do caixa no fechamento e fica fora da DRE. A barra do topo já desconta o comprometido, e "Bens" soma o que o lab comprou. Vender devolve metade; no mesmo dia da compra, tudo.
 
 ![Card Construir na aba Marca](docs/img/construir.png)
+
+#### Alugar ou comprar
+
+![Prédio alugado com metade dos espaços apagada](docs/img/obra-aluguel.png)
+
+**Alugar:** cinco prédios prontos, divididos em espaços. O que não foi alugado fica apagado, atrás de uma divisória, e não aceita móvel. Cada espaço cobra luvas e aluguel, abre em dias e pode ser devolvido vazio. O limite do lab é o tamanho do prédio: para passar dele, só mudando para um maior ou construindo.
+
+| Prédio | Espaços | Luvas de cada um | Aluguel de cada um | Abre em |
+|---|---|---|---|---|
+| Garagem | 2 | $2 mil | $4 mil | 3 dias |
+| Andar comercial | 4 | $22,5 mil | $6 mil | 7 dias |
+| Prédio comercial | 8 | $112,5 mil | $9,5 mil | 15 dias |
+| Sede corporativa | 8 | $675 mil | $27 mil | 20 dias |
+| Campus de pesquisa | 8 | $3,4 mi | $90 mil | 30 dias |
+
+**Comprar:** três terrenos. Pagar o pedido passa a escritura em 1 mês; negociar tira 15% e leva 3 meses. Depois o jogador constrói os blocos que quiser, cada um em três etapas (fundação, estrutura e acabamento), e se muda quando os blocos cobrem a planta de hoje. Até lá, o lab segue no prédio alugado.
+
+![Terreno próprio com blocos em etapas diferentes](docs/img/obra-terreno.png)
+
+| Terreno | Preço | Blocos | Cada bloco | Custo mensal do bloco | Obra |
+|---|---|---|---|---|---|
+| No bairro | $900 mil | 8 | $260 mil | $3 mil | 3 meses |
+| Na avenida | $5 mi | 12 | $900 mil | $7 mil | 5 meses |
+| No parque tecnológico | $18 mi | 12 | $3,2 mi | $22 mil | 8 meses |
+
+- **Obra leva tempo:** bloco, sala (10 dias mais meio dia por m²) e peça do datacenter. Acelerar corta metade do que falta por metade do preço a mais, uma vez por obra. Móvel continua chegando na hora.
+- **Obra faz barulho** para quem senta perto, com a mesma regra de ruído das salas.
+- **Vender o terreno** devolve 80% da terra e metade da construção.
+
+As regras estão em `SpaceSystem` (`sim/systems/space_system.gd`) e `WorksSystem` (`works_system.gd`), os prédios e terrenos em `data/campus/predios.json` e os números no bloco `works` de `balance.json`.
+
+**Save versão 29:** quem já tinha um prédio continua com todos os espaços dele alugados, pelo aluguel novo. Salas e peças já compradas não voltam para a obra.
 
 #### Salas do escritório
 
@@ -920,6 +954,42 @@ Comparando seed com seed, o caixa final muda -0,9% na mediana.
 - Calor, rede e compute são recalculados só quando algo muda (ação, chegada de lote ou fim de obra), e o resultado fica guardado em cada prédio.
 
 **Save versão 26:** cada GPU já comprada ganha um rack, com refrigeração de graça. Se não couber tudo, o lab recebe um datacenter pequeno extra, para ninguém perder hardware. O extra também cobra custo fixo mensal.
+
+#### Falhas, queda de energia e manutenção
+
+![Datacenter com peças quebradas e sem energia da rede](docs/img/obra-falhas.png)
+
+| Peça ou plano | Faz | Paga |
+|---|---|---|
+| Baterias | Seguram metade do prédio no primeiro dia de queda | $150 mil, $2 mil por mês e uma célula |
+| Gerador | Segura metade do prédio até a energia voltar; dois seguram tudo | $600 mil, $12 mil por mês e duas células |
+| Manutenção enxuta | Custa 20% menos | 50% mais quebras, conserto em 45 dias |
+| Manutenção padrão | O ponto de partida | Conserto em 30 dias |
+| Manutenção preventiva | 60% menos quebras, conserto em 12 dias | Custa 20% mais |
+
+- **Quebra:** um rack frio e novo tem 1,5% de chance por mês. Sem refrigeração são 4 vezes mais, e cada ano de uso soma 25%. "Consertar hoje" resolve na hora, por mais dinheiro.
+- **Efeito em cadeia:** refrigerador parado esquenta os vizinhos, switch parado tira o grupo da rede e a líquida vaza nos racks encostados.
+- **Queda de energia:** 4% de chance por mês em cada prédio. Sete em cada dez duram um dia; as outras, de 3 a 6. O que desliga pode queimar, e os clientes da API recebem crédito.
+- **Uma falha atrasa um treino, mas nunca o cancela.**
+- **Peças têm prazo de instalação,** de 5 dias (switch) a 45 (transformador). Até lá aparecem encaixotadas.
+
+As regras estão em `FaultSystem` (`sim/systems/fault_system.gd`) e os planos em `data/compute/manutencao.json`.
+
+Medido com o bot equilibrado, nas mesmas 16 seeds e 96 meses, contra a main de antes. O bot só aluga (termina no prédio comercial, com 6 dos 8 espaços), não compra gerador e fica no plano padrão:
+
+| Mediana | Antes | Depois |
+|---|---|---|
+| Sobreviventes | 16 de 16 | 16 de 16 |
+| Caixa no fim | $1.286 mi | $1.056 mi |
+| Participação de mercado | 19,8% | 17,6% |
+| Pessoas | 24 | 23 |
+
+Comparando seed com seed, a mediana do caixa final cai 6,0% e a da participação, 9,0%. Cada partida teve de 4 a 35 quebras e de 0 a 4 quedas de energia.
+
+**Pontos de atenção:**
+- O bot não testa terreno próprio, gerador nem os outros planos. Os preços deles saíram de conta, não de partida jogada.
+- Terreno próprio é só para o escritório. Os datacenters seguem ao lado do campus.
+- Devolver um espaço perde as luvas, e vender o terreno perde parte da obra: ampliar cedo demais custa caro.
 
 ### Produtos: chat, contratos enterprise, foco e apps
 

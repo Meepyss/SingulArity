@@ -2,7 +2,7 @@
 
 O que o Rodrigo decidiu sobre o jogo, com o que se ganha e o que se paga. As tarefas ficam no [`backlog.md`](backlog.md), e as regras visuais em detalhe, no [`guia-visual.md`](guia-visual.md). Fórmulas e escolhas técnicas de cada sistema estão no [`README.md`](../README.md).
 
-Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília. Ganhos e custos resumem o que foi apresentado na escolha ou no PR; onde a conversa não trouxe um, a leitura é do Claude.
+Atualizado em 23/12/2026. As datas seguem o horário de Brasília. Ganhos e custos resumem o que foi apresentado na escolha ou no PR; onde a conversa não trouxe um, a leitura é do Claude.
 
 ## Em vigor
 
@@ -26,6 +26,8 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | 22/12 | Fornecedoras de tecnologia no lugar da nuvem única, com contratos, evolução e relacionamento. O pedido é do Rodrigo; as cinco empresas fictícias, os números e as ações são proposta do Claude | Escolha entre preço, prazo, cota e parceria | Mais uma tela para acompanhar, e guardar dados passa a ter custo |
 | 22/12 | O datacenter é montado à mão na grade: racks, refrigeração, energia e rede. Escritório com salas e obra em etapas ficam para as entregas seguintes | Planta boa rende mais, e o prédio vira decisão | Mais uma coisa para cuidar; "Montar por mim" atende quem não quer |
 | 23/12 | O escritório tem salas com paredes, porta e função, ruído e alcance dos móveis. O pedido é do Rodrigo; funções e números são proposta do Claude | Onde cada equipe senta passa a importar | Mais uma coisa para arrumar; "Sentar por equipe" atende quem não quer. Relações andam mais devagar atrás da parede |
+| 23/12 | O escritório se aluga por espaços, com o resto do prédio apagado, ou se constrói em terreno comprado. O pedido é do Rodrigo; prédios, prazos e números são proposta do Claude | O espaço vira decisão de dinheiro e de tempo, e o limite do prédio aparece no chão | Mais uma conta antes de contratar; comprar prende caixa por meses |
+| 23/12 | Salas e peças do datacenter têm prazo de obra, e o datacenter quebra, fica sem luz e pede manutenção. A ideia foi aprovada pelo Rodrigo; os números são proposta do Claude | Reserva, planta e plano de manutenção passam a valer | Mais avisos para atender; azar pesa em algum mês |
 | 22/12 | A pausa congela também as pessoas e a luz, e Construir pausa sozinho. Sair volta ao ritmo de antes (a volta é proposta do Claude) | Pausa de verdade, e obra sem perder tempo de jogo | Quem é contratado na pausa aparece no posto, sem a caminhada |
 | 22/12 | Tornar o jogo mais viciante, começando pelo dia do lançamento. A ordem do resto (dinheiro que aperta, histórias, rival pessoal, marcas e modo infinito) é proposta do Claude e está no backlog | O momento mais esperado do ciclo ganha cena, som e reação dos rivais | Interrompe o ritmo umas 15 vezes por partida; dá para pular ou desligar |
 | 22/12 | O dia do lançamento acontece só na interface, com mais animações | Movimento livre, sem peça 3D nem câmera | A equipe não aparece comemorando no campus |
@@ -88,3 +90,4 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | 22/12 | Núcleos 3D para os LLMs, no datacenter | Arte 2D na interface | Ele pensava na interface, não em objetos 3D |
 | 22/12 | Dia do lançamento num palco 3D no campus | Cena de interface em tela cheia | O Rodrigo não precisa do evento físico e pediu mais animações |
 | 22/12 | Arte 2D por modelo, a capa Planeta | Nenhuma imagem por modelo | O Rodrigo descartou a ideia, depois de achar o Ranking confuso |
+| 23/12 | Ampliar o prédio por alas | Alugar por espaços ou comprar terreno e construir | O Rodrigo quis uma aquisição mais realista |

@@ -87,7 +87,7 @@ func test_demissao_paga_rescisao_e_abala_a_equipe() -> void:
 
 
 func test_falencia_depois_do_prazo() -> void:
-	sim = Simulation.create_new(data, 1, {"start_cash": 10000})
+	sim = Simulation.create_new(data, 1, {"start_cash": 7000})
 	sim.open_jobs()
 	var over := []
 	sim.game_over.connect(func(info): over.append(info))
@@ -100,7 +100,7 @@ func test_falencia_depois_do_prazo() -> void:
 
 
 func test_sair_do_vermelho_zera_a_contagem() -> void:
-	sim = Simulation.create_new(data, 1, {"start_cash": 10000})
+	sim = Simulation.create_new(data, 1, {"start_cash": 7000})
 	sim.open_jobs()
 	sim.advance_months(1)
 	assert_eq(sim.state.months_negative, 1)

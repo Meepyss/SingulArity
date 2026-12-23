@@ -9,6 +9,9 @@ var sim: Simulation
 func before_each() -> void:
 	data = DataRegistry.new()
 	data.load_dir("res://data")
+	# Instalação e obra na hora: aqui interessa a planta (o prazo é do test_obra_e_falhas).
+	for def in data.get_all("dc_item"):
+		def.install_days = 0
 	sim = Simulation.create_new(data, 4)
 	sim.state.cash = 50000000
 

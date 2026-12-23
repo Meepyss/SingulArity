@@ -39,6 +39,11 @@ static func conteudo(sim: Simulation, zona: String) -> Dictionary:
 				"%s/mês" % UIKit.money_short(ComputeSystem.monthly_cost(sim)))
 		"terreno":
 			return _placa("Terreno", "Construir datacenter", "livre")
+		"espaco":
+			var espaco := CampusSystem.office(sim)
+			return _placa("Espaço livre", "Construir" if SpaceSystem.is_own(espaco) else "Alugar", "%s/mês" % UIKit.money_short(espaco.block.monthly_cost))
+		"lote":
+			return _lote(sim)
 	return _datacenter(sim, zona.trim_prefix("dc_"))
 
 
@@ -111,15 +116,31 @@ static func _seguranca(sim: Simulation) -> Dictionary:
 	return _placa("Segurança", "Revisa %s do trabalho" % UIKit.pct(AuditSystem.coverage(sim), 0))
 
 
+static func _lote(sim: Simulation) -> Dictionary:
+	var terreno := SpaceSystem.plot(sim)
+	if not WorksSystem.is_done(sim, terreno):
+		return _placa("Terreno do lab", "Escritura", "sai em %s" % UIKit.date_br(terreno.ready), WorksSystem.progress(sim, terreno))
+	for b in terreno.blocks:
+		if not WorksSystem.is_done(sim, b):
+			return _obra(sim, "Terreno do lab", b)
+	return _placa("Terreno do lab", "Construir", "%d de %d blocos" % [terreno.blocks.size(), SpaceSystem.total(SpaceSystem.plot_office(sim))])
+
+
+static func _obra(sim: Simulation, nome: String, obra: Dictionary) -> Dictionary:
+	return _placa(nome, WorksSystem.stage_name(sim, obra), "pronto em %s" % UIKit.date_br(obra.ready), WorksSystem.progress(sim, obra))
+
+
 static func _datacenter(sim: Simulation, id: String) -> Dictionary:
 	var dc := sim.state.find_by_id(sim.state.datacenters, id)
 	if dc.is_empty():
 		return _placa("Datacenter", "")
 	if not InfraSystem.is_ready(sim, dc):
-		var inicio := SimDate.from_iso(str(dc.started))
-		var fim := SimDate.from_iso(str(dc.ready))
-		var total := maxi(1, fim.months_since(inicio))
-		return _placa(dc.name, "Em obra", "pronto em %s" % UIKit.date_br(dc.ready), clampf(float(sim.clock.date.months_since(inicio)) / total, 0.0, 1.0))
+		return _obra(sim, dc.name, dc)
+	if FaultSystem.in_blackout(dc):
+		return _placa(dc.name, "%s PFLOPS" % UIKit.num(dc.out.pflops), "▲ sem energia até %s" % UIKit.date_br(dc.blackout.until))
+	var quebradas := FaultSystem.broken(dc).size()
+	if quebradas > 0:
+		return _placa(dc.name, "%s PFLOPS" % UIKit.num(dc.out.pflops), "▲ 1 peça quebrada" if quebradas == 1 else "▲ %d peças quebradas" % quebradas)
 	var uso := RackSystem.used_kw(sim, dc)
 	var kw := RackSystem.capacity_kw(sim, dc)
 	var quentes := RackSystem.hot_racks(sim, dc)

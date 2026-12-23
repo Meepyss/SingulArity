@@ -74,6 +74,17 @@ const SCHEMAS := {
 		"depth": TYPE_FLOAT,
 		"move_cost": TYPE_FLOAT,
 		"monthly_cost": TYPE_FLOAT,
+		"mode": TYPE_STRING,
+		"block": TYPE_DICTIONARY,
+	},
+	"maintenance_plan": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"description": TYPE_STRING,
+		"order": TYPE_FLOAT,
+		"cost_mult": TYPE_FLOAT,
+		"failure_mult": TYPE_FLOAT,
+		"repair_days": TYPE_FLOAT,
 	},
 	"room_kind": {
 		"id": TYPE_STRING,
@@ -441,9 +452,11 @@ const SCHEMAS := {
 
 ## Campos opcionais: só checa o tipo quando o campo existe.
 const OPTIONAL := {
+	"office": {"land": TYPE_FLOAT},
 	"gpu": {"power_kw": TYPE_FLOAT},
 	"dc_item": {"cooling_kw": TYPE_FLOAT, "cooling_kind": TYPE_STRING, "reach": TYPE_FLOAT, "ports": TYPE_FLOAT,
-		"power_share": TYPE_FLOAT, "max_per_building": TYPE_FLOAT},
+		"power_share": TYPE_FLOAT, "max_per_building": TYPE_FLOAT, "failure": TYPE_FLOAT, "leak_reach": TYPE_FLOAT,
+		"install_days": TYPE_FLOAT, "backup_share": TYPE_FLOAT, "backup_days": TYPE_FLOAT, "monthly_cost": TYPE_FLOAT},
 	"campus_item": {"unlock_year": TYPE_FLOAT, "seat": TYPE_BOOL, "walkable": TYPE_BOOL, "productivity": TYPE_FLOAT,
 		"comfort": TYPE_FLOAT, "serves": TYPE_FLOAT, "noise": TYPE_FLOAT,
 		"review": TYPE_FLOAT, "agents": TYPE_FLOAT, "tech": TYPE_STRING},
@@ -671,6 +684,16 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 		"supply_crisis":
 			if SimDate.from_iso(str(item.start) + "-01") == null:
 				errors.append("%s: \"start\" deve ser AAAA-MM" % source)
+		"office":
+			_check_value(item.mode, [SpaceSystem.RENT, SpaceSystem.OWN], source, "mode")
+			for field in ["width", "depth", "price", "monthly_cost", "months" if item.mode == SpaceSystem.OWN else "days"]:
+				if typeof(item.block.get(field)) != TYPE_FLOAT:
+					errors.append("%s: bloco de \"%s\" precisa do número \"%s\"" % [source, item.id, field])
+					return false
+			if int(item.width) % int(item.block.width) != 0 or (int(item.depth) - CampusSystem.RECEPTION_ROWS) % int(item.block.depth) != 0:
+				errors.append("%s: os blocos de \"%s\" não fecham a área do prédio" % [source, item.id])
+			if item.mode == SpaceSystem.OWN and not item.has("land"):
+				errors.append("%s: terreno \"%s\" precisa de \"land\"" % [source, item.id])
 		"dc_item":
 			if item.has("cooling_kw"):
 				_check_value(item.get("cooling_kind", ""), COOLING_KINDS, source, "cooling_kind")

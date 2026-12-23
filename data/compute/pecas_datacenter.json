@@ -1,13 +1,17 @@
 {
 	"type": "dc_item",
 	"items": [
-		{"id": "ar", "name": "Refrigeração a ar", "piece": "dc_ar", "width": 1, "depth": 1, "price": 40000, "unlock_year": 2017, "power_kw": 40, "cooling_kw": 240, "cooling_kind": "ar", "reach": 3,
+		{"id": "ar", "name": "Refrigeração a ar", "piece": "dc_ar", "width": 1, "depth": 1, "price": 40000, "unlock_year": 2017, "install_days": 10, "power_kw": 40, "cooling_kw": 240, "cooling_kind": "ar", "reach": 3, "failure": 0.006,
 		 "description": "Barata e simples, mas não segura racks muito densos. Ocupa o lugar de um rack."},
-		{"id": "liquida", "name": "Refrigeração líquida", "piece": "dc_liquida", "width": 1, "depth": 1, "price": 900000, "unlock_year": 2022, "power_kw": 60, "cooling_kw": 1500, "cooling_kind": "liquida", "reach": 3,
+		{"id": "liquida", "name": "Refrigeração líquida", "piece": "dc_liquida", "width": 1, "depth": 1, "price": 900000, "unlock_year": 2022, "install_days": 30, "power_kw": 60, "cooling_kw": 1500, "cooling_kind": "liquida", "reach": 3, "failure": 0.006, "leak_reach": 1,
 		 "description": "Esfria qualquer rack e gasta menos energia por kW. Cara, e só vale a pena com racks densos em volta."},
-		{"id": "switch", "name": "Switch de treino", "piece": "dc_switch", "width": 1, "depth": 1, "price": 60000, "unlock_year": 2017, "power_kw": 10, "ports": 12, "reach": 4,
+		{"id": "switch", "name": "Switch de treino", "piece": "dc_switch", "width": 1, "depth": 1, "price": 60000, "unlock_year": 2017, "install_days": 5, "power_kw": 10, "ports": 12, "reach": 4, "failure": 0.006,
 		 "description": "Liga os racks em volta para treinarem juntos. Para atender clientes, não faz diferença."},
-		{"id": "transformador", "name": "Transformador", "piece": "dc_transformador", "width": 2, "depth": 2, "price": 400000, "unlock_year": 2017, "power_kw": 0, "power_share": 0.15, "max_per_building": 3,
-		 "description": "Aumenta a energia do prédio, mas ocupa o espaço de quatro racks."}
+		{"id": "transformador", "name": "Transformador", "piece": "dc_transformador", "width": 2, "depth": 2, "price": 400000, "unlock_year": 2017, "install_days": 45, "power_kw": 0, "power_share": 0.15, "max_per_building": 3, "failure": 0.003,
+		 "description": "Aumenta a energia do prédio, mas ocupa o espaço de quatro racks."},
+		{"id": "baterias", "name": "Baterias", "piece": "dc_baterias", "width": 1, "depth": 1, "price": 150000, "unlock_year": 2017, "install_days": 10, "power_kw": 5, "backup_share": 0.5, "backup_days": 1, "monthly_cost": 2000, "failure": 0.003,
+		 "description": "Seguram metade do prédio no primeiro dia de uma queda de energia. Bastam para as quedas curtas, que são a maioria."},
+		{"id": "gerador", "name": "Gerador", "piece": "dc_gerador", "width": 2, "depth": 1, "price": 600000, "unlock_year": 2017, "install_days": 30, "power_kw": 0, "backup_share": 0.5, "monthly_cost": 12000, "failure": 0.003,
+		 "description": "Segura metade do prédio até a energia voltar, seja quanto for. Custa combustível e testes todo mês, e ocupa o lugar de dois racks."}
 	]
 }

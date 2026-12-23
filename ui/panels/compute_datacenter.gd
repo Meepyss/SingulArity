@@ -19,6 +19,7 @@ func montar(onde: Control) -> void:
 		"predios":
 			if not painel.sim.state.datacenters.is_empty():
 				onde.add_child(_meus_predios())
+				onde.add_child(Obras.manutencao(painel.sim))
 			onde.add_child(_obras())
 		"energia":
 			onde.add_child(_energia())
@@ -87,10 +88,20 @@ func _meus_predios() -> Control:
 	var rows := []
 	for dc in sim.state.datacenters:
 		var pronto := InfraSystem.is_ready(sim, dc)
-		rows.append([dc.name, "pronto" if pronto else "em obra até %s" % UIKit.date_br(dc.ready),
+		rows.append([dc.name, _situacao(dc),
 			str(RackSystem.racks(sim, dc).size()) if pronto else "-", UIKit.num(dc.out.pflops) if pronto else "-"])
 	card.add_child(UIKit.table(["Prédio", "Situação", "Racks", Glossary.label("PFLOPS", "pflops", 13)], rows))
 	return card.get_parent()
+
+
+func _situacao(dc: Dictionary) -> String:
+	var sim := painel.sim
+	if not InfraSystem.is_ready(sim, dc):
+		return "%s, até %s" % [WorksSystem.stage_name(sim, dc).to_lower(), UIKit.date_br(dc.ready)]
+	if FaultSystem.in_blackout(dc):
+		return "▲ sem energia até %s" % UIKit.date_br(dc.blackout.until)
+	var n := FaultSystem.broken(dc).size()
+	return "pronto" if n == 0 else "▲ %d em conserto" % n
 
 
 func _obras() -> Control:

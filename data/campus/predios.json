@@ -1,10 +1,21 @@
 {
 	"type": "office",
 	"items": [
-		{"id": "garagem", "name": "Garagem", "description": "Onde todo lab começa. Cabem umas seis mesas e nenhuma vaidade.", "order": 1, "width": 8, "depth": 9, "move_cost": 0, "monthly_cost": 12000},
-		{"id": "andar", "name": "Andar comercial", "description": "Um andar inteiro com luz natural. Dá para separar as equipes e ter uma copa.", "order": 2, "width": 14, "depth": 12, "move_cost": 150000, "monthly_cost": 30000},
-		{"id": "predio", "name": "Prédio próprio", "description": "Fachada só do lab. Espaço para dezenas de pessoas e para receber visitas.", "order": 3, "width": 20, "depth": 16, "move_cost": 1500000, "monthly_cost": 90000},
-		{"id": "sede", "name": "Sede do lab", "description": "O endereço que os rivais conhecem de cor.", "order": 4, "width": 28, "depth": 22, "move_cost": 9000000, "monthly_cost": 260000},
-		{"id": "campus", "name": "Campus de pesquisa", "description": "Uma pequena cidade em volta de um laboratório. Cara todo mês, cheia ou vazia.", "order": 5, "width": 40, "depth": 30, "move_cost": 45000000, "monthly_cost": 850000}
+		{"id": "garagem", "name": "Garagem", "description": "Onde todo lab começa. Duas metades, e nenhuma vaidade.", "mode": "aluguel", "order": 1, "width": 8, "depth": 9, "move_cost": 0, "monthly_cost": 4000,
+		 "block": {"width": 4, "depth": 6, "price": 2000, "monthly_cost": 4000, "days": 3}},
+		{"id": "andar", "name": "Andar comercial", "description": "Um andar inteiro com luz natural, dividido em salões. Dá para separar as equipes e ter uma copa.", "mode": "aluguel", "order": 2, "width": 14, "depth": 13, "move_cost": 60000, "monthly_cost": 8000,
+		 "block": {"width": 7, "depth": 5, "price": 22500, "monthly_cost": 6000, "days": 7}},
+		{"id": "predio", "name": "Prédio comercial", "description": "Fachada só do lab, salões por andar. Espaço para dezenas de pessoas e para receber visitas.", "mode": "aluguel", "order": 3, "width": 20, "depth": 17, "move_cost": 600000, "monthly_cost": 20000,
+		 "block": {"width": 5, "depth": 7, "price": 112500, "monthly_cost": 9500, "days": 15}},
+		{"id": "sede", "name": "Sede corporativa", "description": "O endereço que os rivais conhecem de cor.", "mode": "aluguel", "order": 4, "width": 28, "depth": 23, "move_cost": 3600000, "monthly_cost": 60000,
+		 "block": {"width": 7, "depth": 10, "price": 675000, "monthly_cost": 27000, "days": 20}},
+		{"id": "campus", "name": "Campus de pesquisa", "description": "Uma pequena cidade em volta de um laboratório. Cara todo mês, cheia ou vazia.", "mode": "aluguel", "order": 5, "width": 40, "depth": 31, "move_cost": 18000000, "monthly_cost": 180000,
+		 "block": {"width": 10, "depth": 14, "price": 3400000, "monthly_cost": 90000, "days": 30}},
+		{"id": "terreno_bairro", "name": "Terreno no bairro", "description": "Um lote de esquina entre casas. Pequeno, mas do lab.", "mode": "proprio", "order": 6, "width": 24, "depth": 19, "land": 900000, "move_cost": 40000, "monthly_cost": 6000,
+		 "block": {"width": 6, "depth": 8, "price": 260000, "monthly_cost": 3000, "months": 3}},
+		{"id": "terreno_avenida", "name": "Terreno na avenida", "description": "Frente larga, metrô perto e vizinhos que reclamam da obra.", "mode": "proprio", "order": 7, "width": 36, "depth": 27, "land": 5000000, "move_cost": 200000, "monthly_cost": 20000,
+		 "block": {"width": 9, "depth": 8, "price": 900000, "monthly_cost": 7000, "months": 5}},
+		{"id": "terreno_parque", "name": "Terreno no parque tecnológico", "description": "Hectares planos entre universidades. Cabe tudo o que o lab imaginar.", "mode": "proprio", "order": 8, "width": 56, "depth": 39, "land": 18000000, "move_cost": 800000, "monthly_cost": 60000,
+		 "block": {"width": 14, "depth": 12, "price": 3200000, "monthly_cost": 22000, "months": 8}}
 	]
 }
