@@ -386,6 +386,8 @@ func _check_chegada(sim: Simulation) -> void:
 		campus.reiniciar()
 		var sentou := {}
 		var antes := {}
+		var passos := 0
+		var esbarros := 0
 		for i in int(clock.day_seconds / clock.speeds[v] / quadro):
 			# Só a hora anda: a partida fica como está para as outras conferências.
 			clock._accumulator += quadro * clock.calendar_days_per_second()
@@ -401,6 +403,12 @@ func _check_chegada(sim: Simulation) -> void:
 				antes[id] = g.pos
 				if g.rota.is_empty() and not g.longe and g.fazer == "trabalho":
 					sentou[id] = true
+			var andando: Array = campus._gente.values().filter(func(g): return not g.longe and not g.rota.is_empty())
+			passos += andando.size()
+			for g in andando:
+				esbarros += int(andando.any(func(o): return o != g and o.pos.distance_to(g.pos) < 0.25))
+		if esbarros > passos * 0.02:
+			_fail("Em %dx, gente andando por dentro de gente em %d de %d passos" % [v + 1, esbarros, passos])
 		if sentou.size() < campus._gente.size():
 			_fail("Em %dx, só %d de %d pessoas chegaram ao posto" % [v + 1, sentou.size(), campus._gente.size()])
 	if not pensou:

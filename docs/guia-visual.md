@@ -315,7 +315,8 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 | Mini-linha sem eixo nos KPIs | Dá para ver subir ou cair sem ler | Não serve para comparar um KPI com outro: cada linha tem a sua escala |
 | Campus como tela do jogo | Um jogo só: a decisão acontece onde a coisa está | Mais custo de vídeo que painéis 2D; quem quer só números abre as abas pelo teclado |
 | Prédio que se monta sozinho | Funciona já, sem regra nova nem save | O jogador ainda não constrói nem escolhe onde ficam as coisas |
-| Caminhada numa grade de 1/6 m (`Caminhos`), com a sombra de cada peça tirada da malha dela | Ninguém atravessa móvel nem parede, e peça nova já nasce como obstáculo | Cerca de 1 ms por rota no prédio grande; pessoas podem se atravessar |
+| Caminhada numa grade de 1/6 m (`Caminhos`), com a sombra de cada peça tirada da malha dela | Ninguém atravessa móvel nem parede, e peça nova já nasce como obstáculo | Cerca de 1 ms por rota no prédio grande |
+| Quem anda olha 1,2 m à frente, desvia para a direita e espera a vez (`Multidao`); a porta recebe um de cada vez por lado | Ninguém passa por dentro de ninguém, e chegada grande vira fila | Dobra o custo dos funcionários com 150 pessoas; quem fica barrado pelo tempo de andar 4 m pede licença e passa rente |
 | Janelas flutuantes, não painéis fixos | O campus aparece inteiro enquanto se joga | Um painel aberto cobre o centro da cena, e o jogador gerencia janelas |
 | Todo objeto modelado no Blender | Identidade própria e controle de forma, cor e peso | Mais trabalho por peça que usar kit pronto |
 | Interface clara sobre mundo claro | Jogo e painéis parecem uma coisa só | Menos separação que o escuro, compensada com sombra; cansa mais em sala escura; cores de estado e de lab precisam ser mais fechadas |
