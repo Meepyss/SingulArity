@@ -1,0 +1,11 @@
+{
+	"type": "supply_plan",
+	"items": [
+		{"id": "avulso", "name": "Avulso", "order": 1, "months": 0, "discount": 0.0,
+		 "description": "Preço de lista do mês. Sai quando quiser, mas paga mais e sente cada crise de oferta."},
+		{"id": "anual", "name": "Contrato de 12 meses", "order": 2, "months": 12, "discount": 0.15,
+		 "description": "15% de desconto e preço travado por um ano. Sair antes tem multa."},
+		{"id": "trienal", "name": "Contrato de 36 meses", "order": 3, "months": 36, "discount": 0.3,
+		 "description": "30% de desconto e preço travado por três anos. Prende o lab a esta geração enquanto saem outras melhores."}
+	]
+}

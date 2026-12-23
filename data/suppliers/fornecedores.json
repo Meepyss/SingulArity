@@ -1,0 +1,97 @@
+{
+	"type": "supplier",
+	"_comentario": "Empresas fictícias. compute: desempenho e preço sobre a geração de data/compute/nuvem.json, atraso em meses sobre janeiro do ano dela (delay, com sorteio de delay_spread) e unidades por nível de relação (quota, 0 = sem limite). storage: preço por bi de tokens guardado por mês. processing: preço por bi de tokens tratado e a qualidade que ele alcança. improve = quanto o preço cai por ano. lore = história mostrada no card, sempre anterior a 2017; a marca fica em assets/fornecedoras/<id>.svg. O benefício (perk) vale no nível parceiro, com contrato ativo.",
+	"items": [
+		{
+			"id": "tapajos", "name": "Tapajós",
+			"description": "A maior nuvem do mercado. Tem de tudo, sem fila e sem surpresa: é o preço de referência.",
+			"lore": {"founded": 1996, "base": "Santarém, Brasil", "founder": "Iracema Valadão", "motto": "Sempre tem.",
+				"logo": "O encontro das águas em frente a Santarém: o Tapajós azul e o Amazonas barrento correm lado a lado sem se misturar.",
+				"story": [
+					"Iracema Valadão vendia peças de barco por rádio para as comunidades do rio. Quem ficava com o motor quebrado não podia esperar uma semana, então ela só prometia o que já estava na prateleira. Em dez anos a prateleira virou a maior loja virtual do continente.",
+					"As vendas triplicavam nas festas de fim de ano, e no resto do tempo sobravam servidores. Em 2006 ela passou a alugar essa sobra por hora, com uma tabela de preços aberta. Hoje a nuvem lucra mais que a loja.",
+					"A tabela continua aberta, e o mercado inteiro calcula o próprio preço a partir dela. A empresa não tenta ser a mais rápida nem a mais barata. O orgulho da casa é nunca ter respondido \"está em falta\"."
+				]},
+			"gains": "Sem limite de unidades e armazenamento barato", "pays": "Nunca é a mais rápida nem a mais barata por PFLOPS",
+			"relation_speed": 0.8, "break_mult": 1.0,
+			"services": {
+				"compute": {"perf": 1.0, "price": 1.0, "delay": 0, "delay_spread": 0, "perf_spread": 0.0, "quota": [0, 0, 0, 0]},
+				"storage": {"price": 50, "improve": 0.09},
+				"processing": {"price": 420, "improve": 0.08, "quality": 0.52, "quality_per_year": 0.018}
+			},
+			"perk": {"effect": "inference_capacity", "value": 0.06, "text": "+6% de capacidade de atendimento: servidores perto dos seus clientes"}
+		},
+		{
+			"id": "viridia", "name": "Viridia",
+			"description": "Desenha os aceleradores que todo lab quer. Lança antes de todo mundo e escolhe a quem entregar.",
+			"lore": {"founded": 1994, "base": "Hsinchu, Taiwan", "founder": "Helena Kwan", "motto": "Crescer em paralelo.",
+				"logo": "Uma folha cujas nervuras são trilhas de circuito: a primeira demonstração da empresa foi uma folha iluminada em tempo real.",
+				"story": [
+					"Helena Kwan queria desenhar uma floresta na tela em que cada folha recebesse a própria luz. Nenhum processador dava conta de uma folha por vez, então ela projetou um que calculava milhares juntas. Os jogos compraram a ideia, e a folha virou a marca.",
+					"Em 2011 um grupo de estudantes usou as placas dela para treinar uma rede neural e reduziu meses de conta a dias. Helena leu o artigo, cancelou o produto do ano seguinte e apontou a empresa inteira para a IA. O conselho quase a demitiu.",
+					"Agora a procura é maior que a produção. Dizem que toda sexta Helena revisa à mão a lista de entregas, e que ela se lembra de quem ligava antes da fama."
+				]},
+			"gains": "Mais PFLOPS por unidade e gerações novas meses antes", "pays": "Poucas unidades até a relação crescer",
+			"relation_speed": 1.0, "break_mult": 1.0,
+			"services": {
+				"compute": {"perf": 1.25, "price": 1.2, "delay": -4, "delay_spread": 2, "perf_spread": 0.06, "quota": [8, 24, 80, 0]}
+			},
+			"perk": {"effect": "training_speed", "value": 0.06, "text": "+6% de velocidade de treino: engenheiros deles otimizam o seu código"}
+		},
+		{
+			"id": "rubra", "name": "Rubra",
+			"description": "A desafiante dos chips. Chega quase um ano depois, cobra bem menos e está com pressa de crescer.",
+			"lore": {"founded": 2003, "base": "Guadalajara, México", "founder": "Dário Montellano", "motto": "A mesma conta, por menos.",
+				"logo": "Um rubi lapidado: a cor vem da caneta que riscou o preço da rival, e o corte lembra que o valor está em tirar o excesso.",
+				"story": [
+					"Dário Montellano comandava a produção da Viridia até discutir com Helena Kwan sobre o preço de uma placa. Ele riscou o valor da proposta com caneta vermelha, escreveu outro embaixo e pediu demissão. Aquela folha está emoldurada na recepção da Rubra.",
+					"Em 2012 a empresa quase fechou, presa a um contrato de fábrica que não podia pagar nem abandonar. Sobreviveu vendendo a própria sede. Desde então Dário não gosta de prender ninguém, e parceiro da casa paga metade da multa para sair.",
+					"Os chips chegam meses depois dos da rival, porque a Rubra espera o processo de fábrica baratear. O programa que os acompanha ainda irrita engenheiros, mas a fatura costuma acalmar os diretores."
+				]},
+			"gains": "O menor custo por PFLOPS", "pays": "Gerações novas chegam por último",
+			"relation_speed": 1.3, "break_mult": 1.0,
+			"services": {
+				"compute": {"perf": 0.85, "price": 0.72, "delay": 10, "delay_spread": 3, "perf_spread": 0.08, "quota": [0, 0, 0, 0]}
+			},
+			"perk": {"effect": "break_fee", "value": -0.5, "text": "Multa de saída pela metade nos contratos com ela"}
+		},
+		{
+			"id": "prisma", "name": "Prisma",
+			"description": "Gigante da busca, com chips próprios e o melhor tratamento de dados. Também quer vender IA, e não esquece disso.",
+			"lore": {"founded": 1999, "base": "Zurique, Suíça", "founder": "Anneke Vos e Samir Haddad", "motto": "Toda pergunta tem um espectro.",
+				"logo": "A luz entra branca no vidro e sai em três cores: uma pergunta que se abre em várias respostas.",
+				"story": [
+					"Anneke Vos e Samir Haddad organizavam o acervo de uma biblioteca universitária e perceberam que uma busca nunca tem uma resposta só. Criaram um sistema que abria cada pergunta em um leque de resultados, do mais ao menos provável. Em cinco anos o planeta pesquisava ali.",
+					"Para ler a internet inteira, a Prisma aprendeu a limpar texto repetido, falso e quebrado melhor que qualquer um. Quando a conta de energia passou a crescer mais que a receita, desenhou os próprios chips.",
+					"Vender essa estrutura é um bom negócio, mas os fundadores acham que a próxima busca será uma conversa, e querem ser donos dela. Uma equipe interna acompanha os clientes que crescem depressa demais. O apelido dela é Espelho."
+				]},
+			"gains": "O melhor processamento de dados e chips próprios eficientes", "pays": "Multa maior para sair, e a relação esfria se você dominar o mercado",
+			"relation_speed": 0.9, "break_mult": 1.3, "rival_share": 0.25,
+			"services": {
+				"compute": {"perf": 1.05, "price": 0.98, "delay": 5, "delay_spread": 2, "perf_spread": 0.07, "quota": [0, 0, 0, 0]},
+				"storage": {"price": 56, "improve": 0.11},
+				"processing": {"price": 560, "improve": 0.08, "quality": 0.6, "quality_per_year": 0.02}
+			},
+			"perk": {"effect": "processing_quality", "value": 0.05, "text": "+5 pontos na qualidade que o processamento dela alcança"}
+		},
+		{
+			"id": "vitral", "name": "Vitral",
+			"description": "A preferida das grandes empresas. Cobra um pouco mais e devolve parte em créditos quando você se compromete.",
+			"lore": {"founded": 1981, "base": "Coimbra, Portugal", "founder": "Augusto Meireles", "motto": "Tudo encaixa.",
+				"logo": "Uma janela de vitral: cada vidro é um produto, e a moldura de chumbo é o que segura o cliente.",
+				"story": [
+					"Augusto Meireles, filho de vidraceiro, escreveu um programa de contabilidade para o cartório da cidade. O cartório pediu um editor de texto, depois uma agenda, depois um arquivo. Ele vendia cada peça já no encaixe da anterior, como o pai montava janelas.",
+					"Quarenta mil empresas depois, quase ninguém lembra de ter escolhido a Vitral: ela já estava lá. Perdeu a corrida da internet, chegou tarde aos celulares e jurou não se atrasar de novo na nuvem.",
+					"O departamento jurídico é maior que o de vendas, e os contratos têm fama de passar das duzentas páginas. Em troca, quem assina recebe créditos na hora e um exército de advogados do mesmo lado da mesa."
+				]},
+			"gains": "Créditos de nuvem na assinatura e proteção jurídica", "pays": "O preço de lista mais alto por PFLOPS",
+			"relation_speed": 1.1, "break_mult": 1.0, "signing_credit": 0.08,
+			"services": {
+				"compute": {"perf": 1.0, "price": 1.05, "delay": 2, "delay_spread": 1, "perf_spread": 0.03, "quota": [0, 0, 0, 0]},
+				"storage": {"price": 60, "improve": 0.08},
+				"processing": {"price": 500, "improve": 0.09, "quality": 0.57, "quality_per_year": 0.019}
+			},
+			"perk": {"effect": "lawsuit_risk", "value": -0.25, "text": "-25% de risco de processo: os advogados deles cobrem os seus dados"}
+		}
+	]
+}

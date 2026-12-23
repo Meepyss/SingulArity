@@ -869,7 +869,10 @@ func _pending_row(p: Dictionary) -> Control:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = "Abrir %s" % p.painel
-	b.pressed.connect(abrir.bind(p.painel))
+	b.pressed.connect(func():
+		abrir(p.painel)
+		if p.get("sub", "") != "":
+			_panels[PANELS.map(func(x): return x[0]).find(p.painel)].trocar_sub(p.sub))
 	var fundo := UIKit.control_box(Color.TRANSPARENT, UIKit.LINE, 0)
 	fundo.set_corner_radius_all(0)
 	fundo.set_border_width_all(0)
