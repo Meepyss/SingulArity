@@ -175,7 +175,7 @@ Textos em `data/tutorial/`: `passos.json` (ordem, meta, alvos) e `guias.json`. A
 
 ### Construir o campus
 
-O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: escolha um móvel, clique no chão, R gira. Clicar num móvel do campus mostra a ficha dele, com mover, vender e quem usa a mesa.
+O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: escolha um móvel, clique no chão, R gira. Clicar num móvel do campus mostra a ficha dele, com mover, vender e quem usa a mesa. O jogo pausa enquanto o card está aberto e, ao fechar, volta à velocidade de antes. Se já estava pausado, continua pausado. Espaço solta o tempo sem sair da obra.
 
 | Decisão | Ganha | Paga |
 |---|---|---|
@@ -294,6 +294,7 @@ Toda a regra do jogo mora em classes `RefCounted` dentro de `sim/core`. A classe
 - É só apresentação: não produz, não custa e não entra no save.
 - Copa, sofá e mesa de reunião servem refeição. Sem vaga livre, a pessoa almoça fora.
 - Quando o caminho tomaria mais da metade da atividade, a pessoa aparece direto no lugar. Em 3x quase tudo é assim; em 1x todo mundo anda.
+- Na pausa tudo congela: pessoas, gestos e luz. Só a câmera e a construção respondem. Quem é contratado ou muda de mesa com o jogo parado aparece direto no lugar.
 - Braços e pernas mexem no `peca.gdshader`, pela marca de membro no segundo UV da malha. MultiMesh não aceita esqueleto.
 - As lâmpadas acendem à noite só enquanto houver alguém dentro. São cor somada no shader, sem luz extra para a placa de vídeo.
 

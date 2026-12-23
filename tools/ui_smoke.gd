@@ -78,8 +78,6 @@ func _process(_delta: float) -> bool:
 		for id in _main.campus._gente:
 			if _main.campus._gente[id].longe:
 				_fail("Vagas abertas com o relógio parado e o candidato não saiu de casa")
-		for i in 400:  # 20 segundos de caminhada, ainda na pausa
-			_main.campus._process(0.05)
 	if _frames == 19:
 		_screenshot("00_primeiros_candidatos")
 		for c in gs.sim.state.candidates:
@@ -95,6 +93,8 @@ func _process(_delta: float) -> bool:
 		gs.sim.clock._accumulator = gs.sim.clock.fraction_at(11.0) / gs.sim.clock.visible_days * 31.0
 		_main.campus.reiniciar()
 		_main._close_overlay()
+	if _frames == 30:  # antes dos cliques: a janela fechada segura o mouse até o fim do quadro
+		_check_pausa(gs.sim)
 	if _frames == 32:
 		_check_campus(gs.sim)
 		_screenshot("00_campus")
@@ -259,6 +259,57 @@ func _check_campus(sim: Simulation) -> void:
 		_main._on_escape()
 	if _main._painel_aberto() != "" or _main._overlay != null:
 		_fail("Esc não voltou para o campus")
+
+
+## Na pausa ninguém sai do lugar, e Construir para o relógio e o devolve como estava.
+func _check_pausa(sim: Simulation) -> void:
+	var campus: Node3D = _main.campus
+	var clock := sim.clock
+	var g: Dictionary = campus._gente[FUNDADOR]
+	var antes := g.duplicate()
+	clock.set_paused(false)
+	g.rota = [g.pos + Vector3(3, 0, 0)]
+	campus._mover(g, 0.5)
+	var onde: Vector3 = g.pos
+	var gesto: float = campus._tempo
+	clock.set_paused(true)
+	for i in 40:
+		campus._process(0.05)
+	if g.pos != onde or g.rota.is_empty() or campus._tempo != gesto:
+		_fail("Com o jogo pausado, o fundador continuou se mexendo")
+	clock.set_paused(false)
+	campus._process(0.05)
+	if g.pos == onde:
+		_fail("Soltar o tempo não fez o fundador seguir caminho")
+	g.merge({"pos": antes.pos, "giro": antes.giro, "rota": []}, true)
+
+	clock.set_speed(1)
+	_main.abrir(_main.CONSTRUIR)
+	if not clock.paused:
+		_fail("Construir não pausou o jogo")
+	_main._on_escape()
+	if clock.paused or clock.speed_index != 1:
+		_fail("Sair de Construir não voltou à velocidade de antes")
+	_main.abrir(_main.CONSTRUIR)
+	clock.toggle_pause()
+	clock.toggle_pause()
+	_main._on_escape()
+	if not clock.paused:
+		_fail("Sair de Construir soltou o tempo que o jogador tinha parado")
+	_main.abrir(_main.CONSTRUIR)
+	_main._on_escape()
+	if not clock.paused:
+		_fail("Construir com o jogo já parado soltou o tempo ao sair")
+	clock.set_paused(false)
+	_main.abrir(_main.CONSTRUIR)
+	_main._show_menu()
+	_main._on_escape()
+	if not clock.paused:
+		_fail("Fechar o menu soltou o tempo com Construir aberto")
+	_main._on_escape()
+	clock.set_paused(true)
+	clock.set_speed(0)
+	clock.set_paused(true)
 
 
 ## Compra um móvel com cliques de verdade, desfaz e visita todo o card Construir.
