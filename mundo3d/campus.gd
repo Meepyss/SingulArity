@@ -20,7 +20,10 @@ const PASSADA_MAX := 6.0           # m/s a partir dos quais as pernas não acele
 const SAIDAS := 0.5                # horas em que as saídas de casa se espalham quando não há tempo de sobra
 const VOLTA := 1.25                # caminho de verdade sobre a linha reta, para saber a que horas sair de casa
 const ORCAMENTO := 3000            # microssegundos por quadro para achar caminhos
-const DESVIO := 0.22               # metros que cada um anda fora da linha dos outros
+const PASSO_MAX := 0.15           # metros por vez, para o desvio enxergar quem está no meio
+const MEIA_PORTA := 0.24          # do meio da porta até o meio de cada lado dela
+const ENTRE_PASSAGENS := 1.35     # metros que quem foi antes anda até o próximo ir
+const DESVIO := 0.35               # metros que cada um anda fora da linha dos outros
 const SENTAR := 0.35               # segundos para sentar ou levantar
 const ACENO := 1.3
 const ALCANCE_ACENO := 7.0         # a que distância da porta alguém responde ao bom-dia
@@ -61,6 +64,8 @@ var cursor := Vector2.ZERO         # último ponto da tela em que o mouse esteve
 var _pecas: Node3D
 var _gente_no: Node3D
 var _gente := {}                   # id -> estado de movimento
+var _multidao := Multidao.new()
+var _passagens := {}               # [vem da rua, lado] -> `_tempo` em que o próximo pode ir
 var _malhas := {}                  # peça -> MultiMesh das pessoas
 var _donos := {}                   # peça -> quem ocupa cada cópia à vista, em ordem
 var _avisos: Array = []            # [{id, peca, indice}]
@@ -209,11 +214,14 @@ func _atualizar_gente(primeira: bool) -> void:
 		if g.is_empty():
 			# Quem ainda não estava no campus vem da rua.
 			g = {"id": id, "pos": _esquina(id), "giro": 0.0, "rota": [], "fazer": Rotina.CASA, "alvo": {}, "longe": true, "andou": 0.0, "tela": -1,
-				"passo": 1.0, "espera": 0.0, "acena": 0.0, "mochila": true, "levando": false, "visita": "", "vindo": false, "entrada": 0.0}
+				"passo": 1.0, "espera": 0.0, "acena": 0.0, "mochila": true, "levando": false, "visita": "", "vindo": false, "entrada": 0.0,
+				"fora": false, "cede": 0.0, "parado": 0.0, "quieto": 0.0, "vai": Vector3.ZERO, "na_vez": false}
 			_gente[id] = g
 		elif g.info.posto == novo.posto and g.fazer == Rotina.TRABALHO and g.info.lugar != novo.lugar:
 			# O prédio cresceu ou a fila andou: a pessoa vai junto, sem caminhada.
 			g.merge({"pos": novo.lugar, "giro": novo.giro, "rota": [], "alvo": novo}, true)
+		if g.has("info") and g.info.posto != novo.posto:
+			g.na_vez = false  # contratado ou com mesa nova: na pausa, aparece no lugar
 		g.info = novo
 		g.agenda = []  # contratação, ritmo de trabalho e móveis mudam o dia
 	_montar_gente()
@@ -248,6 +256,7 @@ func _seguir_agendas(direto: bool = false) -> void:
 			g.refazer = false
 			if not g.rota.is_empty():
 				g.rota = _rota(g.pos, g.alvo.lugar, g.id)
+				g.fora = false
 		if g.agenda.is_empty() or g.dia != dia:
 			g.dia = dia
 			g.agenda = Rotina.agenda(id, dia, Rotina.jornada(GameState.sim), g.info.candidato, _vagas_abriram_hoje())
@@ -265,6 +274,12 @@ func _seguir_agendas(direto: bool = false) -> void:
 			# Partida aberta cedo: a equipe ainda está em casa, e vem a pé quando o tempo andar.
 			a = {"fazer": Rotina.CASA, "ate": -1.0}
 			g.ate = -1.0
+		if g.longe != (a.fazer == Rotina.CASA) and not direto:
+			# Uma pausa no meio da chegada não põe na mesa quem ainda espera a vez em casa.
+			g.na_vez = g.na_vez if relogio.paused else not _vez_de_passar(g)
+			if g.na_vez:
+				g.ate = -1.0
+				continue
 		var antes: String = g.fazer
 		g.fazer = a.fazer
 		if relogio.paused and not direto and a.fazer == Rotina.CASA and not g.longe:
@@ -303,10 +318,23 @@ func _seguir_agendas(direto: bool = false) -> void:
 			g.vindo = g.longe and antes == Rotina.CASA
 			g.levando = com_caneca
 			g.rota = rota
-			g.passo = clampf(passo, 1.0, pressa)
+			g.fora = false
+			if g.longe:
+				_multidao.entrar(g)
+			g.passo = pressa if a.fazer == Rotina.CASA else clampf(passo, 1.0, pressa)
 			g.espera = SENTAR if levanta else 0.0
 			g.longe = false
 	_agora = tempo
+
+
+## De manhã e no fim do dia, um de cada vez por lado da porta: ela dá conta, e a
+## equipe não vira multidão. Quem espera ainda está em casa, ou na mesa.
+func _vez_de_passar(g: Dictionary) -> bool:
+	var chave := [g.longe, signf(_esquina(g.id).x - planta.porta.x)]
+	if _tempo < _passagens.get(chave, 0.0):
+		return false
+	_passagens[chave] = _tempo + ENTRE_PASSAGENS / _velocidade() / PRESSA[0]
+	return true
 
 
 ## Sai de casa a tempo de estar no posto na hora de entrar. Quem mora longe demais
@@ -394,7 +422,7 @@ func _mesa_de_colega(g: Dictionary, h: int) -> Dictionary:
 ## Ponto da calçada em que a pessoa some de vista, sempre do mesmo lado.
 func _esquina(id: String) -> Vector3:
 	var h := hash(id)
-	return planta.porta + Vector3((PlantaCampus.ESQUINA + h / 2 % 5) * (1.0 if h % 2 == 0 else -1.0), 0, 0.5 + h / 16 % 3 * 0.5)
+	return planta.porta + Vector3(PlantaCampus.ESQUINA * (1.0 if h % 2 == 0 else -1.0), 0, 0.3 + h / 100 % 4 * 0.5)
 
 
 func _chegar(g: Dictionary) -> void:
@@ -403,6 +431,7 @@ func _chegar(g: Dictionary) -> void:
 	g.giro = g.alvo.giro
 	g.longe = g.alvo.has("rua")
 	g.passo = 1.0
+	g.merge({"fora": false, "cede": 0.0, "parado": 0.0, "quieto": 0.0, "vai": Vector3.ZERO}, true)
 	g.vindo = false
 	g.levando = false
 	g.erase("mostrado")
@@ -474,9 +503,11 @@ func _rota(de: Vector3, ate: Vector3, id: String) -> Array:
 	var dentro_ate := _dentro(ate)
 	if not dentro_de and not dentro_ate:
 		return [ate]
-	var r := _desviando(de if dentro_de else planta.porta, ate if dentro_ate else planta.porta, id)
+	# Quem vem ou vai pela direita usa a direita da porta: cabem dois por vez.
+	var porta: Vector3 = planta.porta + Vector3(MEIA_PORTA * signf((ate if dentro_de else de).x - planta.porta.x), 0, 0)
+	var r := _desviando(de if dentro_de else porta, ate if dentro_ate else porta, id)
 	if not dentro_de:
-		r.push_front(planta.porta)
+		r.push_front(porta)
 	if not dentro_ate:
 		r.append(ate)
 	return r
@@ -533,7 +564,7 @@ func _reservar(dados: Dictionary, peca: String, cor: Color) -> int:
 ## Põe o corpo, as camadas e o que a pessoa segura no lugar, com o gesto certo.
 func _posicionar(g: Dictionary) -> void:
 	var levantando: bool = g.espera > 0.0 and not g.rota.is_empty()
-	var andando: bool = not g.rota.is_empty() and not levantando
+	var andando: bool = not g.rota.is_empty() and not levantando and g.quieto < 0.15
 	var sentado: bool = g.rota.is_empty() and not g.longe and g.alvo.get("sentado", false)
 	var altura := 0.0
 	if sentado and g.espera > 0.0:
@@ -639,6 +670,8 @@ func _process(delta: float) -> void:
 	var passou := 0.0 if GameClock.is_paused() else delta
 	_tempo += passou
 	var falta := _velocidade() * passou
+	if passou > 0.0:
+		_multidao.situar(_gente)
 	for id in _gente:
 		_mover(_gente[id], falta)
 	_iluminar(passou)
@@ -677,21 +710,48 @@ func _mover(g: Dictionary, falta: float) -> void:
 			_posicionar(g)
 		return
 	falta *= g.passo
-	g.andou += minf(falta, PASSADA_MAX * passou)
-	while falta > 0.0 and not g.rota.is_empty():
-		var d: Vector3 = g.rota[0] - g.pos
-		if d.length() <= falta:
-			falta -= d.length()
-			g.pos = g.rota.pop_front()
-			if g.pos == planta.porta and _chegando(g):
-				_cumprimentar(g)
-		else:
-			g.pos += d.normalized() * falta
-			g.giro = rad_to_deg(lerp_angle(deg_to_rad(g.giro), atan2(d.x, d.z), 1.0 - exp(-VIRADA * passou * RITMO[clampi(GameState.sim.clock.speed_index, 0, 2)])))
-			falta = 0.0
+	# No 3x um quadro vale quase meio metro: em passos menores ninguém pula por cima de ninguém.
+	var partes := ceili(falta / PASSO_MAX)
+	var antes: Vector3 = g.pos
+	for i in partes:
+		_dar_passo(g, falta / partes, passou / partes)
+		if g.rota.is_empty():
+			break
+	var d: Vector3 = g.pos - antes
+	d.y = 0.0
+	g.andou += minf(d.length(), PASSADA_MAX * passou)
+	g.quieto = 0.0 if d.length() > falta * 0.2 else g.quieto + passou
+	if d.length() > falta * 0.2:
+		g.giro = rad_to_deg(lerp_angle(deg_to_rad(g.giro), atan2(d.x, d.z), 1.0 - exp(-VIRADA * passou * RITMO[clampi(GameState.sim.clock.speed_index, 0, 2)])))
 	if g.rota.is_empty():
 		_chegar(g)
 	_posicionar(g)
+
+
+## Um passo rumo ao próximo ponto da rota, desviando de quem estiver no caminho.
+func _dar_passo(g: Dictionary, falta: float, passou: float) -> void:
+	if g.rota.size() > 1 and _ja_passou(g):
+		_proximo_ponto(g)
+	g.pos = _multidao.passo(g, falta, passou, falta / maxf(passou, 0.0001), planta.caminhos)
+	if g.pos.is_equal_approx(g.rota[0]):
+		_proximo_ponto(g)
+	elif g.fora and g.cede <= 0.0 and not planta.caminhos.tapado(g.rota[-1] if g.rota.size() == 1 else g.pos) and not planta.caminhos.desimpedido(g.pos, g.rota[0]):
+		g.refazer = true  # o desvio pôs um móvel entre a pessoa e a rota
+
+
+func _proximo_ponto(g: Dictionary) -> void:
+	var ponto: Vector3 = g.rota.pop_front()
+	g.fora = g.pos != ponto
+	if is_equal_approx(ponto.z, planta.porta.z) and _chegando(g):
+		_cumprimentar(g)
+
+
+## Quem desviou de alguém não precisa voltar para pisar na quina da rota.
+func _ja_passou(g: Dictionary) -> bool:
+	var quina: Vector3 = g.rota[0]
+	if g.pos.distance_to(quina) > 1.2 or (g.rota.size() == 2 and planta.caminhos.tapado(g.rota[1])):
+		return false
+	return (g.pos.distance_to(quina) < 0.5 or (g.pos - quina).dot(g.rota[1] - quina) > 0.0) and planta.caminhos.desimpedido(g.pos, g.rota[1])
 
 
 ## Céu conforme a hora, e lâmpadas acesas à noite enquanto houver alguém dentro.
