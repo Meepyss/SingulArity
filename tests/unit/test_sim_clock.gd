@@ -90,7 +90,7 @@ func test_dias_por_mes_fora_do_limite_sao_ajustados() -> void:
 
 
 func test_hora_vai_da_manha_a_madrugada() -> void:
-	assert_eq(clock.hour(), 8.0)
+	assert_eq(clock.hour(), 6.0)
 	var antes := 0.0
 	for i in 100:
 		var h := clock.hour_at(i / 100.0)

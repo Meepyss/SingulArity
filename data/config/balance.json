@@ -12,7 +12,7 @@
 			"visible_days_min": 1,
 			"visible_days_max": 10,
 			"day_seconds": 120,
-			"day_start_hour": 8,
+			"day_start_hour": 6,
 			"night_start_hour": 20,
 			"night_share": 0.25
 		},
