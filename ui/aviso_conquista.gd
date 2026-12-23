@@ -4,6 +4,7 @@ extends PanelContainer
 ## abre a aba. Não para o relógio nem cobre o mundo.
 
 signal clicado
+signal exibida
 
 const DURACAO := 5.0
 const DURACAO_COM_FILA := 2.5
@@ -70,7 +71,12 @@ func _proxima() -> void:
 	var def: Dictionary = item.def
 	UIKit.clear(self)
 	var linha := UIKit.hbox(12)
-	linha.add_child(Conquistas.emblema(def.id, true))
+	var badge := Conquistas.emblema(def.id, true)
+	linha.add_child(badge)
+	var sparks := Centelha.new(true)
+	sparks.position = Vector2.ONE * Conquistas.LADO_EMBLEMA / 2.0
+	badge.add_child(sparks)
+	exibida.emit()
 	var textos := UIKit.vbox(2)
 	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	textos.size_flags_vertical = Control.SIZE_SHRINK_CENTER

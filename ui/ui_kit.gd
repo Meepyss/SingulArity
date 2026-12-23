@@ -51,6 +51,7 @@ const VAZIOS := ["", "-", "—", "?"]
 ## Quem mostra a janela de confirmação: (título, texto, ação, callback). A tela
 ## principal preenche; sem ela (testes, protótipos), a ação roda direto.
 static var confirmer: Callable
+static var button_sound: Callable
 
 static var theme_id: String = ""
 static var heading_font: Font
@@ -340,6 +341,8 @@ static func button(text: String, callback: Callable, tooltip: String = "") -> Bu
 	b.text = text
 	b.tooltip_text = tooltip
 	b.pressed.connect(callback)
+	if button_sound.is_valid():
+		b.pressed.connect(button_sound)
 	return b
 
 

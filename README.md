@@ -32,6 +32,9 @@ godot --headless -s tools/simulate.gd -- --seed-range=1-8 --months=96 --fundador
 godot --headless -s tools/ui_smoke.gd
 xvfb-run godot -s tools/ui_smoke.gd -- --screenshots=/tmp/telas
 
+# Áudio sem alto-falantes (mede a mistura dos canais)
+godot --headless -s tools/audio_smoke.gd
+
 # Tutorial jogado do começo ao fim, clicando só no que ele aponta
 godot --headless -s tools/tutorial_smoke.gd
 
@@ -39,6 +42,14 @@ godot --headless -s tools/tutorial_smoke.gd
 pip install -r tools/analysis/requirements.txt
 python tools/analysis/analisar_telemetria.py telemetry_out
 ```
+
+## Música e efeitos
+
+A faixa original **Depois do expediente** dura 2 min 40 s e se repete em ciclo. No menu e na pausa, ficam o piano elétrico e os sintetizadores. Quando o relógio avança, a percussão entra no mesmo compasso. A velocidade da simulação não muda o andamento da música.
+
+Em **Configurações** ou no menu de pausa (**Esc**), ajuste **Música** e **Efeitos sonoros** separadamente. Zero silencia o canal. Os volumes ficam em `user://interface.cfg` e valem para todas as partidas.
+
+Os dois arquivos Ogg e os oito efeitos WAV de `assets/audio/` já vêm prontos. Para editar a composição, altere `arte/audio/compor.py` e rode `python arte/audio/compor.py` com NumPy, SciPy e FFmpeg com libvorbis. A síntese usa uma seed fixa e dispensa amostras externas. Reimporte com `godot --headless --import` e rode o teste de áudio.
 
 ## Estrutura
 
@@ -81,7 +92,8 @@ ui/                  Interface por cima do campus, montada em código
   pendencias.gd      O que pede decisão agora, lido do estado
   colecao.gd         Conquistas do jogador em todas as partidas, em user://conquistas.cfg (fora do save)
   conquistas.gd      Cartões de conquista da aba e do menu; aviso_conquista.gd é o aviso na tela
-  preferencias.gd    Tamanho da interface, tela cheia, volume e cena do lançamento, em user://interface.cfg (fora do save)
+  sonorizacao.gd     Trilha em duas camadas e sinais de ações, alertas e conquistas
+  preferencias.gd    Tamanho da interface, tela cheia, volumes e cena do lançamento, em user://interface.cfg (fora do save)
   panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
   widgets/           Peças do lançamento (FundoLancamento, PistaTeste, LetreiroAnimado, Jornal, Confete), LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio, TelaVertices (desenho da logo por vértices), LogoLab (logo dos labs) e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
