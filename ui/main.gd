@@ -88,6 +88,7 @@ var _overlay_closable := false
 var _slot: String = SaveSystem.SLOTS[0]  # onde a partida atual salva
 var _novo := {}  # rascunho da partida nova: {mundo, fundador}, para ir e voltar entre os passos
 var _resume_after := false
+var _retomar_obra := false  # a construção parou o relógio, e sair dela o solta
 var _com_tutorial := false  # a partida que vai começar pediu o tutorial
 var _clique := Vector2.INF  # onde o botão desceu, enquanto não vira arrasto
 var _arrastando := false
@@ -108,6 +109,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(func(): _arrumar_pendente = true)
 	EventBus.day_passed.connect(func(_d): _on_day())
 	EventBus.paused_changed.connect(func(_p):
+		_retomar_obra = false  # o jogador mexeu na pausa durante a obra: vale a escolha dele
 		_refresh_top()
 		_tutorial.conferir())
 	EventBus.speed_changed.connect(func(_s): _refresh_top())
@@ -569,6 +571,7 @@ func abrir(nome: String) -> void:
 		# A obra usa o lado esquerdo inteiro.
 		if _janelas[PESSOA].visible:
 			_janelas[PESSOA].fechar()
+		_pausar_obra()
 		_placar_antes = _janelas["Placar"].visible
 		_janelas["Placar"].visible = false
 	j.visible = true
@@ -584,7 +587,16 @@ func _ao_fechar(nome: String) -> void:
 	elif nome == CONSTRUIR:
 		_construir.encerrar()
 		_janelas["Placar"].visible = _placar_antes
+		if _retomar_obra:
+			GameClock.set_paused(false)
 	_marcar_dock()
+
+
+## Construir para o tempo. Sair volta ao ritmo de antes, ou à pausa de antes.
+func _pausar_obra() -> void:
+	var andando := not GameClock.is_paused()
+	GameClock.set_paused(true)
+	_retomar_obra = andando
 
 
 func _marcar_dock() -> void:
@@ -613,6 +625,7 @@ func _refazer(nome: String) -> void:
 func _abrir_menu_inicial(tela: String = "") -> void:
 	_close_overlay()
 	GameClock.set_paused(true)
+	_retomar_obra = false
 	for nome in _janelas:
 		if not nome in CARDS.map(func(c): return c[0]) and _janelas[nome].visible:
 			_janelas[nome].fechar()
@@ -687,6 +700,7 @@ func _on_escape() -> void:
 
 func _on_game_started(_loaded: bool) -> void:
 	_close_overlay()
+	_retomar_obra = false
 	if _com_tutorial:
 		_com_tutorial = false
 		Roteiro.comecar(GameState.sim)

@@ -99,7 +99,8 @@ func atualizar() -> void:
 	planta = PlantaCampus.montar(GameState.sim, camera.giro)
 	camera.limites = planta.limites
 	var assinatura := str(hash([planta.pecas, LogoSystem.logo_of(GameState.sim, "player"), GameState.sim.state.company_name.left(1)]))
-	if assinatura != _assinatura:
+	var mudou := assinatura != _assinatura
+	if mudou:
 		_assinatura = assinatura
 		_limpar(_pecas)
 		_malhas_pecas.clear()
@@ -115,6 +116,8 @@ func atualizar() -> void:
 				_surgindo[m.id] = SURGIR
 	_pintar()
 	_atualizar_gente(primeira)
+	if mudou:
+		_refazer_rotas()
 	_esconder_movido()
 	_desenhar_calor()
 
@@ -159,10 +162,19 @@ func _atualizar_gente(primeira: bool) -> void:
 		_posicionar(_gente[id])
 
 
+## Quem estava no meio do caminho desvia do móvel novo em vez de atravessá-lo.
+func _refazer_rotas() -> void:
+	for g in _gente.values():
+		if not g.rota.is_empty():
+			g.rota = _rota(g.pos, g.alvo.lugar)
+
+
 # --- Rotina -----------------------------------------------------------------------
 
 ## Confere quem precisa mudar de atividade nesta hora. `direto` põe todo mundo já
-## no lugar, sem caminhada: partida aberta agora.
+## no lugar, sem caminhada: partida aberta agora. Com o relógio parado ninguém
+## anda, então quem recebe uma ordem (contratação, mesa nova) também aparece direto
+## no lugar. Quem já estava a caminho fica onde parou.
 func _seguir_agendas(direto: bool = false) -> void:
 	var relogio := GameState.sim.clock
 	var tempo := relogio.visible_time()
@@ -181,12 +193,17 @@ func _seguir_agendas(direto: bool = false) -> void:
 		if a.fazer == g.fazer and _alvo_vale(g):
 			continue
 		g.fazer = a.fazer
+		if relogio.paused and not direto and a.fazer == Rotina.CASA and not g.longe:
+			# Contratar antes do expediente faria a pessoa sumir da tela: ela espera
+			# no posto e só vai para casa quando o tempo andar.
+			g.fazer = Rotina.TRABALHO
+			g.ate = -1.0
 		g.alvo = _alvo(g)
 		if g.longe and g.alvo.has("rua"):
 			continue
 		var rota := _rota(g.pos, g.alvo.lugar)
 		var resta := relogio.seconds_between(hora, minf(a.ate, relogio.day_start + SimClock.HOURS))
-		if direto or (not relogio.paused and _demora(g.pos, rota) > resta * PRESSA):
+		if direto or relogio.paused or _demora(g.pos, rota) > resta * PRESSA:
 			_chegar(g)
 		else:
 			g.rota = rota
@@ -439,16 +456,16 @@ func _acender_tela(g: Dictionary, acesa: bool) -> void:
 func _process(delta: float) -> void:
 	if planta.is_empty():
 		return
-	# Com o relógio parado, quem já saiu do lugar termina o caminho: contratar na
-	# pausa precisa mostrar a pessoa indo para a mesa.
 	if GameState.sim.clock.visible_time() != _agora:
 		_seguir_agendas()
-	if not GameClock.is_paused():
-		_tempo += delta
-	var falta := _velocidade() * delta
+	# Na pausa o mundo congela: gente, gestos e luz. Câmera, prévia e o salto do
+	# móvel recém-colocado seguem, porque respondem ao jogador.
+	var passou := 0.0 if GameClock.is_paused() else delta
+	_tempo += passou
+	var falta := _velocidade() * passou
 	for id in _gente:
 		_mover(_gente[id], falta)
-	_iluminar(delta)
+	_iluminar(passou)
 	# Aviso com tamanho constante na tela e de frente para a câmera.
 	var frente := Basis(Vector3.UP, camera.camera.global_rotation.y)
 	var escala := camera.camera.size / 17.0
