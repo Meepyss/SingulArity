@@ -261,7 +261,7 @@ static func _tick_bonds(sim: Simulation) -> void:
 				var b: Dictionary = members[j]
 				var link := _link(sim, a, b)
 				var before: float = link.value
-				link.value = before + (bond_target(sim, a, b, link.chemistry) - before) * float(c.bond_rate)
+				link.value = before + (bond_target(sim, a, b, link.chemistry) - before) * float(c.bond_rate) * RoomSystem.bond_rate(sim, a, b)
 				if before < float(c.bond_partner) and link.value >= float(c.bond_partner):
 					sim.notify("%s e %s viraram grandes parceiros na equipe %s." % [a.name, b.name, team_name(sim, id)], "success")
 				elif before > float(c.bond_conflict) and link.value <= float(c.bond_conflict):

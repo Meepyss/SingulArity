@@ -1,0 +1,204 @@
+extends TestCase
+## Planta do escritório: paredes, porta, função, ruído, alcance e lugares.
+
+var data: DataRegistry
+var sim: Simulation
+
+
+func before_each() -> void:
+	data = DataRegistry.new()
+	data.load_dir("res://data")
+	sim = Simulation.create_new(data, 4)
+	sim.state.cash = 100000000
+	assert_eq(sim.move_office("predio"), "")  # 20 x 13 de área útil
+	sim.state.campus.items.clear()
+
+
+func _gente(team: String, n: int) -> Array:
+	var out := []
+	for i in n:
+		var e := PeopleSystem.generate_candidate(sim)
+		e.team = team
+		sim.state.employees.append(e)
+		out.append(e)
+	return out
+
+
+func _mesa(e: Dictionary, x: int, z: int, id: String = "mesa_simples") -> Dictionary:
+	assert_eq(sim.buy_item(id, x, z), "", "mesa em %d,%d" % [x, z])
+	var it: Dictionary = sim.state.campus.items.back()
+	assert_eq(sim.seat_person(it.id, e.id), "")
+	return it
+
+
+func _ultima() -> Dictionary:
+	return sim.state.campus.rooms.back()
+
+
+func test_dados_validos() -> void:
+	data.validate_references()
+	assert_eq(data.errors, [] as Array[String], "\n".join(data.errors))
+
+
+func test_sala_no_canto_paga_so_as_paredes_novas() -> void:
+	# 4 x 4 no canto: 8 m de linha nova, 1 deles é a porta.
+	assert_eq(sim.build_room("simples", 0, 0, 4, 4), "")
+	assert_eq(int(_ultima().paid), 7 * 1500 + 1000)
+	# Encostada na primeira: divide 4 m de parede.
+	assert_eq(sim.build_room("simples", 4, 0, 4, 4), "")
+	assert_eq(int(_ultima().paid), 7 * 1500 + 1000)
+	assert_ne(sim.build_room("simples", 3, 3, 4, 4), "", "por cima de outra")
+	assert_ne(sim.build_room("simples", 10, 0, 1, 4), "", "estreita")
+	assert_ne(sim.build_room("pesquisa", 10, 0, 2, 3), "", "menor que o mínimo")
+	assert_ne(sim.build_room("simples", 10, 10, 4, 4), "", "invade a recepção")
+
+
+func test_derrubar_no_dia_devolve_tudo() -> void:
+	var antes := InfraSystem.committed(sim)
+	sim.build_room("simples", 0, 0, 4, 4)
+	assert_eq(sim.remove_room(_ultima().id), "")
+	assert_eq(InfraSystem.committed(sim), antes)
+	assert_true(RoomSystem.walls(sim).is_empty())
+
+
+func test_parede_nao_corta_movel_nem_movel_atravessa_parede() -> void:
+	sim.buy_item("copa", 3, 0)
+	assert_ne(sim.build_room("simples", 0, 0, 4, 4), "")
+	assert_eq(sim.build_room("simples", 0, 0, 5, 4), "")
+	assert_ne(sim.buy_item("copa", 4, 2), "", "atravessa a parede")
+	var porta: Array = _ultima().door
+	for c in RoomSystem.sides(Vector3i(porta[0], porta[1], porta[2])):
+		assert_ne(sim.buy_item("planta", c.x, c.y), "", "tapa a porta")
+
+
+func test_porta_da_para_a_recepcao_e_muda_de_lugar() -> void:
+	sim.build_room("simples", 2, 2, 4, 4)
+	var porta: Array = _ultima().door
+	assert_eq(porta[2], 1)
+	assert_eq(porta[1], 6, "na parede da frente")
+	var vistas := {}
+	for i in 16:
+		vistas[str(_ultima().door)] = true
+		assert_eq(sim.move_room_door(_ultima().id), "")
+	assert_eq(vistas.size(), 16, "dá a volta inteira")
+
+
+func test_sala_nao_prende_ninguem() -> void:
+	# Um corredor de 2 m na lateral, com saída só pela frente, seria fechado.
+	assert_eq(sim.build_room("simples", 2, 0, 18, 4), "")
+	assert_ne(sim.build_room("simples", 0, 4, 20, 3), "", "tamparia o corredor da esquerda")
+	assert_eq(sim.build_room("simples", 0, 5, 19, 3), "", "com passagem, pode")
+
+
+func test_ruido_de_outra_equipe_e_parede_segura() -> void:
+	var a: Dictionary = _gente("research", 1)[0]
+	var b: Dictionary = _gente("product", 1)[0]
+	_mesa(a, 0, 0)
+	_mesa(b, 2, 0)
+	var com_ruido: float = a.noise
+	assert_almost_eq(com_ruido, 0.25 * (1.0 - 2.0 / 5.0), 0.0001)
+	assert_almost_eq(float(a.workplace), 1.0 - 0.02 * com_ruido, 0.0001)
+	assert_eq(sim.build_room("simples", 0, 0, 2, 3), "")
+	assert_almost_eq(float(a.noise), com_ruido * 0.15, 0.0001)
+	sim.assign_team(b.id, "research")
+	assert_almost_eq(float(a.noise), 0.0, 0.0001, "a própria equipe não incomoda")
+
+
+func test_copa_perto_da_mesa_faz_barulho() -> void:
+	var a: Dictionary = _gente("research", 1)[0]
+	_mesa(a, 0, 0)
+	sim.buy_item("copa", 2, 0)
+	assert_true(a.noise > 0.4)
+	assert_eq(sim.move_item(sim.state.campus.items.back().id, 7, 0, 0), "")
+	assert_almost_eq(float(a.noise), 0.0, 0.0001, "longe não incomoda")
+	assert_almost_eq(float(a.comfort), 3.0, 0.0001, "e ainda atende")
+
+
+func test_movel_so_atende_quem_esta_perto() -> void:
+	var g := _gente("research", 2)
+	_mesa(g[0], 0, 0)
+	_mesa(g[1], 18, 0)
+	sim.buy_item("planta", 0, 3)
+	assert_almost_eq(float(g[0].comfort), 1.0, 0.0001)
+	assert_almost_eq(float(g[1].comfort), 0.0, 0.0001)
+	assert_almost_eq(CampusSystem.comfort(sim), 0.5, 0.0001, "a média da equipe")
+	assert_eq(RoomSystem.served(sim, sim.state.campus.items.back()), 1)
+
+
+func test_funcao_pede_moveis_e_so_ajuda_a_equipe_dela() -> void:
+	var g := _gente("research", 1) + _gente("product", 1)
+	_mesa(g[0], 0, 0)
+	_mesa(g[1], 2, 0)
+	assert_eq(sim.build_room("pesquisa", 0, 0, 5, 5), "")
+	assert_ne(RoomSystem.missing(sim, _ultima()), "")
+	var antes := float(g[0].workplace)
+	var antes_outro := float(g[1].workplace)
+	sim.buy_item("estante", 0, 3)
+	assert_eq(RoomSystem.missing(sim, _ultima()), "")
+	assert_almost_eq(float(g[0].workplace) - antes, 0.06 + 0.01, 0.0001)
+	assert_almost_eq(float(g[1].workplace) - antes_outro, 0.01, 0.0001)
+
+
+func test_copa_fechada_rende_mais_conforto() -> void:
+	var a: Dictionary = _gente("research", 1)[0]
+	_mesa(a, 0, 0)
+	sim.buy_item("copa", 5, 0)
+	sim.buy_item("sofa", 5, 2)
+	var antes := float(a.comfort)
+	assert_eq(sim.build_room("copa", 5, 0, 4, 4), "")
+	assert_almost_eq(float(a.comfort), antes * 1.5, 0.0001)
+
+
+func test_trocar_de_funcao_custa_reforma() -> void:
+	sim.build_room("simples", 0, 0, 4, 3)
+	var antes := InfraSystem.committed(sim)
+	assert_eq(sim.set_room_kind(_ultima().id, "copa"), "")
+	assert_eq(InfraSystem.committed(sim) - antes, 12 * 500)
+
+
+func test_relacao_anda_mais_devagar_atras_da_parede() -> void:
+	var g := _gente("research", 3)
+	for i in 3:
+		_mesa(g[i], i * 3, 0)
+	assert_almost_eq(RoomSystem.bond_rate(sim, g[0], g[1]), 1.0, 0.0001)
+	sim.build_room("simples", 0, 0, 5, 3)
+	assert_almost_eq(RoomSystem.bond_rate(sim, g[0], g[1]), 0.7, 0.0001, "mesma sala")
+	assert_almost_eq(RoomSystem.bond_rate(sim, g[0], g[2]), 0.5, 0.0001, "um fora")
+
+
+func test_sentar_por_equipe_diminui_o_ruido() -> void:
+	var g := []
+	for i in 6:
+		g.append_array(_gente("research", 1) + _gente("product", 1))
+	for i in 12:
+		_mesa(g[i], (i % 6) * 3, i / 6 * 4)
+	var antes := RoomSystem.noise_loss(sim)
+	assert_eq(sim.seat_by_team(), "")
+	assert_true(RoomSystem.noise_loss(sim) < antes * 0.6, "%s -> %s" % [antes, RoomSystem.noise_loss(sim)])
+	assert_true(CampusSystem.without_desk(sim).is_empty())
+
+
+func test_quem_chega_senta_perto_da_equipe() -> void:
+	var g := _gente("research", 1) + _gente("product", 1)
+	_mesa(g[0], 0, 0)
+	_mesa(g[1], 18, 0)
+	sim.buy_item("mesa_simples", 3, 0)
+	sim.buy_item("mesa_simples", 15, 0)
+	var novo: Dictionary = _gente("product", 1)[0]
+	CampusSystem.refresh(sim)
+	assert_eq(int(CampusSystem.desk_of(sim, novo.id).x), 15)
+
+
+func test_save_guarda_as_salas_e_o_antigo_abre_sem_elas() -> void:
+	sim.build_room("simples", 0, 0, 4, 4)
+	_gente("research", 2)
+	sim.furnish()
+	var loaded := Simulation.from_dict(JSON.parse_string(JSON.stringify(sim.to_dict())), data)
+	assert_eq(JSON.stringify(loaded.state.campus), JSON.stringify(sim.state.campus))
+	assert_eq(RoomSystem.walls(loaded), RoomSystem.walls(sim))
+	var save := SaveSystem.serialize(sim)
+	save.save_version = 26
+	save.sim.state.campus.erase("rooms")
+	var res := SaveSystem.migrate(save)
+	assert_true(res.ok, res.error)
+	assert_eq(Simulation.from_dict(res.data.sim, data).state.campus.rooms, [])

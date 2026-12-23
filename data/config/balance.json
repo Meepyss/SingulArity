@@ -53,7 +53,19 @@
 			"resale_share": 0.5,
 			"name_max_length": 24,
 			"bot_item_cash_share": 0.005,
-			"bot_move_cash_share": 0.15
+			"bot_move_cash_share": 0.15,
+			"reach": 12,
+			"noise_reach": 5,
+			"noise_neighbor": 0.25,
+			"noise_wall": 0.15,
+			"noise_productivity": 0.02,
+			"noise_max": 0.12,
+			"wall_price": 1500,
+			"door_price": 1000,
+			"room_change_per_cell": 500,
+			"room_min_side": 2,
+			"room_bond_rate": 0.7,
+			"apart_bond_rate": 0.5
 		},
 
 		"automation": {

@@ -31,6 +31,9 @@ const LIMITES := {
 	"letreiro": 400, "base_escultura": 100, "celula_ok": 2, "celula_ruim": 2,
 	"dc_ar": 400, "dc_liquida": 500, "dc_switch": 450, "dc_transformador": 500, "dc_caixote": 200,
 	"calor_frio": 20, "calor_morno": 20, "calor_quente": 20, "rede_ligada": 50,
+	"divisoria": 50, "divisoria_poste": 50, "divisoria_porta": 250,
+	"placa_simples": 100, "placa_pesquisa": 100, "placa_treino": 100, "placa_produto": 100, "placa_seguranca": 100, "placa_reuniao": 100, "placa_copa": 100,
+	"ruido_medio": 12, "ruido_alto": 20,
 }
 const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo", "cabelo_raspado", "cabelo_cacheado", "cabelo_rabo", "cabelo_topete", "cabelo_franja"]
 const ROSTOS := ["rosto_redondo", "rosto_oval", "rosto_quadrado", "rosto_fino"]

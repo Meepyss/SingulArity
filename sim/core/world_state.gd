@@ -63,7 +63,7 @@ var training_share: float = 0.7      # fração do compute que vai para treino; 
 
 # Campus construído pelo jogador (ver CampusSystem)
 var lab_logos: Dictionary = {}        # lab id (ou "player") -> peças da logo (LogoSystem)
-var campus: Dictionary = {}           # {office, items, office_paid, color, emblem, floor, wall}
+var campus: Dictionary = {}           # {office, items, rooms, office_paid, color, emblem, floor, wall}
 var achievements: Dictionary = {}     # conquista -> data em que saiu (ver AchievementSystem)
 
 # Pesquisa
@@ -245,6 +245,9 @@ func _normalize_after_load() -> void:
 		for it in dc.get("items", []):
 			_ints(it, ["x", "z", "rot", "paid"])
 	_ints(campus, ["office_paid"])
+	for r in campus.get("rooms", []):
+		_ints(r, ["x", "z", "w", "d", "paid"])
+		r.door = r.door.map(func(v): return int(v))
 	for it in campus.get("items", []):
 		_ints(it, ["x", "z", "rot", "paid"])
 	for r in rivals.values():

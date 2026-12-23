@@ -32,6 +32,8 @@ var data: DataRegistry
 var cfg: Dictionary = {}
 ## Overrides do balance (testes e tools/simulate.gd). Vão para o save.
 var overrides: Dictionary = {}
+## Planta e equipe da última conta do RoomSystem. Não vai para o save.
+var layout_key := 0
 
 
 static func game_version() -> String:
@@ -168,6 +170,8 @@ func _update_summary() -> void:
 	state.summary = {
 		"office": state.campus.get("office", ""),
 		"comfort": CampusSystem.comfort(self),
+		"noise_loss": RoomSystem.noise_loss(self),
+		"rooms": state.campus.get("rooms", []).size(),
 		"without_desk": CampusSystem.without_desk(self).size(),
 		"assets_value": CampusSystem.assets_value(self),
 		"bond_partners": TeamSystem.partners(self).size(),
@@ -383,6 +387,23 @@ func assign_station(uid: String, team: String) -> String:
 
 func add_station(team: String) -> String:
 	return _done(_blocked() if _blocked() != "" else CampusSystem.add_station(self, team))
+
+# Salas do escritório.
+
+func build_room(kind: String, x: int, z: int, w: int, d: int, door_step: int = 0) -> String:
+	return _done(_blocked() if _blocked() != "" else RoomSystem.build(self, kind, Rect2i(x, z, w, d), door_step))
+
+func remove_room(uid: String) -> String:
+	return _done(_blocked() if _blocked() != "" else RoomSystem.remove(self, uid))
+
+func set_room_kind(uid: String, kind: String) -> String:
+	return _done(_blocked() if _blocked() != "" else RoomSystem.set_kind(self, uid, kind))
+
+func move_room_door(uid: String) -> String:
+	return _done(_blocked() if _blocked() != "" else RoomSystem.move_door(self, uid))
+
+func seat_by_team() -> String:
+	return _done(_blocked() if _blocked() != "" else RoomSystem.seat_by_team(self))
 
 func set_campus_style(key: String, id: String) -> String:
 	return _done(CampusSystem.set_style(self, key, id))
