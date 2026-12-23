@@ -38,6 +38,8 @@ var _sub := 0
 func _initialize() -> void:
 	OS.add_logger(_errors)
 	Preferencias.path = "user://smoke_interface.cfg"  # não usa a do jogador
+	Colecao.path = "user://smoke_conquistas.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Colecao.path))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshots="):
 			_shots = arg.trim_prefix("--screenshots=")
@@ -145,7 +147,7 @@ func _fail(text: String) -> void:
 func _check_menu_inicial(gs: Node) -> void:
 	if _main._barra.visible or _main._dock.visible or _main._cards.visible:
 		_fail("O menu inicial deixou a interface da partida à vista")
-	for tela in ["mundo", "logo", "carregar", "config"]:
+	for tela in ["mundo", "logo", "carregar", "conquistas", "config"]:
 		_main._overlay.abrir(tela)
 	_main._on_escape()
 	if _main._overlay == null or _main._overlay._lado.visible or not gs.sim.clock.paused:

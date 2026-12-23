@@ -72,6 +72,14 @@ const SCHEMAS := {
 		"depth": TYPE_FLOAT,
 		"price": TYPE_FLOAT,
 	},
+	"achievement": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"category": TYPE_STRING,
+		"level": TYPE_FLOAT,
+		"description": TYPE_STRING,
+		"conditions": TYPE_ARRAY,
+	},
 	"product_type": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -380,8 +388,9 @@ const SCHEMAS := {
 const OPTIONAL := {
 	"gpu": {"power_kw": TYPE_FLOAT},
 	"campus_item": {"unlock_year": TYPE_FLOAT, "seat": TYPE_BOOL, "walkable": TYPE_BOOL, "productivity": TYPE_FLOAT,
-		"comfort": TYPE_FLOAT, "serves": TYPE_FLOAT, "award": TYPE_DICTIONARY,
+		"comfort": TYPE_FLOAT, "serves": TYPE_FLOAT,
 		"review": TYPE_FLOAT, "agents": TYPE_FLOAT, "tech": TYPE_STRING},
+	"achievement": {"item": TYPE_STRING, "secret": TYPE_BOOL, "streak": TYPE_FLOAT},
 	"automation_phase": {"stations": TYPE_BOOL},
 	"energy_contract": {"reputation": TYPE_DICTIONARY},
 	"enterprise_client": {"focus": TYPE_STRING, "reputation_done": TYPE_DICTIONARY},
@@ -435,6 +444,7 @@ const HEADLINE_KINDS := ["launch", "record", "paper", "open_weights", "milestone
 	"event_fail", "threshold_gain", "threshold_loss", "rival_bankrupt", "philosophy", "rival_launch",
 	"rival_record", "rival_paper", "partnership", "incident", "rival_incident"]
 const CAMPUS_CATEGORIES := ["mesa", "convivio", "trabalho", "marca", "conquista"]
+const ACHIEVEMENT_CATEGORIES := ["modelos", "pesquisa", "negocio", "pessoas", "infra", "seguranca", "desafios", "finais"]
 const INCIDENT_SOURCES := ["api", "open_weights", "internal", "control"]
 
 var errors: Array[String] = []
@@ -584,8 +594,8 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 			_check_value(item.category, CAMPUS_CATEGORIES, source, "category")
 			if (item.has("comfort") or item.has("productivity") or item.has("review")) and not item.get("seat", false) and not item.has("serves"):
 				errors.append("%s: item \"%s\" com efeito precisa de \"serves\"" % [source, item.id])
-			if (item.category == "conquista") != (item.has("award") and item.award.has_all(["metric", "min", "text"])):
-				errors.append("%s: conquista \"%s\" precisa de \"award\" com metric, min e text" % [source, item.id])
+		"achievement":
+			_check_achievement(item, source)
 		"incident":
 			_check_incident(item, source)
 		"headline":
@@ -596,6 +606,17 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 			if SimDate.from_iso(str(item.start) + "-01") == null:
 				errors.append("%s: \"start\" deve ser AAAA-MM" % source)
 	return errors.size() == n
+
+
+func _check_achievement(item: Dictionary, source: String) -> void:
+	_check_value(item.category, ACHIEVEMENT_CATEGORIES, source, "category")
+	if int(item.level) < 1 or int(item.level) > 3:
+		errors.append("%s: \"level\" deve ser de 1 a 3" % source)
+	if item.conditions.is_empty():
+		errors.append("%s: conquista \"%s\" sem condições sairia de graça" % [source, item.id])
+	for c in item.conditions:
+		if typeof(c) != TYPE_DICTIONARY or not c.has("metric") or not (c.has("min") or c.has("max") or c.has("is")):
+			errors.append("%s: condição da conquista \"%s\" precisa de metric e de min, max ou is" % [source, item.id])
 
 
 func _check_era(item: Dictionary, source: String) -> void:
@@ -741,6 +762,16 @@ func validate_references() -> void:
 	for item in get_all("campus_item"):
 		if item.has("tech") and not techs.is_empty() and not techs.has(str(item.tech)):
 			errors.append("item \"%s\": técnica \"%s\" não existe" % [item.id, item.tech])
+	# Cada objeto de conquista vem de uma conquista só: sem dono, ninguém o ganha.
+	var given := {}
+	for a in get_all("achievement"):
+		if a.has("item"):
+			if given.has(a.item) or get_item("campus_item", a.item).get("category", "") != "conquista":
+				errors.append("conquista \"%s\": objeto \"%s\" repetido ou fora da categoria conquista" % [a.id, a.item])
+			given[a.item] = true
+	for item in get_all("campus_item"):
+		if item.category == "conquista" and not given.has(item.id):
+			errors.append("item \"%s\": nenhuma conquista dá este objeto" % item.id)
 	for p in get_all("automation_phase"):
 		if not techs.is_empty() and not techs.has(str(p.tech)):
 			errors.append("fase \"%s\": técnica \"%s\" não existe" % [p.id, p.tech])

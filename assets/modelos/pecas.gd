@@ -26,6 +26,7 @@ const LIMITES := {
 	"luminaria": 150, "sofa": 400, "copa": 500, "pebolim": 400, "aquario": 150,
 	"quadro_pe": 150, "estante": 400, "mesa_reuniao": 900, "tapete": 6, "piso_carpete": 4,
 	"trofeu_equipe": 400, "trofeu_modelo": 300, "trofeu_receita": 500, "trofeu_gpu": 250, "trofeu_produto": 250, "trofeu_lider": 350, "sino": 300,
+	"trofeu_paper": 250, "trofeu_globo": 600, "trofeu_foguete": 400, "trofeu_robo": 450, "trofeu_escudo": 250, "trofeu_garagem": 300,
 	"emblema_nucleo": 500, "emblema_camadas": 500, "emblema_prisma": 500, "emblema_orbita": 500, "emblema_chip": 500, "emblema_broto": 500,
 	"letreiro": 400, "base_escultura": 100, "celula_ok": 2, "celula_ruim": 2,
 }

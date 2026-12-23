@@ -15,6 +15,7 @@ const TRACOS := {
 	"financas": "M3 7h18v11H3zM12 10a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M6 10v5M18 10v5",
 	"estrategia": "M5 21V4M5 4h13l-3 4 3 4H5",
 	"invest": "M3 9h18v11H3zM9 9V5h6v4M3 14h18",
+	"conquistas": "M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 15v4M8 20h8",
 	"construir": "M4 20l8-8M10 6l4-3 7 7-3 4-3-3-3 3-3-3 3-3z",
 	"avisos": "M12 3l6 9-6 9-6-9zM12 9v4",
 	"placar": "M3 20h18M5 20v-7h4v7M10 20V5h4v15M15 20v-10h4v10",
@@ -31,6 +32,11 @@ const TRACOS := {
 	"gloss": "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6",
 }
 
+## Cores dos SVGs das conquistas, trocadas pelas do tema ao desenhar.
+const CONQUISTA_TRACO := "#2C3230"
+const CONQUISTA_CHEIO := "#FFB000"
+const CONQUISTA_PAPEL := "#FFFDF7"
+
 static var _cache := {}
 
 
@@ -42,6 +48,26 @@ static func textura(nome: String, lado: int = 22) -> Texture2D:
 		var img := Image.new()
 		# Desenha no dobro do tamanho para continuar nítido em tela de alta densidade.
 		img.load_svg_from_string(svg, lado * 2 / 24.0)
+		_cache[chave] = ImageTexture.create_from_image(img)
+	return _cache[chave]
+
+
+## Ícone próprio de uma conquista ("secreta" para a que não se revela). O desenho
+## vem de assets/conquistas/<id>.svg, em três cores que aqui viram as do tema.
+## Apagado, troca o âmbar por areia e o grafite por cinza.
+static func conquista(id: String, acesa: bool) -> Texture2D:
+	var chave := "conquista_%s_%s" % [id, acesa]
+	if not _cache.has(chave):
+		var svg := FileAccess.get_file_as_string("res://assets/conquistas/%s.svg" % id)
+		var cores := {
+			CONQUISTA_TRACO: UIKit.TEXT if acesa else UIKit.MUTED,
+			CONQUISTA_CHEIO: UIKit.PRESSED if acesa else UIKit.LINE,
+			CONQUISTA_PAPEL: UIKit.CARD,
+		}
+		for de in cores:
+			svg = svg.replacen(de, "#" + cores[de].to_html(false))
+		var img := Image.new()
+		img.load_svg_from_string(svg, 2.0)
 		_cache[chave] = ImageTexture.create_from_image(img)
 	return _cache[chave]
 

@@ -33,5 +33,8 @@ signal sim_notification(entry: Dictionary)
 ## O jogador fez uma ação que mudou o estado (a interface redesenha mesmo pausada).
 signal sim_changed
 
+## Saiu uma conquista na partida. def = item de data/achievements.
+signal achieved(def: Dictionary)
+
 ## Fim de jogo (falência). info = state.game_over.
 signal game_over(info: Dictionary)

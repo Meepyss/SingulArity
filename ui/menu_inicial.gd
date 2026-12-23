@@ -15,6 +15,7 @@ const LARGURA_MENU := 400.0
 const LARGURA_LADO := 700.0
 const LARGURA_ROTULO := 150.0
 const MARGEM := 60.0
+const ALTURA_LISTA := 480.0
 
 ## Configurações do mundo em edição (ver WorldSetup) e onde a partida vai salvar.
 var rascunho: Dictionary
@@ -29,7 +30,8 @@ var _aviso: Label
 var _avancar: Button
 
 
-## `p_tela`: "" (só o menu), "mundo", "logo", "carregar" ou "config".
+## `p_tela`: "" (só o menu), "mundo", "logo", "carregar", "conquistas"
+## ou "config".
 func _init(data: DataRegistry, p_rascunho: Dictionary = {}, p_slot: String = "", p_tela: String = "") -> void:
 	_data = data
 	rascunho = p_rascunho if not p_rascunho.is_empty() else WorldSetup.default_draft(data)
@@ -109,6 +111,8 @@ func abrir(tela: String) -> void:
 			_logo(caixa)
 		"carregar":
 			_carregar(caixa)
+		"conquistas":
+			_conquistas(caixa)
 		"config":
 			caixa.add_child(UIKit.heading("Configurações", 20))
 			ajustes(caixa, func(v): escala_mudou.emit(v))
@@ -129,6 +133,7 @@ func _montar_principal() -> void:
 	var b := _item("Carregar", abrir.bind("carregar"), "carregar")
 	b.disabled = not SaveSystem.SLOTS.any(_ocupado)
 	_principal.add_child(b)
+	_principal.add_child(_item("Conquistas", abrir.bind("conquistas"), "conquistas"))
 	_principal.add_child(_item("Configurações", abrir.bind("config"), "config"))
 	_principal.add_child(_item("Sair", func(): get_tree().quit(), ""))
 
@@ -271,6 +276,28 @@ func _carregar(caixa: VBoxContainer) -> void:
 		caixa.add_child(linha)
 		caixa.add_child(HSeparator.new())
 	caixa.add_child(UIKit.button("Voltar", voltar, "Esc"))
+
+
+## A coleção do jogador, somando todas as partidas.
+func _conquistas(caixa: VBoxContainer) -> void:
+	var todas := _data.get_all("achievement")
+	var colecao := Colecao.ler()
+	var tem := func(d): return colecao.has(d.id)
+	caixa.add_child(UIKit.heading("Conquistas: %d de %d" % [todas.filter(tem).size(), todas.size()], 20))
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.custom_minimum_size.y = ALTURA_LISTA
+	var lista := UIKit.vbox(16)
+	lista.size_flags_horizontal = SIZE_EXPAND_FILL
+	rolagem.add_child(lista)
+	caixa.add_child(rolagem)
+	for cat in DataRegistry.ACHIEVEMENT_CATEGORIES:
+		var itens := Conquistas.da_categoria(_data, cat)
+		lista.add_child(Conquistas.categoria(cat, itens.filter(tem).size(), itens.size(),
+			itens.map(func(d): return Conquistas.cartao(null, d, "", colecao.get(d.id, {}))), 1))
+	var b := UIKit.button("Voltar", voltar, "Esc")
+	b.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	caixa.add_child(b)
 
 
 ## Ajustes que valem para o jogador, não para a partida. Também usados no menu do jogo.

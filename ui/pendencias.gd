@@ -94,9 +94,10 @@ static func _campus(sim: Simulation, out: Array) -> void:
 	var sem := CampusSystem.without_desk(sim).size()
 	if sem > 0:
 		_add(out, ATENCAO, CONSTRUIR, "1 pessoa sem mesa" if sem == 1 else "%d pessoas sem mesa" % sem, "Rende menos e perde moral. Compre uma mesa ou mude para um lugar maior.")
-	for id in sim.state.campus.awards:
-		if CampusSystem.block_reason(sim, id) == "":
-			_add(out, SUGESTAO, CONSTRUIR, "Conquista guardada: %s" % sim.data.get_item("campus_item", id).name, "Escolha um lugar para ela no escritório.")
+	for id in sim.state.achievements:
+		var item := str(sim.data.get_item("achievement", id).get("item", ""))
+		if item != "" and CampusSystem.block_reason(sim, item) == "":
+			_add(out, SUGESTAO, CONSTRUIR, "Conquista guardada: %s" % sim.data.get_item("campus_item", item).name, "Escolha um lugar para ela no escritório.")
 
 
 static func _dinheiro(sim: Simulation, out: Array) -> void:

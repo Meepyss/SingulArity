@@ -21,7 +21,7 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | 21/12 | Dia e noite no campus, com jornada, refeições e volta para casa. Três dias fecham um mês, e o número se ajusta na nova partida | O campus ganha vida | O mês em 1x passou de 30 s para 6 min |
 | 21/12 | Menu inicial com configurações do mundo e criação do personagem | Cada partida é ajustável | Mais combinações para testar |
 | 22/12 | Tutorial guiado para iniciantes | O novato aprende jogando | Mudar o rótulo de um botão pode quebrar um passo |
-| 22/12 | O jogo terá conquistas (em andamento) | Metas extras e motivo para jogar de novo | A definir no PR |
+| 22/12 | O jogo tem conquistas: 48, com aba, aviso e uma coleção que atravessa as partidas. O pedido é do Rodrigo; o formato é proposta do Claude | Metas extras e motivo para jogar de novo; 13 viram objeto do escritório | Não dão bônus nem dinheiro, só o objeto, e cada mudança de balanceamento pode deixar uma fácil ou impossível |
 
 ### Interface
 
@@ -44,6 +44,7 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | 21/12 | Todo objeto 3D é modelado no Blender | Identidade própria | Mais trabalho por peça que um kit pronto |
 | 21/12 | Pessoas com rosto e corpo mais detalhados | Cada uma se reconhece de perto | Mais triângulos por pessoa |
 | 22/12 | A logo do lab é totalmente personalizável, até o vértice, e a dos rivais é sorteada | Marca própria e rivais diferentes a cada partida | O save cresce, e os pontos prendem numa grade |
+| 22/12 | Cada conquista tem um ícone próprio, em vetor, com cópia editável no Figma | Cada uma se reconhece sem ler | Conquista nova pede um desenho novo |
 | 22/12 | O nome é "logo", não "ícone" | Um termo só no jogo | Nada relevante |
 | 22/12 | O letreiro 3D do campus mostra a logo do jogador | A marca aparece no mundo | É sempre uma placa em relevo, sem volume livre |
 | 22/12 | Modelo não tem imagem própria | O Ranking não confunde lab com modelo | Os modelos se distinguem só pelo nome |

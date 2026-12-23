@@ -137,17 +137,11 @@ func test_conquista_libera_um_objeto_unico() -> void:
 	assert_ne(sim.buy_item("trofeu_equipe", 0, 5), "")
 	_contratar(10)
 	sim.advance_months(1)
-	assert_true(sim.state.campus.awards.has("trofeu_equipe"))
+	assert_true(AchievementSystem.has(sim, "dez_pessoas"))
 	assert_eq(sim.buy_item("trofeu_equipe", 0, 5), "")
 	assert_ne(sim.buy_item("trofeu_equipe", 1, 5), "", "só existe um")
 	sim.sell_item(sim.state.campus.items[-1].id)
 	assert_eq(sim.buy_item("trofeu_equipe", 1, 5), "", "guardado, pode voltar")
-
-
-func test_metricas_das_conquistas_existem() -> void:
-	var row := sim.build_metrics_row(sim.clock.date)
-	for def in data.get_all("campus_item").filter(func(d): return d.has("award")):
-		assert_true(row.has(def.award.metric), def.id)
 
 
 func test_marca_do_lab() -> void:

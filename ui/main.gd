@@ -22,8 +22,11 @@ const PANELS := [
 	["Estratégia", "res://ui/panels/strategy_panel.gd", "estrategia"],
 	["Investidores", "res://ui/panels/investors_panel.gd", "invest"],
 	["Fundador", "res://ui/panels/founder_panel.gd", "fundador"],
+	["Conquistas", "res://ui/panels/achievements_panel.gd", "conquistas"],
 	["Glossário", "res://ui/panels/glossary_panel.gd", "gloss"],
 ]
+## Abas de consulta, só com o ícone no dock: com nome, ele não cabe na tela em 125%.
+const SO_ICONE := ["Conquistas", "Glossário"]
 ## Cards do canto: [nome, nome no dock, ícone, canto (0 a 1), aberto no começo].
 const CARDS := [
 	["Precisa de você", "Avisos", "avisos", Vector2(1, 0), true],
@@ -76,6 +79,8 @@ var _construir: Construir
 var _placar_antes := true  # o placar volta como estava quando a obra acaba
 var _log_filter := 0
 var _notif_list: VBoxContainer
+var _aviso: AvisoConquista
+var _novas: Array = []  # conquistas que entraram na coleção nesta sessão da partida
 var _toast: Label
 var _toast_timer: float = 0.0
 var _overlay: Control
@@ -109,6 +114,7 @@ func _ready() -> void:
 	EventBus.month_closed.connect(func(_r): _mark_all_dirty())
 	EventBus.sim_changed.connect(_mark_all_dirty)
 	EventBus.sim_notification.connect(_on_sim_notification)
+	EventBus.achieved.connect(_on_achieved)
 	EventBus.game_over.connect(func(_i): _show_game_over())
 	EventBus.notify.connect(_show_toast)
 	EventBus.game_saved.connect(func(path, ok, msg): _show_toast(("Salvo em " + path) if ok else ("Erro ao salvar: " + msg), "info" if ok else "error"))
@@ -317,6 +323,12 @@ func _build_ui() -> void:
 	_tutorial = Tutorial.new(self)
 	add_child(_tutorial)
 
+	_aviso = AvisoConquista.new()
+	_aviso.clicado.connect(func():
+		if _overlay == null:
+			abrir("Conquistas"))
+	add_child(_aviso)
+
 	_toast = UIKit.wrap("", 14, UIKit.TEXT)
 	_toast.visible = false
 	_toast.custom_minimum_size.x = 600
@@ -425,7 +437,10 @@ func _build_dock() -> PanelContainer:
 	row.add_child(_dock_button(CONSTRUIR, CONSTRUIR, "construir", "B: comprar móveis, mudar de prédio e cuidar da marca"))
 	row.add_child(VSeparator.new())
 	for i in PANELS.size():
-		row.add_child(_dock_button(PANELS[i][0], PANELS[i][0], PANELS[i][2], "F%d" % (i + 1) if i < 12 else ""))
+		if PANELS[i][0] in SO_ICONE:
+			row.add_child(_dock_button(PANELS[i][0], "", PANELS[i][2], PANELS[i][0]))
+		else:
+			row.add_child(_dock_button(PANELS[i][0], PANELS[i][0], PANELS[i][2], "F%d" % (i + 1) if i < 12 else ""))
 	row.add_child(VSeparator.new())
 	for c in CARDS:
 		var b := _dock_button(c[0], c[1], c[2], "Mostrar ou esconder: %s%s" % [c[0], " (L)" if c[1] == "Log" else ""])
@@ -457,7 +472,9 @@ func _dock_button(nome: String, texto: String, icone: String, dica: String) -> B
 	b.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, UIKit.CARD, 5))
 	b.add_theme_stylebox_override("hover", UIKit.control_box(UIKit.CARD_HOVER, UIKit.BORDER, 5))
 	b.add_theme_stylebox_override("pressed", UIKit.control_box(UIKit.PRESSED, UIKit.PRESSED, 5))
-	b.custom_minimum_size = Vector2(62, 52)
+	b.custom_minimum_size = Vector2(62 if texto != "" else 40, 52)
+	if texto == "":
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	var marca := UIKit.label("", 13)
 	marca.mouse_filter = MOUSE_FILTER_IGNORE
 	marca.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
@@ -496,6 +513,7 @@ func _arrumar() -> void:
 		faixa.reset_size()
 		faixa.position.x = roundf((tela.x - faixa.size.x) / 2.0)
 	_barra.position.y = MARGEM
+	_aviso.position = Vector2(roundf((tela.x - AvisoConquista.LARGURA) / 2.0), _barra.position.y + _barra.size.y + MARGEM)
 	_dock.position.y = tela.y - _dock.size.y - MARGEM
 	var area := _area()
 	for nome in _janelas:
@@ -616,6 +634,8 @@ func _mostrar_hud(visivel: bool) -> void:
 		c.visible = visivel
 	if visivel:
 		_marcar_dock()
+	else:
+		_aviso.limpar()
 
 
 func _carregar(slot: String) -> void:
@@ -680,6 +700,9 @@ func _on_game_started(_loaded: bool) -> void:
 	campus.camera.mexida = false
 	_arrumar_pendente = true
 	_pend_seen = ""
+	_novas = []
+	_aviso.limpar()
+	Colecao.juntar(GameState.sim.state.achievements, GameState.sim.state.company_name)
 	_rebuild_log()
 	_mark_all_dirty()
 	_refresh_top()
@@ -725,6 +748,14 @@ func _mark_all_dirty() -> void:
 
 func _atualizar_etiquetas() -> void:
 	_etiquetas.atualizar(GameState.sim, campus.planta.get("zonas", []), _niveis)
+
+
+func _on_achieved(def: Dictionary) -> void:
+	var s := GameState.sim.state
+	var nova := not Colecao.juntar({def.id: s.achievements[def.id]}, s.company_name).is_empty()
+	if nova:
+		_novas.append(def.name)
+	_aviso.mostrar(def, nova)
 
 
 func _on_sim_notification(entry: Dictionary) -> void:
@@ -1110,9 +1141,12 @@ func _show_game_over() -> void:
 		"Maior market share: %s" % UIKit.pct(peak_share),
 		"Receita acumulada: %s" % UIKit.money(revenue),
 		"Técnicas pesquisadas: %d" % s.researched.size(),
+		"Conquistas: %d de %d" % [s.achievements.size(), sim.data.get_all("achievement").size()],
 	]
 	for l in lines:
 		box.add_child(UIKit.label(l, 14))
+	if not _novas.is_empty():
+		box.add_child(UIKit.wrap("Novas na sua coleção: %s" % ", ".join(_novas), 14, UIKit.GOOD))
 	var row := UIKit.hbox(12)
 	row.add_child(UIKit.button("Nova partida", _abrir_menu_inicial.bind("mundo")))
 	row.add_child(UIKit.button("Ver a partida", _close_overlay, "Fecha esta janela; a partida fica parada"))

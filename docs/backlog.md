@@ -11,7 +11,7 @@ Tarefas de desenvolvimento em Godot 4, por fase. O porquê de cada escolha do Ro
 - **Fase 2:** todos os épicos principais estão no jogo, inclusive os modelos que substituem as equipes. Sobram complementos, marcados com `[ ]`.
 - **Fase 3:** começou. Já tem menu inicial, tutorial, glossário e cinco finais.
 - **Fase 4:** o campus 3D é a tela do jogo, e o jogador compra prédio e móveis. Faltam paredes e salas, e o datacenter ainda se monta sozinho.
-- **Em andamento:** conquistas e acabamento da interface (tipografia e bloco "Situação do lab"), na Fase 3.
+- **Em andamento:** acabamento da interface (tipografia e bloco "Situação do lab"), na Fase 3.
 
 ## Pilares de design
 
@@ -303,7 +303,7 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [x] Pesquisa desenhada como rede neural
 - [ ] Tipografia Painel condensado (Barlow) e linhas novas em toda a interface (em andamento)
 - [ ] Refazer o bloco "Situação do lab" do Painel (em andamento)
-- [ ] Conquistas: lista ampliada, aviso na tela, aba própria e coleção entre partidas (em andamento)
+- [x] Conquistas: lista ampliada para 48, aviso na tela, aba própria e coleção entre partidas (pedido do Rodrigo, 22/12/2026)
 - [ ] Dispensar sugestões e escolher o que pausa o jogo, por tipo de aviso
 - [ ] Teste de usabilidade com 3 a 5 pessoas que nunca viram o jogo, nos primeiros 20 minutos
 - [x] Ícones da interface

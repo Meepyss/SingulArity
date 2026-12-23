@@ -17,6 +17,8 @@ signal month_closed(row: Dictionary)
 signal changed
 ## Mensagem para o jogador. level: info, success, warning, error, rival.
 signal notified(entry: Dictionary)
+## Saiu uma conquista. def = item de data/achievements.
+signal achieved(def: Dictionary)
 ## A partida terminou (falência). Os detalhes estão em state.game_over.
 signal game_over(info: Dictionary)
 
@@ -133,8 +135,9 @@ func _on_month_passed(date: SimDate) -> void:
 	TeamSystem.refresh(self)
 	_update_summary()
 	var row := build_metrics_row(closed)
-	CampusSystem.check_awards(self, row)
 	state.history.append(row)
+	AchievementSystem.check(self)
+	row["achievements"] = state.achievements.size()
 	state.research_points_month = 0.0
 	month_closed.emit(row)
 	if state.is_game_over():
@@ -261,6 +264,7 @@ func _done(err: String) -> String:
 		CampusSystem.refresh(self)
 		TeamSystem.refresh(self)
 		_update_summary()
+		AchievementSystem.check(self)
 		changed.emit()
 		# Uma ação pode encerrar a partida na hora (ex.: ignorar um veto leva o
 		# board a afastar o CEO). Mesmo tratamento do fim no fechamento do mês.
@@ -572,6 +576,8 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	AutomationSystem.ensure_state(sim)
 	TeamSystem.ensure_state(sim)
 	LogoSystem.ensure_state(sim)
+	if not d.get("state", {}).has("achievements"):
+		AchievementSystem.init_silent(sim)
 	if not d.get("state", {}).has("thresholds_active"):
 		ThresholdSystem.init_silent(sim)
 	sim._connect_clock()

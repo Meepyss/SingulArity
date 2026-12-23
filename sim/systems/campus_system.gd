@@ -1,12 +1,11 @@
 class_name CampusSystem
 extends RefCounted
-## O campus que o jogador constrói: prédio, móveis, marca do lab e conquistas.
+## O campus que o jogador constrói: prédio, móveis e marca do lab.
 ##
 ## Tudo mora em `state.campus`:
 ##   office: id do prédio (`data/campus/predios.json`)
 ##   items:  [{id, item_id, x, z, rot, paid, bought, person}] no grid de 1 m
 ##   color, emblem, floor, wall: marca (`data/campus/estilo.json`), sem efeito
-##   awards: conquista (item_id) -> data em que foi ganha
 ##   office_paid: quanto já foi gasto em mudanças de prédio
 ##
 ## Regras:
@@ -38,7 +37,7 @@ static func ensure_state(sim: Simulation) -> void:
 	if not s.campus.is_empty():
 		refresh(sim)
 		return
-	s.campus = {"office": str(cfg(sim).start_office), "items": [], "awards": {}, "office_paid": 0}
+	s.campus = {"office": str(cfg(sim).start_office), "items": [], "office_paid": 0}
 	for key in STYLE_KEYS:
 		s.campus[key] = style_options(sim, key)[0].id
 	var desks := maxi(int(cfg(sim).start_desks), s.employees.size())
@@ -192,8 +191,9 @@ static func block_reason(sim: Simulation, item_id: String) -> String:
 	if def.has("tech") and not str(def.tech) in sim.state.researched:
 		return "Falta pesquisar %s." % sim.data.get_item("tech", def.tech).name
 	if def.category == AWARD:
-		if not sim.state.campus.awards.has(item_id):
-			return "Conquista: %s." % def.award.text
+		var from := AchievementSystem.of_item(sim, item_id)
+		if not AchievementSystem.has(sim, from.id):
+			return "Conquista: %s" % from.description
 		if sim.state.campus.items.any(func(i): return i.item_id == item_id):
 			return "Já está no escritório."
 	return _afford(sim, int(def.price))
@@ -450,15 +450,3 @@ static func rename_lab(sim: Simulation, text: String) -> String:
 		if m.lab_id == "player":
 			m["lab_name"] = name
 	return ""
-
-
-# --- Mês --------------------------------------------------------------------------
-
-## Conquistas: a métrica do mês passou do mínimo, o lab ganha o objeto.
-static func check_awards(sim: Simulation, row: Dictionary) -> void:
-	for def in sim.data.get_all("campus_item"):
-		if def.category != AWARD or sim.state.campus.awards.has(def.id):
-			continue
-		if float(row.get(def.award.metric, 0.0)) >= float(def.award.min):
-			sim.state.campus.awards[def.id] = sim.clock.date.to_iso()
-			sim.notify("Conquista: %s. %s já pode ir para o escritório (Construir)." % [def.award.text, def.name], "success")

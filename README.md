@@ -75,6 +75,8 @@ ui/                  Interface por cima do campus, montada em código
   cartoes.gd         Cards da pessoa clicada e do placar dos labs
   janela.gd          Janela flutuante; icones.gd tem os ícones
   pendencias.gd      O que pede decisão agora, lido do estado
+  colecao.gd         Conquistas do jogador em todas as partidas, em user://conquistas.cfg (fora do save)
+  conquistas.gd      Cartões de conquista da aba e do menu; aviso_conquista.gd é o aviso na tela
   preferencias.gd    Tamanho da interface e tela cheia, em user://interface.cfg (fora do save)
   panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
   widgets/           LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio, TelaVertices (desenho da logo por vértices), LogoLab (logo dos labs) e BlockBar
@@ -88,7 +90,8 @@ data/                Conteúdo do jogo em JSON
   techs/             Árvore de tecnologia (20 técnicas, 2017 a 2024)
   automation/        Fases de autonomia das equipes (copiloto, estagiário, equipe mista)
   founder/           Origens, habilidades, especializações e aparência do fundador
-  campus/            Prédios, móveis, conquistas e opções de marca do lab
+  achievements/      Conquistas: condições sobre as métricas da telemetria e o objeto que dão
+  campus/            Prédios, móveis, objetos de conquista e opções de marca do lab
   compute/           Ofertas de GPU na nuvem, por geração
   models/            Tamanhos de modelo (100M a 1T)
   market/            Benchmarks
@@ -180,7 +183,7 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 
 - **Cada tipo de móvel atende um número de pessoas.** O efeito é a parte da equipe atendida, até 100%. Repetir um móvel só ajuda quando a equipe cresce, então variar rende mais.
 - **A equipe espera mais conforto conforme o lab cresce** (4 no começo, até 10). Conforto abaixo do esperado derruba a moral.
-- **Conquistas** (primeiro modelo, dez pessoas, primeiro milhão...) dão objetos que não se compram.
+- **Conquistas** dão objetos que não se compram (ver "Conquistas").
 - **Marca:** nome do lab, logo, cor, emblema, piso e parede são de graça e sem efeito na partida. O emblema "Sua logo" leva a logo, em 3D, para o letreiro e a escultura.
 - **Dinheiro:** compra é investimento, como a de GPU: sai do caixa no fechamento e fica fora da DRE. A barra do topo já desconta o comprometido, e "Bens" soma o que o lab comprou. Vender devolve metade; no mesmo dia da compra, tudo.
 
@@ -189,6 +192,21 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 As regras estão em `sim/systems/campus_system.gd` e os números em `balance.json`, bloco `campus`. Save de antes desta versão ganha de graça o prédio em que a equipe cabe e uma mesa simples por pessoa.
 
 Atalhos: B constrói, Ctrl+Z desfaz a última compra do dia, espaço pausa, 1/2/3 mudam a velocidade, F1 a F12 abrem as abas (menos o Glossário), L abre o log, Esc fecha a janela aberta ou chama o menu. Câmera: arrastar ou WASD, roda do mouse, Q/E giram e C mostra o campus inteiro.
+
+### Conquistas
+
+São 48, em oito categorias e três níveis de dificuldade. Cada uma avisa na tela quando sai e aparece na aba **Conquistas** (o troféu do dock), com o progresso das que faltam e as três mais próximas em destaque. Treze dão um objeto para o escritório.
+
+![Aba Conquistas](docs/img/conquistas.png)
+
+- **Partida e coleção.** `state.achievements` vai no save e começa vazio a cada partida. A coleção do jogador soma todas as partidas, fica em `user://conquistas.cfg` e aparece no menu inicial.
+- **Não mudam as regras.** Nenhuma dá dinheiro nem bônus de produção. Os sete objetos antigos mantêm o +0,5 de conforto; os seis novos são só decoração. O que se ganha é não empurrar todo mundo para o mesmo caminho; o que se paga é que quem não liga para coleção tem pouco motivo para persegui-las.
+- **Desafios opostos.** Alguns pedem filosofias diferentes, ou crescer sem crescer a equipe, então nenhuma partida leva todas. Os finais ruins são secretos.
+- **Nova conquista é dado e um desenho.** O ícone vai em `assets/conquistas/<id>.svg` (regras no [guia visual](docs/guia-visual.md)). A condição é uma linha em `data/achievements/conquistas.json` com condições sobre as métricas de `WorldState.metrics()` (`min`, `max`, `is`), `past` para o que já aconteceu e `streak` para meses seguidos. A regra está em `AchievementSystem`, conferida depois de cada ação e no fechamento do mês.
+
+Medido com o bot, 3 seeds por estilo e 132 meses: o cauteloso termina com 16 a 17, o equilibrado com 15 a 18 e o agressivo com 24 a 26. O bot não publica papers, não libera pesos, não usa Ciência aberta e não liga o laço, então 16 conquistas nunca saíram para ele: a dificuldade delas é estimativa.
+
+**Save versão 25:** saves antigos recebem em silêncio as conquistas que já cumprem.
 
 ## Como se joga (Fase 2)
 
