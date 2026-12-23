@@ -116,7 +116,7 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 
 ### Como o campus é montado
 
-`PlantaCampus.montar(sim)` calcula a planta a partir do estado; `Campus` desenha. O escritório vem de `state.campus`: o jogador compra, posiciona e gira cada móvel (card Construir, à esquerda, que esconde plaquinhas e placar enquanto está aberto). Os datacenters ainda se montam sozinhos.
+`PlantaCampus.montar(sim)` calcula a planta a partir do estado; `Campus` desenha. O escritório vem de `state.campus`: o jogador compra, posiciona e gira cada móvel (card Construir, à esquerda, que esconde plaquinhas e placar enquanto está aberto). Nos datacenters, ele faz o mesmo com racks, refrigeração, switch e transformador, na grade de cada prédio.
 
 **Marca do lab.** A cor escolhida pinta letreiro, emblema, sofá, copa, tapete, carpete e divisórias; a parede tem cor própria. São dois parâmetros do shader (`Pecas.pintar`), então valem para todas as peças sem chamada de desenho a mais. Peça nova que deva seguir a marca usa `marca` ou `marca_clara` da paleta. A roupa das equipes e o âmbar das telas não mudam: eles são informação.
 
@@ -129,8 +129,12 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 | Mesa na recepção, ao lado da fila | O fundador, com a aparência que o jogador escolheu; clicar abre a aba Fundador |
 | Losango vermelho | Moral abaixo do ponto em que a pessoa pode pedir demissão |
 | Antena | GPUs alugadas na nuvem |
-| Placa, guindaste, prédio com racks | Terreno livre, obra e datacenter pronto. Racks seguem a energia em uso, não a contagem de GPUs |
-| LEDs vermelhos nos racks | API fora do ar |
+| Placa, guindaste, salão de concreto | Terreno livre, obra e datacenter pronto. Cada rack é uma GPU comprada |
+| Caixote de madeira | Rack encomendado que ainda não chegou |
+| Armário claro com ventiladores, tanques azuis, armário baixo com cabos, caixa com aletas | Refrigeração a ar, refrigeração líquida, switch e transformador. A silhueta diz qual é |
+| LEDs vermelhos nos racks | Rack quente, ou API fora do ar quando são todos |
+| Tampa verde, amarela ou vermelha, com uma, duas ou três barras | Só na aba Datacenter: rack frio, morno ou quente. O número de barras repete a cor, para quem não a distingue |
+| Argola azul em volta da tampa | Só na aba Datacenter: rack ligado a um switch |
 
 ## Mundo 3D: Campus diurno
 

@@ -275,6 +275,7 @@ func _check_construir(sim: Simulation) -> void:
 	card.desfazer()
 	if sim.state.campus.items.size() != antes:
 		_fail("Desfazer não devolveu a compra")
+	_check_datacenter(sim)
 	_main._on_escape()
 	if campus.construindo():
 		_fail("Esc não soltou o móvel")
@@ -290,6 +291,39 @@ func _check_construir(sim: Simulation) -> void:
 	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Usar esta logo")[0].pressed.emit()
 	if sim.state.lab_logos.player != editor.logo or _main._overlay != null:
 		_fail("O editor não gravou a logo do lab")
+
+
+## Compra e move uma peça do datacenter com o mouse, quando já há prédio pronto.
+func _check_datacenter(sim: Simulation) -> void:
+	var prontos := RackSystem.ready_dcs(sim)
+	if prontos.is_empty():
+		return
+	var campus: Node3D = _main.campus
+	var card: Control = _main._construir
+	card._trocar_aba("datacenter")
+	card.pegar("switch")
+	var dc: Dictionary = prontos[0]
+	var antes: int = dc.items.size()
+	var origem: Vector2 = campus.planta.predios[0].area.position
+	var livres := []
+	for x in int(RackSystem.tier_of(sim, dc).width):
+		for z in int(RackSystem.tier_of(sim, dc).depth):
+			if RackSystem.placement_error(sim, dc, "switch", x, z, 0) == "":
+				livres.append(Vector2(x, z) + origem + Vector2(0.5, 0.5))
+	# O card cobre parte da tela: usa o que está à vista, longe dele.
+	livres = livres.filter(func(p): return campus.camera.na_tela(Vector3(p.x, 0, p.y)).x > 500.0 and Rect2(0, 60, 1600, 740).has_point(campus.camera.na_tela(Vector3(p.x, 0, p.y))))
+	if livres.size() < 2 or int(sim.data.get_item("dc_item", "switch").price) > sim.state.cash:
+		return
+	_click(campus.camera.na_tela(Vector3(livres[-1].x, 0, livres[-1].y)))
+	if dc.items.size() != antes + 1:
+		_fail("Clicar com uma peça de datacenter na mão não comprou: %s" % campus.previa())
+		return
+	_main._on_campus_clicou_movel(dc.items[-1].id)
+	card.refazer()
+	card.desfazer()
+	if dc.items.size() != antes:
+		_fail("Desfazer não devolveu a peça do datacenter")
+	campus.soltar()
 
 
 func _click(pos: Vector2) -> void:

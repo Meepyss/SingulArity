@@ -498,7 +498,7 @@ static func tidy(sim: Simulation, dc_id: String) -> String:
 	if racks(sim, dc).is_empty():
 		return "Compre racks antes: não há o que montar."
 	var saved := _snapshot(sim)
-	if not _rebuild(sim, dc, dc.items, false).is_empty():
+	if not _rebuild(sim, dc, dc.items.duplicate(true), false).is_empty():
 		_restore(sim, saved)
 		return "Não cabe tudo em fileiras com refrigeração: falta espaço ou energia."
 	var cost: int = InfraSystem.committed(sim) - int(saved.capex)
@@ -506,6 +506,16 @@ static func tidy(sim: Simulation, dc_id: String) -> String:
 		_restore(sim, saved)
 		return "Caixa insuficiente: a refrigeração que falta custa %s." % FinanceSystem.format_money(cost)
 	return ""
+
+
+## Quanto "Montar por mim" cobraria agora: {erro, custo}. Não muda nada.
+static func tidy_quote(sim: Simulation, dc_id: String) -> Dictionary:
+	var saved := _snapshot(sim)
+	var err := tidy(sim, dc_id)
+	var cost := InfraSystem.committed(sim) - int(saved.capex)
+	if err == "":
+		_restore(sim, saved)
+	return {"erro": err, "custo": cost}
 
 
 ## Põe `items` no prédio do zero e devolve o que não coube. `gift`: refrigeração

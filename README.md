@@ -752,17 +752,16 @@ Medido com o bot, 8 seeds e 96 meses, contra a main de antes deste épico:
 
 Até aqui todo compute era alugado na nuvem. Agora o lab pode construir um datacenter e comprar GPUs. As regras ficam em `InfraSystem` (`sim/systems/infra_system.gd`), os números em `data/compute/datacenters.json`, `data/compute/energia.json` e no bloco `infra` de `balance.json`.
 
-| Datacenter | Libera | Obra | Tempo | Energia | Custo fixo/mês |
-|---|---|---|---|---|---|
-| Sala de servidores | 2017 | $300 mil | 2 meses | 400 kW | $10 mil |
-| Datacenter pequeno | 2019 | $3 mi | 6 meses | 5.000 kW | $60 mil |
-| Campus | 2023 | $40 mi | 12 meses | 60.000 kW | $400 mil |
+| Datacenter | Libera | Obra | Tempo | Tamanho | Energia | Custo fixo/mês |
+|---|---|---|---|---|---|---|
+| Sala de servidores | 2017 | $300 mil | 2 meses | 8 x 6 m | 500 kW | $10 mil |
+| Datacenter pequeno | 2019 | $3 mi | 6 meses | 12 x 12 m | 6.000 kW | $60 mil |
+| Campus | 2023 | $40 mi | 12 meses | 20 x 24 m | 72.000 kW | $400 mil |
 
-- **Hardware próprio:** cada unidade custa 18 meses do aluguel da mesma GPU e fica presa à sua geração. Por mês, paga só manutenção (15% do aluguel), energia e o fixo do datacenter. A troca se paga em uns 22 meses, perto do intervalo entre gerações, então comprar é uma aposta: barato por mês, mas o caixa fica preso e a geração seguinte chega.
-- **Energia é limite e custo:** cada GPU consome kW (`power_kw` em `nuvem.json`). Só cabe o que a soma dos datacenters prontos aguenta. O preço sobe 5% ao ano.
+- **Hardware próprio:** cada unidade custa 18 meses do aluguel da mesma GPU e fica presa à sua geração. Por mês, paga só manutenção (15% do aluguel), energia e o fixo do datacenter. Chega de 1 a 4 meses depois da compra (ver "Datacenter montado à mão"). A troca se paga em uns 22 meses, perto do intervalo entre gerações, então comprar é uma aposta: barato por mês, mas o caixa fica preso e a geração seguinte chega.
+- **Energia é limite e custo:** cada GPU consome kW (`power_kw` em `nuvem.json`). Racks, refrigeração e rede dividem o limite de cada prédio. O preço sobe 5% ao ano.
 - **Contratos de energia:** mercado livre (preço do mês, oscila até 25%), contrato fixo (trava o preço com 10% a mais por 3 anos) ou renovável (30% a mais por 3 anos, dá reputação com público e governo). Contrato com prazo é compromisso: não dá para trocar antes de vencer. No fim do contrato volta ao mercado livre.
-- **Contabilidade:** obra e compra são investimento (capex). Saem do caixa no fechamento do mês, mas não entram na DRE de uma vez: o hardware deprecia em linha reta por 4 anos. Vender devolve o valor depreciado, com piso de 10%. O runway já desconta o que foi comprado no mês.
-- **Leituras para o 3D:** `power_capacity`, `power_used`, `owned_pflops`, `monthly_operating`, `depreciation`, `resale_value` e os datacenters com data de pronto ficam prontos para a camada 3D.
+- **Contabilidade:** obra e compra são investimento (capex). Saem do caixa no fechamento do mês, mas não entram na DRE de uma vez: o hardware deprecia em linha reta por 4 anos, a partir da chegada. No dia da compra, vender devolve tudo; depois, 85% do preço menos a idade, e 35% a menos a cada geração nova no mercado, com piso de 10%. O runway já desconta o que foi comprado no mês.
 
 | Escolha | Ganha | Paga |
 |---|---|---|
@@ -788,6 +787,44 @@ Medido com o bot, 8 seeds e 96 meses, contra a main de antes deste épico:
 - Energia hoje é pequena perto do aluguel. Ela pesa mais no campus e nas gerações mais novas.
 
 **Save versão 10:** saves antigos começam sem datacenter, sem hardware e no mercado livre de energia.
+
+### Datacenter montado à mão
+
+O prédio pronto é um salão vazio com uma grade de 1 m. Em **Construir, aba Datacenter**, o jogador põe racks, refrigeração, rede e transformador. As regras ficam em `RackSystem` (`sim/systems/rack_system.gd`), as peças em `data/compute/pecas_datacenter.json` e os números no bloco `infra` de `balance.json`.
+
+![Montagem do datacenter com a camada de calor](docs/img/datacenter-calor.png)
+
+| Peça | Faz | Paga |
+|---|---|---|
+| Rack (uma GPU) | Compute | Uma célula, mais um corredor livre na frente |
+| Refrigeração a ar | Tira 240 kW dos racks a até 3 células, no máximo 120 kW de cada um | O lugar de um rack e 40 kW |
+| Refrigeração líquida (2022) | Tira 1.500 kW, sem limite por rack | $900 mil e 60 kW |
+| Switch de treino | Liga 12 racks a até 4 células | O lugar de um rack |
+| Transformador (até 3 por prédio) | +15% da energia do prédio | O lugar de quatro racks |
+
+- **Calor:** rack sem refrigeração rende 40%; com parte dela, algo entre 40% e 100%. As gerações B-5 em diante passam de 120 kW, então pedem refrigeração líquida.
+- **Rede:** no treino, rack em rede rende 110% e rack solto rende 85%. Na inferência os dois rendem 100%, e a nuvem fica sempre em 100%. Quem só atende clientes não precisa de switch.
+- **Fila de entrega:** 4 meses no ano em que a geração sai, 2 no seguinte e 1 depois. Paga na encomenda; até chegar, o rack só reserva lugar e energia.
+- **Montar por mim:** arruma os racks em fileiras e compra a refrigeração que falta. Comprar pela aba Compute já faz isso. Não põe switch nem transformador, então treina pior que uma boa planta.
+- **Camada de calor:** com a aba aberta, cada rack ganha uma tampa verde (frio), amarela (morno) ou vermelha (quente), com uma, duas ou três barras. Com uma peça na mão, as tampas já mostram o resultado.
+
+Medido com o bot equilibrado, nas mesmas 16 seeds e 96 meses, contra a main de antes. O bot compra já montado e não usa switch:
+
+| Mediana | Antes | Depois |
+|---|---|---|
+| Sobreviventes | 16 de 16 | 16 de 16 |
+| Caixa no fim | $1.407 mi | $1.355 mi |
+| Participação de mercado | 18,4% | 20,3% |
+| GPUs próprias | 50 | 49 |
+
+Comparando seed com seed, o caixa final muda -0,9% na mediana.
+
+**Pontos de atenção:**
+- O switch é barato perto dos racks ($60 mil para 12 racks). Quem treina no próprio datacenter quase sempre vai querer um; o custo de verdade é o lugar na grade.
+- Uma compra de GPU recém-lançada passa meses sem render, então a nuvem continua sendo o caminho rápido.
+- Calor, rede e compute são recalculados só quando algo muda (ação, chegada de lote ou fim de obra), e o resultado fica guardado em cada prédio.
+
+**Save versão 26:** cada GPU já comprada ganha um rack, com refrigeração de graça. Se não couber tudo, o lab recebe um datacenter pequeno extra, para ninguém perder hardware. O extra também cobra custo fixo mensal.
 
 ### Produtos: chat, contratos enterprise, foco e apps
 

@@ -28,9 +28,6 @@ const USOS := {
 const CADEIRAS_REUNIAO := 6
 const ESCALA_ESCULTURA := 1.5
 const ESCALA_LOGO := 1.25  # no letreiro; a logo é chata e precisa de mais altura para se ler
-## Vagas de rack por tipo de datacenter, em [colunas, fileiras]. O número é
-## visual: a lotação (kW usados / kW do prédio) diz quantas vagas aparecem cheias.
-const VAGAS_RACK := {"sala_servidores": [6, 2], "datacenter_pequeno": [9, 4], "campus": [14, 6]}
 
 
 ## Tudo o que o Campus precisa para desenhar:
@@ -38,13 +35,14 @@ const VAGAS_RACK := {"sala_servidores": [6, 2], "datacenter_pequeno": [9, 4], "c
 ##   pessoas: id -> {lugar, giro, sentado, equipe, candidato, aviso,
 ##            posto (muda quando a pessoa troca de mesa)}
 ##   zonas:   [{id, painel, area (Rect2 no chão), ancora}]
-##   moveis:  [{id, area (Rect2), pecas: [[peça, índice]]}]
+##   moveis:  [{id, area (Rect2), pecas: [[peça, índice]]}], do escritório e dos datacenters
+##   predios: [{id, area}] dos datacenters prontos, para a peça na mão achar a grade
 ##   grade:   AStarGrid2D do escritório, com os móveis como obstáculo
 ##   vagas:   [{lugar, giro, sentado, gesto, come, prato}] onde dá para usar um móvel;
 ##            `come` = serve para a refeição, `prato` = onde ela fica (INF = na mão)
 ## `giro` é o ângulo da câmera em graus: as paredes viradas para ela ficam baixas.
 static func montar(sim: Simulation, giro: float = 45.0) -> Dictionary:
-	var p := {"pecas": {}, "pessoas": {}, "zonas": [], "moveis": []}
+	var p := {"pecas": {}, "pessoas": {}, "zonas": [], "moveis": [], "predios": []}
 	_escritorio(sim, p, giro)
 	_nuvem(sim, p)
 	_datacenters(sim, p, giro)
@@ -249,23 +247,22 @@ static func _nuvem(sim: Simulation, p: Dictionary) -> void:
 
 static func _datacenters(sim: Simulation, p: Dictionary, giro: float) -> void:
 	var x: float = p.escritorio.end.x + 3.0
-	var capacidade := InfraSystem.power_capacity(sim)
-	var lotacao := InfraSystem.power_used(sim) / capacidade if capacidade > 0.0 else 0.0
-	var luz := Pecas.Luz.FALHA if IncidentSystem.is_offline(sim) else Pecas.Luz.LIGADA
+	var fundo := 0.0
 	for dc in sim.state.datacenters:
-		var vagas: Array = VAGAS_RACK.get(dc.tier, [6, 2])
-		var area := Rect2(x, 0, int(vagas[0]) + 2, int(vagas[1]) * 2.6 + 1.0)
-		area.size.y = ceilf(area.size.y)
+		var tier := RackSystem.tier_of(sim, dc)
+		# A frente acompanha a do escritório: prédio fundo cresce para trás, sem cobrir a rua.
+		var area := Rect2(x, minf(0.0, p.escritorio.end.y - int(tier.depth)), int(tier.width), int(tier.depth))
+		fundo = minf(fundo, area.position.y)
 		var centro := Vector3(area.get_center().x, 0, area.get_center().y)
 		if InfraSystem.is_ready(sim, dc):
 			_sala(p, area, "piso_datacenter", giro, -1, false)
-			var total := int(vagas[0]) * int(vagas[1])
-			for i in mini(total, ceili(total * lotacao)):
-				_por(p, "rack", Vector3(x + 1.5 + i % int(vagas[0]), 0.01, 1.5 + i / int(vagas[0]) * 2.6), 0.0, Pecas.variacao(3, 0, 0, luz))
+			p.predios.append({"id": dc.id, "area": area})
+			for it in dc.items:
+				_peca_datacenter(sim, p, area.position, it)
 		else:
 			_chao(p, "chao_obra", area, 0.005)
 			_por(p, "guindaste", centro, 25.0)
-		p.zonas.append(_zona("dc_" + str(dc.id), "Compute", area, Vector3(centro.x, 2.6, 0.0)))
+		p.zonas.append(_zona("dc_" + str(dc.id), "Compute", area, Vector3(centro.x, 2.6, area.position.y)))
 		x = area.end.x + 2.0
 	if sim.state.datacenters.is_empty():
 		var livre := Rect2(x, 0, 8, 7)
@@ -273,7 +270,40 @@ static func _datacenters(sim: Simulation, p: Dictionary, giro: float) -> void:
 		_por(p, "placa_terreno", Vector3(x + 4, 0, 3.5), 45.0)
 		p.zonas.append(_zona("terreno", "Compute", livre, Vector3(x + 4, 2.2, 3.5)))
 		x = livre.end.x
-	p.limites = Rect2(-0.5, -1.5, x + 1.0, maxf(p.escritorio.end.y, 8.0) + 2.5)
+	p.limites = Rect2(-0.5, fundo - 1.5, x + 1.0, maxf(p.escritorio.end.y, 8.0) + 2.5 - fundo)
+
+
+static func _peca_datacenter(sim: Simulation, p: Dictionary, origem: Vector2, it: Dictionary) -> void:
+	var def := RackSystem.def_of(sim, it.item_id)
+	var luz := Pecas.Luz.LIGADA
+	if it.lot != "":
+		if not it.on:
+			def.piece = "dc_caixote"
+		elif float(it.cool) < 0.995 or IncidentSystem.is_offline(sim):
+			luz = Pecas.Luz.FALHA
+	var indices := []
+	for peca in pecas_do_movel(sim, def, int(it.x), int(it.z), int(it.rot)):
+		_por_em(p, peca[0], peca[1].translated(Vector3(origem.x, 0, origem.y)), Pecas.variacao(3, 0, 0, luz))
+		indices.append([peca[0], p.pecas[peca[0]].onde.size() - 1])
+	var area := Rect2(CampusSystem.footprint(def, int(it.x), int(it.z), int(it.rot)))
+	area.position += origem
+	p.moveis.append({"id": it.id, "area": area, "pecas": indices, "tapete": false})
+
+
+## Camada de calor: uma tampa por rack, com cor e barras, e uma argola em quem
+## está ligado a um switch. `items` pode ser uma montagem que ainda não existe.
+static func camada_de_calor(sim: Simulation, origem: Vector2, items: Array) -> Dictionary:
+	var r := {}
+	var cool := RackSystem.cooling(sim, items)
+	var rede := RackSystem.network(sim, items)
+	for i in cool:
+		var it: Dictionary = items[i]
+		var onde := Transform3D(Basis(Vector3.UP, int(it.rot) * PI / 2.0), Vector3(origem.x + int(it.x) + 0.5, 0.01, origem.y + int(it.z) + 0.5))
+		var nome := "calor_frio" if cool[i] >= 0.995 else ("calor_morno" if cool[i] >= 0.5 else "calor_quente")
+		r.get_or_add(nome, []).append(onde)
+		if rede.has(i):
+			r.get_or_add("rede_ligada", []).append(onde)
+	return r
 
 
 # --- Entorno ----------------------------------------------------------------------
