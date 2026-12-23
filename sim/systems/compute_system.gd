@@ -3,9 +3,9 @@ extends RefCounted
 ## Aluguel de GPUs na nuvem e divisão do compute entre treino, inferência e o
 ## trabalho interno do modelo da casa (ver AutomationSystem).
 ##
-## Na Fase 1 só existe nuvem: sem investimento inicial, custo mensal cobrado por
-## dia de uso (cancelar no meio do mês paga só os dias usados). Datacenter
-## próprio e energia entram na Fase 2.
+## Custo mensal cobrado por dia de uso (cancelar um avulso no meio do mês paga só
+## os dias usados). Quem fornece, os contratos com prazo e as multas ficam no
+## SupplierSystem; datacenter próprio e energia, no InfraSystem.
 
 
 ## Todas as ofertas, da geração mais antiga para a mais nova.
@@ -20,45 +20,22 @@ static func available_offers(sim: Simulation) -> Array:
 	return all_offers(sim).filter(func(g): return int(g.unlock_year) <= year)
 
 
-static func rent(sim: Simulation, gpu_id: String, qty: int) -> String:
+## `supplier_id` vazio aluga da fornecedora de referência. Contratos com prazo,
+## desconto e multa ficam no SupplierSystem.
+static func rent(sim: Simulation, gpu_id: String, qty: int, supplier_id: String = "") -> String:
 	var g := sim.data.get_item("gpu", gpu_id)
 	if g.is_empty():
 		return "Oferta de GPU não encontrada."
-	if int(g.unlock_year) > sim.clock.date.year:
-		return "%s só fica disponível em %d." % [g.name, int(g.unlock_year)]
-	if qty <= 0:
-		return "Quantidade precisa ser positiva."
-	var s := sim.state
-	# Contratos da mesma oferta se somam numa linha só.
-	for c in s.clusters:
-		if c.gpu_id == gpu_id:
-			c.qty += qty
-			c.monthly_cost = c.qty * int(g.monthly_cost)
-			return ""
-	s.clusters.append({
-		"id": s.new_id("c"),
-		"gpu_id": gpu_id,
-		"name": g.name,
-		"qty": qty,
-		"pflops_each": float(g.pflops),
-		"monthly_cost": qty * int(g.monthly_cost),
-		"since": sim.clock.date.to_iso(),
-	})
-	return ""
+	if supplier_id == "":
+		if int(g.unlock_year) > sim.clock.date.year:
+			return "%s só fica disponível em %d." % [g.name, int(g.unlock_year)]
+		supplier_id = SupplierSystem.reference_id(sim)
+	return SupplierSystem.sign(sim, supplier_id, SupplierSystem.COMPUTE, gpu_id, qty)
 
 
 ## Devolve `qty` unidades (ou todas, com qty <= 0).
-static func release(sim: Simulation, cluster_id: String, qty: int = 0) -> String:
-	var s := sim.state
-	var c := s.find_by_id(s.clusters, cluster_id)
-	if c.is_empty():
-		return "Contrato não encontrado."
-	if qty <= 0 or qty >= c.qty:
-		s.clusters.erase(c)
-	else:
-		c.qty -= qty
-		c.monthly_cost = c.qty * int(sim.data.get_item("gpu", c.gpu_id).monthly_cost)
-	return ""
+static func release(sim: Simulation, cluster_id: String, qty: int = 0, accept_fee: bool = false) -> String:
+	return SupplierSystem.release(sim, cluster_id, qty, accept_fee)
 
 
 static func set_training_share(sim: Simulation, share: float) -> String:

@@ -67,7 +67,8 @@ ui/                  Interface por cima do campus, montada em código
   roteiro.gd         Tutorial guiado: que passo mostrar e quando ele está cumprido
   tutorial.gd        Card e contorno do tutorial por cima da tela
   vagas.gd           Escolha da área que o lab procura
-  main.gd            Barra, dock, janelas, pendências, log, menu, rodada seed, fim de jogo
+  dock.gd            Barra de baixo: grupos de abas, resumo de cada um e a tira em cima da janela
+  main.gd            Barra do topo, janelas, pendências, log, menu, rodada seed, fim de jogo
   dia_lancamento.gd  Cena do lançamento de um modelo; sons.gd toca os efeitos
   etiquetas.gd       Plaquinhas presas aos lugares do campus
   editor_logo.gd    Editor da logo do lab, na nova partida e no card Construir
@@ -95,7 +96,8 @@ data/                Conteúdo do jogo em JSON
   founder/           Origens, habilidades, especializações e aparência do fundador
   achievements/      Conquistas: condições sobre as métricas da telemetria e o objeto que dão
   campus/            Prédios, móveis, objetos de conquista e opções de marca do lab
-  compute/           Ofertas de GPU na nuvem, por geração
+  compute/           Gerações de GPU, com o preço de referência
+  suppliers/         Fornecedoras, modalidades de contrato e crises de oferta
   models/            Tamanhos de modelo (100M a 1T)
   market/            Benchmarks
   people/            Personalidades e nomes de candidatos
@@ -114,7 +116,7 @@ O jogo abre no menu inicial. **Nova partida** pede as configurações do mundo e
 
 1. **Rodada seed.** Três propostas, nenhuma dominante: anjos (pouco dinheiro, pouca diluição), aceleradora (créditos de nuvem) e fundo de VC (muito dinheiro, 25% da empresa).
 2. **Pessoas.** O lab começa só com o fundador, e montar a equipe é o primeiro trabalho: abra as vagas para os candidatos aparecerem. Candidatos com quatro habilidades (pesquisa, engenharia, dados, segurança), salário e personalidade. Cada pessoa vai para uma equipe: pesquisa (gera pontos), treino (acelera e melhora modelos) ou produto (atrai clientes e serve mais tokens por GPU). Moral depende de salário comparado ao mercado, ritmo de trabalho e personalidade; moral baixa reduz produtividade e faz gente pedir demissão.
-3. **Compute.** GPUs alugadas na nuvem, cobradas por dia de uso. Um controle divide o compute entre treino e inferência.
+3. **Compute.** GPUs alugadas de cinco fornecedoras, no avulso ou em contrato, cobradas por dia de uso. Um controle divide o compute entre treino e inferência.
 4. **Pesquisa.** Fila de prioridades na rede de técnicas, desenhada como uma rede neural. Técnicas "global" valem para todo modelo; técnicas "modelo" são escolhidas na spec e quase sempre têm custo (ex.: mistura de especialistas encarece o treino; contexto longo encarece a inferência).
 5. **Modelos.** Spec com tamanho, orçamento de compute (0,5x a 4x), fração de alinhamento (0 a 30%) e técnicas. A tela mostra a previsão de capacidade, segurança, custo de inferência e prazo antes de começar.
 6. **Mercado.** Lançar publica o modelo no leaderboard (com benchmarks) e coloca na API. O jogador define o preço por milhão de tokens e vê a previsão de demanda e receita.
@@ -173,7 +175,7 @@ Textos em `data/tutorial/`: `passos.json` (ordem, meta, alvos) e `guias.json`. A
 
 ### Construir o campus
 
-O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: escolha um móvel, clique no chão, R gira. Clicar num móvel do campus mostra a ficha dele, com mover, vender e quem usa a mesa.
+O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: escolha um móvel, clique no chão, R gira. Clicar num móvel do campus mostra a ficha dele, com mover, vender e quem usa a mesa. O jogo pausa enquanto o card está aberto e, ao fechar, volta à velocidade de antes. Se já estava pausado, continua pausado. Espaço solta o tempo sem sair da obra.
 
 | Decisão | Ganha | Paga |
 |---|---|---|
@@ -184,7 +186,7 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 | Deixar alguém sem mesa | Contrata já, sem gastar | -15% de produção e -6 no alvo de moral da pessoa |
 | "Mobiliar por mim" | Não precisa arrumar nada | Só compra mesa simples |
 
-- **Cada tipo de móvel atende um número de pessoas.** O efeito é a parte da equipe atendida, até 100%. Repetir um móvel só ajuda quando a equipe cresce, então variar rende mais.
+- **Cada tipo de móvel atende um número de pessoas, e só quem senta a até 12 m dele.** Repetir um móvel ajuda quem está longe do primeiro ou quando a equipe cresce; de resto, variar rende mais.
 - **A equipe espera mais conforto conforme o lab cresce** (4 no começo, até 10). Conforto abaixo do esperado derruba a moral.
 - **Conquistas** dão objetos que não se compram (ver "Conquistas").
 - **Marca:** nome do lab, logo, cor, emblema, piso e parede são de graça e sem efeito na partida. O emblema "Sua logo" leva a logo, em 3D, para o letreiro e a escultura.
@@ -192,7 +194,30 @@ O lab começa numa garagem com duas mesas. A tecla B abre o card **Construir**: 
 
 ![Card Construir na aba Marca](docs/img/construir.png)
 
-As regras estão em `sim/systems/campus_system.gd` e os números em `balance.json`, bloco `campus`. Save de antes desta versão ganha de graça o prédio em que a equipe cabe e uma mesa simples por pessoa.
+#### Salas do escritório
+
+Na aba **Salas**, o jogador escolhe uma função e arrasta no chão. R muda a porta de lugar, e a etiqueta do cursor mostra tamanho e preço (ou o que impede a obra).
+
+![Salas com função, cada uma com sua placa na porta](docs/img/salas.png)
+
+| Decisão | Ganha | Paga |
+|---|---|---|
+| Fechar uma sala | A parede deixa passar só 15% do barulho, nos dois sentidos | $1,5 mil por metro de parede, $1 mil a porta, espaço de corredor, e colegas se aproximam a 70% do ritmo |
+| Deixar em salão aberto | Barato, e as relações andam no ritmo cheio | Uma equipe atrapalha a outra |
+| Separar colegas da mesma equipe | Usa o espaço que sobra | A relação deles anda a 50% do ritmo |
+| Sala de equipe (Pesquisa, Treino, Produto, Segurança) | +6% de produção para quem é da equipe | 12 m², duas mesas e um móvel de trabalho dentro; quem é de outra equipe não ganha nada |
+| Sala de Reunião, Copa e descanso | Os móveis de dentro rendem +50% | 12 m² e os móveis que a função pede |
+| Trocar a função | A mesma sala serve a outra equipe | $500 por m² |
+
+- **Ruído** vem de móvel barulhento (copa, pebolim, mesa de reunião, estação de agentes) e de gente de outra equipe, até 5 m. Tira até 12% da produção de quem ouve. Com a aba aberta, o chão das mesas marca quem é incomodado (amarelo, uma onda) e quem é muito atrapalhado (vermelho, duas). Enquanto o jogador arrasta, as marcas já mostram como ficaria.
+- **Sentar por equipe** junta cada equipe em mesas vizinhas, de graça. Quem chega já senta perto dos colegas.
+- **A parede fica na linha entre duas células** e não gasta chão. Salas vizinhas dividem a mesma, e encostar no prédio economiza.
+- **Ninguém fica preso:** a obra é recusada se cortar um móvel ou fechar a passagem até a recepção, e móvel não tapa porta. `GradeCampus` faz as pessoas usarem a porta.
+- **O jogador automático não constrói salas,** só senta por equipe quando o ruído pesa. Planta boa é vantagem de quem joga à mão.
+
+As regras das salas estão em `sim/systems/room_system.gd` e as funções em `data/campus/salas.json`. O resultado fica gravado em cada pessoa (`workplace`, `comfort`, `noise`) e só é refeito quando a planta ou a equipe muda.
+
+As regras do resto estão em `sim/systems/campus_system.gd` e os números em `balance.json`, bloco `campus`. Save de antes desta versão ganha de graça o prédio em que a equipe cabe e uma mesa simples por pessoa.
 
 Atalhos: B constrói, Ctrl+Z desfaz a última compra do dia, espaço pausa, 1/2/3 mudam a velocidade, F1 a F12 abrem as abas (menos o Glossário), L abre o log, Esc fecha a janela aberta ou chama o menu. Câmera: arrastar ou WASD, roda do mouse, Q/E giram e C mostra o campus inteiro.
 
@@ -232,6 +257,31 @@ Duas abas novas, **Estratégia** e **Investidores**. Cada decisão tem pelo meno
 
 Recusar tudo também é caminho: sem filosofia, sem rodadas e sem publicar, o lab segue com o que tem.
 
+## Fornecedoras e contratos
+
+Cinco empresas fictícias vendem compute, armazenamento e processamento de dados. As regras ficam em `SupplierSystem` (`sim/systems/supplier_system.gd`), o conteúdo em `data/suppliers/` e os números em `suppliers` no `balance.json`. `data/compute/nuvem.json` continua sendo a lista de gerações, com o preço de referência.
+
+| Fornecedora | Vende | Ganha | Paga |
+| --- | --- | --- | --- |
+| Tapajós | Os três serviços | Sem limite de unidades, armazenamento barato | Só o preço de referência |
+| Viridia | GPUs | Mais PFLOPS por unidade, meses antes | Cota pequena até a relação crescer |
+| Rubra | GPUs | Menor preço por PFLOPS | Chega quase um ano depois |
+| Prisma | Os três serviços | Melhor processamento, chips próprios | Multa 30% maior; esfria se você passar de 25% do mercado |
+| Vitral | Os três serviços | Créditos na assinatura | Lista mais cara |
+
+- **Modalidades:** avulso (livre, preço do mês), 12 meses (-15%) e 36 meses (-30%), com preço travado. Sair antes custa metade do que falta. Exclusividade tira mais 5%, fecha o serviço para as outras e as esfria. Vencido, o contrato vira avulso: nada desliga.
+- **Crises de oferta** (`crises.json`) encarecem o avulso e cortam cotas. Quem tem contrato não sente.
+- **Tecnologia:** a data e o desempenho de cada geração, por fornecedora, são sorteados no começo da partida. Armazenamento e processamento melhoram todo janeiro.
+- **Armazenamento:** os primeiros 100 bi de tokens comprados cabem no lab. O excedente é cobrado sozinho no avulso da Tapajós.
+- **Processamento:** a cada mês leva o volume contratado até a qualidade da fornecedora, da pior fonte para a melhor. Conta por dia, como a cobrança.
+- **Relação (0 a 100):** cliente, conta-chave (35), parceiro (60) e estratégico (85) dão desconto, cota e visão dos lançamentos. Parceiro com contrato ativo recebe o benefício próprio dela. Ações: reunião, negociar, caso de sucesso e desenvolver a próxima geração juntos.
+- **Telas:** o Compute tem uma sub-aba por pergunta. Visão geral (uso, divisão e avisos), GPUs e Dados (contratar), Contratos (travar preço e devolver), Fornecedoras (relação) e Datacenter próprio. As quatro do meio usam o mesmo desenho, lista à esquerda e detalhe à direita (`ListaEscolha`). `SupplierSystem.quote` faz a conta que aparece antes de assinar, e é a mesma da assinatura.
+- **Marca e história:** cada empresa tem logo em `assets/fornecedoras/<id>.svg` ([Figma](https://www.figma.com/design/2cu8ieWG5A5Z5Q7as1ERLK)) e história em `lore`, no mesmo JSON. O botão História mostra o texto na aba Fornecedoras. A história explica o porquê das regras, acontece antes de 2017 e não muda nenhum número.
+- **Contabilidade:** GPU fica na linha de compute; dados, reuniões e multas, na linha "Fornecedoras".
+
+**Save versão 27:** o aluguel antigo vira avulso da Tapajós, no mesmo preço.
+
+
 ## Arquitetura
 
 ### Simulação separada da interface
@@ -267,6 +317,7 @@ Toda a regra do jogo mora em classes `RefCounted` dentro de `sim/core`. A classe
 - É só apresentação: não produz, não custa e não entra no save.
 - Copa, sofá e mesa de reunião servem refeição. Sem vaga livre, a pessoa almoça fora.
 - Quando o caminho tomaria mais da metade da atividade, a pessoa aparece direto no lugar. Em 3x quase tudo é assim; em 1x todo mundo anda.
+- Na pausa tudo congela: pessoas, gestos e luz. Só a câmera e a construção respondem. Quem é contratado ou muda de mesa com o jogo parado aparece direto no lugar.
 - Braços e pernas mexem no `peca.gdshader`, pela marca de membro no segundo UV da malha. MultiMesh não aceita esqueleto.
 - As lâmpadas acendem à noite só enquanto houver alguém dentro. São cor somada no shader, sem luz extra para a placa de vídeo.
 

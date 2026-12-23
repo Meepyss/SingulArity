@@ -15,10 +15,7 @@ var _nome: Label             # nome de quem está sob o cursor ou selecionado
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)
-	_nome = UIKit.label("", 13)
-	_nome.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, UIKit.ACCENT, 5))
-	_nome.mouse_filter = MOUSE_FILTER_IGNORE
-	_nome.visible = false
+	_nome = rotulo()
 	add_child(_nome)
 
 
@@ -236,8 +233,21 @@ func flutuar(texto: String, cor: Color, onde: Vector2) -> void:
 
 
 func nomear(texto: String, onde: Vector2) -> void:
-	_nome.visible = texto != "" and onde != Vector2.INF
-	if _nome.visible:
-		_nome.text = texto
-		_nome.reset_size()
-		_nome.position = (onde - Vector2(_nome.size.x / 2.0, _nome.size.y + 4.0)).round()
+	escrever(_nome, texto, onde)
+
+
+## Etiqueta solta sobre o mundo, para um nome ou uma dica junto do cursor.
+static func rotulo() -> Label:
+	var l := UIKit.label("", 13)
+	l.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, UIKit.ACCENT, 5))
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	l.visible = false
+	return l
+
+
+static func escrever(l: Label, texto: String, onde: Vector2) -> void:
+	l.visible = texto != "" and onde != Vector2.INF
+	if l.visible:
+		l.text = texto
+		l.reset_size()
+		l.position = (onde - Vector2(l.size.x / 2.0, l.size.y + 4.0)).round()

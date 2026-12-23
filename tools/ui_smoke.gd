@@ -78,8 +78,6 @@ func _process(_delta: float) -> bool:
 		for id in _main.campus._gente:
 			if _main.campus._gente[id].longe:
 				_fail("Vagas abertas com o relógio parado e o candidato não saiu de casa")
-		for i in 400:  # 20 segundos de caminhada, ainda na pausa
-			_main.campus._process(0.05)
 	if _frames == 19:
 		_screenshot("00_primeiros_candidatos")
 		for c in gs.sim.state.candidates:
@@ -95,6 +93,8 @@ func _process(_delta: float) -> bool:
 		gs.sim.clock._accumulator = gs.sim.clock.fraction_at(11.0) / gs.sim.clock.visible_days * 31.0
 		_main.campus.reiniciar()
 		_main._close_overlay()
+	if _frames == 30:  # antes dos cliques: a janela fechada segura o mouse até o fim do quadro
+		_check_pausa(gs.sim)
 	if _frames == 32:
 		_check_campus(gs.sim)
 		_screenshot("00_campus")
@@ -138,6 +138,7 @@ func _process(_delta: float) -> bool:
 					var width: float = panel.content.get_combined_minimum_size().x
 					if width > MAX_CONTENT_WIDTH:
 						_fail("Aba %s %s: conteúdo com %d px, máximo %d" % [panel.name, a[0], width, MAX_CONTENT_WIDTH])
+			_check_dock()  # antes dos que abrem overlay: ele segura o clique até o fim do quadro
 			_check_preco_digitado(gs.sim)
 			_check_guias()
 			_check_windows()
@@ -260,6 +261,57 @@ func _check_campus(sim: Simulation) -> void:
 		_fail("Esc não voltou para o campus")
 
 
+## Na pausa ninguém sai do lugar, e Construir para o relógio e o devolve como estava.
+func _check_pausa(sim: Simulation) -> void:
+	var campus: Node3D = _main.campus
+	var clock := sim.clock
+	var g: Dictionary = campus._gente[FUNDADOR]
+	var antes := g.duplicate()
+	clock.set_paused(false)
+	g.rota = [g.pos + Vector3(3, 0, 0)]
+	campus._mover(g, 0.5)
+	var onde: Vector3 = g.pos
+	var gesto: float = campus._tempo
+	clock.set_paused(true)
+	for i in 40:
+		campus._process(0.05)
+	if g.pos != onde or g.rota.is_empty() or campus._tempo != gesto:
+		_fail("Com o jogo pausado, o fundador continuou se mexendo")
+	clock.set_paused(false)
+	campus._process(0.05)
+	if g.pos == onde:
+		_fail("Soltar o tempo não fez o fundador seguir caminho")
+	g.merge({"pos": antes.pos, "giro": antes.giro, "rota": []}, true)
+
+	clock.set_speed(1)
+	_main.abrir(_main.CONSTRUIR)
+	if not clock.paused:
+		_fail("Construir não pausou o jogo")
+	_main._on_escape()
+	if clock.paused or clock.speed_index != 1:
+		_fail("Sair de Construir não voltou à velocidade de antes")
+	_main.abrir(_main.CONSTRUIR)
+	clock.toggle_pause()
+	clock.toggle_pause()
+	_main._on_escape()
+	if not clock.paused:
+		_fail("Sair de Construir soltou o tempo que o jogador tinha parado")
+	_main.abrir(_main.CONSTRUIR)
+	_main._on_escape()
+	if not clock.paused:
+		_fail("Construir com o jogo já parado soltou o tempo ao sair")
+	clock.set_paused(false)
+	_main.abrir(_main.CONSTRUIR)
+	_main._show_menu()
+	_main._on_escape()
+	if not clock.paused:
+		_fail("Fechar o menu soltou o tempo com Construir aberto")
+	_main._on_escape()
+	clock.set_paused(true)
+	clock.set_speed(0)
+	clock.set_paused(true)
+
+
 ## Compra um móvel com cliques de verdade, desfaz e visita todo o card Construir.
 func _check_construir(sim: Simulation) -> void:
 	var campus: Node3D = _main.campus
@@ -286,6 +338,7 @@ func _check_construir(sim: Simulation) -> void:
 	card.desfazer()
 	if sim.state.campus.items.size() != antes:
 		_fail("Desfazer não devolveu a compra")
+	_check_salas(sim)
 	_check_datacenter(sim)
 	_main._on_escape()
 	if campus.construindo():
@@ -302,6 +355,44 @@ func _check_construir(sim: Simulation) -> void:
 	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Usar esta logo")[0].pressed.emit()
 	if sim.state.lab_logos.player != editor.logo or _main._overlay != null:
 		_fail("O editor não gravou a logo do lab")
+
+
+## Marca uma sala arrastando o mouse, abre a ficha dela clicando no chão e desfaz.
+func _check_salas(sim: Simulation) -> void:
+	var campus: Node3D = _main.campus
+	var card: Control = _main._construir
+	card._trocar_aba("salas")
+	card.marcar("simples")
+	var area := CampusSystem.build_area(sim)
+	var livre := Rect2i()
+	for x in range(area.end.x - 3, -1, -1):
+		for z in area.size.y - 2:
+			var r := Rect2i(x, z, 3, 3)
+			var a: Vector2 = campus.camera.na_tela(Vector3(x + 0.5, 0, z + 0.5))
+			if livre.size == Vector2i.ZERO and RoomSystem.build_error(sim, "simples", r) == "" and a.x > 500.0:
+				livre = r
+	if livre.size == Vector2i.ZERO:
+		campus.soltar()
+		return
+	var antes: int = RoomSystem.rooms(sim).size()
+	var de: Vector2 = campus.camera.na_tela(Vector3(livre.position.x + 0.5, 0, livre.position.y + 0.5))
+	var ate: Vector2 = campus.camera.na_tela(Vector3(livre.end.x - 0.5, 0, livre.end.y - 0.5))
+	var camera: Vector3 = campus.camera.position
+	_drag(de, ate)
+	if RoomSystem.rooms(sim).size() != antes + 1:
+		_fail("Arrastar no chão não construiu a sala: %s" % campus.previa())
+		return
+	if RoomSystem.rect_of(RoomSystem.rooms(sim)[-1]) != livre:
+		_fail("A sala saiu com outro tamanho: %s em vez de %s" % [RoomSystem.rooms(sim)[-1], livre])
+	if campus.camera.position != camera:
+		_fail("Marcar a sala moveu a câmera")
+	campus.soltar()
+	_main._on_campus_clicou_sala(RoomSystem.rooms(sim)[-1].id)
+	card.refazer()
+	card.desfazer()
+	if RoomSystem.rooms(sim).size() != antes:
+		_fail("Desfazer não derrubou a sala")
+	card.refazer()
 
 
 ## Compra e move uma peça do datacenter com o mouse, quando já há prédio pronto.
@@ -383,6 +474,21 @@ func _click(pos: Vector2) -> void:
 		root.push_input(e, true)
 
 
+## Arrasta com o botão esquerdo de um ponto a outro.
+func _drag(de: Vector2, ate: Vector2) -> void:
+	for passo in [[de, true], [de.lerp(ate, 0.5), null], [ate, null], [ate, false]]:
+		var e: InputEventMouse = InputEventMouseMotion.new() if passo[1] == null else InputEventMouseButton.new()
+		if e is InputEventMouseButton:
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = passo[1]
+		else:
+			e.button_mask = MOUSE_BUTTON_MASK_LEFT
+			e.relative = (ate - de) * 0.5
+		e.position = passo[0]
+		e.global_position = passo[0]
+		root.push_input(e, true)
+
+
 ## O preço digitado sobrevive ao fechamento do mês e some depois de aplicado.
 func _check_preco_digitado(sim: Simulation) -> void:
 	var mercado: Control = _main._panels.filter(func(p): return p.name == "Mercado")[0]
@@ -410,6 +516,41 @@ func _check_guias() -> void:
 			_main._on_escape()
 			if _main._overlay != null:
 				_fail("Esc não fechou o guia %s" % id)
+
+
+## Grupos do dock, com cliques de verdade: abre na última aba usada, troca pela
+## tira, a janela arrastada não pula e clicar de novo fecha.
+func _check_dock() -> void:
+	var dock: Control = _main._dock
+	if _main._painel_aberto() != "":
+		_main._janelas[_main._painel_aberto()].fechar()
+	dock.esquecer()
+	_main._aviso.limpar()  # o aviso de conquista do lançamento fica sobre as abas e pega o clique
+	for g in dock.GRUPOS:
+		var botao: Control = dock._grupos[g[0]].botao
+		_click(botao.get_global_rect().get_center())
+		if _main._painel_aberto() != g[2][0]:
+			_fail("Dock: o grupo %s abriu %s, e não %s" % [g[0], _main._painel_aberto(), g[2][0]])
+			return
+		var janela: Control = _main._janelas[g[2][0]]
+		janela.position += Vector2(20, 14)
+		janela.movida = true
+		var onde := janela.position
+		for aba in g[2]:
+			_click(dock._da_tira[aba].get_global_rect().get_center())
+			if _main._painel_aberto() != aba or _main._janelas[aba].position != onde:
+				_fail("Dock: a aba %s não abriu no lugar da janela do grupo" % aba)
+			if not is_equal_approx(dock.tira.position.y + dock.tira.size.y, onde.y):
+				_fail("Dock: as abas de %s não encostam na janela (%s + %s, janela em %s)" % [g[0], dock.tira.position, dock.tira.size, onde])
+		if dock.tira.size.x > janela.size.x:
+			_fail("Dock: as abas de %s passam da janela" % g[0])
+		_click(botao.get_global_rect().get_center())
+		if _main._painel_aberto() != "" or dock.tira.visible:
+			_fail("Dock: clicar no grupo aberto não fechou a janela")
+		_click(botao.get_global_rect().get_center())
+		if _main._painel_aberto() != g[2][-1]:
+			_fail("Dock: o grupo %s não lembrou a última aba" % g[0])
+		_main._on_escape()
 
 
 ## Menu, confirmação e o maior tamanho de interface.

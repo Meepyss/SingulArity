@@ -97,7 +97,7 @@ func test_ruido_de_outra_equipe_e_parede_segura() -> void:
 	_mesa(b, 2, 0)
 	var com_ruido: float = a.noise
 	assert_almost_eq(com_ruido, 0.25 * (1.0 - 2.0 / 5.0), 0.0001)
-	assert_almost_eq(float(a.workplace), 1.0 - 0.02 * com_ruido, 0.0001)
+	assert_almost_eq(float(a.workplace), 1.0 - 0.03 * com_ruido, 0.0001)
 	assert_eq(sim.build_room("simples", 0, 0, 2, 3), "")
 	assert_almost_eq(float(a.noise), com_ruido * 0.15, 0.0001)
 	sim.assign_team(b.id, "research")
@@ -197,8 +197,46 @@ func test_save_guarda_as_salas_e_o_antigo_abre_sem_elas() -> void:
 	assert_eq(JSON.stringify(loaded.state.campus), JSON.stringify(sim.state.campus))
 	assert_eq(RoomSystem.walls(loaded), RoomSystem.walls(sim))
 	var save := SaveSystem.serialize(sim)
-	save.save_version = 26
+	save.save_version = 27
 	save.sim.state.campus.erase("rooms")
 	var res := SaveSystem.migrate(save)
 	assert_true(res.ok, res.error)
 	assert_eq(Simulation.from_dict(res.data.sim, data).state.campus.rooms, [])
+
+
+# --- No campus --------------------------------------------------------------------
+
+func test_caminho_passa_pela_porta() -> void:
+	assert_eq(sim.build_room("simples", 0, 0, 5, 5), "")
+	var p := PlantaCampus.montar(sim)
+	var caminho: Array = p.grade.get_id_path(Vector2i(10, 2), Vector2i(1, 1), true)
+	var porta: Array = _ultima().door
+	var lados := RoomSystem.sides(Vector3i(porta[0], porta[1], porta[2]))
+	for i in caminho.size() - 1:
+		assert_false(p.grade.separa(caminho[i], caminho[i + 1]), "atravessou a parede em %s" % caminho[i])
+	assert_true(lados.all(func(c): return c in caminho), "usou a porta")
+
+
+func test_planta_desenha_paredes_porta_e_placa() -> void:
+	assert_eq(sim.build_room("copa", 0, 0, 4, 4), "")
+	var p := PlantaCampus.montar(sim)
+	assert_eq(p.pecas.divisoria.onde.size(), 7)
+	assert_eq(p.pecas.divisoria_porta.onde.size(), 1)
+	assert_eq(p.pecas.placa_copa.onde.size(), 1)
+	assert_eq(p.pecas.divisoria_poste.onde.size(), 3, "a quina e as duas pontas")
+
+
+func test_ninguem_usa_movel_do_outro_lado_da_parede() -> void:
+	sim.buy_item("copa", 0, 3)  # a frente da copa fica na linha da parede
+	var antes: int = PlantaCampus.montar(sim).vagas.size()
+	assert_true(antes > 0)
+	assert_eq(sim.build_room("simples", 0, 0, 4, 4), "")
+	for v in PlantaCampus.montar(sim).vagas:
+		assert_true(v.lugar.z < 4.0)
+
+
+func test_marca_de_ruido_some_com_a_sala_que_esta_sendo_marcada() -> void:
+	_mesa(_gente("research", 1)[0], 0, 0)
+	sim.buy_item("pebolim", 3, 0)
+	assert_eq(PlantaCampus.camada_de_ruido(sim).values()[0].size(), 4, "o espaço da mesa")
+	assert_true(PlantaCampus.camada_de_ruido(sim, Rect2i(0, 0, 2, 3)).is_empty())

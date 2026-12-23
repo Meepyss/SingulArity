@@ -37,7 +37,8 @@ const ESCALA_LOGO := 1.25  # no letreiro; a logo é chata e precisa de mais altu
 ##   zonas:   [{id, painel, area (Rect2 no chão), ancora}]
 ##   moveis:  [{id, area (Rect2), pecas: [[peça, índice]]}], do escritório e dos datacenters
 ##   predios: [{id, area}] dos datacenters prontos, para a peça na mão achar a grade
-##   grade:   AStarGrid2D do escritório, com os móveis como obstáculo
+##   grade:   GradeCampus do escritório, com móveis e paredes como obstáculo
+##   salas:   [{id, area (Rect2i)}] fechadas pelo jogador
 ##   vagas:   [{lugar, giro, sentado, gesto, come, prato}] onde dá para usar um móvel;
 ##            `come` = serve para a refeição, `prato` = onde ela fica (INF = na mão)
 ## `giro` é o ângulo da câmera em graus: as paredes viradas para ela ficam baixas.
@@ -60,11 +61,17 @@ static func _escritorio(sim: Simulation, p: Dictionary, giro: float) -> void:
 	p.corredor = largura - 1.5
 	p.porta = Vector3(p.corredor, 0.01, fundo + 1.6)
 	p.canto_fundador = Rect2(Vector2(0.2, fundo - CANTO_FUNDADOR.y - 0.2), CANTO_FUNDADOR)
-	p.grade = AStarGrid2D.new()
+	p.grade = GradeCampus.new()
+	p.grade.paredes = RoomSystem.walls(sim)
 	p.grade.region = Rect2i(0, 0, largura, fundo)
 	p.grade.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	p.grade.update()
 	_sala(p, p.escritorio, CampusSystem.style_of(sim, "floor").piece, giro, int(p.corredor - 0.5), true)
+	p.salas = RoomSystem.rooms(sim).map(func(r): return {"id": r.id, "area": RoomSystem.rect_of(r)})
+	var divisorias := divisorias(p.grade.paredes, RoomSystem.rooms(sim), sim)
+	for peca in divisorias:
+		for onde in divisorias[peca]:
+			_por_em(p, peca, onde)
 	p.vagas = []
 	for it in sim.state.campus.items:
 		_movel(sim, p, it)
@@ -128,6 +135,8 @@ static func _movel(sim: Simulation, p: Dictionary, it: Dictionary) -> void:
 		p.grade.fill_solid_region(area)
 		for uso in _usos(def):
 			var prato: Vector3 = uso[5]
+			if sala_em(p, base * uso[0]) != sala_em(p, base.origin):
+				continue  # do outro lado da parede
 			p.vagas.append({"lugar": base * uso[0], "giro": rot * 90.0 + uso[1], "sentado": uso[2], "gesto": uso[3], "come": uso[4],
 				"prato": base * prato if prato != Vector3.INF else prato})
 		return
@@ -166,6 +175,63 @@ static func _usos(def: Dictionary) -> Array:
 static func livre_em(p: Dictionary, ponto: Vector3) -> bool:
 	var c := Vector2i(floori(ponto.x), floori(ponto.z))
 	return p.grade.region.has_point(c) and not p.grade.is_point_solid(c)
+
+
+## Id da sala em que o ponto está; "" no salão.
+static func sala_em(p: Dictionary, ponto: Vector3) -> String:
+	for s in p.salas:
+		if s.area.has_point(Vector2i(floori(ponto.x), floori(ponto.z))):
+			return s.id
+	return ""
+
+
+## Peças das paredes de dentro: peça -> [Transform3D]. Cada porta leva a placa da
+## função da sala; os postes fecham só as quinas e as pontas.
+static func divisorias(paredes: Dictionary, salas: Array, sim: Simulation) -> Dictionary:
+	var r := {}
+	var pontos := {}  # quina -> eixos das linhas que chegam nela
+	for e in paredes:
+		r.get_or_add("divisoria" if paredes[e] else "divisoria_porta", []).append(_na_linha(e))
+		pontos.get_or_add(Vector2i(e.x, e.y), []).append(e.z)
+		pontos.get_or_add(Vector2i(e.x, e.y) + (Vector2i(0, 1) if e.z == 0 else Vector2i(1, 0)), []).append(e.z)
+	for c in pontos:
+		if pontos[c].size() != 2 or pontos[c][0] != pontos[c][1]:
+			r.get_or_add("divisoria_poste", []).append(Transform3D(Basis(), Vector3(c.x, 0.01, c.y)))
+	var com_placa := {}
+	for s in salas:
+		var porta := Vector3i(s.door[0], s.door[1], s.door[2])
+		if not com_placa.has(porta):
+			com_placa[porta] = true
+			r.get_or_add(RoomSystem.kind_of(sim, s).piece, []).append(_na_linha(porta))
+	return r
+
+
+static func _na_linha(e: Vector3i) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, PI / 2.0 if e.z == 0 else 0.0), Vector3(e.x + (0.0 if e.z == 0 else 0.5), 0.01, e.y + (0.5 if e.z == 0 else 0.0)))
+
+
+## Camada de ruído: marca o espaço da mesa de quem ouve barulho demais. `nova` é a
+## sala que o jogador está marcando, para ele ver o efeito antes de pagar.
+static func camada_de_ruido(sim: Simulation, nova: Rect2i = Rect2i()) -> Dictionary:
+	var r := {}
+	var sala := func(ponto: Vector2) -> String: return "nova" if nova.has_point(Vector2i(ponto.floor())) else RoomSystem.room_at(sim, Vector2i(ponto.floor()))
+	var fontes := RoomSystem.noise_sources(sim)
+	for f in fontes:
+		f.room = sala.call(f.at)
+	for it in CampusSystem.desks(sim):
+		var e := sim.state.find_by_id(sim.state.employees, it.person)
+		if e.is_empty():
+			continue
+		var def := CampusSystem.def_of(sim, it)
+		var onde := RoomSystem.center(def, it)
+		var nivel := RoomSystem.noise_level(sim, RoomSystem.noise_at(sim, fontes, onde, sala.call(onde), e.team))
+		if nivel == 0:
+			continue
+		var area := CampusSystem.footprint(def, int(it.x), int(it.z), int(it.rot))
+		for x in range(area.position.x, area.end.x):
+			for z in range(area.position.y, area.end.y):
+				r.get_or_add("ruido_medio" if nivel == 1 else "ruido_alto", []).append(Transform3D(Basis(), Vector3(x + 0.5, 0.0, z + 0.5)))
+	return r
 
 
 ## Frente do prédio: candidatos do mês e quem está sem equipe ou sem mesa.

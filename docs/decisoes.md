@@ -22,9 +22,14 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | 21/12 | Menu inicial com configurações do mundo e criação do personagem | Cada partida é ajustável | Mais combinações para testar |
 | 22/12 | Tutorial guiado para iniciantes | O novato aprende jogando | Mudar o rótulo de um botão pode quebrar um passo |
 | 22/12 | O jogo tem conquistas: 48, com aba, aviso e uma coleção que atravessa as partidas. O pedido é do Rodrigo; o formato é proposta do Claude | Metas extras e motivo para jogar de novo; 13 viram objeto do escritório | Não dão bônus nem dinheiro, só o objeto, e cada mudança de balanceamento pode deixar uma fácil ou impossível |
+| 22/12 | Fornecedoras de tecnologia no lugar da nuvem única, com contratos, evolução e relacionamento. O pedido é do Rodrigo; as cinco empresas fictícias, os números e as ações são proposta do Claude | Escolha entre preço, prazo, cota e parceria | Mais uma tela para acompanhar, e guardar dados passa a ter custo |
 | 22/12 | O datacenter é montado à mão na grade: racks, refrigeração, energia e rede. Escritório com salas e obra em etapas ficam para as entregas seguintes | Planta boa rende mais, e o prédio vira decisão | Mais uma coisa para cuidar; "Montar por mim" atende quem não quer |
+| 23/12 | O escritório tem salas com paredes, porta e função, ruído e alcance dos móveis. O pedido é do Rodrigo; funções e números são proposta do Claude | Onde cada equipe senta passa a importar | Mais uma coisa para arrumar; "Sentar por equipe" atende quem não quer. Relações andam mais devagar atrás da parede |
+| 22/12 | A pausa congela também as pessoas e a luz, e Construir pausa sozinho. Sair volta ao ritmo de antes (a volta é proposta do Claude) | Pausa de verdade, e obra sem perder tempo de jogo | Quem é contratado na pausa aparece no posto, sem a caminhada |
 | 22/12 | Tornar o jogo mais viciante, começando pelo dia do lançamento. A ordem do resto (dinheiro que aperta, histórias, rival pessoal, marcas e modo infinito) é proposta do Claude e está no backlog | O momento mais esperado do ciclo ganha cena, som e reação dos rivais | Interrompe o ritmo umas 15 vezes por partida; dá para pular ou desligar |
 | 22/12 | O dia do lançamento acontece só na interface, com mais animações | Movimento livre, sem peça 3D nem câmera | A equipe não aparece comemorando no campus |
+| 22/12 | Cada fornecedora tem logo, feita no Figma, e história. O pedido é do Rodrigo; os desenhos e os textos são proposta do Claude | As empresas se reconhecem de relance e a história explica as regras | Empresa nova pede desenho e texto |
+| 22/12 | O Compute separa responsabilidades em seis abas: Visão geral, GPUs, Dados, Contratos, Fornecedoras e Datacenter próprio | Cada aba responde uma pergunta, e a conta aparece antes de assinar | Comparar e assinar pede um clique a mais que o botão na linha |
 
 ### Interface
 
@@ -37,6 +42,7 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | 22/12 | Menos explicação nas telas; ela vai para o tutorial | Telas limpas | Quem pula o tutorial depende do "?" |
 | 22/12 | A árvore de pesquisa é uma rede neural | Progresso visível de relance | As colunas deixam de ser anos |
 | 22/12 | Tipografia C, Painel condensado (Barlow), entre três (em andamento) | Cabe mais texto, com cara de placar | Os números das tabelas não se alinham sozinhos |
+| 22/12 | Dock em grupos com abas na janela, entre cinco versões inspiradas em The Sims, RollerCoaster Tycoon e Software Inc. | A barra não cresce mais para os lados, e cada grupo resume a própria situação | Uma aba irmã custa um segundo clique, e as 14 abas deixam de estar todas à vista |
 | 22/12 | Refazer do zero o bloco "Situação do lab" (em andamento) | Informação agrupada em vez de solta | A definir no PR |
 
 ### Arte e marca
@@ -68,7 +74,6 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 ## Em aberto
 
 - **Versão do Godot.** O projeto e a CI usam a 4.6, e o notebook do Rodrigo tem a 4.8. Subir alinha os dois, mas pede rodar todos os testes de novo. Ficar exige não commitar a troca que o editor 4.8 faz no `project.godot`.
-- **Paredes, portas e salas no estilo The Sims.** Dão plantas próprias e salas com função, mas as pessoas precisam desviar de paredes.
 - **Sub-aba Rivais mais visual,** no formato das outras de Mercado.
 - **Criação de produtos em fases** (protótipo, beta e lançamento). É sugestão do Claude: traz mais decisões, com mais cliques e novo balanceamento.
 

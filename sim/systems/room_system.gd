@@ -367,6 +367,11 @@ static func noise_at(sim: Simulation, sources: Array, at: Vector2, room: String,
 	return total
 
 
+## 0 = silêncio, 1 = incomoda, 2 = atrapalha muito.
+static func noise_level(sim: Simulation, noise: float) -> int:
+	return int(noise >= float(cfg(sim).noise_some)) + int(noise >= float(cfg(sim).noise_high))
+
+
 ## Parte da produção que o ruído tira.
 static func noise_penalty(sim: Simulation, noise: float) -> float:
 	return minf(float(cfg(sim).noise_max), noise * float(cfg(sim).noise_productivity))
@@ -442,7 +447,10 @@ static func _shared(sim: Simulation, people: Array, active: Dictionary) -> Array
 
 ## Pessoas que sentam ao alcance de um móvel.
 static func served(sim: Simulation, it: Dictionary) -> int:
-	var at := center(CampusSystem.def_of(sim, it), it)
+	return served_at(sim, center(CampusSystem.def_of(sim, it), it))
+
+
+static func served_at(sim: Simulation, at: Vector2) -> int:
 	return CampusSystem.desks(sim).filter(func(d): return d.person != "" and center(CampusSystem.def_of(sim, d), d).distance_to(at) <= float(cfg(sim).reach)).size()
 
 

@@ -2,11 +2,12 @@
 	"type": "tab_guide",
 	"items": [
 		{"id": "Construir", "points": [
+			{"title": "Tempo", "text": "O jogo para enquanto você constrói e volta ao ritmo de antes quando você sai. Espaço solta o tempo sem sair daqui."},
 			{"title": "Datacenter", "text": "Você decide onde fica cada peça. Rack precisa de corredor na frente, mas duas fileiras frente a frente dividem o mesmo. A refrigeração alcança só os racks em volta: as tampas mostram quem está frio (verde, uma barra), morno (amarelo, duas) ou quente (vermelho, três), e a argola azul mostra quem está em rede. Com uma peça na mão, as tampas já mostram como ficaria. Se preferir não pensar nisso, use Montar por mim: fica tudo frio, mas sem rede."},
 			{"title": "Prédio", "text": "Mudar custa à vista e o aluguel sobe para sempre: não dá para voltar a um lugar menor. Os móveis vão junto."},
 			{"title": "Mesas", "text": "Cada pessoa com equipe usa uma mesa. As melhores aumentam o que ela produz."},
 			{"title": "Convívio", "text": "Conforto sobe a moral. Cada tipo atende um número de pessoas: variar vale mais do que repetir."},
-			{"title": "Trabalho", "text": "Ajudam a equipe toda a render mais, até o número de pessoas que atendem."},
+			{"title": "Trabalho", "text": "Ajudam quem senta a até {cfg:campus.reach} metros a render mais, até o número de pessoas que atendem."}, {"title": "Salas", "text": "Escolha uma função e arraste no chão. Encostar no prédio ou em outra sala economiza parede. A sala segura o ruído e, com os móveis que a função pede, ajuda a equipe dela. Em troca, ocupa espaço e os colegas se aproximam mais devagar. O chão das mesas mostra quem ouve barulho: amarelo, uma onda; vermelho, duas. Clique no chão de uma sala para mudar a função ou a porta."},
 			{"title": "Conquistas", "text": "Não se compram: cada objeto vem de uma conquista. A lista toda fica na aba Conquistas."},
 			{"title": "Marca", "text": "Nome, logo, cores e emblema não mudam nada na partida. A logo aparece sempre ao lado do nome do lab. A dos rivais é sorteada a cada partida. Em Editar vértices, você desenha a forma e o símbolo ponto a ponto. Com o emblema Sua logo, ela vira o letreiro do campus e a escultura."}
 		]},
@@ -36,9 +37,32 @@
 			{"title": "Modelo da casa", "text": "Um modelo seu pode trabalhar com as equipes, mesmo antes de ser lançado. Capacidade libera mais autonomia, segurança evita erros e um modelo barato de servir gasta menos compute. Depois, escolha a autonomia de cada equipe."},
 			{"title": "Relações na equipe", "text": "Quem divide equipe se aproxima ou se afasta todo mês, conforme personalidade e afinidade. Relação boa sobe a produção e a moral; conflito derruba as duas. Quando um grande parceiro vai embora, quem fica sente."}
 		]},
-		{"id": "Compute", "points": [
+		{"id": "Compute/geral", "points": [
 			{"title": "Divisão do compute", "text": "Treino usa compute para terminar modelos mais rápido. Inferência serve a API: sem ela, um modelo lançado não atende ninguém. A mudança vale na hora."},
-			{"title": "Ofertas de nuvem", "text": "Cobrança por dia de uso. Gerações novas destravam com o tempo e custam menos por PFLOPS."},
+			{"title": "Onde fica cada coisa", "text": "GPUs e Dados são para contratar. Contratos é para rever o que já foi assinado, travar preço e devolver. Fornecedoras é para cuidar da relação, que baixa o preço de tudo."},
+			{"title": "Atendimento", "text": "Acima de 100%, pedidos ficaram sem resposta. Mais inferência resolve na hora; mais GPUs resolve sem tirar do treino."}
+		]},
+		{"id": "Compute/gpus", "points": [
+			{"title": "Quem vende", "text": "Cinco fornecedoras alugam a mesma linha de gerações, cada uma com o próprio preço, desempenho, data de lançamento e cota. A lista vem da mais barata por PFLOPS para a mais cara."},
+			{"title": "Avulso ou contrato", "text": "O avulso sai quando você quiser, mas paga o preço cheio e sobe nas crises de oferta. O contrato trava o preço com desconto e prende o lab àquela geração: sair antes custa {pct:suppliers.break_share} do que falta pagar. Vencido, ele vira avulso."},
+			{"title": "Menor custo ou mais rápida", "text": "Menor custo rende mais PFLOPS por dólar. Mais rápida entrega mais por unidade, o que pesa quando a cota é curta. O pedido ao lado mostra a conta fechada antes de você assinar."}
+		]},
+		{"id": "Compute/contratos", "points": [
+			{"title": "Travar o preço", "text": "Um avulso vira contrato no preço de hoje com desconto. Vale a pena antes de uma crise de oferta; perde quando uma geração melhor está para sair."},
+			{"title": "Devolver", "text": "Avulso sai sem multa. Contrato com prazo cobra parte do que falta pagar e esfria a relação. O valor aparece antes de você confirmar."},
+			{"title": "Vencimento", "text": "Contrato vencido continua ativo como avulso, no preço do mês. Nada desliga, mas a conta sobe."}
+		]},
+		{"id": "Compute/fornecedoras", "points": [
+			{"title": "Relação", "text": "Vai de 0 a 100. Sobe com gasto, contratos, reuniões e casos de sucesso; cai com multa, caixa negativo e exclusividade dada a outra, e esfria um pouco todo mês. As marcas na barra são os níveis."},
+			{"title": "O que cada nível dá", "text": "Desconto em tudo, cota maior com quem raciona e mais meses de visão sobre a próxima geração. A partir de parceiro, vale também o benefício próprio dela, enquanto houver um contrato ativo."},
+			{"title": "Tecnologia", "text": "Quem está na frente muda: data e desempenho de cada geração são diferentes em cada partida. Todo ano o armazenamento e o processamento também ficam melhores e mais baratos, cada empresa no seu ritmo."}
+		]},
+		{"id": "Compute/dados", "points": [
+			{"title": "Armazenamento", "text": "Os discos do lab guardam {cfg:suppliers.free_storage_btokens} bi de tokens de graça. O que você compra além disso é cobrado sozinho, no avulso. Um contrato cobre o volume por menos."},
+			{"title": "Processamento", "text": "Todo mês, trata o volume contratado, começando pela fonte de pior qualidade. Dado barato e sujo mais tratamento pode sair melhor que licença cara, mas o risco de processo continua."},
+			{"title": "Quando encerrar", "text": "O contrato cobra o volume inteiro mesmo sem o que tratar. Olhe a coluna do que ainda pode melhorar antes de fechar por muito tempo."}
+		]},
+		{"id": "Compute/datacenter", "points": [
 			{"title": "Datacenter próprio", "text": "Construir custa à vista e leva meses. Pronto, você compra GPUs (preço de {cfg:infra.purchase_months} meses de aluguel) e paga só energia e manutenção. Comprar por aqui já põe os racks no lugar, com refrigeração; para escolher a planta, use Construir, aba Datacenter. A entrega leva meses, mais para as gerações novas. O hardware fica preso à geração comprada e deprecia em {cfg:infra.depreciation_years} anos."}
 		]},
 		{"id": "Pesquisa", "points": [

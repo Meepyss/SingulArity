@@ -8,6 +8,7 @@ extends Node3D
 ## Clique: exatamente um dos dois vem preenchido.
 signal clicou(pessoa: String, zona: Dictionary)
 signal clicou_movel(id: String)
+signal clicou_sala(id: String)
 
 const PASSO := 2.0                 # metros por segundo, na velocidade 1x
 const RITMO := [1.0, 2.0, 2.6]     # as pessoas apressam com o relógio, sem acompanhar os dias
@@ -43,6 +44,8 @@ var _previa := {}                  # {item_id, rot, movendo, dc, x, z, erro}; `d
 var _previa_no: Node3D
 var _calor := false                 # camada de calor à vista
 var _calor_no: Node3D
+var _ruido := false                 # salas e ruído à vista
+var _ruido_no: Node3D
 var _assinatura := ""
 var _ceu: Ceu
 var _tempo := 0.0                  # segundos de gesto; para na pausa
@@ -61,6 +64,8 @@ func _ready() -> void:
 	add_child(_previa_no)
 	_calor_no = Node3D.new()
 	add_child(_calor_no)
+	_ruido_no = Node3D.new()
+	add_child(_ruido_no)
 	_letreiro = Label3D.new()
 	_letreiro.font = UIKit.heading_font
 	_letreiro.font_size = 96
@@ -99,7 +104,8 @@ func atualizar() -> void:
 	planta = PlantaCampus.montar(GameState.sim, camera.giro)
 	camera.limites = planta.limites
 	var assinatura := str(hash([planta.pecas, LogoSystem.logo_of(GameState.sim, "player"), GameState.sim.state.company_name.left(1)]))
-	if assinatura != _assinatura:
+	var mudou := assinatura != _assinatura
+	if mudou:
 		_assinatura = assinatura
 		_limpar(_pecas)
 		_malhas_pecas.clear()
@@ -115,8 +121,13 @@ func atualizar() -> void:
 				_surgindo[m.id] = SURGIR
 	_pintar()
 	_atualizar_gente(primeira)
+	if mudou:
+		_refazer_rotas()
 	_esconder_movido()
 	_desenhar_calor()
+	_desenhar_ruido()
+	if construindo():
+		_previa.desenho = ""  # o que cabia pode não caber mais
 
 
 ## Cores e nome do lab. O texto do letreiro encolhe para caber na placa.
@@ -159,10 +170,19 @@ func _atualizar_gente(primeira: bool) -> void:
 		_posicionar(_gente[id])
 
 
+## Quem estava no meio do caminho desvia do móvel novo em vez de atravessá-lo.
+func _refazer_rotas() -> void:
+	for g in _gente.values():
+		if not g.rota.is_empty():
+			g.rota = _rota(g.pos, g.alvo.lugar)
+
+
 # --- Rotina -----------------------------------------------------------------------
 
 ## Confere quem precisa mudar de atividade nesta hora. `direto` põe todo mundo já
-## no lugar, sem caminhada: partida aberta agora.
+## no lugar, sem caminhada: partida aberta agora. Com o relógio parado ninguém
+## anda, então quem recebe uma ordem (contratação, mesa nova) também aparece direto
+## no lugar. Quem já estava a caminho fica onde parou.
 func _seguir_agendas(direto: bool = false) -> void:
 	var relogio := GameState.sim.clock
 	var tempo := relogio.visible_time()
@@ -181,12 +201,17 @@ func _seguir_agendas(direto: bool = false) -> void:
 		if a.fazer == g.fazer and _alvo_vale(g):
 			continue
 		g.fazer = a.fazer
+		if relogio.paused and not direto and a.fazer == Rotina.CASA and not g.longe:
+			# Contratar antes do expediente faria a pessoa sumir da tela: ela espera
+			# no posto e só vai para casa quando o tempo andar.
+			g.fazer = Rotina.TRABALHO
+			g.ate = -1.0
 		g.alvo = _alvo(g)
 		if g.longe and g.alvo.has("rua"):
 			continue
 		var rota := _rota(g.pos, g.alvo.lugar)
 		var resta := relogio.seconds_between(hora, minf(a.ate, relogio.day_start + SimClock.HOURS))
-		if direto or (not relogio.paused and _demora(g.pos, rota) > resta * PRESSA):
+		if direto or relogio.paused or _demora(g.pos, rota) > resta * PRESSA:
 			_chegar(g)
 		else:
 			g.rota = rota
@@ -244,7 +269,7 @@ func _mesa_de_colega(g: Dictionary, h: int) -> Dictionary:
 	for lado in [Vector3(0.85, 0, -0.1), Vector3(-0.85, 0, -0.1)]:
 		var onde: Vector3 = o.info.lugar + Basis(Vector3.UP, deg_to_rad(o.info.giro)) * lado
 		var visita := _gente.values().any(func(v): return v != g and v.alvo.get("lugar") == onde)
-		if PlantaCampus.livre_em(planta, onde) and not visita:
+		if PlantaCampus.livre_em(planta, onde) and not planta.grade.separa(_celula(onde), _celula(o.info.lugar)) and not visita:
 			var d: Vector3 = o.info.lugar - onde
 			return {"lugar": onde, "giro": rad_to_deg(atan2(d.x, d.z)), "sentado": false, "gesto": Pecas.Gesto.PARADO, "colega": o.id}
 	return {}
@@ -313,7 +338,7 @@ func _dentro(p: Vector3) -> bool:
 ## Desvia dos móveis. Se o jogador fechou a passagem, a pessoa vai até onde dá e
 ## segue reto: ninguém fica preso.
 func _pelo_grid(de: Vector3, ate: Vector3) -> Array:
-	var grade: AStarGrid2D = planta.grade
+	var grade: GradeCampus = planta.grade
 	var r := []
 	for c in grade.get_id_path(_celula(de), _celula(ate), true):
 		r.append(Vector3(c.x + 0.5, 0.01, c.y + 0.5))
@@ -439,16 +464,16 @@ func _acender_tela(g: Dictionary, acesa: bool) -> void:
 func _process(delta: float) -> void:
 	if planta.is_empty():
 		return
-	# Com o relógio parado, quem já saiu do lugar termina o caminho: contratar na
-	# pausa precisa mostrar a pessoa indo para a mesa.
 	if GameState.sim.clock.visible_time() != _agora:
 		_seguir_agendas()
-	if not GameClock.is_paused():
-		_tempo += delta
-	var falta := _velocidade() * delta
+	# Na pausa o mundo congela: gente, gestos e luz. Câmera, prévia e o salto do
+	# móvel recém-colocado seguem, porque respondem ao jogador.
+	var passou := 0.0 if GameClock.is_paused() else delta
+	_tempo += passou
+	var falta := _velocidade() * passou
 	for id in _gente:
 		_mover(_gente[id], falta)
-	_iluminar(delta)
+	_iluminar(passou)
 	# Aviso com tamanho constante na tela e de frente para a câmera.
 	var frente := Basis(Vector3.UP, camera.camera.global_rotation.y)
 	var escala := camera.camera.size / 17.0
@@ -538,18 +563,67 @@ func segurar(item_id: String, rot: int = 0, movendo: String = "") -> void:
 	_esconder_movido()
 
 
+## Marca uma sala no chão. `rot` é quantos lugares a porta anda a partir do melhor.
+func segurar_sala(funcao: String) -> void:
+	soltar()
+	_previa = {"item_id": "sala:" + funcao, "sala": funcao, "rot": 0, "movendo": "", "inicio": null, "area": Rect2i(), "dc": "", "erro": "", "desenho": ""}
+
+
+func marcando_sala() -> bool:
+	return _previa.has("sala")
+
+
+## Primeira quina da sala. Vale até a sala ficar pronta ou o jogador soltar.
+func comecar_sala() -> void:
+	if _previa.inicio == null:
+		_previa.inicio = _celula_do_cursor()
+		_previa.rot = 0
+
+
+## O jogador já saiu da célula em que começou?
+func sala_marcada() -> bool:
+	return _previa.inicio != null and _previa.inicio != _celula_do_cursor()
+
+
+func recomecar_sala() -> void:
+	_previa.inicio = null
+
+
+func _celula_do_cursor() -> Vector2i:
+	var chao := camera.ponto_no_chao(cursor)
+	return Vector2i(floori(chao.x), floori(chao.z))
+
+
+## O que aparece ao lado do cursor com algo na mão.
+func dica_da_mao() -> String:
+	if _previa.is_empty() or _previa.get("dc", "") != "":
+		return ""
+	var sim := GameState.sim
+	if marcando_sala():
+		if _previa.inicio == null:
+			return "Arraste para marcar a sala"
+		var t: Vector2i = _previa.area.size
+		return "%d x %d m · %s" % [t.x, t.y, UIKit.money(RoomSystem.cost(sim, _previa.area)) if _previa.erro == "" else _previa.erro]
+	var def := sim.data.get_item("campus_item", _previa.item_id)
+	if not def.has("serves") or _previa.erro != "":
+		return ""
+	var perto := RoomSystem.served_at(sim, Rect2(CampusSystem.footprint(def, _previa.x, _previa.z, _previa.rot)).get_center())
+	return "atende %d de %d pessoas" % [mini(perto, int(def.serves)), sim.state.employees.size()]
+
+
 func soltar() -> void:
 	var id: String = _previa.get("movendo", "")
 	_previa = {}
 	_limpar(_previa_no)
 	_desenhar_calor()
+	_desenhar_ruido()
 	if id != "" and not _movel(id).is_empty():
 		_escalar(_movel(id), 1.0)
 
 
 func girar_previa() -> void:
 	if construindo():
-		_previa.rot = (int(_previa.rot) + 1) % 4
+		_previa.rot = int(_previa.rot) + 1 if marcando_sala() else (int(_previa.rot) + 1) % 4
 
 
 ## Onde a prévia está e por que não serve ("" = serve). Lido no clique.
@@ -569,6 +643,9 @@ func _esconder_movido() -> void:
 ## Peça de datacenter usa a grade do prédio embaixo do cursor.
 func _atualizar_previa() -> void:
 	if _previa.is_empty():
+		return
+	if marcando_sala():
+		_atualizar_previa_sala()
 		return
 	var sim := GameState.sim
 	var def := sim.data.get_item("campus_item", _previa.item_id)
@@ -606,6 +683,62 @@ func _atualizar_previa() -> void:
 			celulas.append(Transform3D(Basis(), Vector3(_previa.x + x + 0.5, 0.0, _previa.z + z + 0.5) + desloca))
 	_previa_no.add_child(Pecas.varias("celula_ok" if _previa.erro == "" else "celula_ruim", celulas))
 	_desenhar_calor()
+
+
+func _atualizar_previa_sala() -> void:
+	var sim := GameState.sim
+	var fim := _celula_do_cursor()
+	var de: Vector2i = _previa.inicio if _previa.inicio != null else fim
+	var area := Rect2i(de, Vector2i.ZERO).expand(fim)
+	area.size += Vector2i.ONE
+	# O arrasto para fora do prédio para na parede.
+	if _previa.inicio != null:
+		area = area.intersection(CampusSystem.build_area(sim))
+	var desenho := "%s %d %s" % [area, _previa.rot, _previa.inicio != null]
+	if desenho == _previa.desenho:
+		return
+	_previa.desenho = desenho
+	_previa.area = area
+	_previa.erro = RoomSystem.build_error(sim, _previa.sala, area, _previa.rot)
+	_limpar(_previa_no)
+	var dentro := CampusSystem.build_area(sim).encloses(area) and area.has_area()
+	var celulas := []
+	for x in range(area.position.x, area.end.x):
+		for z in range(area.position.y, area.end.y):
+			celulas.append(Transform3D(Basis(), Vector3(x + 0.5, 0.0, z + 0.5)))
+	if not celulas.is_empty():
+		var boa: bool = _previa.erro == "" or (_previa.inicio == null and dentro and PlantaCampus.sala_em(planta, Vector3(fim.x, 0, fim.y)) == "")
+		_previa_no.add_child(Pecas.varias("celula_ok" if boa else "celula_ruim", celulas))
+	var porta := RoomSystem.door_for(sim, area, _previa.rot) if _previa.inicio != null and dentro else []
+	if not porta.is_empty():
+		var sala := {"kind": _previa.sala, "x": area.position.x, "z": area.position.y, "w": area.size.x, "d": area.size.y, "door": porta}
+		var antes := RoomSystem.walls(sim)
+		var novas := RoomSystem.walls(sim, [sala])
+		for e in novas.keys():
+			if antes.get(e) == novas[e]:
+				novas.erase(e)
+		var pecas := PlantaCampus.divisorias(novas, [sala], sim)
+		for peca in pecas:
+			_previa_no.add_child(Pecas.varias(peca, pecas[peca]))
+	_desenhar_ruido()
+
+
+## Liga ou desliga as marcas de ruído do escritório.
+func mostrar_ruido(ligada: bool) -> void:
+	if _ruido != ligada:
+		_ruido = ligada
+		_desenhar_ruido()
+
+
+## Com uma sala marcada, mostra como o ruído ficaria com ela pronta.
+func _desenhar_ruido() -> void:
+	_limpar(_ruido_no)
+	if not _ruido or planta.is_empty():
+		return
+	var nova: Rect2i = _previa.area if marcando_sala() and _previa.inicio != null and _previa.erro == "" else Rect2i()
+	var camada := PlantaCampus.camada_de_ruido(GameState.sim, nova)
+	for peca in camada:
+		_ruido_no.add_child(Pecas.varias(peca, camada[peca]))
 
 
 ## Liga ou desliga a camada de calor dos datacenters.
@@ -684,6 +817,10 @@ func clicar(tela: Vector2) -> void:
 	var movel := movel_em(tela)
 	if movel != "":
 		clicou_movel.emit(movel)
+		return
+	var sala := PlantaCampus.sala_em(planta, camera.ponto_no_chao(tela))
+	if _ruido and sala != "":
+		clicou_sala.emit(sala)
 		return
 	var z := zona_em(tela)
 	if not z.is_empty():

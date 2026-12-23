@@ -10,7 +10,7 @@ Tarefas de desenvolvimento em Godot 4, por fase. O porquê de cada escolha do Ro
 - **Fases 0 e 1:** concluídas, menos ter várias equipes da mesma função.
 - **Fase 2:** todos os épicos principais estão no jogo, inclusive os modelos que substituem as equipes. Sobram complementos, marcados com `[ ]`.
 - **Fase 3:** começou. Já tem menu inicial, tutorial, glossário e cinco finais.
-- **Fase 4:** o campus 3D é a tela do jogo, e o jogador compra prédio e móveis. Faltam paredes e salas. O datacenter já se monta à mão.
+- **Fase 4:** o campus 3D é a tela do jogo, e o jogador compra prédio e móveis. O escritório tem salas com função, e o datacenter se monta à mão. Falta a obra por etapas.
 - **Em andamento:** acabamento da interface (tipografia e bloco "Situação do lab"), na Fase 3.
 
 ## Pilares de design
@@ -126,6 +126,16 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 - [x] Gerações de GPU que destravam com o tempo (já existiam como ofertas da nuvem por ano; agora o hardware comprado fica preso à geração e deprecia)
 - [x] Construção física do datacenter no mundo 3D (Fase 4)
 - [ ] Escassez de GPUs da geração nova (fila de entrega) e eventos de preço de energia
+
+### Fornecedoras e contratos
+
+- [x] Cinco fornecedoras de compute, armazenamento e processamento de dados
+- [x] Contratos avulsos, de 12 e 36 meses, com multa, exclusividade e crises de oferta
+- [x] Compute em seis abas, com a conta do contrato antes de assinar
+- [x] Logo e história de cada fornecedora, com o arquivo editável no Figma
+- [x] Tecnologia das fornecedoras evolui, com datas e desempenho próprios por partida
+- [x] Relacionamento com níveis, benefícios e ações
+- [ ] Comprar hardware escolhendo o fabricante (depende do datacenter montado à mão)
 
 ### Segurança e incidentes
 
@@ -303,6 +313,7 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [x] Pesquisa desenhada como rede neural
 - [ ] Tipografia Painel condensado (Barlow) e linhas novas em toda a interface (em andamento)
 - [ ] Refazer o bloco "Situação do lab" do Painel (em andamento)
+- [x] Dock em quatro grupos de abas, com resumo de cada um e as abas do grupo em cima da janela (pedido do Rodrigo, 22/12/2026)
 - [x] Conquistas: lista ampliada para 48, aviso na tela, aba própria e coleção entre partidas (pedido do Rodrigo, 22/12/2026)
 - [ ] Dispensar sugestões e escolher o que pausa o jogo, por tipo de aviso
 - [ ] Teste de usabilidade com 3 a 5 pessoas que nunca viram o jogo, nos primeiros 20 minutos
@@ -386,7 +397,8 @@ O que evitar, para não virar cópia:
 ### Escritório
 
 - [x] Comprar ou alugar terreno ou andar, com tamanho e preço por era
-- [ ] Construção em grid: paredes, portas e salas com função (pesquisa, engenharia, reunião, copa, servidores locais)
+- [x] Construção em grid: paredes, portas e salas com função (pesquisa, treino, produto, segurança, reunião e copa), com ruído e alcance dos móveis
+- [ ] Ampliação por alas, com obra em etapas
 - [x] Itens: mesas, cadeiras, computadores, monitores, quadros, plantas, climatização
 - [ ] Gerações de computador que destravam por ano, como as GPUs
 - [x] Cada colaborador precisa de uma mesa; sem mesa, rende menos
