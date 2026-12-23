@@ -86,6 +86,12 @@ static func sides(edge: Vector3i) -> Array:
 	return [b - (Vector2i(1, 0) if edge.z == 0 else Vector2i(0, 1)), b]
 
 
+## A célula do lado de fora da porta.
+static func door_step(room: Dictionary) -> Vector2i:
+	var s := sides(Vector3i(room.door[0], room.door[1], room.door[2]))
+	return s[0] if rect_of(room).has_point(s[1]) else s[1]
+
+
 ## Linha -> true (parede) ou false (porta). A parede de fora do prédio não entra.
 ## Porta de uma sala abre também a parede que ela divide com a vizinha.
 static func walls(sim: Simulation, extra: Array = []) -> Dictionary:
@@ -100,11 +106,9 @@ static func walls(sim: Simulation, extra: Array = []) -> Dictionary:
 	return out
 
 
-## A linha fica entre duas células do prédio?
+## A linha fica entre duas células abertas do prédio?
 static func _inside(sim: Simulation, edge: Vector3i) -> bool:
-	var o := CampusSystem.office(sim)
-	var all := Rect2i(0, 0, int(o.width), int(o.depth))
-	return sides(edge).all(func(c): return all.has_point(c))
+	return sides(edge).all(func(c): return Rect2i(Vector2i.ZERO, CampusSystem.office_size(sim)).has_point(c) and SpaceSystem.is_open(sim, Rect2i(c, Vector2i.ONE)))
 
 
 ## Células tampadas por móveis. Da mesa, só o tampo: na cadeira dá para passar.
@@ -161,16 +165,15 @@ static func door_options(sim: Simulation, rect: Rect2i, ignore: String = "") -> 
 
 ## Células a que se chega andando da recepção, sem atravessar `blocked`.
 static func _reachable(sim: Simulation, blocked: Dictionary) -> Dictionary:
-	var o := CampusSystem.office(sim)
-	var all := Rect2i(0, 0, int(o.width), int(o.depth))
-	var seen := {Vector2i(0, all.end.y - 1): true}
+	var open := SpaceSystem.open_cells(sim)
+	var seen := {Vector2i(0, CampusSystem.office_size(sim).y - 1): true}
 	var queue := seen.keys()
 	while not queue.is_empty():
 		var c: Vector2i = queue.pop_back()
 		for step in [[Vector2i(1, 0), Vector3i(c.x + 1, c.y, 0)], [Vector2i(-1, 0), Vector3i(c.x, c.y, 0)],
 				[Vector2i(0, 1), Vector3i(c.x, c.y + 1, 1)], [Vector2i(0, -1), Vector3i(c.x, c.y, 1)]]:
 			var n: Vector2i = c + step[0]
-			if all.has_point(n) and not seen.has(n) and not blocked.has(step[1]):
+			if open.has(n) and not seen.has(n) and not blocked.has(step[1]):
 				seen[n] = true
 				queue.append(n)
 	return seen
@@ -201,6 +204,8 @@ static func build_error(sim: Simulation, kind: String, rect: Rect2i, door_step: 
 		return "Função de sala não encontrada."
 	if not CampusSystem.build_area(sim).encloses(rect):
 		return "Fora da área de construção."
+	if not SpaceSystem.is_open(sim, rect):
+		return "Este espaço ainda não é do lab."
 	var side := int(cfg(sim).room_min_side)
 	if rect.size.x < side or rect.size.y < side or rect.get_area() < int(def.min_area):
 		return "Pequena demais: precisa de %d m²." % int(def.min_area)
@@ -215,19 +220,18 @@ static func build_error(sim: Simulation, kind: String, rect: Rect2i, door_step: 
 	var door := door_for(sim, rect, door_step)
 	if door.is_empty():
 		return "Não há lugar livre para a porta."
-	if not _all_reachable(sim, walls(sim, [{"x": rect.position.x, "z": rect.position.y, "w": rect.size.x, "d": rect.size.y, "door": door}])):
+	if not all_reachable(sim, walls(sim, [{"x": rect.position.x, "z": rect.position.y, "w": rect.size.x, "d": rect.size.y, "door": door}])):
 		return "Fecharia a passagem. Gire a porta com R ou deixe um corredor."
 	return CampusSystem._afford(sim, cost(sim, rect))
 
 
 ## Dá para andar da recepção a todas as células do prédio?
-static func _all_reachable(sim: Simulation, all_walls: Dictionary) -> bool:
+static func all_reachable(sim: Simulation, all_walls: Dictionary) -> bool:
 	var closed := {}
 	for e in all_walls:
 		if all_walls[e]:
 			closed[e] = true
-	var o := CampusSystem.office(sim)
-	return _reachable(sim, closed).size() == int(o.width) * int(o.depth)
+	return _reachable(sim, closed).size() == SpaceSystem.open_cells(sim).size()
 
 
 static func build(sim: Simulation, kind: String, rect: Rect2i, door_step: int = 0) -> String:
@@ -235,8 +239,9 @@ static func build(sim: Simulation, kind: String, rect: Rect2i, door_step: int = 
 	if err != "":
 		return err
 	var price := cost(sim, rect)
-	sim.state.campus.rooms.append({"id": sim.state.new_id("s"), "kind": kind, "x": rect.position.x, "z": rect.position.y, "w": rect.size.x, "d": rect.size.y,
-		"door": door_for(sim, rect, door_step), "paid": price, "bought": sim.clock.date.to_iso()})
+	var r := {"id": sim.state.new_id("s"), "kind": kind, "x": rect.position.x, "z": rect.position.y, "w": rect.size.x, "d": rect.size.y,
+		"door": door_for(sim, rect, door_step), "paid": price, "bought": sim.clock.date.to_iso()}
+	sim.state.campus.rooms.append(r)
 	CampusSystem._spend(sim, price)
 	return ""
 
@@ -287,7 +292,7 @@ static func move_door(sim: Simulation, uid: String) -> String:
 		var e: Vector3i = ring[(at + i) % ring.size()]
 		if e in options:
 			r.door = [e.x, e.y, e.z]
-			if _all_reachable(sim, walls(sim)):
+			if all_reachable(sim, walls(sim)):
 				return ""
 	r.door = before
 	return "Não há outro lugar livre para a porta."
@@ -388,7 +393,7 @@ static func noise_loss(sim: Simulation) -> float:
 # --- Efeito em cada pessoa --------------------------------------------------------
 
 static func refresh(sim: Simulation) -> void:
-	var key := hash([sim.state.campus.office, sim.state.campus.items, rooms(sim), sim.state.employees.map(func(e): return [e.id, e.team, e.has("noise")])])
+	var key := hash([sim.state.campus.office, SpaceSystem.blocks(sim), sim.state.campus.items, rooms(sim), sim.state.employees.map(func(e): return [e.id, e.team, e.has("noise")])])
 	if key == sim.layout_key:
 		return
 	sim.layout_key = key

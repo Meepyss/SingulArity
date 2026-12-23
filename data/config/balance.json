@@ -262,6 +262,13 @@
 			"chance_max": 0.95
 		},
 
+		"land": {
+			"deed_months": 1,
+			"haggle_months": 3,
+			"haggle_discount": 0.15,
+			"resale": 0.8
+		},
+
 		"infra": {
 			"purchase_months": 18,
 			"maintenance_share": 0.15,
@@ -275,6 +282,17 @@
 			"air_max_rack_kw": 120,
 			"network_off": 0.85,
 			"network_on": 1.1,
+			"rack_failure": 0.015,
+			"failure_heat_mult": 4,
+			"failure_age_per_year": 0.25,
+			"repair_share": 0.05,
+			"express_share": 0.05,
+			"outage_chance": 0.04,
+			"outage_short_chance": 0.7,
+			"outage_long_days": [3, 6],
+			"outage_surge": 0.04,
+			"outage_credit_mult": 2,
+			"outage_reputation": 3,
 			"energy_price_mwh": 60,
 			"energy_growth_per_year": 0.05,
 			"spot_swing": 0.25,

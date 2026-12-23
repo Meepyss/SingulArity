@@ -336,6 +336,8 @@ func _on_campus_clicou(pessoa: String, zona: Dictionary) -> void:
 		campus.selecionada = pessoa
 		abrir(PESSOA)
 	else:
+		if zona.painel == CONSTRUIR:
+			_construir._trocar_aba("predio")
 		abrir(zona.painel)
 
 

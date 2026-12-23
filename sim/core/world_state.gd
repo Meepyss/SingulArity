@@ -66,7 +66,7 @@ var training_share: float = 0.7      # fração do compute que vai para treino; 
 
 # Campus construído pelo jogador (ver CampusSystem)
 var lab_logos: Dictionary = {}        # lab id (ou "player") -> peças da logo (LogoSystem)
-var campus: Dictionary = {}           # {office, items, rooms, office_paid, color, emblem, floor, wall}
+var campus: Dictionary = {}           # {office, items, rooms, blocks, land, plot, office_paid, color, emblem, floor, wall}
 var achievements: Dictionary = {}     # conquista -> data em que saiu (ver AchievementSystem)
 
 # Pesquisa
@@ -87,9 +87,10 @@ var reputation_scars: Array = []     # [{axis, amount, source, date}] tetos abai
 var thresholds_active: Dictionary = {} # limiar -> data em que ligou
 var press: Array = []                 # [{date, kind, tone, text}] manchetes
 # Compute avançado
-var datacenters: Array = []           # [{id, tier, name, started, ready, announced, items, out}] (ver RackSystem)
+var datacenters: Array = []           # [{id, tier, name, items, out, blackout}] (ver RackSystem)
 var owned_gpus: Array = []            # [{id, gpu_id, name, qty, pflops_each, power_kw, unit_price, bought, arrives}]
 var energy: Dictionary = {}           # {contract_id, price (por MWh), until}
+var upkeep: Dictionary = {}           # {plan, breaks, outages} (ver FaultSystem)
 var chat: Dictionary = {}             # {launched, price, users, launched_on, served}
 var enterprise_offers: Array = []     # ofertas abertas (cópia do cliente + id, client_id, expires)
 var enterprise_contracts: Array = []  # contratos ativos (oferta + months_left, started)
@@ -249,7 +250,11 @@ func _normalize_after_load() -> void:
 	for dc in datacenters:
 		for it in dc.get("items", []):
 			_ints(it, ["x", "z", "rot", "paid"])
-	_ints(campus, ["office_paid"])
+	_ints(campus, ["office_paid", "land"])
+	_ints(upkeep, ["breaks", "outages"])
+	_ints(campus.get("plot", {}), ["paid"])
+	for b in campus.get("blocks", []) + campus.get("plot", {}).get("blocks", []):
+		_ints(b, ["block", "paid"])
 	for r in campus.get("rooms", []):
 		_ints(r, ["x", "z", "w", "d", "paid"])
 		r.door = r.door.map(func(v): return int(v))
@@ -365,6 +370,10 @@ func _base_metrics() -> Dictionary:
 		"incidents_total": incidents_total,
 		"owned_units": owned_gpus.reduce(func(acc, l): return acc + int(l.qty), 0),
 		"datacenters": datacenters.size(),
+		"dc_breaks": int(upkeep.get("breaks", 0)),
+		"dc_outages": int(upkeep.get("outages", 0)),
+		"office_blocks": campus.get("blocks", []).size(),
+		"owns_land": int(campus.get("land", 0)) > 0,
 		"chat_users": int(chat.get("users", 0.0)),
 		"enterprise_active": enterprise_contracts.size(),
 		"api_apps": api_apps,
@@ -407,7 +416,7 @@ const _FIELDS := [
 	"era_id", "era_goals", "era_history", "pending_events", "event_log", "events_joined",
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
-	"datacenters", "owned_gpus", "energy", "suppliers", "supply_contracts", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
+	"datacenters", "owned_gpus", "energy", "upkeep", "suppliers", "supply_contracts", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
 	"campus", "lab_logos", "founder", "teams", "bonds", "summary",
 	"projects", "products", "internal", "projects_done", "automation", "tutorial", "achievements",
 ]

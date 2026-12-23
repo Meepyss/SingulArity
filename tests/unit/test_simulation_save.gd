@@ -26,7 +26,7 @@ func test_overrides_do_balance() -> void:
 
 
 func test_tick_mensal_desconta_custos() -> void:
-	var sim := Simulation.create_new(data, 1, {"start_cash": 1000, "campus.rent_mult": 100.0 / 12000.0})
+	var sim := Simulation.create_new(data, 1, {"start_cash": 1000, "campus.rent_mult": 100.0 / 8000.0})
 	sim.open_jobs()
 	var rows := []
 	sim.month_closed.connect(func(r): rows.append(r))

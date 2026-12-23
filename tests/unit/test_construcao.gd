@@ -9,6 +9,7 @@ func before_each() -> void:
 	data = DataRegistry.new()
 	data.load_dir("res://data")
 	sim = Simulation.create_new(data, 7)
+	SpaceSystem.open_all(sim)  # o aluguel por espaços está no test_espacos_e_falhas
 	sim.open_jobs()
 	sim.accept_funding("fundo_vc")
 
@@ -118,8 +119,8 @@ func test_mudar_de_predio_mantem_os_moveis_e_sobe_o_aluguel() -> void:
 	var antes := str(sim.state.campus.items)
 	assert_eq(sim.move_office("andar"), "")
 	assert_eq(str(sim.state.campus.items), antes)
-	assert_eq(FinanceSystem.office_cost(sim), 30000)
-	assert_eq(CampusSystem.assets_value(sim), 159000)
+	assert_eq(FinanceSystem.office_cost(sim), 8000 + 2 * 6000)
+	assert_eq(CampusSystem.assets_value(sim), 9000 + 60000 + 2 * 22500)
 	assert_ne(sim.move_office("garagem"), "", "não tem volta")
 	sim.state.cash = 200000
 	assert_ne(sim.move_office("predio"), "")

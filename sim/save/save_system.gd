@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 28
+const CURRENT_SAVE_VERSION := 29
 const SAVE_DIR := "user://saves"
 ## Espaços de save que o jogador escolhe no menu.
 const SLOTS := ["slot1", "slot2", "slot3"]
@@ -319,6 +319,15 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			var campus: Dictionary = d.get("sim", {}).get("state", {}).get("campus", {})
 			if not campus.is_empty():
 				campus["rooms"] = []
+		28:
+			# Falhas: tudo funcionando e manutenção padrão. Datacenter que estava
+			# em obra já abre, porque construir passou a ser na hora. Peças e
+			# prédios entram no FaultSystem.ensure_state. O CampusSystem.ensure_state
+			# abre todos os espaços do prédio de hoje, para nenhum móvel ficar fora.
+			var st28: Dictionary = d.get("sim", {}).get("state", {})
+			st28["upkeep"] = {}
+			if not st28.get("campus", {}).is_empty():
+				st28.campus.merge({"blocks": [], "land": 0, "plot": {}})
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

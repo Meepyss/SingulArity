@@ -136,8 +136,14 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 | Mesa na recepção, ao lado da fila | O fundador, com a aparência que o jogador escolheu; clicar abre a aba Fundador |
 | Losango vermelho | Moral abaixo do ponto em que a pessoa pode pedir demissão |
 | Antena | GPUs alugadas na nuvem |
-| Placa, guindaste, salão de concreto | Terreno livre, obra e datacenter pronto. Cada rack é uma GPU comprada |
-| Caixote de madeira | Rack encomendado que ainda não chegou |
+| Placa, salão de concreto | Terreno livre e datacenter. Cada rack é uma GPU comprada |
+| Caixote de madeira | Rack que ainda não chegou |
+| Parte escura atrás de uma divisória, com placa de chave | Espaço do prédio que o lab não alugou. A placa marca o próximo da fila |
+| Terra batida ao lado do prédio | Parte do terreno próprio ainda sem bloco |
+| Chave de boca amarela sobre a peça | Peça quebrada, esperando conserto |
+| Raio vermelho sobre o datacenter, racks apagados | Prédio sem energia da rede |
+| Poça no chão | Refrigeração líquida quebrada, vazando nos racks encostados |
+| Caixa clara com chaminé, estante com blocos verdes | Gerador e baterias |
 | Armário claro com ventiladores, tanques azuis, armário baixo com cabos, caixa com aletas | Refrigeração a ar, refrigeração líquida, switch e transformador. A silhueta diz qual é |
 | LEDs vermelhos nos racks | Rack quente, ou API fora do ar quando são todos |
 | Tampa verde, amarela ou vermelha, com uma, duas ou três barras | Só na aba Datacenter: rack frio, morno ou quente. O número de barras repete a cor, para quem não a distingue |
@@ -243,6 +249,9 @@ godot --headless --import
 | Quadro / aviso grave / aviso de atenção | 62 / 16 / 336 |
 | Marcas de obra: grade / origem / proibida / seta | 16 / 24 / 6 / 2 |
 | Antena / guindaste / placa de terreno | 478 / 472 / 88 |
+| Espaço apagado: piso / parede / divisa / placa de aluga | 6 / 10 / 36 / 178 |
+| Gerador / baterias | 258 / 414 |
+| Aviso de conserto / de energia / poça | 88 / 40 / 28 |
 | Chão (gramado, caminho, obra) | 2 |
 | Troféus: paper / globo / foguete | 158 / 558 / 368 |
 | Troféus: robô / escudo / garagem | 430 / 214 / 238 |
@@ -290,6 +299,7 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 | Confirmação em ações sem volta | Um clique errado não custa a partida | Um clique a mais para quem já decidiu |
 | Sub-abas | Preço, demanda e receita aparecem sem rolar | Um clique a mais para ir de rivais a ranking |
 | Telas sem explicação | Menos texto entre o jogador e o número | Quem pula o tutorial depende do "?" para entender uma regra |
+| Espaço não alugado apagado, e não vazio | O limite do lab se lê no chão, sem abrir tela | Uma mancha escura no escritório claro; por isso ela tem divisória e placa, para não parecer sombra nem erro |
 | Mini-linha sem eixo nos KPIs | Dá para ver subir ou cair sem ler | Não serve para comparar um KPI com outro: cada linha tem a sua escala |
 | Campus como tela do jogo | Um jogo só: a decisão acontece onde a coisa está | Mais custo de vídeo que painéis 2D; quem quer só números abre as abas pelo teclado |
 | Prédio que se monta sozinho | Funciona já, sem regra nova nem save | O jogador ainda não constrói nem escolhe onde ficam as coisas |

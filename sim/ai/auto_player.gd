@@ -124,14 +124,11 @@ func _budget_ok(sim: Simulation, extra_monthly: int) -> bool:
 	return burn <= 0 or burn <= float(s.cash - InfraSystem.committed(sim)) * float(style.max_burn_share)
 
 
-## Campus: mesa para todos, prédio maior quando não cabe e um móvel coletivo
+## Campus: mesa para todos, mais espaço quando não cabe e um móvel coletivo
 ## por mês, do mais barato para o mais caro, quando pesa pouco no caixa.
 func _manage_campus(sim: Simulation) -> void:
 	if not CampusSystem.without_desk(sim).is_empty() and CampusSystem.find_spot(sim, "mesa_simples").is_empty():
-		var next := CampusSystem.next_office(sim)
-		if not next.is_empty() and int(next.move_cost) <= sim.state.cash * float(CampusSystem.cfg(sim).bot_move_cash_share) \
-				and _budget_ok(sim, int(next.monthly_cost) - CampusSystem.monthly_cost(sim)):
-			sim.move_office(next.id)
+		_grow_office(sim)
 	if not CampusSystem.without_desk(sim).is_empty():
 		sim.furnish()
 	if RoomSystem.noise_loss(sim) > 0.01:
@@ -467,6 +464,23 @@ func _pays_off(sim: Simulation, inference_cost: float) -> bool:
 	var per_token := float(best.monthly_cost) / float(best.pflops) / float(sim.cfg.market.tokens_m_per_pflops_month) * inference_cost
 	var price := MarketSystem.reference_price(sim, sim.clock.date) * float(style.price_mult)
 	return per_token <= price * float(sim.cfg.market.bot_max_serving_share)
+
+
+## Mais espaço: aluga o próximo do prédio e, quando acabam, muda para um maior.
+func _grow_office(sim: Simulation) -> void:
+	var budget := sim.state.cash * float(CampusSystem.cfg(sim).bot_move_cash_share)
+	var spec: Dictionary = CampusSystem.office(sim).block
+	var block := SpaceSystem.next_block(sim)
+	if block >= 0:
+		if int(spec.price) <= budget and _budget_ok(sim, int(spec.monthly_cost)):
+			sim.add_office_block(block)
+		return
+	var next := CampusSystem.next_office(sim)
+	if next.is_empty():
+		return
+	var quote := SpaceSystem.move_quote(sim, next.id)
+	if int(quote.custo) <= budget and _budget_ok(sim, int(quote.aluguel) - CampusSystem.monthly_cost(sim)):
+		sim.move_office(next.id)
 
 
 ## Datacenter próprio: o bot só troca aluguel por hardware próprio, nunca

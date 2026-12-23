@@ -1832,19 +1832,132 @@ def ruido_alto():
     _ondas("celula_ruim", 2)
 
 
+# --- Espaço que o lab não alugou ---------------------------------------------------
+
+def piso_apagado():
+    """Espaço do prédio que o lab não alugou: chão escuro, sem luz."""
+    tampo(1, 1, (0, 0, 0), "equipamento")
+    for x in (-0.25, 0.25):
+        tampo(0.46, 0.96, (x, 0, 0.003), "servidor")
+
+
+def parede_apagada():
+    """Parede de fora no trecho sem luz."""
+    caixa((1, 0.2, 1.35), (0, 0, 0.675), "servidor", sem=("z-", "z+", "x-", "x+"))
+    caixa((1, 0.2, 0.05), (0, 0, 1.375), "calca", sem=("z-", "x-", "x+"))
+
+
+def divisa_apagada():
+    """1 m de lona na divisa com o espaço que ainda não é do lab."""
+    for x in (-0.48, 0.48):
+        caixa((0.05, 0.05, 1.0), (x, 0, 0.5), "metal", sem=("z-",))
+    caixa((0.92, 0.03, 0.8), (0, 0, 0.52), "calca", sem=("x-", "x+"))
+    caixa((1.0, 0.05, 0.05), (0, 0, 0.97), "metal", sem=("x-", "x+"))
+
+
+def placa_aluga():
+    """Cavalete com chave: espaço livre para alugar."""
+    for s in (-1, 1):
+        for x in (-0.55, 0.55):
+            tubo([((x, s * 0.32, 0), 0.03), ((x, s * 0.03, 1.35), 0.03)], "tronco", 4)
+    caixa((1.3, 0.06, 0.85), (0, -0.1, 0.95), "parede_topo", 0.02)
+    anel(0.13, 0.035, (-0.3, -0.145, 0.95), "marca", voltas=12, lados=4)
+    placa(0.55, 0.075, (0.1, -0.15, 0.95), "marca")
+    for x in (0.22, 0.34):
+        placa(0.06, 0.14, (x, -0.15, 0.88), "marca")
+
+
+# --- Energia de reserva e falhas ----------------------------------------------------
+
+def _raio(centro, escala=1.0, cor="aviso_atencao"):
+    x0, y0, z0 = centro
+    malha([Vector((x0 + x * escala, y0, z0 + z * escala)) for x, z in ((0.05, 0.16), (-0.1, -0.03), (-0.01, -0.03), (-0.05, -0.16), (0.1, 0.03), (0.01, 0.03))],
+          [(0, 1, 2, 5), (3, 4, 5, 2)], cor, False)
+
+
+def dc_gerador():
+    """Gerador a diesel, 2 x 1 m: cabine clara sobre o tanque, radiador e escapamento."""
+    caixa((1.9, 0.86, 0.26), (0, 0, 0.15), "equipamento", 0.03, sem=("z-",))
+    caixa((1.8, 0.8, 0.92), (0, 0, 0.74), "parede_topo", 0.05)
+    caixa((1.84, 0.84, 0.05), (0, 0, 1.0), "feltro", sem=("z-", "z+"))
+    for i in range(6):  # venezianas do motor
+        placa(0.62, 0.045, (-0.42, -0.404, 0.42 + i * 0.09), "servidor")
+    placa(0.66, 0.56, (0.42, -0.404, 0.64), "servidor")  # porta do painel
+    placa(0.26, 0.14, (0.3, -0.41, 0.78), "tela")
+    placa(0.08, 0.08, (0.62, -0.41, 0.78), "led")
+    _raio((0.42, -0.41, 0.54), 0.8)
+    for i in range(5):  # radiador, no topo: é o que a câmera mais vê
+        tampo(0.7, 0.07, (0.4, -0.24 + i * 0.12, 1.205), "equipamento")
+    tubo([((-0.5, 0.12, 1.18), 0.1), ((-0.5, 0.12, 1.42), 0.1), ((-0.5, 0.12, 1.5), 0.06), ((-0.5, 0.12, 1.85), 0.06), ((-0.62, 0.12, 1.97), 0.06)],
+         "equipamento", 8)
+    anel(0.075, 0.018, (-0.5, 0.12, 1.52), "metal", voltas=10, lados=4)
+
+
+def dc_baterias():
+    """Estante de baterias: três andares de módulos com polos e o barramento."""
+    for x in (-0.42, 0.42):
+        for y in (-0.34, 0.38):
+            caixa((0.05, 0.05, 1.42), (x, y, 0.71), "metal", sem=("z-",))
+    for i in range(3):
+        z = 0.12 + i * 0.46
+        caixa((0.88, 0.8, 0.05), (0, 0.02, z), "equipamento")
+        for k in range(3):
+            x = -0.27 + k * 0.27
+            caixa((0.23, 0.64, 0.27), (x, 0.02, z + 0.165), "feltro", sem=("z-",))
+            placa(0.14, 0.05, (x, -0.304, z + 0.2), "led")
+            for dx, cor in ((-0.05, "ouro"), (0.05, "servidor")):
+                caixa((0.05, 0.05, 0.05), (x + dx, -0.2, z + 0.32), cor, sem=("z-",))
+    caixa((0.9, 0.82, 0.05), (0, 0.02, 1.42), "equipamento", 0.02)
+    tampo(0.5, 0.5, (0, 0.02, 1.446), "servidor")
+    m = Matrix.Translation((0, 0.02, 1.45)) @ Matrix.Rotation(-math.pi / 2, 4, "X")
+    malha([m @ Vector((x * 1.3, 0, z * 1.3)) for x, z in ((0.05, 0.16), (-0.1, -0.03), (-0.01, -0.03), (-0.05, -0.16), (0.1, 0.03), (0.01, 0.03))],
+          [(0, 1, 2, 5), (3, 4, 5, 2)], "aviso_atencao", False)
+
+
+def _aviso_chapa(pts, faces, cor):
+    """Aviso flutuante: a figura extrudada, com contorno escuro."""
+    n = len(pts)
+    verts = [(x, y, z) for y in (-0.05, 0.05) for x, z in pts]
+    lados = [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
+    todas = list(faces) + [tuple(i + n for i in reversed(f)) for f in faces] + lados
+    contorno(malha(verts, todas, cor, suave=False), 1.22, (0, 0, 0))
+
+
+def aviso_conserto():
+    """Chave de boca: peça quebrada, esperando conserto. A forma já diz o que é."""
+    pts = [(-0.06, -0.3), (0.06, -0.3), (0.06, 0.04), (0.17, 0.14), (0.17, 0.32), (0.07, 0.24), (0.07, 0.15),
+           (-0.07, 0.15), (-0.07, 0.24), (-0.17, 0.32), (-0.17, 0.14), (-0.06, 0.04)]
+    _aviso_chapa(pts, [(0, 1, 2, 11), (11, 2, 6, 7), (2, 3, 6), (3, 4, 5, 6), (10, 11, 7), (10, 7, 8, 9)], "aviso_atencao")
+
+
+def aviso_energia():
+    """Raio vermelho: o prédio está sem energia da rede."""
+    pts = [(0.12, 0.36), (-0.2, -0.05), (-0.03, -0.05), (-0.12, -0.36), (0.2, 0.05), (0.03, 0.05)]
+    _aviso_chapa(pts, [(0, 1, 2, 5), (3, 4, 5, 2)], "aviso_grave")
+
+
+def poca():
+    """Vazamento da refrigeração líquida: mancha irregular no concreto."""
+    n = 14
+    borda = [(0.95 + 0.22 * math.sin(i * 2.3)) for i in range(n)]
+    for escala, z, cor in ((1.0, 0.012, "vidro"), (0.72, 0.016, "cristal")):
+        v = [(0, 0, z)] + [(math.cos(i * math.tau / n) * r * escala, math.sin(i * math.tau / n) * r * escala, z) for i, r in enumerate(borda)]
+        malha(v, [(0, i + 1, (i + 1) % n + 1) for i in range(n)], cor)
+
+
 PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          rosto_redondo, rosto_oval, rosto_quadrado, rosto_fino,
          cabelo_curto, cabelo_coque, cabelo_longo, cabelo_raspado, cabelo_cacheado, cabelo_rabo, cabelo_topete, cabelo_franja, roupa_blazer, roupa_moletom, roupa_colete, barba,
          acess_oculos, acess_fone, acess_cachecol, refeicao, caneca, planta, arvore,
          parede, parede_baixa, parede_janela, coluna, coluna_baixa, quadro, piso_escritorio, piso_datacenter,
-         chao_gramado, chao_caminho, chao_obra, antena, guindaste, placa_terreno,
+         chao_gramado, chao_caminho, chao_obra, antena, guindaste, placa_terreno, piso_apagado, parede_apagada, divisa_apagada, placa_aluga,
          aviso_grave, aviso_atencao, insignia_lider,
          mesa_dupla, estacao_pesquisa, estacao_agentes, mesa_supervisao, luminaria, sofa, copa, pebolim, aquario, quadro_pe, estante, mesa_reuniao,
          tapete, piso_carpete, celula_ok, celula_ruim, trofeu_equipe, trofeu_modelo, trofeu_receita, trofeu_gpu, trofeu_produto,
          trofeu_lider, sino, trofeu_paper, trofeu_globo, trofeu_foguete, trofeu_robo, trofeu_escudo, trofeu_garagem,
          emblema_nucleo, emblema_camadas, emblema_prisma, emblema_orbita, emblema_chip, emblema_broto,
          letreiro, base_escultura,
-         dc_ar, dc_liquida, dc_switch, dc_transformador, dc_caixote, calor_frio, calor_morno, calor_quente, rede_ligada,
+         dc_ar, dc_liquida, dc_switch, dc_transformador, dc_caixote, dc_gerador, dc_baterias, aviso_conserto, aviso_energia, poca, calor_frio, calor_morno, calor_quente, rede_ligada,
          divisoria, divisoria_poste, divisoria_porta, placa_simples, placa_pesquisa, placa_treino, placa_produto, placa_seguranca, placa_reuniao, placa_copa, ruido_medio, ruido_alto,
          celula_grade, celula_origem, seta_frente]
 

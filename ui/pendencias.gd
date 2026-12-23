@@ -94,12 +94,20 @@ static func _equipes(sim: Simulation, out: Array) -> void:
 static func _campus(sim: Simulation, out: Array) -> void:
 	var sem := CampusSystem.without_desk(sim).size()
 	if sem > 0:
-		_add(out, ATENCAO, CONSTRUIR, "1 pessoa sem mesa" if sem == 1 else "%d pessoas sem mesa" % sem, "Rende menos e perde moral. Compre uma mesa ou mude para um lugar maior.")
+		_add(out, ATENCAO, CONSTRUIR, "1 pessoa sem mesa" if sem == 1 else "%d pessoas sem mesa" % sem, "Rende menos e perde moral. Compre uma mesa ou aumente o espaço na aba Prédio.")
+	var terreno := SpaceSystem.plot(sim)
+	if SpaceSystem.has_deed(sim) and terreno.blocks.is_empty():
+		_add(out, SUGESTAO, CONSTRUIR, "Terreno parado", "A escritura já saiu. Construa os blocos na aba Prédio ou venda.")
 	for r in RoomSystem.rooms(sim):
 		var falta := RoomSystem.missing(sim, r)
 		if falta != "":
 			_add(out, SUGESTAO, CONSTRUIR, "%s sem os móveis" % RoomSystem.kind_of(sim, r).name, "A função só vale com tudo no lugar. Falta: %s." % falta)
 	for dc in sim.state.datacenters:
+		if FaultSystem.in_blackout(dc) and dc.items.any(func(it): return it.lot != "" and not it.on):
+			_add(out, ATENCAO, CONSTRUIR, "Datacenter sem energia", "A rede volta em %s. Gerador e baterias seguram a próxima queda." % UIKit.date_br(dc.blackout.until))
+		var quebradas := FaultSystem.broken(dc).size()
+		if quebradas > 0:
+			_add(out, SUGESTAO, CONSTRUIR, "1 peça quebrada" if quebradas == 1 else "%d peças quebradas" % quebradas, "Voltam sozinhas no prazo do plano. O conserto expresso traz hoje.")
 		var quentes := RackSystem.hot_racks(sim, dc)
 		if quentes > 0:
 			_add(out, ATENCAO, CONSTRUIR, "1 rack quente" if quentes == 1 else "%d racks quentes" % quentes, "Rendem menos. Ponha refrigeração perto deles ou use Montar por mim na aba Datacenter.")
