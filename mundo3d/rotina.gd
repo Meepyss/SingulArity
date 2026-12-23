@@ -21,7 +21,9 @@ const CAFES := [[10.2, 0.6], [14.4, 1.5]]  # [a partir de, espalhados por tantas
 const CAFE_DURA := 0.9         # com a ida e a volta
 const JANTAR := 18.4           # só em jornada que passa das 20h
 const JANTAR_DURA := 1.0
-const ESPALHA := 0.6           # ninguém chega nem sai no mesmo minuto
+const ESPALHA := 0.6           # ninguém sai no mesmo minuto
+const ADIANTA := 1.0           # chega até esta parte de hora antes da entrada...
+const ATRASA := 0.2            # ...ou até esta depois
 
 
 ## Horário de entrada e saída do ritmo de trabalho atual.
@@ -38,7 +40,7 @@ static func agenda(id: String, dia: int, horas: Vector2, candidato: bool = false
 		return [[0.0 if abertura else horas.x + _parte(id, 0), TRABALHO], [horas.y - 1.0 + _parte(id, 1) * ESPALHA, CASA]]
 	# O fundador abre e fecha o escritório.
 	var fundador := id == PlantaCampus.FUNDADOR
-	var r := [[0.0 if fundador else horas.x + _parte(id, 0) * ESPALHA, TRABALHO]]
+	var r := [[0.0 if fundador else chegada(id, dia, horas), TRABALHO]]
 	var cafe: float = CAFES[0][0] + _parte(id, dia * 2 + 10) * CAFES[0][1]
 	_intervalo(r, cafe, CAFE_DURA, PAUSA)
 	_intervalo(r, ALMOCO + hash(id) % TURNOS_ALMOCO * ALMOCO_DURA / 2.0, ALMOCO_DURA, REFEICAO)
@@ -47,6 +49,12 @@ static func agenda(id: String, dia: int, horas: Vector2, candidato: bool = false
 		_intervalo(r, JANTAR + _parte(id, 2) * ESPALHA, JANTAR_DURA, REFEICAO)
 	r.append([horas.y + (ESPALHA + 0.2 if fundador else _parte(id, 3) * ESPALHA), CASA])
 	return r
+
+
+## A que horas a pessoa quer estar no posto. Metade é costume dela (uns chegam
+## sempre cedo), metade é o dia: a ordem de chegada muda a cada manhã.
+static func chegada(id: String, dia: int, horas: Vector2) -> float:
+	return horas.x + lerpf(-ADIANTA, ATRASA, (_parte(id, 0) + _parte(id, -1 - dia)) / 2.0)
 
 
 static func _intervalo(r: Array, inicio: float, dura: float, o_que: String) -> void:

@@ -12,7 +12,7 @@ signal clicou_sala(id: String)
 signal clicou_vazio                # só no modo construção
 
 const PASSO := 2.0                 # metros por segundo, na velocidade 1x
-const RITMO := [1.0, 2.0, 4.0]     # as pessoas apressam com o relógio, sem acompanhar os dias
+const RITMO := [1.0, 2.0, 5.0]     # as pessoas apressam com o relógio, sem acompanhar os dias
 const FOLGA := 0.5                 # parte da atividade que o caminho pode tomar
 const PRESSA := [1.5, 2.0, 2.0]    # quanto alguém aperta o passo para caber nessa parte, por velocidade
 const PASSADA := 1.25              # metros por ciclo de duas pernas
@@ -65,6 +65,8 @@ var cursor := Vector2.ZERO         # último ponto da tela em que o mouse esteve
 var _pecas: Node3D
 var _gente_no: Node3D
 var _gente := {}                   # id -> estado de movimento
+var _ordem: Array = []             # ids na ordem do dia, para a vez na porta não ser sempre dos mesmos
+var _dia_da_ordem := -1
 var _multidao := Multidao.new()
 var _passagens := {}               # [vem da rua, lado] -> `_tempo` em que o próximo pode ir
 var _malhas := {}                  # peça -> MultiMesh das pessoas
@@ -236,6 +238,7 @@ func _atualizar_gente(primeira: bool) -> void:
 			g.na_vez = false  # contratado ou com mesa nova: na pausa, aparece no lugar
 		g.info = novo
 		g.agenda = []  # contratação, ritmo de trabalho e móveis mudam o dia
+	_dia_da_ordem = -1
 	_montar_gente()
 	_seguir_agendas(primeira)
 	for id in _gente:
@@ -260,7 +263,9 @@ func _seguir_agendas(direto: bool = false) -> void:
 	var dia := int(tempo)
 	var hora := relogio.hour()
 	var inicio := Time.get_ticks_usec()
-	for id in _gente:
+	if dia != _dia_da_ordem or _ordem.size() != _gente.size():
+		_ordenar(dia)
+	for id in _ordem:
 		if not direto and not relogio.paused and Time.get_ticks_usec() - inicio > ORCAMENTO:
 			break  # o resto da equipe decide no próximo quadro
 		var g: Dictionary = _gente[id]
@@ -339,13 +344,21 @@ func _seguir_agendas(direto: bool = false) -> void:
 	_agora = tempo
 
 
+func _ordenar(dia: int) -> void:
+	_dia_da_ordem = dia
+	_ordem = _gente.keys()
+	_ordem.sort_custom(func(a, b): return Rotina._parte(a, -1 - dia) < Rotina._parte(b, -1 - dia))
+
+
 ## De manhã e no fim do dia, um de cada vez por lado da porta: ela dá conta, e a
 ## equipe não vira multidão. Quem espera ainda está em casa, ou na mesa.
 func _vez_de_passar(g: Dictionary) -> bool:
 	var chave := [g.longe, signf(_esquina(g.id).x - planta.porta.x)]
 	if _tempo < _passagens.get(chave, 0.0):
 		return false
-	_passagens[chave] = _tempo + ENTRE_PASSAGENS / _velocidade() / PRESSA[0]
+	var espera: float = ENTRE_PASSAGENS / _velocidade() / PRESSA[clampi(GameState.sim.clock.speed_index, 0, PRESSA.size() - 1)]
+	# Conta da vez marcada, não do quadro em que ela foi vista: em 3x a sobra dobraria a fila.
+	_passagens[chave] = maxf(_passagens.get(chave, 0.0), _tempo - espera) + espera
 	return true
 
 
@@ -360,7 +373,7 @@ func _sair_cedo(g: Dictionary) -> void:
 	var rua := _esquina(g.id)
 	var caminho: float = (rua.distance_to(planta.porta) + planta.porta.distance_to(g.info.lugar)) * VOLTA
 	var por_hora := relogio.seconds_between(relogio.day_start, relogio.day_start + 1.0)
-	g.agenda[0][0] = minf(entrada, maxf(relogio.day_start + Rotina._parte(g.id, 4) * SAIDAS, entrada - caminho / _velocidade() / por_hora))
+	g.agenda[0][0] = minf(entrada, maxf(relogio.day_start + Rotina._parte(g.id, -1 - int(g.dia)) * SAIDAS, entrada - caminho / _velocidade() / por_hora))
 
 
 ## A caminho do posto, vindo da rua.
