@@ -280,14 +280,17 @@ func _check_campus(sim: Simulation) -> void:
 	if _main._pessoa_id != candidato or not _main._janelas[_main.PESSOA].visible:
 		_fail("Clicar numa pessoa não abriu o card dela (abriu %s)" % [_main._pessoa_id if _main._pessoa_id != "" else _main._painel_aberto()])
 	_main._on_escape()
+	# Na pausa ele anda pelo escritório e pode parar atrás de uma plaquinha.
+	_main._etiquetas.visible = false
 	_click(campus.camera.na_tela(campus._gente[FUNDADOR].pos + Vector3(0, 0.8, 0)))
+	_main._etiquetas.visible = true
 	if _main._pessoa_id != FUNDADOR or not _main._janelas[_main.PESSOA].visible:
 		_fail("Clicar no fundador não abriu o card dele (abriu %s)" % _main._pessoa_id)
 	_main._on_escape()
 	_check_mundo_travado(candidato)
 	for zona in campus.planta.zonas:
 		campus.clicou.emit("", zona)
-		if _main._painel_aberto() != zona.painel:
+		if not _main._janelas[zona.painel].visible:
 			_fail("Clicar em %s não abriu %s" % [zona.id, zona.painel])
 		_main._on_escape()
 	if _main._painel_aberto() != "" or _main._overlay != null:
@@ -547,7 +550,7 @@ func _check_salas(sim: Simulation) -> void:
 
 ## Compra e move uma peça do datacenter com o mouse, quando já há prédio pronto.
 func _check_datacenter(sim: Simulation) -> void:
-	var prontos := RackSystem.ready_dcs(sim)
+	var prontos := sim.state.datacenters
 	if prontos.is_empty():
 		return
 	var campus: Node3D = _main.campus

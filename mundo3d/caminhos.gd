@@ -31,15 +31,18 @@ var _chega := {}            # lugar -> dá para vir da porta sem atravessar nada
 
 
 ## Mapa das peças já postas na planta. Só refaz se alguma mudou de lugar.
-static func de(pecas: Dictionary, escritorio: Rect2, porta: Vector3) -> Caminhos:
+## Em `fechadas`, as células que ainda não são do lab, ninguém entra.
+static func de(pecas: Dictionary, escritorio: Rect2, porta: Vector3, fechadas: Array = []) -> Caminhos:
 	var ondes := {}
 	for nome in pecas:
 		ondes[nome] = pecas[nome].onde
-	var chave := hash([ondes, escritorio])
+	var chave := hash([ondes, escritorio, fechadas])
 	if _feito == null or chave != _chave:
 		_feito = Caminhos.new()
 		_feito._porta = porta
 		_feito._montar(ondes, escritorio)
+		for c in fechadas:
+			_feito._grade.fill_weight_scale_region(Rect2i(c * POR_METRO, Vector2i.ONE * POR_METRO), PAREDE)
 		_chave = chave
 	return _feito
 

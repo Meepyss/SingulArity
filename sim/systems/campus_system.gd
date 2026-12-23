@@ -7,10 +7,11 @@ extends RefCounted
 ##   items:  [{id, item_id, x, z, rot, paid, bought, person}] no grid de 1 m
 ##   color, emblem, floor, wall: marca (`data/campus/estilo.json`), sem efeito
 ##   office_paid: quanto já foi gasto em mudanças de prédio
+##   blocks, land, plot: espaços alugados ou construídos e o terreno (ver SpaceSystem)
 ##
 ## Regras:
-## - O prédio define o espaço e o aluguel. Mudar para um maior custa à vista e
-##   não tem volta. O canto (0, 0) é fixo, então os móveis ficam no lugar.
+## - O endereço define o espaço e o custo por mês; quanto dele o lab tem está no
+##   SpaceSystem. O canto (0, 0) é fixo, então a planta vai junto na mudança.
 ## - Cada pessoa com equipe usa uma mesa. Sem mesa, rende menos e perde moral.
 ## - Os outros móveis atendem `serves` pessoas cada. Mais cópias só ajudam até
 ##   cobrir a equipe inteira, então variedade vale mais do que repetição, e o
@@ -38,20 +39,31 @@ static func cfg(sim: Simulation) -> Dictionary:
 static func ensure_state(sim: Simulation) -> void:
 	var s := sim.state
 	if not s.campus.is_empty():
+		if s.campus.blocks.is_empty():
+			SpaceSystem.open_all(sim)  # save anterior aos espaços: o prédio inteiro
 		refresh(sim)
 		return
-	s.campus = {"office": str(cfg(sim).start_office), "items": [], "rooms": [], "office_paid": 0}
+	s.campus = {"office": str(cfg(sim).start_office), "items": [], "rooms": [], "blocks": [], "land": 0, "plot": {}, "office_paid": 0}
 	for key in STYLE_KEYS:
 		s.campus[key] = style_options(sim, key)[0].id
 	var desks := maxi(int(cfg(sim).start_desks), s.employees.size())
 	for o in offices(sim):
 		s.campus.office = o.id
-		s.campus.items.clear()
-		while s.campus.items.size() < desks and _place_free(sim, "mesa_simples"):
-			pass
+		s.campus.blocks = []
+		SpaceSystem.open_first(sim)
+		_fill_desks(sim, desks)
+		if s.campus.items.size() < desks:
+			SpaceSystem.open_all(sim)
+			_fill_desks(sim, desks)
 		if s.campus.items.size() >= desks:
 			break
 	refresh(sim)
+
+
+static func _fill_desks(sim: Simulation, desks: int) -> void:
+	sim.state.campus.items.clear()
+	while sim.state.campus.items.size() < desks and _place_free(sim, "mesa_simples"):
+		pass
 
 
 static func _place_free(sim: Simulation, item_id: String) -> bool:
@@ -71,17 +83,16 @@ static func _add(sim: Simulation, item_id: String, x: int, z: int, rot: int, pai
 
 # --- Prédio -----------------------------------------------------------------------
 
+## Prédios para alugar, do menor para o maior.
 static func offices(sim: Simulation) -> Array:
-	var all := sim.data.get_all("office")
-	all.sort_custom(func(a, b): return a.order < b.order)
-	return all
+	return SpaceSystem._by_mode(sim, SpaceSystem.RENT)
 
 
 static func office(sim: Simulation) -> Dictionary:
 	return sim.data.get_item("office", str(sim.state.campus.get("office", "")))
 
 
-## Próximo prédio maior; vazio no último.
+## Próximo prédio maior para alugar; vazio no último e em terreno próprio.
 static func next_office(sim: Simulation) -> Dictionary:
 	for o in offices(sim):
 		if int(o.order) > int(office(sim).order):
@@ -89,24 +100,8 @@ static func next_office(sim: Simulation) -> Dictionary:
 	return {}
 
 
-static func move_office(sim: Simulation, office_id: String) -> String:
-	var o := sim.data.get_item("office", office_id)
-	if o.is_empty():
-		return "Prédio não encontrado."
-	if int(o.order) <= int(office(sim).order):
-		return "O lab já está num lugar desse tamanho ou maior."
-	var err := _afford(sim, int(o.move_cost))
-	if err != "":
-		return err
-	_spend(sim, int(o.move_cost))
-	sim.state.campus.office = o.id
-	sim.state.campus.office_paid = int(sim.state.campus.office_paid) + int(o.move_cost)
-	sim.notify("De mudança: %s é a nova casa do %s." % [o.name, sim.state.company_name], "success")
-	return ""
-
-
 static func monthly_cost(sim: Simulation) -> int:
-	return roundi(float(office(sim).get("monthly_cost", 0)) * float(cfg(sim).rent_mult))
+	return SpaceSystem.monthly_cost(sim)
 
 
 static func _afford(sim: Simulation, cost: int) -> String:
@@ -128,10 +123,15 @@ static func footprint(def: Dictionary, x: int, z: int, rot: int) -> Rect2i:
 	return Rect2i(x, z, w, d) if rot % 2 == 0 else Rect2i(x, z, d, w)
 
 
-## Área em que dá para pôr móveis: tudo menos a recepção.
-static func build_area(sim: Simulation) -> Rect2i:
+## Largura e fundo do endereço, contando o que ainda não é do lab.
+static func office_size(sim: Simulation) -> Vector2i:
 	var o := office(sim)
-	return Rect2i(0, 0, int(o.width), int(o.depth) - RECEPTION_ROWS)
+	return Vector2i(int(o.width), int(o.depth))
+
+
+## Área dos blocos: tudo menos a recepção. Só recebe móveis onde já é do lab.
+static func build_area(sim: Simulation) -> Rect2i:
+	return Rect2i(Vector2i.ZERO, office_size(sim) - Vector2i(0, RECEPTION_ROWS))
 
 
 static func def_of(sim: Simulation, it: Dictionary) -> Dictionary:
@@ -149,6 +149,8 @@ static func placement_error(sim: Simulation, item_id: String, x: int, z: int, ro
 	var area := footprint(def, x, z, rot)
 	if not build_area(sim).encloses(area):
 		return "Fora da área de construção."
+	if not SpaceSystem.is_open(sim, area):
+		return "Este espaço ainda não é do lab."
 	var by_room := RoomSystem.item_error(sim, def, x, z, rot)
 	if by_room != "":
 		return by_room
@@ -262,7 +264,7 @@ static func furnish(sim: Simulation) -> String:
 		return "Todo mundo já tem mesa."
 	for i in missing:
 		var spot := find_spot(sim, "mesa_simples")
-		var err := "Não cabe mais mesa neste prédio." if spot.is_empty() else buy_item(sim, "mesa_simples", spot.x, spot.z, spot.rot)
+		var err := "Não cabe mais mesa. Aumente o espaço na aba Prédio." if spot.is_empty() else buy_item(sim, "mesa_simples", spot.x, spot.z, spot.rot)
 		if err != "":
 			return err if i == 0 else ""
 	return ""
@@ -287,7 +289,7 @@ static func assign_station(sim: Simulation, uid: String, team: String) -> String
 
 static func station_block_reason(sim: Simulation) -> String:
 	var why := block_reason(sim, STATION)
-	return "Não cabe mais estação neste prédio." if why == "" and find_spot(sim, STATION).is_empty() else why
+	return "Não cabe mais estação. Aumente o espaço em Construir, aba Prédio." if why == "" and find_spot(sim, STATION).is_empty() else why
 
 
 ## Compra uma estação para a equipe e põe no primeiro lugar livre, para quem
@@ -444,6 +446,7 @@ static func assets_value(sim: Simulation) -> int:
 		total += int(it.paid)
 	for r in sim.state.campus.get("rooms", []):
 		total += int(r.paid)
+	total += SpaceSystem.invested(sim)
 	for dc in sim.state.datacenters:
 		total += int(sim.data.get_item("datacenter", dc.tier).build_cost)
 	for lot in sim.state.owned_gpus:

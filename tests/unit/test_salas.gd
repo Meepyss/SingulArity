@@ -10,7 +10,8 @@ func before_each() -> void:
 	data.load_dir("res://data")
 	sim = Simulation.create_new(data, 4)
 	sim.state.cash = 100000000
-	assert_eq(sim.move_office("predio"), "")  # 20 x 13 de área útil
+	assert_eq(sim.move_office("predio"), "")  # 20 x 14 de área útil
+	SpaceSystem.open_all(sim)
 	sim.state.campus.items.clear()
 
 
@@ -50,7 +51,7 @@ func test_sala_no_canto_paga_so_as_paredes_novas() -> void:
 	assert_ne(sim.build_room("simples", 3, 3, 4, 4), "", "por cima de outra")
 	assert_ne(sim.build_room("simples", 10, 0, 1, 4), "", "estreita")
 	assert_ne(sim.build_room("pesquisa", 10, 0, 2, 3), "", "menor que o mínimo")
-	assert_ne(sim.build_room("simples", 10, 10, 4, 4), "", "invade a recepção")
+	assert_ne(sim.build_room("simples", 10, 12, 4, 4), "", "invade a recepção")
 
 
 func test_derrubar_no_dia_devolve_tudo() -> void:

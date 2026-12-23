@@ -97,6 +97,7 @@ func _connect_clock() -> void:
 func _on_day_passed(date: SimDate) -> void:
 	if state.is_game_over():
 		return
+	SpaceSystem.tick_day(self)
 	RackSystem.tick_day(self)
 	FinanceSystem.accrue_day(self, date)
 	AutomationSystem.tick_day(self)
@@ -390,7 +391,7 @@ func tidy_datacenter(dc_id: String) -> String:
 # Campus: construir e personalizar.
 
 func move_office(office_id: String) -> String:
-	return _done(_blocked() if _blocked() != "" else CampusSystem.move_office(self, office_id))
+	return _done(_blocked() if _blocked() != "" else SpaceSystem.move(self, office_id))
 
 func buy_item(item_id: String, x: int, z: int, rot: int = 0) -> String:
 	return _done(_blocked() if _blocked() != "" else CampusSystem.buy_item(self, item_id, x, z, rot))
@@ -412,6 +413,31 @@ func assign_station(uid: String, team: String) -> String:
 
 func add_station(team: String) -> String:
 	return _done(_blocked() if _blocked() != "" else CampusSystem.add_station(self, team))
+
+# Obras, falhas e manutenção.
+
+## Aluga (prédio pronto) ou constrói (terreno próprio) um espaço do escritório.
+func add_office_block(block: int, on_plot: bool = false) -> String:
+	return _done(_blocked() if _blocked() != "" else SpaceSystem.add_block(self, block, on_plot))
+
+func return_office_block(block: int) -> String:
+	return _done(_blocked() if _blocked() != "" else SpaceSystem.return_block(self, block))
+
+func buy_land(office_id: String, haggle: bool) -> String:
+	return _done(_blocked() if _blocked() != "" else SpaceSystem.buy_land(self, office_id, haggle))
+
+func sell_land() -> String:
+	return _done(_blocked() if _blocked() != "" else SpaceSystem.sell_land(self))
+
+func build_missing_blocks() -> String:
+	return _done(_blocked() if _blocked() != "" else SpaceSystem.build_missing(self))
+
+## Conserto na hora: uma peça, ou todas do prédio com `uid` vazio.
+func repair_now(dc_id: String, uid: String = "") -> String:
+	return _done(_blocked() if _blocked() != "" else FaultSystem.repair_now(self, dc_id, uid))
+
+func set_maintenance_plan(id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else FaultSystem.set_plan(self, id))
 
 # Salas do escritório.
 

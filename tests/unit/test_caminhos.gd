@@ -13,6 +13,7 @@ func before_each() -> void:
 	sim.accept_funding(data.get_all("funding_offer")[0].id)
 	sim.state.cash = 100000000
 	sim.state.campus.office = "andar"
+	SpaceSystem.open_all(sim)
 
 
 ## Peça em que alguém encosta neste ponto; "" se nenhuma.

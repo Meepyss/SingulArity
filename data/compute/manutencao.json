@@ -1,0 +1,11 @@
+{
+	"type": "maintenance_plan",
+	"items": [
+		{"id": "enxuta", "name": "Enxuta", "order": 1, "cost_mult": 0.8, "failure_mult": 1.5, "repair_days": 45,
+		 "description": "Uma equipe pequena que só apaga incêndio. Boa para prédio frio com racks novos."},
+		{"id": "padrao", "name": "Padrão", "order": 2, "cost_mult": 1.0, "failure_mult": 1.0, "repair_days": 30,
+		 "description": "O contrato que os fabricantes recomendam. Conserta em um mês."},
+		{"id": "preventiva", "name": "Preventiva", "order": 3, "cost_mult": 1.2, "failure_mult": 0.4, "repair_days": 12,
+		 "description": "Troca a peça antes de quebrar e guarda reposição. Compensa quando os racks envelhecem ou esquentam."}
+	]
+}

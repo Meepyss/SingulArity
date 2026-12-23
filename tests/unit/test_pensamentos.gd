@@ -58,6 +58,7 @@ func test_motivo_segue_a_decisao_do_jogador() -> void:
 
 func test_ruido_vira_pensamento() -> void:
 	assert_eq(sim.move_office("predio"), "")
+	SpaceSystem.open_all(sim)
 	sim.state.campus.items.clear()
 	var e := _pessoa()
 	assert_eq(sim.buy_item("mesa_simples", 5, 5), "")
