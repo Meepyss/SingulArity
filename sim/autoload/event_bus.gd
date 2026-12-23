@@ -38,6 +38,8 @@ signal achieved(def: Dictionary)
 
 ## Um modelo do jogador estreou. report = LaunchSystem.relatorio().
 signal launched(report: Dictionary)
+## O objetivo do cenário foi cumprido ou o prazo acabou (ScenarioSystem.DONE ou LOST).
+signal scenario_ended(result: String)
 
 ## Fim de jogo (falência). info = state.game_over.
 signal game_over(info: Dictionary)

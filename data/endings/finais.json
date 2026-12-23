@@ -1,0 +1,56 @@
+{
+	"type": "ending",
+	"items": [
+		{
+			"id": "agi",
+			"name": "AGI",
+			"order": 0,
+			"description": "Leve o laço de autoaperfeiçoamento até um modelo que faz qualquer trabalho intelectual.",
+			"gains": "O final mais ambicioso.",
+			"pays": "Sem auditoria, a chance de dar errado é a segurança que você não conhece.",
+			"icon": "agi_segura",
+			"tab": "Modelos",
+			"conditions": [
+				{"metric": "loop_generation", "min": 1, "label": "Uma geração do laço em uso"},
+				{"metric": "house_capability", "min_cfg": "loop.agi_capability", "label": "Capacidade do modelo da casa"}
+			]
+		},
+		{
+			"id": "dominio",
+			"name": "Dominância de mercado",
+			"order": 1,
+			"description": "Vire a infraestrutura do mundo: quase todo pedido de IA passa pelo seu lab.",
+			"gains": "Não depende do laço nem da AGI.",
+			"pays": "O órgão antitruste decide junto. Sem a confiança do público e do governo, ele pode dividir o lab.",
+			"icon": "fim_dominio",
+			"action": "Declarar o domínio",
+			"conditions": [
+				{"metric": "market_share", "min": 0.7, "months": 24, "format": "pct", "label": "70% do mercado ou mais"}
+			],
+			"trust": {"axes": ["public", "government"], "safe": 50},
+			"win": {"reason": "dominio", "title": "Padrão do mundo",
+				"message": "Escola, hospital e governo falam com {model} todo dia. A investigação antitruste terminou em um aperto de mão: o mundo confia no {lab}."},
+			"lose": {"reason": "antitruste", "title": "Lab dividido",
+				"message": "O {lab} ficou grande demais para quem não confiava nele. A Justiça dividiu a empresa em três, e nenhuma ficou com você."}
+		},
+		{
+			"id": "aberto",
+			"name": "Código aberto vencedor",
+			"order": 2,
+			"description": "Faça do seu modelo aberto a base de tudo e entregue o lab a uma fundação.",
+			"gains": "Final garantido: quem cumpre tudo não depende de sorte.",
+			"pays": "Pesos abertos cortam a receita da API, e você não pode perder o controle da empresa para investidores.",
+			"icon": "fim_aberto",
+			"action": "Criar a fundação",
+			"conditions": [
+				{"metric": "ecosystem", "min": 85, "months": 24, "label": "Ecossistema em 85 ou mais"},
+				{"metric": "open_models", "min": 5, "label": "Modelos com pesos abertos"},
+				{"metric": "rep_scientific", "min": 60, "label": "Reputação científica"},
+				{"metric": "founder_equity", "min": 0.5, "format": "pct", "label": "Metade da empresa ainda é sua"},
+				{"metric": "is_public", "max": 0, "format": "flag", "label": "Capital fechado"}
+			],
+			"win": {"reason": "aberto", "title": "Patrimônio de todos",
+				"message": "{model} roda em celular, laboratório e sala de aula, e ninguém precisa pedir licença. O {lab} virou uma fundação, e o que vocês criaram não tem dono."}
+		}
+	]
+}

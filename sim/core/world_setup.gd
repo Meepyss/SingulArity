@@ -4,7 +4,7 @@ extends RefCounted
 ## que a Simulation já guarda no save: cada partida carrega as próprias regras,
 ## sem campo novo no estado. Opções em data/config/mundo.json.
 ##
-## Rascunho: {lab, difficulty, rivals, days, seed}. `seed` é texto; vazio = sorteada.
+## Rascunho: {scenario, lab, difficulty, rivals, days, seed}. `seed` é texto; vazio = sorteada.
 
 
 static func cfg(data: DataRegistry) -> Dictionary:
@@ -14,6 +14,7 @@ static func cfg(data: DataRegistry) -> Dictionary:
 static func default_draft(data: DataRegistry) -> Dictionary:
 	var base := data.get_config("balance")
 	return {
+		"scenario": str(base.scenario),
 		"lab": str(base.company_name),
 		"difficulty": str(cfg(data).default_difficulty),
 		"rivals": max_rivals(data),
@@ -47,6 +48,8 @@ static func difficulty(data: DataRegistry, id: String) -> Dictionary:
 static func error(data: DataRegistry, draft: Dictionary) -> String:
 	var name := str(draft.lab).strip_edges()
 	var longest := int(data.get_config("balance").campus.name_max_length)
+	if data.get_item("scenario", str(draft.scenario)).is_empty():
+		return "Escolha um cenário."
 	if name == "":
 		return "Dê um nome ao laboratório."
 	if name.length() > longest:
@@ -65,10 +68,39 @@ static func error(data: DataRegistry, draft: Dictionary) -> String:
 
 static func overrides(data: DataRegistry, draft: Dictionary) -> Dictionary:
 	var out: Dictionary = difficulty(data, str(draft.difficulty)).overrides.duplicate(true)
+	var scenario := data.get_item("scenario", str(draft.scenario))
+	out.merge(scenario.get("overrides", {}), true)
+	# O cenário multiplica o que a dificuldade deixou, em vez de apagar a escolha dela.
+	var mult: Dictionary = scenario.get("multiply", {})
+	var base := Simulation.build_config(data, out)
+	for path in mult:
+		out[path] = read(base, path) * float(mult[path])
+	out["scenario"] = str(draft.scenario)
 	out["company_name"] = str(draft.lab).strip_edges()
 	out["strategy.rivals.max_labs"] = int(draft.rivals)
 	out["clock.visible_days_per_month"] = int(draft.days)
 	return out
+
+
+## Número num caminho com ponto do balance ("market.growth_per_year").
+static func read(config: Dictionary, path: String) -> float:
+	var node = config
+	for key in path.split("."):
+		node = node[key]
+	return float(node)
+
+
+## Cenários na ordem do menu, a partida livre primeiro.
+static func scenarios(data: DataRegistry) -> Array:
+	var out := data.get_all("scenario")
+	out.sort_custom(func(a, b): return a.order < b.order)
+	return out
+
+
+## Ano em que o jogador assume o lab.
+static func start_year(data: DataRegistry, id: String) -> int:
+	var from := str(data.get_item("scenario", id).get("setup", {}).get("from", ""))
+	return int(from.left(4)) if from != "" else int(data.get_config("balance").start_year)
 
 
 ## -1 = sortear.

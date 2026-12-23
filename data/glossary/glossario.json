@@ -648,6 +648,19 @@
       "short": "Publicar uma técnica pesquisada. Rende reputação científica e talento por {cfg:strategy.openness.paper_talent_months} meses, mas os rivais usam a técnica {cfg:strategy.openness.paper_rival_lag_months} meses depois.",
       "gains": "Reputação científica, talento e holofote", "pays": "Rivais ganham a técnica mais cedo",
       "related": ["reputacao", "talento_estrela", "holofote"], "tab": "Estratégia"
+    },
+    {
+      "id": "cenario", "term": "Cenário", "category": "estrategia", "aliases": ["cenários"],
+      "short": "Um começo diferente para a partida, com um objetivo e um prazo.",
+      "long": "O cenário é escolhido em Nova partida e muda o dia em que você assume, o que o lab já tem e algumas regras do mundo. Nos que começam anos depois de 2017, os anos anteriores são simulados com a mesma seed: os rivais, os preços e os marcos já têm história. Cumprir o objetivo ou perder o prazo não encerra a partida.",
+      "gains": "Uma partida que pede outra estratégia", "pays": "Cada cenário tira alguma coisa do começo normal",
+      "related": ["finais"], "tab": "Estratégia"
+    },
+    {
+      "id": "finais", "term": "Finais", "category": "estrategia", "aliases": ["final", "antitruste"],
+      "short": "Os jeitos de terminar a partida por escolha sua: AGI, dominância de mercado e código aberto.",
+      "long": "Cada final tem condições, à vista em Estratégia. Cumpridas todas, você decide se encerra ou segue. Na dominância de mercado, a chance de passar pelo antitruste é a média da reputação com o público e o governo dividida por 50. No de código aberto não há sorteio. Falência, demissão pelo board e intervenção do governo também encerram a partida, sem você pedir.",
+      "related": ["cenario", "reputacao", "ecossistema"], "tab": "Estratégia"
     }
   ]
 }

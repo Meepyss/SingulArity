@@ -49,7 +49,7 @@ static func of_item(sim: Simulation, item_id: String) -> Dictionary:
 static func check(sim: Simulation, silent: bool = false) -> void:
 	var row := {}
 	for def in sim.data.get_all("achievement"):
-		if has(sim, def.id):
+		if has(sim, def.id) or def.id in sim.state.scenario.get("inherited", []):
 			continue
 		if row.is_empty():
 			row = sim.state.metrics()
@@ -116,7 +116,7 @@ static func nearest(sim: Simulation, n: int) -> Array:
 	var row := sim.state.metrics()
 	var out := []
 	for def in sim.data.get_all("achievement"):
-		if has(sim, def.id) or def.get("secret", false):
+		if has(sim, def.id) or def.get("secret", false) or def.id in sim.state.scenario.get("inherited", []):
 			continue
 		var p := progress(sim, def, row)
 		if not p.is_empty() and float(p.value) > 0.0:

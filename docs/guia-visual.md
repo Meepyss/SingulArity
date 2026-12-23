@@ -225,7 +225,7 @@ São as cores do material, antes da luz: na tela o piso e o gramado aparecem mai
 
 ### Peças
 
-**Troféus** são peças de 1 x 1 m sobre `_pedestal()`, com placa dourada na frente. O que os distingue de longe é a silhueta de cima do pedestal, então cada um tem uma só forma grande. Com o ícone da aba e o contorno âmbar do aviso, eles são a cara das conquistas. O emblema de uma conquista ganha é a exceção ao "ícone parado nunca é âmbar": aceso ou apagado é a informação do cartão. Ganha-se um prêmio que fica à vista no escritório; paga-se uma peça nova por objeto, e por isso só 13 das 48 conquistas têm um.
+**Troféus** são peças de 1 x 1 m sobre `_pedestal()`, com placa dourada na frente. O que os distingue de longe é a silhueta de cima do pedestal, então cada um tem uma só forma grande. Com o ícone da aba e o contorno âmbar do aviso, eles são a cara das conquistas. O emblema de uma conquista ganha é a exceção ao "ícone parado nunca é âmbar": aceso ou apagado é a informação do cartão. Ganha-se um prêmio que fica à vista no escritório; paga-se uma peça nova por objeto, e por isso só 13 das 56 conquistas têm um.
 
 ![Vitrine das peças: postos, avatares, avisos e racks nos três estados](img/pecas-3d.png)
 

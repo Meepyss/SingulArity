@@ -238,7 +238,7 @@ static func blind(sim: Simulation) -> int:
 
 
 static func intervene(sim: Simulation, model_name: String) -> void:
-	_end(sim, "government", "Intervenção do governo", false,
+	EndingSystem.finish(sim, "government", "Intervenção do governo", false,
 		"%s saiu do controle do %s. O governo assumiu os servidores, desligou os modelos e fechou o lab." % [model_name, sim.state.company_name])
 
 
@@ -268,19 +268,14 @@ static func declare_agi(sim: Simulation) -> String:
 		return why
 	var m := AutomationSystem.model(sim)
 	if agi_is_safe(sim):
-		_end(sim, "agi_segura", "AGI segura", true,
+		EndingSystem.finish(sim, "agi_segura", "AGI segura", true,
 			"%s faz qualquer trabalho intelectual, e a equipe do %s sabe explicar como. Governos e rivais pedem para aprender com vocês." % [m.name, sim.state.company_name])
 	elif sim.rng.stream("control").randf() < AuditSystem.real_safety(m) / 100.0:
-		_end(sim, "agi_corrida", "AGI na corrida", true,
+		EndingSystem.finish(sim, "agi_corrida", "AGI na corrida", true,
 			"%s faz qualquer trabalho intelectual, e o %s chegou primeiro. Ninguém conferiu se era seguro. Desta vez, era o bastante." % [m.name, sim.state.company_name])
 	else:
 		intervene(sim, m.name)
 	return ""
-
-
-static func _end(sim: Simulation, reason: String, title: String, won: bool, message: String) -> void:
-	sim.state.game_over = {"reason": reason, "title": title, "message": message, "won": won, "date": sim.clock.date.to_iso()}
-	sim.notify("%s: %s" % [title, message], "success" if won else "error")
 
 
 # --- Pacto de ritmo -------------------------------------------------------------------------

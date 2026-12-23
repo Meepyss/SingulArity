@@ -4,8 +4,8 @@ extends Control
 ## configurações, em janelas sobre o campus. Não age na partida: avisa a tela
 ## principal por sinal, e é ela que carrega ou cria.
 ##
-## A nova partida tem dois passos: o mundo, aqui, e o fundador, que a tela
-## principal abre depois (CriacaoFundador), já com a partida criada.
+## A nova partida tem três passos: o cenário e o mundo, aqui, e o fundador, que a
+## tela principal abre depois (CriacaoFundador), já com a partida criada.
 
 signal carregar(slot: String)
 signal comecar(rascunho: Dictionary, slot: String)
@@ -15,8 +15,11 @@ signal volume_mudou(canal: String, valor: int)
 const LARGURA_MENU := 400.0
 const LARGURA_LADO := 700.0
 const LARGURA_ROTULO := 150.0
+const LARGURA_CENARIOS := 210.0
+const NOVA := ["cenario", "mundo", "logo"]  # telas do botão Nova partida
 const MARGEM := 60.0
 const ALTURA_LISTA := 480.0
+const ALTURA_CENARIO := 370.0
 
 ## Configurações do mundo em edição (ver WorldSetup) e onde a partida vai salvar.
 var rascunho: Dictionary
@@ -29,9 +32,10 @@ var _principal: VBoxContainer
 var _lado: PanelContainer
 var _aviso: Label
 var _avancar: Button
+var _ocupado_criando := false  # a partida está sendo criada: Esc não sai
 
 
-## `p_tela`: "" (só o menu), "mundo", "logo", "carregar", "conquistas"
+## `p_tela`: "" (só o menu), "cenario", "mundo", "logo", "carregar", "conquistas"
 ## ou "config".
 func _init(data: DataRegistry, p_rascunho: Dictionary = {}, p_slot: String = "", p_tela: String = "") -> void:
 	_data = data
@@ -90,8 +94,12 @@ static func resumo(save: Dictionary) -> String:
 
 
 func voltar() -> void:
+	if _ocupado_criando:
+		return
 	if _tela == "logo":
 		abrir("mundo")
+	elif _tela == "mundo":
+		abrir("cenario")
 	elif _tela != "":
 		abrir("")
 
@@ -106,6 +114,8 @@ func abrir(tela: String) -> void:
 	var caixa := UIKit.vbox(12)
 	_lado.add_child(caixa)
 	match tela:
+		"cenario":
+			_cenario(caixa)
 		"mundo":
 			_mundo(caixa)
 		"logo":
@@ -130,7 +140,7 @@ func _montar_principal() -> void:
 	if recente != "":
 		_principal.add_child(_item("Continuar", carregar.emit.bind(recente), ""))
 		_principal.add_child(UIKit.wrap(resumo(_saves[recente]), 13))
-	_principal.add_child(_item("Nova partida", abrir.bind("mundo"), "mundo"))
+	_principal.add_child(_item("Nova partida", abrir.bind("cenario"), "cenario"))
 	var b := _item("Carregar", abrir.bind("carregar"), "carregar")
 	b.disabled = not SaveSystem.SLOTS.any(_ocupado)
 	_principal.add_child(b)
@@ -142,7 +152,7 @@ func _montar_principal() -> void:
 func _item(texto: String, acao: Callable, tela: String) -> Button:
 	var b := UIKit.button(texto, acao)
 	b.toggle_mode = tela != ""
-	b.set_pressed_no_signal(tela != "" and tela == ("mundo" if _tela == "logo" else _tela))
+	b.set_pressed_no_signal(tela != "" and tela == ("cenario" if _tela in NOVA else _tela))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = 48
 	b.add_theme_font_size_override("font_size", UIKit.font_size(20))
@@ -150,6 +160,48 @@ func _item(texto: String, acao: Callable, tela: String) -> Button:
 
 
 # --- Nova partida -----------------------------------------------------------------
+
+## Lista à esquerda, o cenário escolhido à direita.
+func _cenario(caixa: VBoxContainer) -> void:
+	caixa.add_child(UIKit.heading("Nova partida: o cenário", 20))
+	var colecao := Colecao.ler()
+	var linha := UIKit.hbox(20)
+	caixa.add_child(linha)
+	var lista := UIKit.vbox(6)
+	lista.custom_minimum_size.x = LARGURA_CENARIOS
+	linha.add_child(lista)
+	for c in WorldSetup.scenarios(_data):
+		var b := _opcao(("✓ " if colecao.has("cenario_" + c.id) else "") + c.name, c.id == rascunho.scenario,
+			func(): rascunho.scenario = c.id; abrir("cenario"))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		lista.add_child(b)
+	var def := _data.get_item("scenario", rascunho.scenario)
+	var ficha := UIKit.vbox(12)
+	ficha.size_flags_horizontal = SIZE_EXPAND_FILL
+	linha.add_child(ficha)
+	var topo := UIKit.hbox(12)
+	topo.add_child(Conquistas.emblema(def.icon, true))
+	var titulo := UIKit.vbox(2)
+	titulo.size_flags_vertical = SIZE_SHRINK_CENTER
+	titulo.add_child(UIKit.nome(def.name, 16))
+	titulo.add_child(UIKit.muted("Começa em %d" % WorldSetup.start_year(_data, def.id), 14))
+	topo.add_child(titulo)
+	ficha.add_child(topo)
+	ficha.add_child(UIKit.wrap(def.description, 14, UIKit.TEXT))
+	ficha.add_child(Metas.trocas(def))
+	if not def.conditions.is_empty():
+		ficha.add_child(UIKit.heading("Objetivo até %s" % Metas.prazo(def), 14))
+		for m in Metas.pedidos(def.conditions):
+			ficha.add_child(UIKit.wrap("• %s" % m, 14, UIKit.TEXT))
+	# Altura fixa: trocar de cenário não faz a janela pular.
+	ficha.custom_minimum_size.y = ALTURA_CENARIO
+	caixa.add_child(HSeparator.new())
+	var pe := UIKit.hbox(12)
+	pe.add_child(UIKit.button("Voltar", voltar, "Esc"))
+	pe.add_child(UIKit.spacer())
+	pe.add_child(UIKit.button("Configurar o mundo", abrir.bind("mundo")))
+	caixa.add_child(pe)
+
 
 func _mundo(caixa: VBoxContainer) -> void:
 	caixa.add_child(UIKit.heading("Nova partida: o mundo", 20))
@@ -176,7 +228,9 @@ func _mundo(caixa: VBoxContainer) -> void:
 	_linha(caixa, "Dias por mês", _escolha(WorldSetup.days_options(_data).map(func(n): return [str(n), n]), "days"),
 		"Dias de trabalho até o mês fechar. Assim, um mês dura %s minutos em 1x. Mais dias dão mais tempo para decidir e uma partida mais longa. Custos e prazos não mudam." % UIKit.num(WorldSetup.month_minutes(_data, rascunho.days), 0))
 
-	_linha(caixa, "Tutorial", _escolha([["Com tutorial", true], ["Sem tutorial", false]], "tutorial"))
+	# O tutorial ensina o começo de 2017; nos cenários ele atrapalharia.
+	if rascunho.scenario == ScenarioSystem.FREE:
+		_linha(caixa, "Tutorial", _escolha([["Com tutorial", true], ["Sem tutorial", false]], "tutorial"))
 
 	var semente := LineEdit.new()
 	semente.text = rascunho.seed
@@ -198,10 +252,21 @@ func _mundo(caixa: VBoxContainer) -> void:
 	_aviso.size_flags_horizontal = SIZE_EXPAND_FILL
 	_aviso.size_flags_vertical = SIZE_SHRINK_CENTER
 	pe.add_child(_aviso)
-	_avancar = UIKit.button("Criar o fundador", func(): comecar.emit(rascunho, slot))
+	_avancar = UIKit.button("Criar o fundador", _comecar)
 	pe.add_child(_avancar)
 	caixa.add_child(pe)
 	_conferir()
+
+
+func _comecar() -> void:
+	if WorldSetup.start_year(_data, rascunho.scenario) > int(_data.get_config("balance").start_year):
+		# Os anos até lá são simulados de verdade: avisa e trava os botões.
+		_aviso.text = "Simulando os anos até %d. Leva alguns segundos." % WorldSetup.start_year(_data, rascunho.scenario)
+		_aviso.add_theme_color_override("font_color", UIKit.TEXT)
+		for b in find_children("*", "Button", true, false):
+			b.disabled = true
+		_ocupado_criando = true
+	comecar.emit(rascunho, slot)
 
 
 func _logo(caixa: VBoxContainer) -> void:
