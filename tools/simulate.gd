@@ -16,7 +16,9 @@ extends SceneTree
 ##   --leaderboard        imprime o leaderboard no fim de cada partida
 ##   --fundador=ORIGEM    troca a origem do fundador do bot (mesmos pontos em cada
 ##                        habilidade que couberem); "nenhum" joga sem fundador
-##   --bot=ESTILO         quem joga: cauteloso, equilibrado (padrão), agressivo
+##   --cenario=ID         começa por um cenário de data/scenarios; --months conta
+##                        a partir do dia em que o jogador assume
+##   --bot=ESTILO         quem joga: cauteloso, equilibrado (padrão), agressivo, aberto
 ##                        ou nenhum (ninguém toma decisões; útil para testar custos)
 
 func _initialize() -> void:
@@ -34,6 +36,12 @@ func _initialize() -> void:
 		out_dir = ProjectSettings.globalize_path("res://").path_join(out_dir)
 	var batch_id := Time.get_datetime_string_from_system().replace(":", "").replace("-", "").replace("T", "_")
 
+	if opts.cenario != "":
+		var draft := WorldSetup.default_draft(data)
+		draft.scenario = opts.cenario
+		var chosen := WorldSetup.overrides(data, draft)
+		chosen.merge(opts.overrides, true)
+		opts.overrides = chosen
 	for seed_value in opts.seeds:
 		var sim := Simulation.create_new(data, seed_value, opts.overrides)
 		var writer := TelemetryWriter.new()
@@ -70,8 +78,10 @@ func _initialize() -> void:
 				print("   %s  %-22s %-12s %-5s cap %5.1f  seg %5.1f  inf %7.2f  $%.2f" % [m.date, m.lab_name, m.name, m.size_name, m.capability, m.safety, m.inference_cost, m.price])
 		var s := sim.state
 		var fim := "%s em %s" % [str(s.game_over.get("title", "Fim")).to_upper(), s.game_over.date] if s.is_game_over() else "ativo"
+		if not ScenarioSystem.is_free(sim):
+			fim += ", objetivo %s %s" % [ScenarioSystem.result(sim) if ScenarioSystem.result(sim) != "" else "em aberto", s.scenario.result_date]
 		print("seed %d (%s): %d meses, caixa %s, share %.1f%%, %d modelos, %d técnicas, %s -> %s" % [
-			seed_value, opts.bot, sim.clock.months_elapsed(), FinanceSystem.format_money(s.cash),
+			seed_value, opts.bot, ScenarioSystem.months_played(sim), FinanceSystem.format_money(s.cash),
 			100.0 * s.market_share, s.models.size(), s.researched.size(), fim, writer.path])
 	quit(0)
 
@@ -91,7 +101,7 @@ static func _founder_from(sim: Simulation, origin_id: String) -> Dictionary:
 
 
 static func _parse_args(args: PackedStringArray) -> Dictionary:
-	var opts := {"seeds": [], "months": 60, "out": "telemetry_out", "overrides": {}, "bot": "equilibrado", "fundador": "", "leaderboard": false}
+	var opts := {"seeds": [], "months": 60, "out": "telemetry_out", "overrides": {}, "bot": "equilibrado", "fundador": "", "cenario": "", "leaderboard": false}
 	for arg in args:
 		if arg == "--leaderboard":
 			arg = "--leaderboard=true"
@@ -114,6 +124,8 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 				opts.bot = kv[1]
 			"fundador":
 				opts.fundador = kv[1]
+			"cenario":
+				opts.cenario = kv[1]
 			"leaderboard":
 				opts.leaderboard = kv[1] != "false"
 			"set":

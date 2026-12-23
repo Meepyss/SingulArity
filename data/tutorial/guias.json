@@ -122,6 +122,12 @@
 			{"title": "Não se gastam", "text": "O estoque vale para todos os modelos: treinar não consome dados. A decisão é quanto comprar e de onde."},
 			{"title": "De onde comprar", "text": "Coleta da web é barata e farta, mas de qualidade baixa e com risco de processo a partir de 2020. Licença é cara, limitada por mês e segura. Dados sintéticos são baratos, mas pedem um modelo seu já lançado e bom."}
 		]},
+		{"id": "Estratégia/finais", "points": [
+			{"title": "Você escolhe o fim", "text": "Cumprir as condições só abre o final. Dá para seguir jogando e encerrar mais tarde, ou nunca."},
+			{"title": "Meses seguidos", "text": "Condição com meses conta fechamentos de mês, um depois do outro. Um mês abaixo zera a conta."},
+			{"title": "Confiança", "text": "A dominância de mercado passa pelo antitruste. A chance de dar certo é a média da sua reputação com o público e o governo dividida por 50: com 50 ou mais, é certo."},
+			{"title": "Cenário", "text": "Cumprir o objetivo ou perder o prazo não encerra a partida. O objetivo cumprido fica marcado no menu Nova partida."}
+		]},
 		{"id": "Investidores", "points": [
 			{"title": "Rodadas", "text": "Dinheiro agora em troca de parte da empresa, metas e, às vezes, vetos. Recusar é sempre uma opção: crescer só com receita mantém o controle."},
 			{"title": "Board", "text": "Meta cumprida alivia a pressão; prazo perdido aumenta. Ignorar um veto também."},

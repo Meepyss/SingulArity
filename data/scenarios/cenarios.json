@@ -1,0 +1,94 @@
+{
+	"type": "scenario",
+	"items": [
+		{
+			"id": "livre",
+			"name": "Partida livre",
+			"order": 0,
+			"description": "Janeiro de 2017, uma garagem e uma ideia. Ninguém diz aonde chegar.",
+			"gains": "O começo equilibrado e todos os finais em aberto.",
+			"pays": "Nenhum objetivo marca o caminho.",
+			"icon": "da_garagem",
+			"conditions": []
+		},
+		{
+			"id": "universidade",
+			"name": "Herança da universidade",
+			"order": 1,
+			"description": "Seu grupo de pesquisa vira empresa e promete manter a ciência aberta. A comunidade confia em vocês. Os investidores, nem tanto.",
+			"gains": "Reputação científica alta, duas técnicas prontas e a filosofia Ciência aberta desde o primeiro dia.",
+			"pays": "A rodada seed vale metade, e lançar modelo fechado custa reputação.",
+			"icon": "cenario_universidade",
+			"until": "2025-12",
+			"conditions": [
+				{"metric": "ecosystem", "min": 40, "months": 12, "label": "Ecossistema em 40 ou mais"},
+				{"metric": "founder_equity", "min": 0.5, "format": "pct", "label": "Metade da empresa ainda é sua"}
+			],
+			"multiply": {"funding.seed_mult": 0.5},
+			"setup": {"reputation": {"scientific": 55}, "techs": ["attention", "subword_tokens"], "philosophy": "codigo_aberto"}
+		},
+		{
+			"id": "inverno",
+			"name": "O longo inverno",
+			"order": 2,
+			"description": "A IA prometeu demais, e o dinheiro foi embora. O mercado cresce devagar, e ninguém aposta em promessa.",
+			"gains": "Gente boa pede salários 20% menores, e os rivais também captam menos.",
+			"pays": "Mercado mais lento, rodada seed 40% menor e valuation pela metade.",
+			"icon": "cenario_inverno",
+			"until": "2024-12",
+			"conditions": [
+				{"metric": "net_income", "min": 1, "months": 24, "format": "money", "label": "Lucro todo mês"},
+				{"metric": "cash", "min": 50000000, "format": "money", "label": "$50 milhões em caixa"}
+			],
+			"multiply": {"funding.seed_mult": 0.6, "market.growth_per_year": 0.85, "people.salary_per_skill_point": 0.8,
+				"strategy.investors.revenue_multiple": 0.5, "strategy.investors.value_per_capability": 0.5, "strategy.rivals.raise_months_of_burn": 0.6}
+		},
+		{
+			"id": "chips",
+			"name": "Sem chips no mercado",
+			"order": 3,
+			"description": "Uma crise nas fábricas deixou as GPUs caras para todo mundo. Vence quem faz mais com menos.",
+			"gains": "Os rivais pagam o mesmo preço e treinam modelos menores.",
+			"pays": "Alugar ou comprar GPU custa duas vezes e meia o normal, a partida inteira.",
+			"icon": "cenario_chips",
+			"until": "2023-12",
+			"conditions": [
+				{"metric": "capability_score", "min": 100, "label": "Modelo com capacidade 100 na API"},
+				{"metric": "market_share", "min": 0.25, "format": "pct", "label": "25% do mercado"}
+			],
+			"multiply": {"suppliers.gpu_price_mult": 2.5}
+		},
+		{
+			"id": "virada",
+			"name": "A virada",
+			"order": 4,
+			"description": "O fundador anterior correu demais. Depois de um vazamento, a Justiça tirou a API do ar por quatro meses, e o board chamou você.",
+			"gains": "Um lab pronto: equipe, escritório, técnicas e modelos treinados.",
+			"pays": "Caixa curto, nenhuma receita da API por quatro meses, público desconfiado e board impaciente.",
+			"icon": "cenario_virada",
+			"until": "2023-12",
+			"conditions": [
+				{"metric": "net_income", "min": 1, "months": 12, "format": "money", "label": "Lucro todo mês"},
+				{"metric": "rep_public", "min": 20, "label": "Reputação com o público em 20"},
+				{"metric": "board_pressure", "max": 30, "label": "Pressão do board em 30 ou menos"}
+			],
+			"setup": {"from": "2021-01", "bot": "agressivo", "cash": 15000000, "reputation": {"public": 15, "government": 25},
+				"morale": -20, "board_pressure": 55, "offline_months": 4}
+		},
+		{
+			"id": "tardia",
+			"name": "Chegada tardia",
+			"order": 5,
+			"description": "Janeiro de 2022. A corrida já tem donos, e todo investidor procura o próximo lab. É a sua vez de entrar.",
+			"gains": "Rodada seed 25 vezes maior e as técnicas conhecidas até 2020 já prontas.",
+			"pays": "Os rivais têm cinco anos de vantagem em modelos, clientes e fama.",
+			"icon": "cenario_tardia",
+			"until": "2027-12",
+			"conditions": [
+				{"metric": "market_share", "min": 0.15, "months": 6, "format": "pct", "label": "15% do mercado ou mais"}
+			],
+			"multiply": {"funding.seed_mult": 25},
+			"setup": {"from": "2022-01", "techs_until": 2020}
+		}
+	]
+}

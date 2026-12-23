@@ -257,7 +257,7 @@ static func deal(sim: Simulation, id: String) -> float:
 static func list_price(sim: Simulation, id: String, kind: String, gpu_id: String = "") -> float:
 	if kind != COMPUTE:
 		return float(state_of(sim, id).get(kind, {}).get("price", 0.0))
-	return float(sim.data.get_item("gpu", gpu_id).monthly_cost) * float(service(sim, id, COMPUTE).price) * float(crisis(sim).get("price_mult", 1.0))
+	return float(sim.data.get_item("gpu", gpu_id).monthly_cost) * float(service(sim, id, COMPUTE).price) * float(crisis(sim).get("price_mult", 1.0)) * float(cfg(sim).gpu_price_mult)
 
 
 static func unit_price(sim: Simulation, id: String, kind: String, gpu_id: String, plan_id: String, exclusive: bool = false) -> float:
@@ -600,7 +600,7 @@ static func negotiate(sim: Simulation, id: String) -> String:
 
 static func codev_cost(sim: Simulation, id: String) -> int:
 	var n := next_launch(sim, id)
-	return 0 if n.is_empty() else int(cfg(sim).codev_units) * int(n.gpu.monthly_cost)
+	return 0 if n.is_empty() else int(float(cfg(sim).codev_units) * float(n.gpu.monthly_cost) * float(cfg(sim).gpu_price_mult))
 
 
 static func codev_block_reason(sim: Simulation, id: String) -> String:

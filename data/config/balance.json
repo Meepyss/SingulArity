@@ -3,6 +3,8 @@
 	"id": "balance",
 	"values": {
 		"company_name": "Novo Lab",
+		"scenario": "livre",
+		"funding": {"seed_mult": 1},
 		"start_year": 2017,
 		"start_month": 1,
 		"start_cash": 500000,
@@ -327,6 +329,7 @@
 		},
 
 		"suppliers": {
+			"gpu_price_mult": 1,
 			"reference": "tapajos",
 			"relation_start": 20,
 			"levels": [

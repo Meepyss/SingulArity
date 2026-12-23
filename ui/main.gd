@@ -130,6 +130,7 @@ func _ready() -> void:
 	EventBus.sim_notification.connect(_on_sim_notification)
 	EventBus.achieved.connect(_on_achieved)
 	EventBus.launched.connect(_on_launched)
+	EventBus.scenario_ended.connect(_on_scenario_ended)
 	EventBus.game_over.connect(func(_i):
 		_audio.cue(Sonorizacao.Cue.END)
 		_show_game_over())
@@ -814,8 +815,12 @@ func _carregar(slot: String) -> void:
 func _comecar_partida(mundo: Dictionary, slot: String) -> void:
 	_novo.merge({"mundo": mundo, "slot": slot}, true)
 	_slot = slot
-	_com_tutorial = mundo.tutorial
-	GameState.new_game(WorldSetup.seed_of(mundo), WorldSetup.overrides(GameState.data, mundo))
+	_com_tutorial = mundo.tutorial and mundo.scenario == ScenarioSystem.FREE
+	var regras := WorldSetup.overrides(GameState.data, mundo)
+	if WorldSetup.start_year(GameState.data, mundo.scenario) > int(regras.get("start_year", GameState.data.get_config("balance").start_year)):
+		await GameState.new_game_in_background(WorldSetup.seed_of(mundo), regras)
+	else:
+		GameState.new_game(WorldSetup.seed_of(mundo), regras)
 	GameState.sim.start_with_logo(mundo.logo)
 
 
@@ -881,6 +886,8 @@ func _on_game_started(_loaded: bool) -> void:
 	_refresh_top()
 	if GameState.sim.state.is_game_over():
 		_show_game_over()
+	elif ScenarioSystem.awaits_founder(GameState.sim):
+		_show_founder()
 	elif not GameState.sim.state.is_funded():
 		if FounderSystem.exists(GameState.sim):
 			_show_funding()
@@ -1302,7 +1309,8 @@ func _sair_para_o_menu() -> void:
 
 ## Criação do fundador: abre a partida e, em saves antigos, vem da aba Fundador.
 func _show_founder() -> void:
-	var started := GameState.sim.state.is_funded()
+	var assumindo := ScenarioSystem.awaits_founder(GameState.sim)
+	var started := GameState.sim.state.is_funded() and not assumindo
 	var box := _open_overlay(1180, started)
 	_por_faixa(box, "fundador")
 	var tela := CriacaoFundador.new(GameState.sim, _novo.get("fundador", {}), not started)
@@ -1314,7 +1322,10 @@ func _show_founder() -> void:
 			_dismiss_overlay()
 		else:
 			_novo = {}
-			_show_funding())
+			if assumindo:
+				_show_scenario()
+			else:
+				_show_funding())
 	box.add_child(tela)
 
 
@@ -1358,10 +1369,11 @@ func _show_funding() -> void:
 	var box := _open_overlay(900)
 	box.add_child(UIKit.heading("Rodada seed", 26))
 	_por_faixa(box, "rodada")
-	box.add_child(UIKit.wrap("Janeiro de 2017. %s tem %s no banco e uma ideia: modelos de linguagem vão mudar tudo. Escolha quem financia o começo do %s. Não há resposta certa: menos diluição significa menos dinheiro para errar." % [
-		sim.state.founder.get("name", "Você"), UIKit.money(sim.state.cash), sim.state.company_name], 14, UIKit.TEXT))
+	box.add_child(UIKit.wrap("Janeiro de %d. %s tem %s no banco e uma ideia: modelos de linguagem vão mudar tudo. Escolha quem financia o começo do %s. Não há resposta certa: menos diluição significa menos dinheiro para errar." % [
+		sim.clock.date.year, sim.state.founder.get("name", "Você"), UIKit.money(sim.state.cash), sim.state.company_name], 14, UIKit.TEXT))
 	var row := UIKit.hbox(12)
-	for offer in sim.data.get_all("funding_offer"):
+	for def in sim.data.get_all("funding_offer"):
+		var offer := FinanceSystem.seed_offer(sim, def.id)
 		var c := UIKit.card(offer.name)
 		c.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.add_child(UIKit.label(UIKit.money(offer.amount), 20))
@@ -1376,6 +1388,52 @@ func _show_funding() -> void:
 	box.add_child(row)
 
 
+## O que o cenário pede, antes do primeiro dia.
+func _show_scenario() -> void:
+	var sim := GameState.sim
+	var def := ScenarioSystem.def_of(sim)
+	var pronto := sim.state.is_funded()
+	var box := _open_overlay(720, pronto)
+	box.add_child(_topo_do_cenario(def, def.name, UIKit.TITLE))
+	box.add_child(UIKit.wrap(def.description, 14, UIKit.TEXT))
+	box.add_child(Metas.trocas(def))
+	box.add_child(UIKit.heading("Objetivo até %s" % Metas.prazo(def), 16))
+	for st in GoalSystem.all(sim, def.conditions):
+		box.add_child(Metas.linha(st))
+	box.add_child(UIKit.wrap("O andamento fica em Estratégia, na sub-aba Finais.", 13))
+	var b := UIKit.button("Assumir o lab" if pronto else "Escolher quem financia", _dismiss_overlay if pronto else _show_funding)
+	b.size_flags_horizontal = SIZE_SHRINK_END
+	box.add_child(b)
+
+
+func _topo_do_cenario(def: Dictionary, titulo: String, cor: Color) -> Control:
+	var h := UIKit.hbox(14)
+	h.add_child(Conquistas.emblema(def.icon, true))
+	var t := UIKit.heading(titulo, 26, cor)
+	t.size_flags_vertical = SIZE_SHRINK_CENTER
+	h.add_child(t)
+	return h
+
+
+## O objetivo acabou, bem ou mal. A partida continua.
+func _on_scenario_ended(resultado: String) -> void:
+	if GameState.sim.state.is_game_over():
+		return
+	var def := ScenarioSystem.def_of(GameState.sim)
+	var cumprido := resultado == ScenarioSystem.DONE
+	var box := _open_overlay(640, true)
+	box.add_child(_topo_do_cenario(def, "Objetivo cumprido" if cumprido else "O prazo acabou", UIKit.GOOD if cumprido else UIKit.BAD))
+	box.add_child(UIKit.wrap(("Você cumpriu o objetivo de %s." if cumprido else "O objetivo de %s não saiu a tempo.") % def.name, 14, UIKit.TEXT))
+	for st in GoalSystem.all(GameState.sim, def.conditions):
+		box.add_child(Metas.linha(st))
+	box.add_child(UIKit.wrap("A partida segue livre, com todos os finais em aberto.", 14, UIKit.TEXT))
+	var linha := UIKit.hbox(12)
+	linha.add_child(UIKit.spacer())
+	linha.add_child(UIKit.button("Outro cenário", func(): _guard_progress("Sair desta partida?", "Escolher outro cenário", _abrir_menu_inicial.bind("cenario"))))
+	linha.add_child(UIKit.button("Seguir jogando", _dismiss_overlay, "Esc"))
+	box.add_child(linha)
+
+
 ## Primeiro trabalho do jogador: o lab abre só com o fundador.
 func _show_jobs() -> void:
 	var sim := GameState.sim
@@ -1388,34 +1446,7 @@ func _show_jobs() -> void:
 
 
 func _show_game_over() -> void:
-	var sim := GameState.sim
-	var s := sim.state
-	var box := _open_overlay(640)
-	box.add_child(UIKit.heading(s.game_over.get("title", "Fim de jogo"), 26, UIKit.GOOD if s.game_over.get("won", false) else UIKit.BAD))
-	box.add_child(UIKit.wrap(s.game_over.get("message", ""), 14, UIKit.TEXT))
-	var best := {}
-	for m in s.models:
-		if best.is_empty() or m.capability > best.capability:
-			best = m
-	var peak_share := 0.0
-	for v in s.share_history.get("player", []):
-		peak_share = maxf(peak_share, v)
-	var revenue := 0
-	for row in s.statements:
-		revenue += int(row.revenue)
-	var lines := [
-		"Duração: %d meses (até %s)" % [sim.clock.months_elapsed(), UIKit.date_br(s.game_over.get("date", ""))],
-		"Melhor modelo: %s" % ("%s, capacidade %s" % [best.name, UIKit.num(best.capability)] if not best.is_empty() else "nenhum"),
-		"Maior market share: %s" % UIKit.pct(peak_share),
-		"Receita acumulada: %s" % UIKit.money(revenue),
-		"Técnicas pesquisadas: %d" % s.researched.size(),
-		"Conquistas: %d de %d" % [s.achievements.size(), sim.data.get_all("achievement").size()],
-	]
-	for l in lines:
-		box.add_child(UIKit.label(l, 14))
-	if not _novas.is_empty():
-		box.add_child(UIKit.wrap("Novas na sua coleção: %s" % ", ".join(_novas), 14, UIKit.GOOD))
-	var row := UIKit.hbox(12)
-	row.add_child(UIKit.button("Nova partida", _abrir_menu_inicial.bind("mundo")))
-	row.add_child(UIKit.button("Ver a partida", _close_overlay, "Fecha esta janela; a partida fica parada"))
-	box.add_child(row)
+	var tela := TelaFinal.new(GameState.sim, _novas)
+	tela.nova_partida.connect(_abrir_menu_inicial.bind("cenario"))
+	tela.ver_partida.connect(_close_overlay)
+	_open_overlay(1180).add_child(tela)

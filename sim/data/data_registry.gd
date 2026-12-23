@@ -122,6 +122,26 @@ const SCHEMAS := {
 		"depth": TYPE_FLOAT,
 		"price": TYPE_FLOAT,
 	},
+	"scenario": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"order": TYPE_FLOAT,
+		"description": TYPE_STRING,
+		"gains": TYPE_STRING,
+		"pays": TYPE_STRING,
+		"icon": TYPE_STRING,
+		"conditions": TYPE_ARRAY,
+	},
+	"ending": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"order": TYPE_FLOAT,
+		"description": TYPE_STRING,
+		"gains": TYPE_STRING,
+		"pays": TYPE_STRING,
+		"icon": TYPE_STRING,
+		"conditions": TYPE_ARRAY,
+	},
 	"achievement": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -494,6 +514,8 @@ const OPTIONAL := {
 		"comfort": TYPE_FLOAT, "serves": TYPE_FLOAT, "noise": TYPE_FLOAT,
 		"review": TYPE_FLOAT, "agents": TYPE_FLOAT, "tech": TYPE_STRING},
 	"room_kind": {"team": TYPE_STRING, "productivity": TYPE_FLOAT, "boost": TYPE_FLOAT, "desks": TYPE_FLOAT, "needs": TYPE_ARRAY},
+	"scenario": {"until": TYPE_STRING, "overrides": TYPE_DICTIONARY, "multiply": TYPE_DICTIONARY, "setup": TYPE_DICTIONARY},
+	"ending": {"tab": TYPE_STRING, "action": TYPE_STRING, "trust": TYPE_DICTIONARY, "win": TYPE_DICTIONARY, "lose": TYPE_DICTIONARY},
 	"achievement": {"item": TYPE_STRING, "secret": TYPE_BOOL, "streak": TYPE_FLOAT},
 	"automation_phase": {"stations": TYPE_BOOL},
 	"supplier": {"rival_share": TYPE_FLOAT, "signing_credit": TYPE_FLOAT},
@@ -567,6 +589,9 @@ const STORY_EFFECTS := ["cash_months", "spotlight", "public", "scientific", "gov
 	"research_days", "culture", "safety", "relation", "bond", "candidate", "people"]
 const STORY_PERSON_EFFECTS := ["morale", "skill", "leadership", "raise", "leave"]
 const STORY_AXES := ["morale", "leadership", "skill", "bond", "relation", "team", "culture", "public", "scientific", "government"]
+## O que o começo de um cenário sabe arrumar (ver ScenarioSystem).
+const SCENARIO_SETUP := ["from", "bot", "reputation", "techs", "techs_until", "philosophy", "morale", "board_pressure", "offline_months", "cash"]
+const GOAL_FORMATS := ["", "pct", "money", "flag"]
 const INCIDENT_SOURCES := ["api", "open_weights", "internal", "control"]
 
 var errors: Array[String] = []
@@ -748,6 +773,18 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 				errors.append("%s: item \"%s\" com efeito precisa de \"serves\"" % [source, item.id])
 		"achievement":
 			_check_achievement(item, source)
+		"scenario":
+			_check_goals(item, source)
+			_check_keys(item.get("setup", {}), SCENARIO_SETUP, source, "começo")
+			_check_keys(item.get("setup", {}).get("reputation", {}), REPUTATION_AXES, source, "eixo de reputação")
+			if not item.conditions.is_empty() and SimDate.from_iso(str(item.get("until", "")) + "-01") == null:
+				errors.append("%s: cenário \"%s\" precisa de \"until\" (AAAA-MM)" % [source, item.id])
+		"ending":
+			_check_goals(item, source)
+			if item.has("win") and not item.has("action"):
+				errors.append("%s: final \"%s\" precisa do texto do botão em \"action\"" % [source, item.id])
+			if item.has("trust") and not item.has("lose"):
+				errors.append("%s: final \"%s\" tem sorteio e não diz como dá errado (\"lose\")" % [source, item.id])
 		"incident":
 			_check_incident(item, source)
 		"story":
@@ -773,6 +810,14 @@ func _check_achievement(item: Dictionary, source: String) -> void:
 	for c in item.conditions:
 		if typeof(c) != TYPE_DICTIONARY or not c.has("metric") or not (c.has("min") or c.has("max") or c.has("is")):
 			errors.append("%s: condição da conquista \"%s\" precisa de metric e de min, max ou is" % [source, item.id])
+
+
+func _check_goals(item: Dictionary, source: String) -> void:
+	for c in item.conditions:
+		if typeof(c) != TYPE_DICTIONARY or not c.has("metric") or not c.has("label") or not (c.has("min") or c.has("max") or c.has("min_cfg")):
+			errors.append("%s: condição de \"%s\" precisa de metric, label e de min, max ou min_cfg" % [source, item.id])
+		else:
+			_check_value(c.get("format", ""), GOAL_FORMATS, source, "format")
 
 
 func _check_era(item: Dictionary, source: String) -> void:
@@ -986,6 +1031,13 @@ func validate_references() -> void:
 	for item in get_all("campus_item"):
 		if item.category == "conquista" and not given.has(item.id):
 			errors.append("item \"%s\": nenhuma conquista dá este objeto" % item.id)
+	for sc in get_all("scenario"):
+		var setup: Dictionary = sc.get("setup", {})
+		for t in setup.get("techs", []):
+			if not techs.has(t):
+				errors.append("cenário \"%s\": técnica \"%s\" não existe" % [sc.id, t])
+		if setup.has("philosophy") and get_item("philosophy", setup.philosophy).is_empty():
+			errors.append("cenário \"%s\": filosofia \"%s\" não existe" % [sc.id, setup.philosophy])
 	for p in get_all("automation_phase"):
 		if not techs.is_empty() and not techs.has(str(p.tech)):
 			errors.append("fase \"%s\": técnica \"%s\" não existe" % [p.id, p.tech])

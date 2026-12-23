@@ -14,6 +14,8 @@ const ATENCAO := "warning"
 const SUGESTAO := "info"
 ## Não é aba: é o card do modo construção.
 const CONSTRUIR := "Construir"
+## Meses de prazo do cenário que já pedem atenção.
+const PRAZO_CURTO := 6
 const ORDEM := [URGENTE, ATENCAO, SUGESTAO]
 
 
@@ -39,6 +41,7 @@ static func listar(sim: Simulation) -> Array:
 	_projetos(sim, out)
 	_automacao(sim, out)
 	_laco(sim, out)
+	_objetivos(sim, out)
 	var ordenada := []
 	for nivel in ORDEM:
 		ordenada.append_array(out.filter(func(p): return p.nivel == nivel))
@@ -64,6 +67,16 @@ static func _laco(sim: Simulation, out: Array) -> void:
 		_add(out, ATENCAO, "Modelos", "%s espera decisão" % nova.name, "Audite, solte ou descarte. O laço fica parado até lá.")
 	if LoopSystem.agi_block_reason(sim) == "":
 		_add(out, SUGESTAO, "Modelos", "Você pode anunciar a AGI", "O anúncio encerra a partida.")
+
+
+## Prazo do cenário no fim e finais que já podem ser escolhidos.
+static func _objetivos(sim: Simulation, out: Array) -> void:
+	if ScenarioSystem.in_progress(sim) and ScenarioSystem.months_left(sim) <= PRAZO_CURTO:
+		var n := ScenarioSystem.months_left(sim)
+		_add(out, ATENCAO, "Estratégia", "Prazo do cenário acabando", "%s para o objetivo de %s." % ["Falta 1 mês" if n == 1 else "Faltam %d meses" % n, ScenarioSystem.def_of(sim).name], "finais")
+	for def in EndingSystem.list(sim):
+		if EndingSystem.block_reason(sim, def.id) == "":
+			_add(out, SUGESTAO, "Estratégia", "Final aberto: %s" % def.name, "Você pode encerrar a partida assim quando quiser.", "finais")
 
 
 ## Projeto sem gente não anda; produto pronto não rende nada até sair.

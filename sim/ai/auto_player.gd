@@ -12,6 +12,8 @@ extends RefCounted
 const STYLES := {
 	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1, "max_autonomy": 1, "stations": 0, "pact": true, "crisis": "", "review": 1.0, "supply_plan": "anual"},
 	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 4, "stations": 2, "pact": false, "crisis": "", "review": 1.0, "supply_plan": "anual"},
+	# Joga pelo final de código aberto: abre os pesos de tudo e não vende a maioria.
+	"aberto": {"philosophy": "codigo_aberto", "alignment": 0.15, "data_budget_share": 0.05, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 3, "stations": 2, "pact": false, "crisis": "", "review": 1.0, "supply_plan": "anual", "open": true, "ending": "aberto"},
 	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3, "max_autonomy": 4, "stations": 4, "pact": false, "crisis": "insistir", "review": 0.0, "supply_plan": "trienal"},
 }
 
@@ -20,6 +22,7 @@ const STYLES := {
 const FOUNDERS := {
 	"cauteloso": {"origin": "academia", "points": {"pesquisa": 1, "engenharia": 2, "negocios": 2}, "focus": ["pesquisa", "engenharia", "negocios"], "perks": ["faro", "referencia", "cuidado", "consultivo"]},
 	"equilibrado": {"origin": "big_tech", "points": {"pesquisa": 2, "engenharia": 1, "negocios": 2}, "focus": ["engenharia", "negocios", "pesquisa"], "perks": ["gargalos", "infra_enxuta", "consultivo", "board_na_mao"]},
+	"aberto": {"origin": "academia", "points": {"pesquisa": 1, "engenharia": 2, "negocios": 2}, "focus": ["pesquisa", "engenharia", "negocios"], "perks": ["faro", "referencia", "gargalos", "consultivo"]},
 	"agressivo": {"origin": "startups", "points": {"engenharia": 3, "negocios": 2}, "focus": ["negocios", "engenharia", "comunicacao"], "perks": ["negociacao", "maquina_vendas", "gargalos", "sem_rede", "rodada_show"]},
 }
 
@@ -69,6 +72,8 @@ func act(sim: Simulation) -> void:
 	_manage_strategy(sim)
 	_manage_world(sim)
 	_manage_incidents(sim)
+	if style.has("ending") and EndingSystem.block_reason(sim, style.ending) == "":
+		sim.claim_ending(style.ending)
 	_manage_stories(sim)
 
 
@@ -431,7 +436,7 @@ func _training_need(sim: Simulation, best: Dictionary) -> float:
 	var job := sim.state.training
 	if not job.is_empty():
 		return _training_left(sim) / speed / maxf(float(job.min_days) - float(job.days), 30.0)
-	var day_cost := float(best.monthly_cost) / float(best.pflops) / 30.0
+	var day_cost := float(best.monthly_cost) / float(best.pflops) / 30.0 * float(SupplierSystem.cfg(sim).gpu_price_mult)
 	for spec in _specs(sim):
 		var est := ModelSystem.estimate(sim, spec)
 		if est.errors.is_empty() and _worth_training(sim, est) \
@@ -472,7 +477,7 @@ func _retire_old_gpus(sim: Simulation, best: Dictionary) -> void:
 ## `bot_max_serving_share` do preço que o bot cobra.
 func _pays_off(sim: Simulation, inference_cost: float) -> bool:
 	var best: Dictionary = ComputeSystem.available_offers(sim).back()
-	var per_token := float(best.monthly_cost) / float(best.pflops) / float(sim.cfg.market.tokens_m_per_pflops_month) * inference_cost
+	var per_token := float(best.monthly_cost) * float(SupplierSystem.cfg(sim).gpu_price_mult) / float(best.pflops) / float(sim.cfg.market.tokens_m_per_pflops_month) * inference_cost
 	var price := MarketSystem.reference_price(sim, sim.clock.date) * float(style.price_mult)
 	return per_token <= price * float(sim.cfg.market.bot_max_serving_share)
 
@@ -576,7 +581,7 @@ func _manage_models(sim: Simulation) -> void:
 		elif float(style.review) > 0.0 and AuditSystem.audit_block_reason(sim, m.id) == "":
 			sim.start_audit(m.id)
 		else:
-			sim.launch_model(m.id)
+			sim.launch_model(m.id, style.get("open", false))
 	var ref := MarketSystem.reference_price(sim, sim.clock.date)
 	sim.set_api_price(ref * float(style.price_mult))
 	if not s.training.is_empty():
@@ -674,6 +679,10 @@ func _manage_strategy(sim: Simulation) -> void:
 		var pick := -1
 		for i in s.round_offers.size():
 			var inv := sim.data.get_item("investor", s.round_offers[i].investor_id)
+			# Quem mira o final de código aberto nunca vende a maioria.
+			var left := s.founder_equity * (1.0 - float(s.round_offers[i].dilution))
+			if style.has("ending") and left < InvestorSystem.cfg(sim).founder_control_equity:
+				continue
 			if style.accept_vetoes or inv.vetoes.is_empty():
 				pick = i
 				break
