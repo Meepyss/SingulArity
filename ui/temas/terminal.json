@@ -24,7 +24,8 @@
 		"text_disabled": "#6b6351",
 		"input": "#0b0a07",
 		"progress": "#ffb000",
-		"overlay": "#00000080"
+		"overlay": "#00000080",
+		"api": "#3f7f8d"
 	},
 	"labs": {
 		"player": "#ffb000",

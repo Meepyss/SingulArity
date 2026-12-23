@@ -344,10 +344,20 @@ static func compute_pronto(job: Dictionary) -> bool:
 	return float(job.compute_done) >= float(job.compute_needed)
 
 
-## Dias até o fim do treino atual no ritmo de hoje (-1 = parado).
-static func eta_days(sim: Simulation) -> int:
+## PFLOPS de treino que terminam o compute junto com o prazo mínimo. Acima disso,
+## compute a mais não adianta o modelo. INF = o prazo já passou ou não há quem treine.
+static func pflops_for_deadline(sim: Simulation) -> float:
 	var job: Dictionary = sim.state.training
-	var rate := ComputeSystem.training_pflops(sim) * training_speed(sim)
+	if job.is_empty() or compute_pronto(job):
+		return 0.0
+	var pace := training_speed(sim) * (int(job.get("min_days", 0)) - int(job.get("days", 0)))
+	return (float(job.compute_needed) - float(job.compute_done)) / pace if pace > 0.0 else INF
+
+
+## Dias até o fim do treino atual (-1 = parado), no ritmo de hoje ou com `pflops`.
+static func eta_days(sim: Simulation, pflops: float = -1.0) -> int:
+	var job: Dictionary = sim.state.training
+	var rate := (ComputeSystem.training_pflops(sim) if pflops < 0.0 else pflops) * training_speed(sim)
 	if job.is_empty() or rate <= 0.0:
 		return -1
 	var by_compute := int(ceilf((job.compute_needed - job.compute_done) / rate))

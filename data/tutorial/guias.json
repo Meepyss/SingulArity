@@ -42,18 +42,19 @@
 			{"title": "Relações na equipe", "text": "Quem divide equipe se aproxima ou se afasta todo mês, conforme personalidade e afinidade. Relação boa sobe a produção e a moral; conflito derruba as duas. Quando um grande parceiro vai embora, quem fica sente."}
 		]},
 		{"id": "Compute/geral", "points": [
-			{"title": "Divisão do compute", "text": "Treino usa compute para terminar modelos mais rápido. Inferência serve a API: sem ela, um modelo lançado não atende ninguém. A mudança vale na hora."},
-			{"title": "Onde fica cada coisa", "text": "GPUs e Dados são para contratar. Contratos é para rever o que já foi assinado, travar preço e devolver. Fornecedoras é para cuidar da relação, que baixa o preço de tudo."},
-			{"title": "Atendimento", "text": "Acima de 100%, pedidos ficaram sem resposta. Mais inferência resolve na hora; mais GPUs resolve sem tirar do treino."}
+			{"title": "Como ler o fluxo", "text": "À esquerda, de onde vem o compute; à direita, para onde vai. A largura de cada faixa é a quantidade de PFLOPS. Clique numa origem para rever o contrato, travar o preço ou devolver."},
+			{"title": "Divisão do compute", "text": "Arraste a coluna do meio. Treino termina modelos mais rápido; a API serve os clientes, e sem compute um modelo lançado não atende ninguém. A mudança vale quando você solta."},
+			{"title": "Precisa, sobra e falta", "text": "O treino tem um prazo mínimo. \"Precisa de\" é o compute que termina junto com esse prazo: o que passa disso não adianta o modelo e pode ir para a API."},
+			{"title": "Atendimento da API", "text": "Acima de 100%, pedidos ficaram sem resposta. Mais compute para a API resolve na hora; mais GPUs resolve sem tirar do treino. A conta usa os pedidos do último mês."}
 		]},
 		{"id": "Compute/gpus", "points": [
 			{"title": "Quem vende", "text": "Cinco fornecedoras alugam a mesma linha de gerações, cada uma com o próprio preço, desempenho, data de lançamento e cota. A lista vem da mais barata por PFLOPS para a mais cara."},
 			{"title": "Avulso ou contrato", "text": "O avulso sai quando você quiser, mas paga o preço cheio e sobe nas crises de oferta. O contrato trava o preço com desconto e prende o lab àquela geração: sair antes custa {pct:suppliers.break_share} do que falta pagar. Vencido, ele vira avulso."},
-			{"title": "Menor custo ou mais rápida", "text": "Menor custo rende mais PFLOPS por dólar. Mais rápida entrega mais por unidade, o que pesa quando a cota é curta. O pedido ao lado mostra a conta fechada antes de você assinar."}
+			{"title": "Menor custo ou mais rápida", "text": "Menor custo rende mais PFLOPS por dólar. Mais rápida entrega mais por unidade, o que pesa quando a cota é curta. O pedido mostra a conta fechada antes de você assinar, e a faixa tracejada no fluxo é o que ele acrescenta."}
 		]},
 		{"id": "Compute/contratos", "points": [
 			{"title": "Travar o preço", "text": "Um avulso vira contrato no preço de hoje com desconto. Vale a pena antes de uma crise de oferta; perde quando uma geração melhor está para sair."},
-			{"title": "Devolver", "text": "Avulso sai sem multa. Contrato com prazo cobra parte do que falta pagar e esfria a relação. O valor aparece antes de você confirmar."},
+			{"title": "Devolver", "text": "Avulso sai sem multa. Contrato com prazo cobra parte do que falta pagar e piora a relação. O valor aparece em vermelho antes de você confirmar."},
 			{"title": "Vencimento", "text": "Contrato vencido continua ativo como avulso, no preço do mês. Nada desliga, mas a conta sobe."}
 		]},
 		{"id": "Compute/fornecedoras", "points": [
@@ -62,13 +63,21 @@
 			{"title": "Tecnologia", "text": "Quem está na frente muda: data e desempenho de cada geração são diferentes em cada partida. Todo ano o armazenamento e o processamento também ficam melhores e mais baratos, cada empresa no seu ritmo."}
 		]},
 		{"id": "Compute/dados", "points": [
-			{"title": "Armazenamento", "text": "Os discos do lab guardam {cfg:suppliers.free_storage_btokens} bi de tokens de graça. O que você compra além disso é cobrado sozinho, no avulso. Um contrato cobre o volume por menos."},
+			{"title": "Armazenamento", "text": "Os discos do lab guardam {cfg:suppliers.free_storage_btokens} bi de tokens de graça. O que você compra além disso é cobrado sozinho, no preço cheio. Um contrato cobre o volume por menos."},
 			{"title": "Processamento", "text": "Todo mês, trata o volume contratado, começando pela fonte de pior qualidade. Dado barato e sujo mais tratamento pode sair melhor que licença cara, mas o risco de processo continua."},
-			{"title": "Quando encerrar", "text": "O contrato cobra o volume inteiro mesmo sem o que tratar. Olhe a coluna do que ainda pode melhorar antes de fechar por muito tempo."}
+			{"title": "Quando encerrar", "text": "O contrato cobra o volume inteiro mesmo sem o que tratar. Olhe o que ainda pode melhorar antes de fechar por muito tempo."}
+		]},
+		{"id": "Compute/compra", "points": [
+			{"title": "Comprar ou alugar", "text": "Comprar paga à vista {cfg:infra.purchase_months} meses de aluguel e depois só energia e manutenção. \"Empata com o aluguel em\" diz quando a conta vira. O hardware fica preso à geração comprada e perde valor com o tempo."},
+			{"title": "Entrega", "text": "Leva meses, mais para as gerações novas. Os racks já chegam montados, com a refrigeração que faltar."}
 		]},
 		{"id": "Compute/datacenter", "points": [
-			{"title": "Datacenter próprio", "text": "O prédio custa à vista e abre na hora. Depois você compra GPUs (preço de {cfg:infra.purchase_months} meses de aluguel) e paga só energia e manutenção. Comprar por aqui já põe os racks no lugar, com refrigeração; para escolher a planta, use Construir, aba Datacenter. A entrega leva meses, mais para as gerações novas. O hardware fica preso à geração comprada e deprecia em {cfg:infra.depreciation_years} anos."},
-			{"title": "Lugares", "text": "Cada foto é um lugar, e os números comparam com o campus. Fora dele a rede aguenta prédios maiores, mas há terreno, licença e equipe local. Longe dos clientes, a API recebe menos compute; o treino não perde nada. Visitar mostra o lugar no mapa."},
+			{"title": "Datacenter próprio", "text": "O prédio custa à vista e abre na hora. Depois você compra GPUs (preço de {cfg:infra.purchase_months} meses de aluguel) e paga só energia e manutenção. Comprar por aqui já põe os racks no lugar, com refrigeração; para escolher a planta, use Construir, aba Datacenter. A entrega leva meses, mais para as gerações novas. O hardware fica preso à geração comprada e deprecia em {cfg:infra.depreciation_years} anos."}
+		]},
+		{"id": "Compute/lugares", "points": [
+			{"title": "Lugares", "text": "Cada foto é um lugar, e os números comparam com o campus. Fora dele a rede aguenta prédios maiores, mas há terreno, licença e equipe local. Longe dos clientes, a API recebe menos compute; o treino não perde nada. Visitar mostra o lugar no mapa."}
+		]},
+		{"id": "Compute/energia", "points": [
 			{"title": "Energia e manutenção", "text": "O contrato de energia vale para todos os lugares, e cada um multiplica esse preço. O plano de manutenção muda quebras e prazo de conserto."}
 		]},
 		{"id": "Pesquisa", "points": [

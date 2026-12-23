@@ -215,7 +215,7 @@ static func _fornecedoras(sim: Simulation, out: Array) -> void:
 			_add(out, SUGESTAO, "Compute", "Processamento sem uso", "A %s já tratou tudo o que consegue. Encerre o contrato ou compre mais dados." % SupplierSystem.get_def(sim, c.supplier_id).name, "contratos")
 	var fora := SupplierSystem.storage_overflow(sim)
 	if fora > float(SupplierSystem.cfg(sim).free_storage_btokens):
-		_add(out, SUGESTAO, "Compute", "%s bi de dados no avulso" % UIKit.num(fora, 0), "Um contrato de armazenamento guarda o mesmo por menos.", "dados")
+		_add(out, SUGESTAO, "Compute", "%s bi de dados sem contrato" % UIKit.num(fora, 0), "Um contrato de armazenamento guarda o mesmo por menos.", "dados")
 
 
 ## Lab recém-aberto. Quem perdeu a equipe no meio da partida vê a lista normal.

@@ -69,6 +69,16 @@ static func inference_pflops(sim: Simulation) -> float:
 	return total_pflops(sim) * (1.0 - internal_share(sim)) * (1.0 - sim.state.training_share)
 
 
+## Para onde o compute iria com outra fatia de treino e com `extra` PFLOPS a mais.
+## É a conta que a tela mostra antes de o jogador soltar a divisão ou assinar.
+static func split(sim: Simulation, share: float, extra: float = 0.0) -> Dictionary:
+	var total := total_pflops(sim) + extra
+	var network := InfraSystem.owned_training_pflops(sim) - InfraSystem.owned_pflops(sim)
+	var free := 1.0 - internal_share(sim)
+	return {"total": total, "internal": total * internal_share(sim), "network": network * free * share,
+		"training": (total + network) * free * share, "inference": total * free * (1.0 - share)}
+
+
 static func monthly_cost(sim: Simulation) -> int:
 	var total := 0
 	for c in sim.state.clusters:

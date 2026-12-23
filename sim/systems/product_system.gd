@@ -63,9 +63,10 @@ static func reserved_tokens(sim: Simulation) -> float:
 	return total + ProjectSystem.reserved_tokens(sim)
 
 
-## Capacidade que sobra para a API depois de chat e contratos.
-static func api_capacity(sim: Simulation, model: Dictionary) -> float:
-	return maxf(0.0, MarketSystem.player_capacity(sim, model) - reserved_tokens(sim))
+## Capacidade que sobra para a API depois de chat e contratos, com a inferência de
+## hoje ou com `pflops`.
+static func api_capacity(sim: Simulation, model: Dictionary, pflops: float = -1.0) -> float:
+	return maxf(0.0, MarketSystem.player_capacity(sim, model, pflops) - reserved_tokens(sim))
 
 
 ## Fração do pedido de chat e contratos que o compute atende (0 a 1).

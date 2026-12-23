@@ -20,7 +20,7 @@ const DEFAULT_ID := "claro"
 const REQUIRED := {
 	"colors": ["bg", "card", "card_hover", "border", "line", "title", "text", "muted", "accent", "good", "bad", "warn",
 		"button", "button_hover", "button_hover_border", "button_pressed", "on_pressed", "button_disabled",
-		"text_disabled", "input", "progress", "overlay"],
+		"text_disabled", "input", "progress", "overlay", "api"],
 	"labs": ["player", "helix", "vanta", "meridian", "kairo", "aegis", "sable"],
 	"levels": ["info", "success", "warning", "error", "rival"],
 	"tech": ["done", "researching", "available", "locked_prereq", "locked_year", "locked_branch", "locked_area",
