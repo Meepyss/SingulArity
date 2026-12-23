@@ -37,7 +37,8 @@ static func melhores(sim: Simulation) -> Dictionary:
 	return out
 
 
-## {modelo, aberto, primeiro, benchmarks: [{nome, nota, rival, rival_nome, venceu}],
+## {modelo, aberto, primeiro, benchmarks: [{nome, nota, rival, rival_id, rival_nome, venceu}],
+##  ranking: [{lab_id, lab, nota}] dos rivais, do melhor ao pior,
 ##  posicao, labs, recorde, recorde_seu, marcos: [def], manchetes: [{tone, text}],
 ##  reacoes: [{lab_id, lab, humor, texto, data}], holofote, reputacao: {eixo: delta}}
 static func relatorio(sim: Simulation, model_id: String, antes_de: Dictionary, aberto: bool) -> Dictionary:
@@ -58,6 +59,7 @@ static func relatorio(sim: Simulation, model_id: String, antes_de: Dictionary, a
 		"aberto": aberto,
 		"primeiro": int(antes_de.lancados) == 0,
 		"benchmarks": _benchmarks(sim, model_id),
+		"ranking": _ranking(rivais),
 		"posicao": na_frente + 1,
 		"labs": rivais.size() + 1,
 		"recorde": recorde_seu and na_frente == 0 and not rivais.is_empty(),
@@ -77,6 +79,12 @@ static func _reputacao(sim: Simulation) -> Dictionary:
 	return out
 
 
+static func _ranking(rivais: Dictionary) -> Array:
+	var out := rivais.values().map(func(e): return {"lab_id": e.lab_id, "lab": e.lab_name, "nota": float(e.capability)})
+	out.sort_custom(func(a, b): return a.nota > b.nota if a.nota != b.nota else a.lab_id < b.lab_id)
+	return out
+
+
 ## Nota do modelo em cada teste do ano, contra a melhor nota de um rival nele.
 static func _benchmarks(sim: Simulation, model_id: String) -> Array:
 	var seu: Dictionary = sim.state.find_by_id(sim.state.leaderboard, model_id)
@@ -85,6 +93,7 @@ static func _benchmarks(sim: Simulation, model_id: String) -> Array:
 		var nota := MarketSystem.benchmark_score(b, seu)
 		var melhor := -1.0
 		var de := ""
+		var de_id := ""
 		for e in sim.state.leaderboard:
 			if e.lab_id == PLAYER:
 				continue
@@ -92,7 +101,8 @@ static func _benchmarks(sim: Simulation, model_id: String) -> Array:
 			if v > melhor:
 				melhor = v
 				de = e.lab_name
-		out.append({"nome": b.name, "nota": nota, "rival": melhor, "rival_nome": de, "venceu": nota > melhor})
+				de_id = e.lab_id
+		out.append({"nome": b.name, "nota": nota, "rival": melhor, "rival_id": de_id, "rival_nome": de, "venceu": nota > melhor})
 	return out
 
 

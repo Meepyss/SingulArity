@@ -107,8 +107,13 @@ func _process(_delta: float) -> bool:
 		_abrir_lancamento(gs.sim)
 	if _frames == 37:
 		_main._overlay.avancar()
+		if _main._overlay.pronto or _main._overlay._passos.is_empty():
+			_fail("Avançar pulou mais que um ato do lançamento")
+		_main._overlay.pular()
 	if _frames == 38:
 		_check_lancamento(gs.sim)
+	if _frames == 40 and root.disable_3d:  # a cena só sai da árvore no fim do quadro
+		_fail("O campus continuou desligado depois do lançamento")
 	if _frames >= 42 and _frames % 6 == 0:
 		var total: int = _main.PANELS.size()
 		if _tab < total:
@@ -307,7 +312,7 @@ func _abrir_lancamento(sim: Simulation) -> void:
 	var erro := sim.launch_model("smoke_model")
 	if erro != "":
 		_fail("O modelo de teste não foi lançado: %s" % erro)
-	if _main._overlay == null or _main.campus._palco == null or _main._barra.visible:
+	if _main._overlay == null or _main._barra.visible:
 		_fail("Lançar um modelo não abriu o dia do lançamento")
 
 
@@ -317,19 +322,21 @@ func _check_lancamento(sim: Simulation) -> void:
 	var cena: Control = _main._overlay
 	if not cena.pronto:
 		_fail("Pular o dia do lançamento não chegou ao balanço")
-	var alto: float = cena.get_child(0).get_combined_minimum_size().y
-	if alto > 900 / float(Preferencias.ESCALAS.max()):
-		_fail("O balanço do lançamento não cabe na interface maior: %d px" % alto)
+	if cena._fundo.abertura < 1.0 or cena._fundo.raios > 0.0:
+		_fail("Pular o lançamento deixou a animação do fundo pela metade")
+	var area: Vector2 = cena._palco.size
+	if area.x > 1600 / float(Preferencias.ESCALAS.max()) or area.y > 900 / float(Preferencias.ESCALAS.max()):
+		_fail("O dia do lançamento não cabe na interface maior: %s" % area)
+	for no in cena._pagina.get_children():
+		if not no.is_queued_for_deletion() and not Rect2(Vector2.ZERO, area).grow(4.0).encloses(Rect2(no.position, no.size)):
+			_fail("Balanço do lançamento: %s sai da página (%s, %s)" % [no, no.position, no.size])
 	cena.avancar()
-	if _main._overlay != null or _main.campus._palco != null or not _main._barra.visible:
+	if _main._overlay != null or not _main._barra.visible:
 		_fail("Fechar o dia do lançamento não devolveu o campus")
 	if _main._painel_aberto() != "":
 		_fail("Voltar ao campus deixou a aba %s aberta" % _main._painel_aberto())
 	if not sim.clock.paused:
 		_fail("O relógio estava parado e andou depois do lançamento")
-	for id in _main.campus._gente:
-		if _main.campus._gente[id].fazer == "lancamento":
-			_fail("%s continuou na plateia depois do lançamento" % id)
 
 
 func _click(pos: Vector2) -> void:

@@ -1591,49 +1591,6 @@ def base_escultura():
     caixa((1.3, 1.3, 0.24), (0, 0, 0.28), "parede_topo", 0.03)
 
 
-# --- Dia do lançamento ---------------------------------------------------------
-
-def palco():
-    """Palco com telão. O nome do modelo entra no telão pelo jogo (Label3D)."""
-    caixa((7.0, 3.4, 0.42), (0, 0, 0.21), "equipamento", 0.04, sem=("z-",))
-    tampo(6.8, 3.2, (0, 0, 0.424), "piso")
-    placa(6.7, 0.24, (0, -1.704, 0.21), "marca")
-    for lado in (-1, 1):  # degraus
-        caixa((0.45, 1.2, 0.28), (lado * 3.7, 0.4, 0.14), "metal", sem=("z-",))
-        caixa((0.45, 1.2, 0.14), (lado * 4.1, 0.4, 0.07), "metal", sem=("z-",))
-    # telão
-    for x in (-1.9, 1.9):
-        caixa((0.12, 0.12, 0.7), (x, 1.35, 0.75), "metal", sem=("z-", "z+"))
-    caixa((5.0, 0.16, 2.5), (0, 1.35, 2.3), "equipamento", 0.05)
-    placa(4.7, 2.2, (0, 1.265, 2.3), "tela")
-    # refletores na barra de cima, virados para o palco
-    caixa((5.6, 0.07, 0.07), (0, 1.1, 3.72), "metal")
-    for x in (-1.7, 1.7):
-        caixa((0.06, 0.3, 0.06), (x, 1.24, 3.6), "metal")
-    for x in (-2.4, -0.8, 0.8, 2.4):
-        a, b = Vector((x, 1.12, 3.62)), Vector((x, 0.92, 3.42))
-        tubo([(a, 0), (a, 0.08), (b, 0.13)], "equipamento", 8)
-        tubo([(b, 0.11), (b + (b - a) * 0.02, 0)], "tela", 8)
-    # caixas de som
-    for x in (-3.05, 3.05):
-        caixa((0.62, 0.55, 1.5), (x, 1.2, 1.17), "servidor", 0.03, sem=("z-",))
-        for z, r in ((0.85, 0.22), (1.35, 0.22), (1.72, 0.1)):
-            tubo([((x, 0.915, z), r), ((x, 0.905, z), 0)], "equipamento", 10)
-    # púlpito com microfone
-    caixa((0.62, 0.42, 0.72), (-2.0, -0.75, 0.78), "madeira", 0.03, sem=("z-",))
-    caixa((0.74, 0.52, 0.06), (-2.0, -0.75, 1.17), "parede_topo", 0.015)
-    placa(0.4, 0.4, (-2.0, -0.966, 0.8), "marca")
-    tubo([((-2.0, -0.85, 1.2), 0.012), ((-2.0, -0.72, 1.38), 0.012)], "metal", 5)
-    esfera(0.04, (-2.0, -0.7, 1.41), "equipamento", 6, 4)
-
-
-def confete():
-    """Um papelzinho. A cor é a da roupa, que muda por cópia; dá para ver dos dois lados."""
-    x, z = 0.075, 0.05
-    v = [(-x, 0, -z), (x, 0, -z), (x, 0, z), (-x, 0, z)]
-    malha(v + v, [(0, 1, 2, 3), (7, 6, 5, 4)], "roupa", False)
-
-
 PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          rosto_redondo, rosto_oval, rosto_quadrado, rosto_fino,
          cabelo_curto, cabelo_coque, cabelo_longo, cabelo_raspado, cabelo_cacheado, cabelo_rabo, cabelo_topete, cabelo_franja, roupa_blazer, roupa_moletom, roupa_colete, barba,
@@ -1645,7 +1602,7 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          tapete, piso_carpete, celula_ok, celula_ruim, trofeu_equipe, trofeu_modelo, trofeu_receita, trofeu_gpu, trofeu_produto,
          trofeu_lider, sino, trofeu_paper, trofeu_globo, trofeu_foguete, trofeu_robo, trofeu_escudo, trofeu_garagem,
          emblema_nucleo, emblema_camadas, emblema_prisma, emblema_orbita, emblema_chip, emblema_broto,
-         letreiro, base_escultura, palco, confete]
+         letreiro, base_escultura]
 
 
 def main():

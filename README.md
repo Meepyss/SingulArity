@@ -60,7 +60,6 @@ mundo3d/             O campus 3D, que é a tela do jogo (só lê a simulação)
   planta_campus.gd   O que fica onde, calculado do estado; testável sem cena
   campus.gd          Desenha a planta, move as pessoas e resolve cliques
   rotina.gd          Agenda de cada pessoa: chegada, pausas, refeição e saída
-  palco.gd           Palco do dia do lançamento: telão, plateia e confete
   ceu.gd             Sol, lua e luz ambiente conforme a hora
   camera_campus.gd   Câmera: andar, aproximar, girar e enquadrar
 ui/                  Interface por cima do campus, montada em código
@@ -83,7 +82,7 @@ ui/                  Interface por cima do campus, montada em código
   conquistas.gd      Cartões de conquista da aba e do menu; aviso_conquista.gd é o aviso na tela
   preferencias.gd    Tamanho da interface, tela cheia, volume e cena do lançamento, em user://interface.cfg (fora do save)
   panels/            Uma aba por arquivo, aberta em janela (Painel, Pessoas, Compute, Pesquisa...)
-  widgets/           LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio, TelaVertices (desenho da logo por vértices), LogoLab (logo dos labs) e BlockBar
+  widgets/           Peças do lançamento (FundoLancamento, PistaTeste, LetreiroAnimado, Jornal, Confete), LineChart (gráfico de linhas), TechTreeView (rede de técnicas), Neuronio, TelaVertices (desenho da logo por vértices), LogoLab (logo dos labs) e BlockBar
   temas/             Tokens do estilo visual em JSON (cores, fontes, formas)
   fontes/            Barlow e IBM Plex Mono (licença OFL)
   theme_tokens.gd    Lê e valida os tokens
@@ -536,18 +535,29 @@ Com menos modelos, cada lançamento pesa mais, e o holofote cai entre um e outro
 
 ### Dia do lançamento
 
-![Palco no gramado, com a equipe comemorando o recorde e o veredito ao lado](docs/img/dia-do-lancamento.png)
+![Veredito de um lançamento com recorde: logo do lab, raios e confete](docs/img/dia-do-lancamento.png)
 
-Lançar um modelo pela primeira vez para o relógio e abre uma cena no campus: a equipe vai ao palco, os benchmarks aparecem um a um contra o melhor rival, vem o veredito e, por fim, a imprensa, as reações de até três rivais e o que mudou. Trocar o modelo da API por um já lançado não abre a cena.
+Lançar um modelo pela primeira vez para o relógio e abre uma cena em tela cheia, só de interface (`DiaLancamento`). Trocar o modelo da API por um já lançado não abre a cena.
+
+| Ato | O que se mexe |
+|---|---|
+| Abertura | O papel se abre em círculo sobre o campus, a rede neural liga da esquerda para a direita, a logo salta e o nome do modelo cai letra por letra |
+| Testes | Cada benchmark é uma corrida: a logo do lab corre até a nota e, se passa a do melhor rival, ela tomba |
+| Ranking | O modelo entra por baixo e troca de lugar com cada rival que passou. Se não passou nenhum, tenta e volta |
+| Veredito | Letras caindo e uma onda; em recorde, estreia ou marco, também raios, confete e fanfarra |
+| Balanço | O jornal chega girando, os rivais digitam e respondem, e os números sobem |
 
 - **A cena não muda regra nenhuma.** `ModelSystem.launch` aplica os efeitos como antes. `LaunchSystem` tira uma foto do estado antes, compara depois e devolve um relatório, que sai no sinal `Simulation.launched`. Por isso o bot, o save e o balanceamento ficaram iguais.
+- **É uma lista de passos com hora marcada.** Clique, Espaço ou Enter vão para o próximo ato; "Pular" ou Esc vão para o balanço. Pular roda os passos que faltam com as animações já no fim (`Tween.custom_step`), então o balanço é sempre o mesmo.
+- **Duração:** cerca de 18 segundos em recorde, estreia e marco, e 12 nos outros, que correm 1,5 vez mais rápido.
+- **O 3D para enquanto a cena cobre a tela** (`Viewport.disable_3d`), e volta na saída.
 - **As falas dos rivais** estão em `data/rivals/reacoes_lancamento.json`, por arquétipo e por humor: `antecipa` (o rival adiantou o próximo modelo por causa do seu), `passou` e `frente`. A data que aparece embaixo da fala é a real.
-- **Duração:** perto de 10 segundos no primeiro modelo, em recorde e em marco; os outros passam 1,6 vez mais rápido. Espaço, Enter, Esc ou clique pulam para o balanço.
 - **Preferências:** no menu, em Configurações, ficam o volume e a chave que troca a cena por um aviso curto.
 
 | Escolha | Ganha | Paga |
 |---|---|---|
-| Cena que para o relógio | O lançamento vira o ponto alto do ciclo | Interrompe quem joga rápido; por isso pula e desliga |
+| Cena na interface, sem palco no campus | Animação livre, sem peça 3D nem câmera; cabe em qualquer campus | A equipe não aparece comemorando |
+| Cena que para o relógio | O lançamento vira o ponto alto do ciclo | Interrompe quem joga rápido; por isso pula por ato, pula tudo e desliga |
 | Relatório só de leitura | Balanceamento e saves intactos | A cena não traz decisão nova além do atalho para o preço |
 | Falas em JSON, por arquétipo | Texto novo sem mexer em código | Com cerca de 15 lançamentos por partida, elas se repetem |
 | Sons gerados por script | Sem licença de terceiros, ajustáveis no código | Timbre mais simples que o de um som gravado |

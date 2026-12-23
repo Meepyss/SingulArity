@@ -11,7 +11,6 @@ const ZOOM_MIN := 7.0
 const ZOOM_MAX := 60.0
 const VELOCIDADE := 14.0
 const PASSO_ZOOM := 1.12
-const RAPIDEZ_FOCO := 5.0
 
 var camera: Camera3D
 var giro := 45.0
@@ -20,8 +19,6 @@ var limites := Rect2(-10, -10, 40, 40)
 var mexida := false
 
 var _zoom := 18.0
-var _antes_do_foco := {}   # como a câmera estava; vazio = sem foco
-var _foco := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -42,9 +39,6 @@ func _process(delta: float) -> void:
 	var peso := minf(1.0, delta * 12.0)
 	rotation.y = lerp_angle(rotation.y, deg_to_rad(giro), peso)
 	camera.size = lerpf(camera.size, _zoom, peso)
-	if not _antes_do_foco.is_empty():
-		position = position.lerp(_foco, minf(1.0, delta * RAPIDEZ_FOCO))
-		return
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return
 	var d := Vector2(
@@ -92,30 +86,6 @@ func enquadrar(area: Rect2, livre: Rect2) -> void:
 	var c := area.get_center() + direita * desvio.x + fundo * desvio.y / sin(deg_to_rad(-INCLINACAO))
 	position = Vector3(c.x, 0, c.y)
 	mexida = false
-
-
-## Leva a câmera até um ponto e a prende lá. O ponto fica no meio de `livre`, a
-## parte da tela sem painéis. `altura` são os metros que cabem na vertical.
-func focar(ponto: Vector3, altura: float, livre: Rect2) -> void:
-	if _antes_do_foco.is_empty():
-		_antes_do_foco = {"position": position, "zoom": _zoom, "mexida": mexida}
-	_zoom = altura
-	var tela := get_viewport().get_visible_rect().size
-	var desvio := (tela / 2.0 - livre.get_center()) * altura / tela.y
-	var g := deg_to_rad(giro)
-	_foco = ponto + Vector3(cos(g), 0, -sin(g)) * desvio.x + Vector3(sin(g), 0, cos(g)) * desvio.y / sin(deg_to_rad(-INCLINACAO))
-	mexida = true
-
-
-## Volta para onde o jogador estava olhando.
-func soltar_foco() -> void:
-	if _antes_do_foco.is_empty():
-		return
-	position = _antes_do_foco.position
-	_zoom = _antes_do_foco.zoom
-	mexida = _antes_do_foco.mexida
-	camera.size = _zoom
-	_antes_do_foco = {}
 
 
 func ponto_no_chao(tela: Vector2) -> Vector3:

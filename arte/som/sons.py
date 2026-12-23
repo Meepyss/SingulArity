@@ -92,6 +92,28 @@ def carta():
     return ruido(0.12, 700, 4500) * np.exp(-38 * t) + 0.5 * np.sin(2 * np.pi * 300 * t) * np.exp(-45 * t)
 
 
+def batida():
+    """Logo, título ou jornal que chega: grave curto, com um estalo macio."""
+    t = tempo(0.5)
+    f = 58 + 70 * np.exp(-28 * t)
+    y = np.sin(2 * np.pi * np.cumsum(f) / TAXA) * np.exp(-9 * t)
+    return somar(0.5, (0, y, 1.0), (0, ruido(0.08, 300, 2200) * np.exp(-60 * tempo(0.08)), 0.35))
+
+
+def giro():
+    """Papel girando: sopros curtos que aceleram."""
+    y = np.zeros(int(TAXA * 0.75))
+    quando, passo = 0.0, 0.16
+    while quando < 0.6:
+        n = tempo(0.13)
+        sopro = ruido(0.13, 600, 3800) * np.sin(np.pi * n / 0.13) ** 2
+        i = int(TAXA * quando)
+        y[i:i + len(sopro)] += sopro[:len(y) - i] * (0.4 + quando)
+        quando += passo
+        passo *= 0.82
+    return y
+
+
 def palmas():
     """Umas trinta pessoas: cada palma é um estalo de ruído, com ritmo próprio."""
     seg = 2.6
@@ -122,7 +144,7 @@ def fanfarra():
 
 
 # Som e volume de pico, em dBFS: o que toca várias vezes seguidas fica mais baixo.
-SONS = {abertura: -9, nota: -7, nota_baixa: -9, carta: -14, palmas: -9, acorde: -6, fanfarra: -3}
+SONS = {abertura: -9, nota: -7, nota_baixa: -9, carta: -14, palmas: -9, acorde: -6, fanfarra: -3, batida: -8, giro: -14}
 
 
 def main():

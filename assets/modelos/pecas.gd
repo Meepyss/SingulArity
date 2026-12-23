@@ -29,7 +29,6 @@ const LIMITES := {
 	"trofeu_paper": 250, "trofeu_globo": 600, "trofeu_foguete": 400, "trofeu_robo": 450, "trofeu_escudo": 250, "trofeu_garagem": 300,
 	"emblema_nucleo": 500, "emblema_camadas": 500, "emblema_prisma": 500, "emblema_orbita": 500, "emblema_chip": 500, "emblema_broto": 500,
 	"letreiro": 400, "base_escultura": 100, "celula_ok": 2, "celula_ruim": 2,
-	"palco": 650, "confete": 4,
 }
 const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo", "cabelo_raspado", "cabelo_cacheado", "cabelo_rabo", "cabelo_topete", "cabelo_franja"]
 const ROSTOS := ["rosto_redondo", "rosto_oval", "rosto_quadrado", "rosto_fino"]
@@ -37,7 +36,7 @@ const UM_DE_OCULOS_A_CADA := 5
 const EQUIPES := {"research": 0, "training": 1, "product": 2, "": 3, "safety": 8}
 enum Luz { APAGADA, LIGADA, FALHA }
 ## O que o corpo está fazendo; o shader mexe braços e pernas (ver peca.gdshader).
-enum Gesto { PARADO, ANDAR, CANECA, DIGITAR, COMER, JOGAR, COMEMORAR }
+enum Gesto { PARADO, ANDAR, CANECA, DIGITAR, COMER, JOGAR }
 
 static var _malhas := {}
 

@@ -52,6 +52,10 @@ func test_recorde_marco_e_rivais() -> void:
 	assert_true(r.recorde)
 	assert_eq(r.posicao, 1)
 	assert_true(r.benchmarks.all(func(b): return b.venceu))
+	assert_eq(r.ranking.size(), r.labs - 1)
+	assert_false(r.ranking.any(func(l): return l.lab_id == "player"))
+	for i in range(1, r.ranking.size()):
+		assert_true(r.ranking[i - 1].nota >= r.ranking[i].nota, "ranking fora de ordem")
 	assert_true(r.marcos.any(func(m): return m.id == "conversa_util"), str(r.marcos))
 	assert_false(r.reacoes.is_empty())
 	assert_true(r.reacoes.size() <= LaunchSystem.REACOES_MAX)

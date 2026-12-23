@@ -132,6 +132,17 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 | Placa, guindaste, prédio com racks | Terreno livre, obra e datacenter pronto. Racks seguem a energia em uso, não a contagem de GPUs |
 | LEDs vermelhos nos racks | API fora do ar |
 
+## Animação de comemoração
+
+Vale para o dia do lançamento e para o próximo momento grande que ganhar cena.
+
+- **Entrada passa do ponto e assenta** (`TRANS_BACK`), número sobe desacelerando, página velha sai pelo lado. Nada treme a tela.
+- **A festa é proporcional.** Raios, confete e fanfarra só em recorde, estreia ou marco. Resultado comum tem letreiro e uma onda; o último lugar tem um tropeço, sem deboche.
+- **O âmbar da rede e dos raios é máquina ligada:** o modelo novo acendendo. O verde continua só para teste vencido e recorde.
+- **O meio da tela fica sem rede** (`CLAREIRA`), porque é onde está o texto.
+- **Sem clarão:** nada pisca a tela inteira, por causa de quem tem fotossensibilidade.
+- **Toda animação aceita ser cortada** e termina no mesmo lugar. Use `_anima()`, não `create_tween()` solto.
+
 ## Som
 
 A fonte é [`arte/som/sons.py`](../arte/som/sons.py), que gera os WAV de `assets/sons/` com numpy (`python3 arte/som/sons.py`). `Sons.tocar(nome)` toca um efeito.
@@ -220,12 +231,10 @@ godot --headless --import
 | Módulos de parede, coluna e piso (1 m) | 4 a 46 |
 | Quadro / aviso grave / aviso de atenção | 62 / 16 / 336 |
 | Antena / guindaste / placa de terreno | 478 / 472 / 88 |
-| Palco do lançamento / confete | 542 / 4 |
 | Chão (gramado, caminho, obra) | 2 |
 | Troféus: paper / globo / foguete | 158 / 558 / 368 |
 | Troféus: robô / escudo / garagem | 430 / 214 / 238 |
 
-- **Palco do lançamento** (`palco`): o telão, a logo e as pessoas são postos pelo jogo (`Palco`), e ele fica sempre de frente para a câmera, com luz de 11h vinda de trás dela. A praça à frente do prédio não recebe árvore. O gesto `COMEMORAR` é só do lançamento.
 - **Um material para tudo.** Cada face aponta para um quadradinho de `paleta.png`, e `peca.gdshader` troca equipe, pele, cabelo e luzes por instância. Assim todas as cópias de uma peça saem numa chamada de desenho.
 - **Membros que se mexem.** O segundo UV da malha marca braços e pernas (U = 0,125 e 0,25 pernas, 0,375 e 0,5 braços, x negativo primeiro; V = quanto a junta do meio dobra) e o shader gira cada um conforme `Pecas.Gesto`. Malha sem a marca fica parada.
 - **No código**, use `Pecas.varias("rack", posicoes, dados)`, com `Pecas.variacao(equipe, pele, cabelo, luz)` para cada cópia. O cabelo é uma peça à parte, na mesma posição do avatar. Roupa, barba e acessório do fundador seguem a mesma regra (`Pecas.do_fundador`).

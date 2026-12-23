@@ -773,7 +773,7 @@ func _on_launched(relatorio: Dictionary) -> void:
 	_toast.visible = false
 	_overlay_closable = false
 	_resume_after = andando
-	var cena := DiaLancamento.new(relatorio, campus)
+	var cena := DiaLancamento.new(relatorio)
 	cena.terminou.connect(func(aba):
 		_dismiss_overlay()
 		if aba != "":
@@ -971,8 +971,6 @@ func _open_overlay(width: float = 760, closable: bool = false) -> VBoxContainer:
 func _close_overlay() -> void:
 	if _overlay != null and is_instance_valid(_overlay):
 		var sem_hud := _overlay is MenuInicial or _overlay is DiaLancamento
-		if _overlay is DiaLancamento:
-			campus.descer_palco()
 		_overlay.queue_free()
 		_overlay = null
 		if sem_hud:

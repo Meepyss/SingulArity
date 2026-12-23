@@ -315,7 +315,7 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 
 Pedido do Rodrigo em 22/12/2026, a partir da análise do que falta para o jogo prender mais. Medido com o bot em 18 partidas até 2030: nenhum mês no vermelho, 42 decisões de calendário vindas de só 5 eventos, e lançar um modelo era só um botão. A ordem abaixo é a de entrega.
 
-- [x] **1. Dia do lançamento:** cena no campus com a equipe reunida, benchmarks revelados um a um, reação da imprensa e dos rivais, balanço do que mudou e os primeiros sons do jogo. Curta e pulável, porque são uns 15 lançamentos por partida
+- [x] **1. Dia do lançamento:** cena animada na interface, com benchmarks em corrida, subida no ranking, reação da imprensa e dos rivais, balanço do que mudou e os primeiros sons do jogo. Curta e pulável, porque são uns 15 lançamentos por partida
 - [ ] **2. Dinheiro que aperta:** apostas grandes que comprometem o caixa e rivais que tomam clientes. Pede rodada de balanceamento com o bot, antes e depois. Antes de mexer, fazer o teste de usabilidade com 3 a 5 pessoas (Fase 3)
 - [ ] **3. Histórias inesperadas:** 30 a 40 eventos sorteados, com consequência meses depois e ligados às pessoas do lab. O jogador precisa ver a causa, para a sorte não parecer injusta
 - [ ] **4. Rival pessoal:** um lab que provoca, copia e disputa os marcos com o jogador, com limite de aparições para não cansar

@@ -15,10 +15,6 @@ const PRESSA := 0.5                # caminho que comeria mais que isto da ativid
 const PASSADA := 1.25              # metros por ciclo de duas pernas
 const LUZ_SUAVE := 1.5             # quão depressa as lâmpadas acendem e apagam
 const CONVERSA := 0.35             # parte das pausas que é na mesa de um colega
-const PULOS := 6.0
-const ALTURA_PULO := 0.14
-const GIRO_INICIAL := 45.0         # o da câmera ao abrir: a luz do palco foi escolhida nele
-const HORA_DO_PALCO := 11.0        # a festa é sempre de dia, mesmo se o clique foi à noite
 const ALTURA_AVISO := 2.0
 const ALTURA_CABECA := 1.75
 const RAIO_CLIQUE := 0.6
@@ -50,8 +46,6 @@ var _ceu: Ceu
 var _tempo := 0.0                  # segundos de gesto; para na pausa
 var _lampadas := 0.0
 var _agora := -1.0                 # tempo visível do quadro anterior
-var _palco: Palco                  # só durante o dia do lançamento
-var _festa := 0.0                  # segundos que faltam de comemoração
 
 
 func _ready() -> void:
@@ -79,7 +73,6 @@ func _ready() -> void:
 
 ## Partida nova ou carregada: todo mundo já aparece no lugar.
 func reiniciar() -> void:
-	_tirar_palco()
 	soltar()
 	_surgindo.clear()
 	_gente.clear()
@@ -93,8 +86,8 @@ func reiniciar() -> void:
 
 ## Refaz o que mudou no estado. Barato quando nada mudou.
 func atualizar() -> void:
-	if not GameState.has_game() or _palco != null:
-		return  # quem encerra o lançamento atualiza tudo
+	if not GameState.has_game():
+		return
 	var primeira := _gente.is_empty()
 	var antes := {}
 	for m in planta.get("moveis", []):
@@ -385,8 +378,6 @@ func _posicionar(g: Dictionary) -> void:
 	else:
 		gesto = g.alvo.gesto
 	var pulo := absf(sin(fase * TAU)) * -0.02 if andando else 0.0
-	if gesto == Pecas.Gesto.COMEMORAR:
-		pulo = absf(sin(_tempo * PULOS + fase * TAU)) * ALTURA_PULO
 	var t := Transform3D(Basis(Vector3.UP, deg_to_rad(g.giro)), g.pos + Vector3(0, pulo, 0))
 	var dados := Pecas.com_gesto(g.cor, gesto, fase)
 	var aqui: bool = not g.longe
@@ -445,21 +436,20 @@ func _process(delta: float) -> void:
 		return
 	# Com o relógio parado, quem já saiu do lugar termina o caminho: contratar na
 	# pausa precisa mostrar a pessoa indo para a mesa.
-	if _palco == null and GameState.sim.clock.visible_time() != _agora:
+	if GameState.sim.clock.visible_time() != _agora:
 		_seguir_agendas()
-	if _palco != null or not GameClock.is_paused():
+	if not GameClock.is_paused():
 		_tempo += delta
 	var falta := _velocidade() * delta
 	for id in _gente:
 		_mover(_gente[id], falta)
-	_comemorando(delta)
 	_iluminar(delta)
 	# Aviso com tamanho constante na tela e de frente para a câmera.
 	var frente := Basis(Vector3.UP, camera.camera.global_rotation.y)
 	var escala := camera.camera.size / 17.0
 	for a in _avisos:
 		var g: Dictionary = _gente[a.id]
-		var pos: Vector3 = FORA if g.longe or _palco != null else g.pos + Vector3(0, ALTURA_AVISO + 0.25 * (escala - 1.0), 0)
+		var pos: Vector3 = FORA if g.longe else g.pos + Vector3(0, ALTURA_AVISO + 0.25 * (escala - 1.0), 0)
 		_malhas[a.peca].set_instance_transform(a.indice, Transform3D(frente.scaled(Vector3.ONE * escala), pos))
 	_animar_moveis(delta)
 	_atualizar_previa()
@@ -492,102 +482,11 @@ func _mover(g: Dictionary, falta: float) -> void:
 ## delta < 0 vai direto, sem transição.
 func _iluminar(delta: float) -> void:
 	var relogio := GameState.sim.clock
-	_ceu.atualizar(relogio.hour() if _palco == null else HORA_DO_PALCO, relogio.day_seconds / relogio.speeds[relogio.speed_index], delta)
+	_ceu.atualizar(relogio.hour(), relogio.day_seconds / relogio.speeds[relogio.speed_index], delta)
 	var alguem: bool = _gente.values().any(func(g): return not g.longe and _dentro(g.pos))
 	var alvo := _ceu.noite if alguem else 0.0
 	_lampadas = alvo if delta < 0.0 else lerpf(_lampadas, alvo, minf(1.0, delta * LUZ_SUAVE))
 	Pecas.ambiente(_tempo, planta.escritorio.grow(0.05), _lampadas)  # pega a face de dentro das paredes
-
-
-# --- Dia do lançamento ------------------------------------------------------------
-
-## Sobe o palco na praça e chama a equipe. Quem vai para o palco é o fundador;
-## candidatos não participam. `livre` é a parte da tela sem painel.
-func subir_palco(modelo: String, livre: Rect2) -> void:
-	_tirar_palco()
-	soltar()
-	_palco = Palco.new(modelo, PlantaCampus.emblema(GameState.sim))
-	_palco.position = planta.praca
-	_palco.rotation.y = deg_to_rad(camera.giro)  # de frente para a câmera, em qualquer giro
-	add_child(_palco)
-	_ceu.giro = camera.giro - GIRO_INICIAL
-	var n := 0
-	for id in _gente:
-		var g: Dictionary = _gente[id]
-		if g.info.candidato:
-			continue
-		g.fazer = "lancamento"
-		var lugar := Palco.PULPITO if id == PlantaCampus.FUNDADOR else Palco.lugar_na_plateia(n)
-		g.longe = id != PlantaCampus.FUNDADOR and n >= Palco.PLATEIA_MAX
-		g.alvo = {"lugar": _palco.transform * lugar, "giro": camera.giro + (0.0 if id == PlantaCampus.FUNDADOR else 180.0),
-			"sentado": false, "gesto": Pecas.Gesto.PARADO}
-		g.giro = g.alvo.giro
-		g.pos = g.alvo.lugar
-		g.rota = []
-		if id != PlantaCampus.FUNDADOR:
-			n += 1
-			g.pos = _palco.transform * (lugar + Palco.CHEGADA)
-			g.rota = [g.alvo.lugar]
-		if g.longe:
-			g.rota = []
-		_posicionar(g)
-	camera.focar(_palco.transform * Palco.OLHAR, Palco.ALTURA_VISTA, livre)
-
-
-## `parte` (0 a 1) é quanta gente pula; `confete` só nas grandes.
-func comemorar(parte: float, segundos: float, confete: bool = false) -> void:
-	if _palco == null:
-		return
-	_festa = segundos
-	for id in _gente:
-		var g: Dictionary = _gente[id]
-		if g.fazer == "lancamento":
-			g.alvo.gesto = Pecas.Gesto.COMEMORAR if hash(id) % 100 < parte * 100.0 else Pecas.Gesto.PARADO
-	if confete:
-		_palco.soltar_confete()
-
-
-func telao(titulo: String, linha: String) -> void:
-	if _palco != null:
-		_palco.escrever(titulo, linha)
-
-
-## Desmonta o palco e devolve cada um ao que a agenda manda nesta hora.
-func descer_palco() -> void:
-	if _palco == null:
-		return
-	_tirar_palco()
-	atualizar()
-	for id in _gente:
-		_gente[id].fazer = ""
-		_gente[id].agenda = []
-	_seguir_agendas(true)
-	for id in _gente:
-		_posicionar(_gente[id])
-	_iluminar(-1.0)
-
-
-func _tirar_palco() -> void:
-	if _palco == null:
-		return
-	_palco.queue_free()
-	_palco = null
-	_festa = 0.0
-	_ceu.giro = 0.0
-	camera.soltar_foco()
-
-
-func _comemorando(delta: float) -> void:
-	if _palco == null or _festa <= 0.0:
-		return
-	_festa -= delta
-	for id in _gente:
-		var g: Dictionary = _gente[id]
-		if g.fazer != "lancamento" or g.longe or not g.rota.is_empty() or g.alvo.gesto != Pecas.Gesto.COMEMORAR:
-			continue
-		if _festa <= 0.0:
-			g.alvo.gesto = Pecas.Gesto.PARADO
-		_posicionar(g)
 
 
 # --- Construção -------------------------------------------------------------------
