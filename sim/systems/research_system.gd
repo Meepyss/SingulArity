@@ -260,7 +260,15 @@ static func _attempt(sim: Simulation, tech_id: String, cost: float) -> bool:
 		s.research_attempts[tech_id] = int(s.research_attempts.get(tech_id, 0)) + 1
 		sim.notify("Pesquisa de %s não deu certo desta vez. %d%% do progresso ficou; a próxima tentativa tem mais chance." % [t.name, int(100 * float(c.fail_keep))], "warning")
 		return false
-	var breakthrough := rng.randf() < breakthrough_chance(sim, tech_id)
+	complete(sim, tech_id, rng.randf() < breakthrough_chance(sim, tech_id))
+	return true
+
+
+## Técnica pronta: experiência da área, fila e avisos.
+static func complete(sim: Simulation, tech_id: String, breakthrough: bool) -> void:
+	var s := sim.state
+	var c := rcfg(sim)
+	var t := sim.data.get_item("tech", tech_id)
 	var area := str(t.get("category", ""))
 	var level_before := area_level(sim, area)
 	var xp := float(t.research_cost)
@@ -281,7 +289,6 @@ static func _attempt(sim: Simulation, tech_id: String, cost: float) -> bool:
 	if level_after > level_before:
 		# Com fila andando não há o que decidir agora: avisa sem parar o relógio.
 		sim.notify("%s chegou ao nível %d: técnicas mais profundas da área podem ser pesquisadas." % [area_name(sim, area), level_after], "success", current_target(sim) == "")
-	return true
 
 
 static func area_name(sim: Simulation, area: String) -> String:

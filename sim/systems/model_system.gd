@@ -48,7 +48,7 @@ static func estimate(sim: Simulation, spec: Dictionary) -> Dictionary:
 	var scores := scores_for(sim, size, float(spec.get("budget_mult", 1.0)), float(spec.get("alignment_share", 0.0)), all_techs, quality.capability, quality.safety_skill)
 	# Fase 2, só para o jogador: dados de treino e filosofia.
 	var data_factor := DataSystem.capability_factor(sim, float(size.params_b))
-	scores.capability = snappedf(scores.capability * data_factor, 0.1)
+	scores.capability = snappedf(scores.capability * data_factor * (1.0 + BetSystem.effect(sim, "capability_mult")), 0.1)
 	scores.safety = snappedf(clampf(scores.safety + DataSystem.safety_delta(sim) + IdentitySystem.modifier(sim, "safety") + TalentSystem.modifier(sim, "safety") + FounderSystem.bonus(sim, "safety") - AutomationSystem.error_points(sim, "training"), 0.0, 100.0), 0.1)
 	scores["data_factor"] = data_factor
 	# Foco (especialização): troca capacidade geral por vantagem em produtos.
@@ -382,6 +382,7 @@ static func launch(sim: Simulation, model_id: String, open_weights: bool = false
 			return err
 	m.launched = true
 	m.launch_date = sim.clock.date.to_iso()
+	BetSystem.on_launch(sim, m)
 	var previous_best := SpotlightSystem.best_capability(sim)
 	MarketSystem.publish(sim, m, sim.state.company_name)
 	sim.state.active_model_id = model_id

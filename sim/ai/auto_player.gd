@@ -10,11 +10,11 @@ extends RefCounted
 ##   agressivo: contrata e aluga mais, aposta em modelos grandes
 
 const STYLES := {
-	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1, "max_autonomy": 1, "stations": 0, "pact": true, "crisis": "", "review": 1.0, "supply_plan": "anual"},
-	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 4, "stations": 2, "pact": false, "crisis": "", "review": 1.0, "supply_plan": "anual"},
+	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1, "max_autonomy": 1, "stations": 0, "pact": true, "crisis": "", "review": 1.0, "supply_plan": "anual", "service": "dedicado", "bets": ["salto_de_pesquisa", "assistente_nacional"], "bet_cash_share": 0.25, "raid": ["cobrir", "deixar"], "raid_cash_share": 0.05},
+	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 4, "stations": 2, "pact": false, "crisis": "", "review": 1.0, "supply_plan": "anual", "service": "padrao", "bets": ["treino_recorde", "salto_de_pesquisa", "assistente_nacional"], "bet_cash_share": 0.4, "raid": ["cobrir", "baixar", "deixar"], "raid_cash_share": 0.1},
 	# Joga pelo final de código aberto: abre os pesos de tudo e não vende a maioria.
-	"aberto": {"philosophy": "codigo_aberto", "alignment": 0.15, "data_budget_share": 0.05, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 3, "stations": 2, "pact": false, "crisis": "", "review": 1.0, "supply_plan": "anual", "open": true, "ending": "aberto"},
-	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3, "max_autonomy": 4, "stations": 4, "pact": false, "crisis": "insistir", "review": 0.0, "supply_plan": "trienal"},
+	"aberto": {"philosophy": "codigo_aberto", "alignment": 0.15, "data_budget_share": 0.05, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 3, "stations": 2, "pact": false, "crisis": "", "review": 1.0, "supply_plan": "anual", "open": true, "ending": "aberto", "service": "padrao", "bets": ["salto_de_pesquisa", "treino_recorde"], "bet_cash_share": 0.35, "raid": ["cobrir", "deixar"], "raid_cash_share": 0.05},
+	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3, "max_autonomy": 4, "stations": 4, "pact": false, "crisis": "insistir", "review": 0.0, "supply_plan": "trienal", "service": "enxuto", "bets": ["treino_recorde", "tomada_de_mercado", "assistente_nacional"], "bet_cash_share": 0.7, "raid": ["baixar", "cobrir", "deixar"], "raid_cash_share": 0.1},
 }
 
 ## Fundador de cada estilo: origem, pontos, ordem de foco (o próximo entra quando
@@ -72,6 +72,8 @@ func act(sim: Simulation) -> void:
 	_manage_strategy(sim)
 	_manage_world(sim)
 	_manage_incidents(sim)
+	_manage_customers(sim)
+	_manage_bets(sim)
 	if style.has("ending") and EndingSystem.block_reason(sim, style.ending) == "":
 		sim.claim_ending(style.ending)
 	_manage_stories(sim)
@@ -105,6 +107,35 @@ func _manage_incidents(sim: Simulation) -> void:
 				continue
 			sim.respond_incident(p.key, r.id)
 			break
+
+
+## Clientes: o atendimento do estilo e a primeira resposta da lista que cabe.
+func _manage_customers(sim: Simulation) -> void:
+	sim.set_service_level(style.service)
+	for raid in sim.state.customers.raids.duplicate():
+		for choice in style.raid:
+			if choice == CustomerSystem.COVER and int(raid.cost) > sim.state.cash * float(style.raid_cash_share):
+				continue
+			if CustomerSystem.choice_blocked(sim, raid, choice) == "":
+				sim.respond_raid(raid.key, choice)
+				break
+
+
+## Apostas: a que o lab fez menos vezes entre as preferidas, se o total cabe na
+## parte do caixa que o estilo aceita prender. Desiste quando o caixa seca.
+func _manage_bets(sim: Simulation) -> void:
+	if not BetSystem.active(sim).is_empty():
+		var runway := FinanceSystem.runway_months(sim)
+		if runway >= 0.0 and runway < 2.0 and BetSystem.quit_fee(sim) < sim.state.cash:
+			sim.quit_bet()
+		return
+	var times := func(id): return sim.state.bets.log.filter(func(l): return l.bet_id == id).size()
+	var order: Array = style.bets.duplicate()
+	order.sort_custom(func(a, b): return [times.call(a), style.bets.find(a)] < [times.call(b), style.bets.find(b)])
+	for id in order:
+		if BetSystem.block_reason(sim, id) == "" and BetSystem.quote(sim, id).total <= (sim.state.cash - InfraSystem.committed(sim)) * float(style.bet_cash_share):
+			sim.start_bet(id)
+			return
 
 
 ## Histórias: não há escolha certa, então cada estilo cai numa diferente entre as

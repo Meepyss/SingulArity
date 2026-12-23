@@ -1,0 +1,68 @@
+{
+	"type": "bet",
+	"items": [
+		{
+			"id": "treino_recorde",
+			"name": "Treino recorde",
+			"order": 1,
+			"from_year": 2018,
+			"kind": "record",
+			"description": "O lab inteiro num modelo só. Ele precisa sair melhor que tudo o que os rivais têm no ar.",
+			"goal": "Lance um modelo mais capaz que todos os dos rivais antes do prazo.",
+			"gains": "Modelos que começam a treinar durante a aposta saem 8% mais capazes. Se der certo, mais holofote e um ano de clientes chegando mais fácil.",
+			"pays": "Treinar leva perto de 7 meses. Atrasou, o dinheiro foi embora.",
+			"months": 12,
+			"valuation_share": 0.10,
+			"during": {"capability_mult": 0.08},
+			"reward": {"spotlight": 12, "appeal": 0.35, "months": 12}
+		},
+		{
+			"id": "tomada_de_mercado",
+			"name": "Tomada de mercado",
+			"order": 2,
+			"from_year": 2018,
+			"kind": "share",
+			"description": "Propaganda, desconto e vendedor na porta de cada cliente dos rivais.",
+			"goal": "Termine com a fatia de mercado pelo menos 25% maior que a do começo.",
+			"gains": "A API atrai muito mais clientes durante a aposta. Se der certo, os rivais têm metade da chance de tirá-los de você por um ano.",
+			"pays": "Os clientes novos pedem compute. Sem GPU para atender, eles vão embora.",
+			"months": 6,
+			"valuation_share": 0.07,
+			"target_mult": 1.25,
+			"during": {"appeal": 0.7},
+			"reward": {"loyalty": 0.5, "months": 12}
+		},
+		{
+			"id": "salto_de_pesquisa",
+			"name": "Salto de pesquisa",
+			"order": 3,
+			"from_year": 2017,
+			"kind": "research",
+			"description": "Laboratório, consultores e meses de tentativa atrás da técnica mais difícil ao alcance.",
+			"goal": "Um sorteio no fim. A chance sobe com o nível da área da técnica.",
+			"gains": "Se der certo, a técnica mais cara que você já pode pesquisar sai pronta, com holofote.",
+			"pays": "Se falhar, sobra só parte do progresso.",
+			"months": 8,
+			"valuation_share": 0.06,
+			"during": {},
+			"reward": {"spotlight": 10}
+		},
+		{
+			"id": "assistente_nacional",
+			"name": "Assistente nacional",
+			"order": 4,
+			"from_year": 2020,
+			"kind": "contract",
+			"description": "Um governo quer um assistente para toda a população. O lab banca a construção e recebe depois.",
+			"goal": "No fim, a API no ar com segurança 45 e reputação com o governo em 45.",
+			"gains": "O governo devolve 1,7 vez o valor, em 24 parcelas.",
+			"pays": "É a aposta mais longa e com mais dinheiro parado. Um incidente no caminho pode derrubar a entrega.",
+			"months": 12,
+			"valuation_share": 0.12,
+			"min_safety": 45,
+			"min_government": 45,
+			"during": {},
+			"reward": {"income_mult": 1.7, "months": 24}
+		}
+	]
+}

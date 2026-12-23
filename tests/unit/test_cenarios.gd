@@ -204,16 +204,16 @@ func test_prazo_perdido_depois_do_ultimo_mes() -> void:
 	assert_false(sim.state.is_game_over())
 
 
-func test_dominio_pede_dois_anos_seguidos() -> void:
+func test_dominio_pede_um_ano_seguido() -> void:
 	var sim := _criar("livre")
-	_meses(sim, 23, {"market_share": 0.8})
+	_meses(sim, 11, {"market_share": 0.8})
 	assert_ne(sim.claim_ending("dominio"), "")
 	assert_false(sim.state.is_game_over())
 
 
 func test_dominio_com_confianca_e_certo() -> void:
 	var sim := _criar("livre")
-	_meses(sim, 24, {"market_share": 0.8})
+	_meses(sim, 12, {"market_share": 0.8})
 	sim.state.reputation.public = 60.0
 	sim.state.reputation.government = 40.0
 	assert_almost_eq(EndingSystem.chance(sim, "dominio"), 1.0, 0.001)
@@ -225,7 +225,7 @@ func test_dominio_com_confianca_e_certo() -> void:
 
 func test_dominio_sem_confianca_divide_o_lab() -> void:
 	var sim := _criar("livre")
-	_meses(sim, 24, {"market_share": 0.8})
+	_meses(sim, 12, {"market_share": 0.8})
 	sim.state.reputation.public = 0.0
 	sim.state.reputation.government = 0.0
 	assert_eq(sim.claim_ending("dominio"), "")

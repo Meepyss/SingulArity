@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 33
+const CURRENT_SAVE_VERSION := 34
 const SAVE_DIR := "user://saves"
 ## Espaços de save que o jogador escolhe no menu.
 const SLOTS := ["slot1", "slot2", "slot3"]
@@ -344,6 +344,10 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 		32:
 			# Cenários: toda partida de antes é livre, desde o primeiro dia.
 			d.get("sim", {}).get("state", {})["scenario"] = {}
+		33:
+			# Dinheiro que aperta: nenhuma aposta, atendimento padrão e nenhum rival
+			# atrás dos clientes (BetSystem e CustomerSystem completam o resto).
+			d.get("sim", {}).get("state", {}).merge({"bets": {}, "customers": {}})
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

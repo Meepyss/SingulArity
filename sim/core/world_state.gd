@@ -108,6 +108,9 @@ var incident_log: Array = []          # [{date, incident_id, model, response_id,
 var incidents_total: int = 0          # incidentes do jogador desde o começo
 var last_incident: String = ""        # data do último incidente (para o intervalo)
 var model_offline_until: String = ""  # API fora do ar até essa data (resposta a incidente)
+# Dinheiro que aperta (ver BetSystem e CustomerSystem)
+var bets: Dictionary = {}             # {active, perks, log, ended}
+var customers: Dictionary = {}        # {service, raids, gone, price_cap, ...}
 # Histórias inesperadas (ver StorySystem)
 var stories: Dictionary = {}          # {next, seen, pending, later, news, log, decided}
 var area_xp: Dictionary = {}          # área -> experiência (custo base das técnicas concluídas + descobertas)
@@ -171,7 +174,8 @@ func _init() -> void:
 func reset_month_acc() -> void:
 	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0, "grants": 0,
 		"events": 0, "awards": 0, "intel": 0, "incidents": 0, "infra": 0.0, "suppliers": 0.0, "capex": 0,
-		"products": 0, "chat_revenue": 0, "enterprise_revenue": 0, "software_revenue": 0, "talent": 0}
+		"products": 0, "chat_revenue": 0, "enterprise_revenue": 0, "software_revenue": 0, "talent": 0,
+		"bets": 0, "bet_income": 0, "service": 0}
 
 
 func is_funded() -> bool:
@@ -280,6 +284,14 @@ func _normalize_after_load() -> void:
 	for l in lawsuits:
 		_ints(l, ["cost"])
 	_ints(ipo, ["amount", "last_quarter_revenue"])
+	_ints(bets.get("active", {}), ["total", "installment", "paid", "months_left"])
+	for p in bets.get("perks", []):
+		_ints(p, ["income"])
+	for l in bets.get("log", []):
+		_ints(l, ["paid"])
+	_ints(customers, ["raids_total", "raids_held"])
+	for r in customers.get("raids", []):
+		_ints(r, ["value", "cost"])
 	talent_lost = int(talent_lost)
 	for o in poach_offers:
 		_ints(o, ["salary"])
@@ -298,7 +310,7 @@ func _normalize_after_load() -> void:
 	_ints(automation.get("loop", {}), ["blind"])
 	for t in automation.get("teams", {}).values():
 		_ints(t, ["level"])
-	for k in ["severance", "funding", "data", "legal", "grants", "events", "awards", "products", "chat_revenue", "enterprise_revenue", "software_revenue", "talent"]:
+	for k in ["severance", "funding", "data", "legal", "grants", "events", "awards", "products", "chat_revenue", "enterprise_revenue", "software_revenue", "talent", "bets", "bet_income", "service"]:
 		month_acc[k] = int(month_acc.get(k, 0))
 	for k in ["salaries", "compute"]:
 		month_acc[k] = float(month_acc.get(k, 0.0))
@@ -402,6 +414,13 @@ func _base_metrics() -> Dictionary:
 		"founder_focus": founder.get("focus", ""),
 		"founder_perks": founder.get("perks", []).size(),
 		"achievements": achievements.size(),
+		"service_cost": last.get("service", 0),
+		"bet_cost": last.get("bets", 0),
+		"bets_won": bets.get("log", []).filter(func(l): return l.result == "ganha").size(),
+		"bets_lost": bets.get("log", []).filter(func(l): return l.result != "ganha").size(),
+		"raids_total": int(customers.get("raids_total", 0)),
+		"raids_held": int(customers.get("raids_held", 0)),
+		"customers_gone": customers.get("gone", []).reduce(func(a, g): return a + float(g.slice), 0.0),
 	}
 
 
@@ -427,7 +446,7 @@ const _FIELDS := [
 	"area_xp", "research_attempts",
 	"era_id", "era_goals", "era_history", "pending_events", "event_log", "events_joined",
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
-	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until", "stories",
+	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until", "stories", "bets", "customers",
 	"datacenters", "sites", "owned_gpus", "energy", "upkeep", "suppliers", "supply_contracts", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
 	"campus", "lab_logos", "founder", "teams", "bonds", "summary",
 	"projects", "products", "internal", "projects_done", "automation", "tutorial", "achievements", "scenario",
