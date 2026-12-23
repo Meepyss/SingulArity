@@ -20,6 +20,13 @@ func _ready_room() -> Dictionary:
 	return dc
 
 
+## Faz chegar hoje o que está encomendado.
+func _arrive() -> void:
+	for lot in sim.state.owned_gpus:
+		lot.arrives = sim.clock.date.to_iso()
+	RackSystem.refresh(sim)
+
+
 func test_dados_validos() -> void:
 	data.validate_references()
 	assert_eq(data.errors, [] as Array[String], "\n".join(data.errors))
@@ -53,19 +60,22 @@ func test_comprar_exige_energia() -> void:
 	assert_ne(sim.buy_gpus("k1", 1), "", "sem datacenter pronto")
 	_ready_room()
 	assert_eq(sim.buy_gpus("k1", 20), "")
-	assert_ne(sim.buy_gpus("k1", 1), "", "400 kW cabem 20 unidades de 20 kW")
+	assert_ne(sim.buy_gpus("k1", 3), "", "500 kW não seguram 23 racks de 20 kW e a refrigeração")
 
 
 func test_hardware_proprio_soma_compute() -> void:
 	_ready_room()
 	var before := ComputeSystem.total_pflops(sim)
 	sim.buy_gpus("k1", 4)
+	assert_almost_eq(ComputeSystem.total_pflops(sim), before, 0.001, "ainda na fila de entrega")
+	_arrive()
 	assert_almost_eq(ComputeSystem.total_pflops(sim), before + 2.0, 0.001)
 
 
 func test_operar_e_mais_barato_que_alugar() -> void:
 	_ready_room()
 	sim.buy_gpus("k1", 20)
+	_arrive()
 	var rent := 20 * int(data.get_item("gpu", "k1").monthly_cost)
 	var own := InfraSystem.energy_cost(sim) + InfraSystem.maintenance_cost(sim)
 	assert_true(own < rent * 0.5, "operar (%s) deveria custar bem menos que alugar (%s)" % [own, rent])
@@ -75,11 +85,12 @@ func test_depreciacao_na_dre_e_caixa_so_no_investimento() -> void:
 	_ready_room()
 	sim.buy_gpus("k1", 10)
 	var price := InfraSystem.unit_price(sim, data.get_item("gpu", "k1")) * 10
+	_arrive()
 	sim.advance_months(1)
 	var row: Dictionary = sim.state.statements.back()
 	var years := float(sim.cfg.infra.depreciation_years)
 	assert_almost_eq(float(row.depreciation), price / (years * 12.0), 2.0)
-	assert_eq(int(row.capex), price + 300000)
+	assert_eq(int(row.capex), price + 300000 + 40000, "GPUs, sala e um refrigerador")
 
 
 func test_depreciacao_soma_o_preco_em_48_parcelas() -> void:
@@ -88,7 +99,7 @@ func test_depreciacao_soma_o_preco_em_48_parcelas() -> void:
 	var price := float(InfraSystem.unit_price(sim, data.get_item("gpu", "k1")) * 10)
 	var months := int(float(sim.cfg.infra.depreciation_years) * 12.0)
 	var start := sim.state.statements.size()
-	sim.advance_months(months + 2)
+	sim.advance_months(months + 6)
 	var total := 0.0
 	var charged := 0
 	for row in sim.state.statements.slice(start):
@@ -105,6 +116,7 @@ func test_revenda_cai_com_a_idade() -> void:
 	var lot: Dictionary = sim.state.owned_gpus.back()
 	var new_value := InfraSystem.resale_value(sim, lot)
 	lot.bought = "2010-01-01"
+	lot.arrives = "2010-01-01"
 	assert_true(InfraSystem.resale_value(sim, lot) < new_value)
 	assert_almost_eq(float(InfraSystem.resale_value(sim, lot)), float(lot.unit_price) * float(sim.cfg.infra.resale_floor), 1.0)
 	var acc := int(sim.state.month_acc.capex)

@@ -301,15 +301,13 @@ func _best_candidate(sim: Simulation, team: String) -> Dictionary:
 
 func _manage_compute(sim: Simulation) -> void:
 	var best: Dictionary = ComputeSystem.available_offers(sim).back()
-	# Mês de compra de hardware não aluga mais: a compra substitui aluguel.
-	var bought := _manage_infra(sim, best)
+	_manage_infra(sim, best)
 	_retire_old_gpus(sim, best)
 	# A previsão de treino exige algum compute de treino.
 	if ComputeSystem.total_pflops(sim) <= 0.0:
 		sim.rent_compute(best.id, 1)
 	_split_compute(sim)
-	if bought == 0:
-		_fit_compute(sim, best)
+	_fit_compute(sim, best)
 	_split_compute(sim)
 	# Aperto de caixa: primeiro para de treinar e põe todo o compute na API
 	# (que gera receita); só devolve GPUs se ainda assim estiver queimando caixa.
@@ -405,9 +403,10 @@ func _pays_off(sim: Simulation, inference_cost: float) -> bool:
 ## aumenta o parque. Constrói quando já aluga `bot_min_rented` unidades da geração mais
 ## nova e o caixa paga a obra, um lote de `bot_first_lot` e ainda guarda
 ## `bot_reserve_months` meses de gasto
-## (prédio vazio é só custo). Pronto, compra uma unidade por vez e devolve uma
-## alugada, enquanto houver energia e o caixa cobrir a reserva.
-func _manage_infra(sim: Simulation, best: Dictionary) -> int:
+## (prédio vazio é só custo). Pronto, compra até trocar o que aluga, enquanto
+## houver lugar e o caixa cobrir a reserva. O aluguel só sai quando os racks
+## chegam, em `_fit_compute`.
+func _manage_infra(sim: Simulation, best: Dictionary) -> void:
 	var tier := sim.data.get_item("datacenter", "datacenter_pequeno")
 	var icfg := InfraSystem.cfg(sim)
 	var reserve := FinanceSystem.run_rate(sim) * int(icfg.bot_reserve_months)
@@ -419,23 +418,15 @@ func _manage_infra(sim: Simulation, best: Dictionary) -> int:
 		var first_lot := InfraSystem.unit_price(sim, best) * int(icfg.bot_first_lot)
 		if rented >= int(icfg.bot_min_rented) and sim.state.cash - InfraSystem.committed(sim) - int(tier.build_cost) - first_lot >= reserve:
 			sim.build_datacenter(tier.id)
-		return 0
-	var bought := 0
-	var guard := 0
-	while guard < 10 and rented > 0:
-		guard += 1
+		return
+	var coming := 0
+	for lot in sim.state.owned_gpus:
+		if not RackSystem.has_arrived(sim, lot):
+			coming += int(lot.qty)
+	for i in mini(10, rented - coming):
 		var price := InfraSystem.unit_price(sim, best)
-		if sim.state.cash - InfraSystem.committed(sim) - price < reserve:
+		if sim.state.cash - InfraSystem.committed(sim) - price < reserve or sim.buy_gpus(best.id, 1) != "":
 			break
-		if sim.buy_gpus(best.id, 1) != "":
-			break
-		bought += 1
-		for c in sim.state.clusters:
-			if c.gpu_id == best.id:
-				sim.release_compute(c.id, 1)
-				rented -= 1
-				break
-	return bought
 
 
 ## Reserva para a API o compute que a demanda do último mês pediria (+20% de

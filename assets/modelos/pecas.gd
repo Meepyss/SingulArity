@@ -29,6 +29,8 @@ const LIMITES := {
 	"trofeu_paper": 250, "trofeu_globo": 600, "trofeu_foguete": 400, "trofeu_robo": 450, "trofeu_escudo": 250, "trofeu_garagem": 300,
 	"emblema_nucleo": 500, "emblema_camadas": 500, "emblema_prisma": 500, "emblema_orbita": 500, "emblema_chip": 500, "emblema_broto": 500,
 	"letreiro": 400, "base_escultura": 100, "celula_ok": 2, "celula_ruim": 2,
+	"dc_ar": 400, "dc_liquida": 500, "dc_switch": 400, "dc_transformador": 500, "dc_caixote": 200,
+	"calor_frio": 20, "calor_morno": 20, "calor_quente": 20, "rede_ligada": 50,
 }
 const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo", "cabelo_raspado", "cabelo_cacheado", "cabelo_rabo", "cabelo_topete", "cabelo_franja"]
 const ROSTOS := ["rosto_redondo", "rosto_oval", "rosto_quadrado", "rosto_fino"]
