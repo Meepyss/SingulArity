@@ -39,8 +39,10 @@ var _avisos: Array = []            # [{id, peca, indice}]
 var _malhas_pecas := {}            # peça -> MultiMesh do que é fixo
 var _surgindo := {}                # id do móvel -> segundos que faltam
 var _letreiro: Label3D
-var _previa := {}                  # {item_id, rot, movendo, x, z, erro}
+var _previa := {}                  # {item_id, rot, movendo, dc, x, z, erro}; `dc` só em peça de datacenter
 var _previa_no: Node3D
+var _calor := false                 # camada de calor à vista
+var _calor_no: Node3D
 var _assinatura := ""
 var _ceu: Ceu
 var _tempo := 0.0                  # segundos de gesto; para na pausa
@@ -57,6 +59,8 @@ func _ready() -> void:
 	add_child(_gente_no)
 	_previa_no = Node3D.new()
 	add_child(_previa_no)
+	_calor_no = Node3D.new()
+	add_child(_calor_no)
 	_letreiro = Label3D.new()
 	_letreiro.font = UIKit.heading_font
 	_letreiro.font_size = 96
@@ -112,6 +116,7 @@ func atualizar() -> void:
 	_pintar()
 	_atualizar_gente(primeira)
 	_esconder_movido()
+	_desenhar_calor()
 
 
 ## Cores e nome do lab. O texto do letreiro encolhe para caber na placa.
@@ -529,7 +534,7 @@ func item_na_mao() -> String:
 ## Põe um item na mão. `movendo` é o id do móvel que está mudando de lugar.
 func segurar(item_id: String, rot: int = 0, movendo: String = "") -> void:
 	soltar()
-	_previa = {"item_id": item_id, "rot": rot, "movendo": movendo, "x": 0, "z": 0, "erro": "", "desenho": ""}
+	_previa = {"item_id": item_id, "rot": rot, "movendo": movendo, "x": 0, "z": 0, "dc": "", "erro": "", "desenho": ""}
 	_esconder_movido()
 
 
@@ -537,6 +542,7 @@ func soltar() -> void:
 	var id: String = _previa.get("movendo", "")
 	_previa = {}
 	_limpar(_previa_no)
+	_desenhar_calor()
 	if id != "" and not _movel(id).is_empty():
 		_escalar(_movel(id), 1.0)
 
@@ -560,30 +566,71 @@ func _esconder_movido() -> void:
 
 
 ## O móvel segue o cursor, preso ao grid, com as células em verde ou vermelho.
+## Peça de datacenter usa a grade do prédio embaixo do cursor.
 func _atualizar_previa() -> void:
 	if _previa.is_empty():
 		return
 	var sim := GameState.sim
 	var def := sim.data.get_item("campus_item", _previa.item_id)
 	var chao := camera.ponto_no_chao(cursor)
+	var origem := Vector2.ZERO
+	_previa.dc = ""
+	if def.is_empty():
+		def = RackSystem.def_of(sim, _previa.item_id)
+		for predio in planta.predios:
+			if predio.area.has_point(Vector2(chao.x, chao.z)):
+				origem = predio.area.position
+				_previa.dc = predio.id
 	var tamanho := CampusSystem.footprint(def, 0, 0, _previa.rot).size
-	_previa.x = roundi(chao.x - tamanho.x / 2.0)
-	_previa.z = roundi(chao.z - tamanho.y / 2.0)
-	_previa.erro = CampusSystem.placement_error(sim, _previa.item_id, _previa.x, _previa.z, _previa.rot, _previa.movendo)
-	if _previa.erro == "" and _previa.movendo == "":
-		_previa.erro = CampusSystem.block_reason(sim, _previa.item_id)
-	var desenho := "%d %d %d %s" % [_previa.x, _previa.z, _previa.rot, _previa.erro]
+	_previa.x = roundi(chao.x - origem.x - tamanho.x / 2.0)
+	_previa.z = roundi(chao.z - origem.y - tamanho.y / 2.0)
+	if sim.data.get_item("campus_item", _previa.item_id).is_empty():
+		_previa.erro = RackSystem.block_reason(sim, _previa.item_id) if _previa.movendo == "" else ""
+		if _previa.erro == "":
+			_previa.erro = RackSystem.placement_error(sim, RackSystem.dc_by_id(sim, _previa.dc), _previa.item_id, _previa.x, _previa.z, _previa.rot, _previa.movendo)
+	else:
+		_previa.erro = CampusSystem.placement_error(sim, _previa.item_id, _previa.x, _previa.z, _previa.rot, _previa.movendo)
+		if _previa.erro == "" and _previa.movendo == "":
+			_previa.erro = CampusSystem.block_reason(sim, _previa.item_id)
+	var desenho := "%s %d %d %d %s" % [_previa.dc, _previa.x, _previa.z, _previa.rot, _previa.erro]
 	if desenho == _previa.desenho:
 		return
 	_previa.desenho = desenho
 	_limpar(_previa_no)
+	var desloca := Vector3(origem.x, 0, origem.y)
 	for peca in PlantaCampus.pecas_do_movel(sim, def, _previa.x, _previa.z, _previa.rot, true):
-		_previa_no.add_child(Pecas.varias(peca[0], [peca[1]], [peca[2]]))
+		_previa_no.add_child(Pecas.varias(peca[0], [peca[1].translated(desloca)], [peca[2]]))
 	var celulas := []
 	for x in tamanho.x:
 		for z in tamanho.y:
-			celulas.append(Transform3D(Basis(), Vector3(_previa.x + x + 0.5, 0.0, _previa.z + z + 0.5)))
+			celulas.append(Transform3D(Basis(), Vector3(_previa.x + x + 0.5, 0.0, _previa.z + z + 0.5) + desloca))
 	_previa_no.add_child(Pecas.varias("celula_ok" if _previa.erro == "" else "celula_ruim", celulas))
+	_desenhar_calor()
+
+
+## Liga ou desliga a camada de calor dos datacenters.
+func mostrar_calor(ligada: bool) -> void:
+	if _calor == ligada:
+		return
+	_calor = ligada
+	_desenhar_calor()
+
+
+## Com uma peça na mão, mostra como o prédio ficaria se ela fosse solta ali.
+func _desenhar_calor() -> void:
+	_limpar(_calor_no)
+	if not _calor or planta.is_empty():
+		return
+	for predio in planta.predios:
+		var items: Array = RackSystem.dc_by_id(GameState.sim, predio.id).items
+		if not _previa.is_empty() and _previa.erro == "" and _previa.get("dc", "") != "":
+			items = items.filter(func(it): return it.id != _previa.movendo)
+			if _previa.dc == predio.id:
+				var rack: bool = RackSystem.def_of(GameState.sim, _previa.item_id).get("rack", false)
+				items.append({"item_id": _previa.item_id, "x": _previa.x, "z": _previa.z, "rot": _previa.rot, "lot": "previa" if rack else ""})
+		var camada := PlantaCampus.camada_de_calor(GameState.sim, predio.area.position, items)
+		for peca in camada:
+			_calor_no.add_child(Pecas.varias(peca, camada[peca]))
 
 
 # --- Mouse ------------------------------------------------------------------------

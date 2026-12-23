@@ -94,6 +94,7 @@ func _connect_clock() -> void:
 func _on_day_passed(date: SimDate) -> void:
 	if state.is_game_over():
 		return
+	RackSystem.tick_day(self)
 	FinanceSystem.accrue_day(self, date)
 	AutomationSystem.tick_day(self)
 	AuditSystem.tick_day(self)
@@ -181,6 +182,8 @@ func _update_summary() -> void:
 		"loop_blind": LoopSystem.blind(self),
 		"end_reason": str(state.game_over.get("reason", "")),
 		"internal_pflops": ComputeSystem.internal_pflops(self),
+		"dc_cooling": RackSystem.average(self, "cool"),
+		"dc_linked": RackSystem.average(self, "net"),
 		"wishes_done": state.employees.filter(func(e): return str(e.get("wish_done", "")) != "").size(),
 	}
 
@@ -263,6 +266,7 @@ func _plus_days(days: int) -> String:
 
 func _done(err: String) -> String:
 	if err == "":
+		RackSystem.refresh(self)
 		CampusSystem.refresh(self)
 		TeamSystem.refresh(self)
 		_update_summary()
@@ -339,6 +343,20 @@ func sell_gpus(lot_id: String, qty: int = 0) -> String:
 
 func sign_energy_contract(contract_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else InfraSystem.sign_contract(self, contract_id))
+
+# Datacenter montado à mão.
+
+func place_rack_item(dc_id: String, item_id: String, x: int, z: int, rot: int = 0) -> String:
+	return _done(_blocked() if _blocked() != "" else RackSystem.place(self, dc_id, item_id, x, z, rot))
+
+func move_rack_item(uid: String, dc_id: String, x: int, z: int, rot: int) -> String:
+	return _done(_blocked() if _blocked() != "" else RackSystem.move(self, uid, dc_id, x, z, rot))
+
+func sell_rack_item(uid: String) -> String:
+	return _done(_blocked() if _blocked() != "" else RackSystem.sell(self, uid))
+
+func tidy_datacenter(dc_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else RackSystem.tidy(self, dc_id))
 
 # Campus: construir e personalizar.
 

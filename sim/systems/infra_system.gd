@@ -6,14 +6,13 @@ extends RefCounted
 ## paga por dia, troca de geração quando quiser. O caminho próprio é:
 ##
 ## 1. Construir um datacenter (`data/compute/datacenters.json`): custo à vista
-##    e meses de obra. Pronto, ele dá uma capacidade de energia (kW) e cobra
-##    um custo fixo mensal.
+##    e meses de obra. Pronto, ele é um salão vazio com um limite de energia (kW)
+##    e um custo fixo mensal. O que vai dentro está no RackSystem.
 ## 2. Comprar GPUs de uma geração já lançada: preço = aluguel mensal ×
-##    `purchase_months`. Cada unidade consome `power_kw` da capacidade.
-##    Depois de comprada, custa por mês só manutenção (`maintenance_share` do
-##    aluguel) e energia. A geração fica presa: quando sai a próxima, o
-##    hardware vale menos (depreciação linear em `depreciation_years`, com
-##    piso `resale_floor` na revenda).
+##    `purchase_months`. Chegam depois de `delivery_months`, mais demoradas
+##    quanto mais nova a geração. Depois custam por mês só manutenção
+##    (`maintenance_share` do aluguel) e energia. A geração fica presa: a revenda
+##    cai com a idade e a cada geração nova, com piso `resale_floor`.
 ## 3. Energia: kW × horas do mês × preço do MWh. O preço base sobe todo ano;
 ##    o contrato (`data/compute/energia.json`) decide se você paga o preço do
 ##    mês (oscila), trava um preço por alguns anos, ou paga mais por energia
@@ -31,6 +30,7 @@ static func cfg(sim: Simulation) -> Dictionary:
 static func ensure_state(sim: Simulation) -> void:
 	if sim.state.energy.is_empty():
 		sim.state.energy = {"contract_id": "spot", "price": base_energy_price(sim, sim.clock.date), "until": ""}
+	RackSystem.ensure_state(sim)
 
 
 # --- Energia ----------------------------------------------------------------------
@@ -95,16 +95,16 @@ static func is_ready(sim: Simulation, dc: Dictionary) -> bool:
 
 static func power_capacity(sim: Simulation) -> float:
 	var total := 0.0
-	for dc in sim.state.datacenters:
-		if is_ready(sim, dc):
-			total += float(sim.data.get_item("datacenter", dc.tier).power_kw)
+	for dc in RackSystem.ready_dcs(sim):
+		total += RackSystem.capacity_kw(sim, dc)
 	return total
 
 
+## Tudo o que reserva energia, inclusive o que ainda vai chegar.
 static func power_used(sim: Simulation) -> float:
 	var total := 0.0
-	for lot in sim.state.owned_gpus:
-		total += float(lot.qty) * float(lot.power_kw)
+	for dc in sim.state.datacenters:
+		total += RackSystem.used_kw(sim, dc)
 	return total
 
 
@@ -126,7 +126,7 @@ static func build(sim: Simulation, tier_id: String) -> String:
 	for i in int(t.build_months):
 		ready = RivalSystem._add_month(ready)
 	sim.state.datacenters.append({"id": sim.state.new_id("dc"), "tier": t.id, "name": t.name, "started": sim.clock.date.to_iso(),
-		"ready": ready.to_iso(), "announced": false})
+		"ready": ready.to_iso(), "announced": false, "items": [], "out": {}})
 	sim.state.month_acc["capex"] = committed(sim) + cost
 	sim.notify("Obra iniciada: %s, pronto em %s." % [t.name, ready.to_year_month()], "info")
 	return ""
@@ -138,6 +138,8 @@ static func unit_price(sim: Simulation, gpu: Dictionary) -> int:
 	return int(float(gpu.monthly_cost) * float(cfg(sim).purchase_months))
 
 
+## Compra racks já montados: o jogo escolhe o lugar e põe a refrigeração. Quem
+## quer decidir a planta usa RackSystem.place.
 static func buy(sim: Simulation, gpu_id: String, qty: int) -> String:
 	var g := sim.data.get_item("gpu", gpu_id)
 	if g.is_empty():
@@ -146,28 +148,60 @@ static func buy(sim: Simulation, gpu_id: String, qty: int) -> String:
 		return "%s só fica disponível em %d." % [g.name, int(g.unlock_year)]
 	if qty <= 0:
 		return "Quantidade precisa ser positiva."
-	var need := float(qty) * float(g.get("power_kw", 0.0))
-	if power_used(sim) + need > power_capacity(sim) + 0.001:
-		return "Falta energia: %s precisa de %s kW e sobram %s kW nos datacenters prontos." % [g.name, Simulation.fmt(need, 0),
-			Simulation.fmt(maxf(0.0, power_capacity(sim) - power_used(sim)), 0)]
-	var cost := unit_price(sim, g) * qty
-	if cost > sim.state.cash - committed(sim):
-		return "Caixa insuficiente: %d unidades custam %s." % [qty, FinanceSystem.format_money(cost)]
-	sim.state.owned_gpus.append({"id": sim.state.new_id("hw"), "gpu_id": g.id, "name": g.name, "qty": qty,
+	return RackSystem.buy_mounted(sim, gpu_id, qty)
+
+
+## Meses entre a compra e a chegada: GPU recém-lançada tem fila.
+static func delivery_months(sim: Simulation, gpu_id: String) -> int:
+	var steps: Array = cfg(sim).delivery_months
+	var years := sim.clock.date.year - int(sim.data.get_item("gpu", gpu_id).unlock_year)
+	return int(steps[clampi(years, 0, steps.size() - 1)])
+
+
+static func arrival_date(sim: Simulation, gpu_id: String) -> String:
+	var d := sim.clock.date.copy()
+	for i in delivery_months(sim, gpu_id):
+		d = RivalSystem._add_month(d)
+	return d.to_iso()
+
+
+## Soma uma unidade à compra de hoje desta geração e devolve o id do lote.
+static func add_to_lot(sim: Simulation, gpu_id: String) -> String:
+	var today := sim.clock.date.to_iso()
+	for lot in sim.state.owned_gpus:
+		if lot.gpu_id == gpu_id and str(lot.bought) == today:
+			lot.qty = int(lot.qty) + 1
+			return lot.id
+	var g := sim.data.get_item("gpu", gpu_id)
+	var lot := {"id": sim.state.new_id("hw"), "gpu_id": g.id, "name": g.name, "qty": 1,
 		"pflops_each": float(g.pflops), "power_kw": float(g.get("power_kw", 0.0)), "unit_price": unit_price(sim, g),
-		"bought": sim.clock.date.to_iso()})
-	sim.state.month_acc["capex"] = committed(sim) + cost
-	return ""
+		"bought": today, "arrives": arrival_date(sim, gpu_id)}
+	sim.state.owned_gpus.append(lot)
+	return lot.id
 
 
+static func take_from_lot(sim: Simulation, lot: Dictionary) -> void:
+	lot.qty = int(lot.qty) - 1
+	if int(lot.qty) <= 0:
+		sim.state.owned_gpus.erase(lot)
+
+
+## A idade conta da chegada.
 static func age_years(sim: Simulation, lot: Dictionary) -> float:
-	var d := SimDate.from_iso(str(lot.bought))
-	return 0.0 if d == null else sim.clock.date.months_since(d) / 12.0
+	var d := SimDate.from_iso(str(lot.arrives))
+	return 0.0 if d == null else maxf(0.0, sim.clock.date.months_since(d) / 12.0)
 
 
+## No dia da compra volta tudo. Depois, o valor cai na hora, com a idade e a cada
+## geração mais nova no mercado.
 static func resale_value(sim: Simulation, lot: Dictionary) -> int:
-	var left := maxf(float(cfg(sim).resale_floor), 1.0 - age_years(sim, lot) / float(cfg(sim).depreciation_years))
-	return int(float(lot.unit_price) * left)
+	if str(lot.bought) == sim.clock.date.to_iso():
+		return int(lot.unit_price)
+	var launched := int(sim.data.get_item("gpu", lot.gpu_id).unlock_year)
+	var newer := ComputeSystem.available_offers(sim).filter(func(g): return int(g.unlock_year) > launched).size()
+	var left := float(cfg(sim).resale_share) * (1.0 - age_years(sim, lot) / float(cfg(sim).depreciation_years)) \
+		* pow(float(cfg(sim).resale_generation_mult), newer)
+	return int(float(lot.unit_price) * maxf(float(cfg(sim).resale_floor), left))
 
 
 static func sell(sim: Simulation, lot_id: String, qty: int = 0) -> String:
@@ -176,31 +210,46 @@ static func sell(sim: Simulation, lot_id: String, qty: int = 0) -> String:
 		return "Lote de hardware não encontrado."
 	var n := int(lot.qty) if qty <= 0 or qty >= int(lot.qty) else qty
 	var value := resale_value(sim, lot) * n
-	if n == int(lot.qty):
-		sim.state.owned_gpus.erase(lot)
-	else:
-		lot.qty = int(lot.qty) - n
-	sim.state.month_acc["capex"] = committed(sim) - value
+	# Saem primeiro os que rendem menos.
+	var units := []
+	for dc in sim.state.datacenters:
+		units.append_array(dc.items.filter(func(it): return it.lot == lot_id))
+	units.sort_custom(func(a, b): return a.cool < b.cool or (a.cool == b.cool and int(str(a.id).substr(1)) > int(str(b.id).substr(1))))
+	for it in units.slice(0, n):
+		RackSystem.sell(sim, it.id)
 	sim.notify("Vendidas %d unidades de %s por %s." % [n, lot.name, FinanceSystem.format_money(value)], "info")
 	return ""
 
 
+## Compute próprio já descontado o calor.
 static func owned_pflops(sim: Simulation) -> float:
+	return _sum_out(sim, "pflops")
+
+
+## O mesmo, com o efeito da rede no treino.
+static func owned_training_pflops(sim: Simulation) -> float:
+	return _sum_out(sim, "training")
+
+
+static func _sum_out(sim: Simulation, key: String) -> float:
 	var total := 0.0
-	for lot in sim.state.owned_gpus:
-		total += float(lot.qty) * float(lot.pflops_each)
+	for dc in sim.state.datacenters:
+		total += float(dc.out.get(key, 0.0))
 	return total
 
 
 # --- Custos ----------------------------------------------------------------------------------
 
 static func energy_cost(sim: Simulation) -> float:
-	return power_used(sim) * float(cfg(sim).hours_per_month) / 1000.0 * energy_price(sim)
+	var kw := 0.0
+	for dc in sim.state.datacenters:
+		kw += RackSystem.running_kw(sim, dc)
+	return kw * float(cfg(sim).hours_per_month) / 1000.0 * energy_price(sim)
 
 
 static func maintenance_cost(sim: Simulation) -> float:
 	var total := 0.0
-	for lot in sim.state.owned_gpus:
+	for lot in sim.state.owned_gpus.filter(func(l): return RackSystem.has_arrived(sim, l)):
 		total += float(lot.qty) * float(lot.unit_price) / float(cfg(sim).purchase_months) * float(cfg(sim).maintenance_share)
 	return total
 
@@ -219,14 +268,14 @@ static func monthly_operating(sim: Simulation) -> int:
 
 
 ## Depreciação do mês `date` (o mês que fecha; padrão: o mês atual): linear,
-## uma parcela por mês desde o mês da compra, `depreciation_years` * 12 parcelas.
+## uma parcela por mês desde o mês da chegada, `depreciation_years` * 12 parcelas.
 static func depreciation(sim: Simulation, date: SimDate = null) -> int:
 	var ref := sim.clock.date if date == null else date
 	var total := 0.0
 	var years := float(cfg(sim).depreciation_years)
 	for lot in sim.state.owned_gpus:
-		var bought := SimDate.from_iso(str(lot.bought))
-		if bought != null and ref.months_since(bought) < int(years * 12.0):
+		var since := SimDate.from_iso(str(lot.arrives))
+		if since != null and ref.months_since(since) >= 0 and ref.months_since(since) < int(years * 12.0):
 			total += float(lot.qty) * float(lot.unit_price) / (years * 12.0)
 	return int(roundf(total))
 
@@ -238,5 +287,5 @@ static func tick_month(sim: Simulation, date: SimDate) -> void:
 	for dc in sim.state.datacenters:
 		if not bool(dc.get("announced", false)) and date.to_iso() >= str(dc.ready):
 			dc.announced = true
-			sim.notify("%s pronto: %s kW de capacidade para hardware próprio (aba Compute)." % [dc.name,
-				Simulation.fmt(float(sim.data.get_item("datacenter", dc.tier).power_kw), 0)], "success", true)
+			sim.notify("%s pronto: %s kW esperando racks (Construir, aba Datacenter)." % [dc.name,
+				Simulation.fmt(RackSystem.capacity_kw(sim, dc), 0)], "success", true)

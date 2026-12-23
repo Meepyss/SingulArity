@@ -123,12 +123,11 @@ static func _datacenter(sim: Simulation, id: String) -> Dictionary:
 		var fim := SimDate.from_iso(str(dc.ready))
 		var total := maxi(1, fim.months_since(inicio))
 		return _placa(dc.name, "Em obra", "pronto em %s" % UIKit.date_br(dc.ready), clampf(float(sim.clock.date.months_since(inicio)) / total, 0.0, 1.0))
-	# O hardware é do lab, não de um prédio: cada um mostra a parte que lhe cabe.
-	var kw := float(sim.data.get_item("datacenter", dc.tier).power_kw)
-	var parte := kw / maxf(InfraSystem.power_capacity(sim), 1.0)
-	var uso := InfraSystem.power_used(sim) * parte
-	return _placa(dc.name, "%s PFLOPS" % UIKit.num(InfraSystem.owned_pflops(sim) * parte),
-		"%s de %s kW" % [UIKit.num(uso, 0), UIKit.num(kw, 0)], uso / maxf(kw, 1.0))
+	var uso := RackSystem.used_kw(sim, dc)
+	var kw := RackSystem.capacity_kw(sim, dc)
+	var quentes := RackSystem.hot_racks(sim, dc)
+	return _placa(dc.name, "%s PFLOPS" % UIKit.num(dc.out.pflops),
+		"▲ %d racks quentes" % quentes if quentes > 1 else ("▲ 1 rack quente" if quentes == 1 else "%s de %s kW" % [UIKit.num(uso, 0), UIKit.num(kw, 0)]), uso / maxf(kw, 1.0))
 
 
 # --- Tela -------------------------------------------------------------------------

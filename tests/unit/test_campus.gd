@@ -106,26 +106,33 @@ func test_mesa_acesa_so_com_gente() -> void:
 	assert_eq(acesas.size(), 6)  # duas das oito pessoas estão sem equipe
 
 
-func test_racks_seguem_a_lotacao_do_datacenter() -> void:
+func test_campus_mostra_a_montagem_do_datacenter() -> void:
 	assert_true(PlantaCampus.montar(sim).pecas.has("placa_terreno"))
 	sim.state.cash = 100000000
-	assert_eq(InfraSystem.build(sim, "sala_servidores"), "")
+	assert_eq(sim.build_datacenter("sala_servidores"), "")
 	var obra := PlantaCampus.montar(sim)
 	assert_true(obra.pecas.has("guindaste") and not obra.pecas.has("rack"))
-	sim.state.datacenters[0].ready = sim.clock.date.to_iso()
+	assert_true(obra.predios.is_empty(), "em obra não recebe peça")
+	var dc: Dictionary = sim.state.datacenters[0]
+	dc.ready = sim.clock.date.to_iso()
 	assert_false(PlantaCampus.montar(sim).pecas.has("rack"), "sem hardware, prédio vazio")
-	var gpu: Dictionary = ComputeSystem.available_offers(sim)[0]
-	assert_eq(InfraSystem.buy(sim, gpu.id, 1), "")
-	var poucos: int = PlantaCampus.montar(sim).pecas.rack.onde.size()
-	assert_true(poucos >= 1)
-	assert_eq(InfraSystem.buy(sim, gpu.id, int(InfraSystem.power_capacity(sim) / float(gpu.power_kw)) - 1), "")
-	assert_true(PlantaCampus.montar(sim).pecas.rack.onde.size() > poucos)
-	assert_true(PlantaCampus.montar(sim).pecas.rack.onde.size() <= 12)
+	assert_eq(sim.place_rack_item(dc.id, "k1", 0, 0, 0), "")
+	assert_eq(sim.place_rack_item(dc.id, "transformador", 6, 4, 0), "")
+	assert_true(PlantaCampus.montar(sim).pecas.has("dc_caixote"), "encomendado")
+	sim.state.owned_gpus[0].arrives = sim.clock.date.to_iso()
+	RackSystem.refresh(sim)
+	var p := PlantaCampus.montar(sim)
+	assert_eq(p.pecas.rack.onde.size(), 1)
+	var predio: Rect2 = p.predios[0].area
+	for m in p.moveis.filter(func(m): return dc.items.any(func(it): return it.id == m.id)):
+		assert_true(predio.encloses(m.area))
+	assert_true(PlantaCampus.camada_de_calor(sim, predio.position, dc.items).has("calor_quente"))
 
 
-func test_todo_datacenter_tem_vagas_de_rack() -> void:
-	for t in sim.data.get_all("datacenter"):
-		assert_true(PlantaCampus.VAGAS_RACK.has(t.id), t.id)
+func test_pecas_de_datacenter_existem_e_nao_se_confundem_com_moveis() -> void:
+	for def in sim.data.get_all("dc_item"):
+		assert_true(Pecas.existe(def.piece), def.piece)
+		assert_true(sim.data.get_item("campus_item", def.id).is_empty() and sim.data.get_item("gpu", def.id).is_empty(), def.id)
 
 
 func test_plaquinhas_apontam_para_abas_que_existem() -> void:

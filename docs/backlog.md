@@ -10,7 +10,7 @@ Tarefas de desenvolvimento em Godot 4, por fase. O porquê de cada escolha do Ro
 - **Fases 0 e 1:** concluídas, menos ter várias equipes da mesma função.
 - **Fase 2:** todos os épicos principais estão no jogo, inclusive os modelos que substituem as equipes. Sobram complementos, marcados com `[ ]`.
 - **Fase 3:** começou. Já tem menu inicial, tutorial, glossário e cinco finais.
-- **Fase 4:** o campus 3D é a tela do jogo, e o jogador compra prédio e móveis. Faltam paredes e salas, e o datacenter ainda se monta sozinho.
+- **Fase 4:** o campus 3D é a tela do jogo, e o jogador compra prédio e móveis. Faltam paredes e salas. O datacenter já se monta à mão.
 - **Em andamento:** acabamento da interface (tipografia e bloco "Situação do lab"), na Fase 3.
 
 ## Pilares de design
@@ -124,7 +124,7 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 - [x] Construir datacenter próprio: investimento alto, custo mensal menor, tempo de obra (só a regra na simulação; a construção física em 3D é da Fase 4)
 - [x] Energia como custo e limite, com contratos de fornecimento
 - [x] Gerações de GPU que destravam com o tempo (já existiam como ofertas da nuvem por ano; agora o hardware comprado fica preso à geração e deprecia)
-- [ ] Construção física do datacenter no mundo 3D (Fase 4), usando as leituras prontas do `InfraSystem`
+- [x] Construção física do datacenter no mundo 3D (Fase 4)
 - [ ] Escassez de GPUs da geração nova (fila de entrega) e eventos de preço de energia
 
 ### Segurança e incidentes
@@ -412,10 +412,11 @@ O que evitar, para não virar cópia:
 Depende do épico "Compute avançado" da Fase 2: o custo, a energia e o prazo da obra ficam na simulação. Aqui entra a construção física e as escolhas de engenharia.
 
 - [ ] Comprar terreno para datacenter, com preço de energia, clima e risco regulatório por local
-- [ ] Montar à mão os racks de GPU por geração, com consumo, calor e taxa de falha
+- [x] Montar à mão os racks de GPU por geração, com consumo e calor
+- [ ] Taxa de falha dos racks e manutenção
 - [ ] Rede elétrica: subestação, contrato de energia, geradores de backup e energia renovável (custo maior, reputação melhor)
-- [ ] Refrigeração a ar ou líquida, que limita a densidade de racks e o custo
-- [ ] Rede interna (switches, cabeamento) que afeta a eficiência do treino distribuído
+- [x] Refrigeração a ar ou líquida, que limita a densidade de racks e o custo
+- [x] Rede interna (switches) que afeta a eficiência do treino distribuído
 - [ ] Obra com etapas visíveis e expansão por módulos
 
 ### Câmera e interface

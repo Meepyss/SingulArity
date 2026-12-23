@@ -2,6 +2,7 @@
 	"type": "tab_guide",
 	"items": [
 		{"id": "Construir", "points": [
+			{"title": "Datacenter", "text": "Você decide onde fica cada peça. Rack precisa de corredor na frente, mas duas fileiras frente a frente dividem o mesmo. A refrigeração alcança só os racks em volta: as tampas mostram quem está frio (verde, uma barra), morno (amarelo, duas) ou quente (vermelho, três), e a argola azul mostra quem está em rede. Com uma peça na mão, as tampas já mostram como ficaria. Se preferir não pensar nisso, use Montar por mim: fica tudo frio, mas sem rede."},
 			{"title": "Prédio", "text": "Mudar custa à vista e o aluguel sobe para sempre: não dá para voltar a um lugar menor. Os móveis vão junto."},
 			{"title": "Mesas", "text": "Cada pessoa com equipe usa uma mesa. As melhores aumentam o que ela produz."},
 			{"title": "Convívio", "text": "Conforto sobe a moral. Cada tipo atende um número de pessoas: variar vale mais do que repetir."},
@@ -38,7 +39,7 @@
 		{"id": "Compute", "points": [
 			{"title": "Divisão do compute", "text": "Treino usa compute para terminar modelos mais rápido. Inferência serve a API: sem ela, um modelo lançado não atende ninguém. A mudança vale na hora."},
 			{"title": "Ofertas de nuvem", "text": "Cobrança por dia de uso. Gerações novas destravam com o tempo e custam menos por PFLOPS."},
-			{"title": "Datacenter próprio", "text": "Construir custa à vista e leva meses. Pronto, você compra GPUs (preço de {cfg:infra.purchase_months} meses de aluguel) e paga só energia e manutenção. O hardware fica preso à geração comprada e deprecia em {cfg:infra.depreciation_years} anos."}
+			{"title": "Datacenter próprio", "text": "Construir custa à vista e leva meses. Pronto, você compra GPUs (preço de {cfg:infra.purchase_months} meses de aluguel) e paga só energia e manutenção. Comprar por aqui já põe os racks no lugar, com refrigeração; para escolher a planta, use Construir, aba Datacenter. A entrega leva meses, mais para as gerações novas. O hardware fica preso à geração comprada e deprecia em {cfg:infra.depreciation_years} anos."}
 		]},
 		{"id": "Pesquisa", "points": [
 			{"title": "Pesquisa", "text": "Clique numa técnica para colocá-la na fila (os pré-requisitos entram junto). Clicar de novo leva ao topo. Técnicas \"global\" valem para todo modelo; técnicas \"modelo\" são escolhidas na spec de cada treino e quase sempre têm um custo."},
