@@ -71,6 +71,7 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	RivalSystem.init_rivals(sim)
 	WorldSystem.ensure_state(sim)
 	InfraSystem.ensure_state(sim)
+	SupplierSystem.ensure_state(sim)
 	ProductSystem.ensure_state(sim)
 	TalentSystem.ensure_state(sim)
 	CampusSystem.ensure_state(sim)
@@ -130,6 +131,7 @@ func _on_month_passed(date: SimDate) -> void:
 	IncidentSystem.tick_month(self)
 	LoopSystem.tick_month(self)
 	InfraSystem.tick_month(self, date)
+	SupplierSystem.tick_month(self, date)
 	AutomationSystem.tick_month(self)
 	CampusSystem.refresh(self)
 	TeamSystem.refresh(self)
@@ -151,7 +153,7 @@ func _on_year_passed(date: SimDate) -> void:
 		notify("Novo ano, novas ideias: %s já podem ser pesquisadas." % ", ".join(fresh.map(func(t): return t.name)), "info")
 	for g in data.get_all("gpu"):
 		if int(g.unlock_year) == date.year:
-			notify("Nova oferta de nuvem: %s (%s PFLOPS por unidade)." % [g.name, Simulation.fmt(float(g.pflops))], "info")
+			notify("Nova oferta de nuvem na %s: %s (%s PFLOPS por unidade)." % [SupplierSystem.get_def(self, SupplierSystem.reference_id(self)).name, g.name, Simulation.fmt(float(g.pflops))], "info")
 	for s in data.get_all("model_size"):
 		if int(s.unlock_year) == date.year:
 			notify("Modelos de %s parâmetros agora são viáveis." % s.name, "info")
@@ -179,6 +181,9 @@ func _update_summary() -> void:
 		"loop_blind": LoopSystem.blind(self),
 		"end_reason": str(state.game_over.get("reason", "")),
 		"internal_pflops": ComputeSystem.internal_pflops(self),
+		"supplier_contracts": (state.clusters + state.supply_contracts).filter(SupplierSystem.is_term).size(),
+		"supplier_relation_max": state.suppliers.values().reduce(func(a, st): return maxf(a, float(st.relation)), 0.0),
+		"supplier_partners": state.suppliers.keys().filter(func(id): return SupplierSystem.has_perk(self, id)).size(),
 		"wishes_done": state.employees.filter(func(e): return str(e.get("wish_done", "")) != "").size(),
 	}
 
@@ -323,8 +328,28 @@ func set_salary(employee_id: String, salary: int) -> String:
 func set_work_pace(pace: String) -> String:
 	return _done(_blocked() if _blocked() != "" else PeopleSystem.set_work_pace(self, pace))
 
-func rent_compute(gpu_id: String, qty: int) -> String:
-	return _done(_blocked() if _blocked() != "" else ComputeSystem.rent(self, gpu_id, qty))
+func rent_compute(gpu_id: String, qty: int, supplier_id: String = "") -> String:
+	return _done(_blocked() if _blocked() != "" else ComputeSystem.rent(self, gpu_id, qty, supplier_id))
+
+# Fornecedoras: contratos e relacionamento (ver SupplierSystem).
+
+func sign_supply(supplier_id: String, kind: String, gpu_id: String, qty: int, plan_id: String, exclusive: bool = false) -> String:
+	return _done(_blocked() if _blocked() != "" else SupplierSystem.sign(self, supplier_id, kind, gpu_id, qty, plan_id, exclusive))
+
+func commit_supply(row_id: String, plan_id: String, exclusive: bool = false) -> String:
+	return _done(_blocked() if _blocked() != "" else SupplierSystem.commit(self, row_id, plan_id, exclusive))
+
+func meet_supplier(supplier_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else SupplierSystem.meet(self, supplier_id))
+
+func publish_supplier_case(supplier_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else SupplierSystem.publish_case(self, supplier_id))
+
+func negotiate_supplier(supplier_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else SupplierSystem.negotiate(self, supplier_id))
+
+func codevelop_gpu(supplier_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else SupplierSystem.codevelop(self, supplier_id))
 
 func build_datacenter(tier_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else InfraSystem.build(self, tier_id))
@@ -454,8 +479,10 @@ func accept_enterprise(offer_id: String) -> String:
 func decline_enterprise(offer_id: String) -> String:
 	return _done(_blocked() if _blocked() != "" else ProductSystem.decline_offer(self, offer_id))
 
-func release_compute(cluster_id: String, qty: int = 0) -> String:
-	return _done(_blocked() if _blocked() != "" else ComputeSystem.release(self, cluster_id, qty))
+## `accept_fee`: devolve mesmo pagando a multa de um contrato com prazo. Serve
+## também para armazenamento e processamento.
+func release_compute(cluster_id: String, qty: int = 0, accept_fee: bool = false) -> String:
+	return _done(_blocked() if _blocked() != "" else ComputeSystem.release(self, cluster_id, qty, accept_fee))
 
 func set_training_share(share: float) -> String:
 	return _done(_blocked() if _blocked() != "" else ComputeSystem.set_training_share(self, share))
@@ -570,6 +597,7 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	if sim.state.reputation.is_empty():
 		ReputationSystem.init(sim)
 	InfraSystem.ensure_state(sim)
+	SupplierSystem.ensure_state(sim)
 	ProductSystem.ensure_state(sim)
 	TalentSystem.ensure_state(sim)
 	CampusSystem.ensure_state(sim)

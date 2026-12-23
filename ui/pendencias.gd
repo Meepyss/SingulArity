@@ -32,6 +32,7 @@ static func listar(sim: Simulation) -> Array:
 	_respostas(sim, out)
 	_equipe_e_pesquisa(sim, out)
 	_modelos(sim, out)
+	_fornecedoras(sim, out)
 	_fundador(sim, out)
 	_campus(sim, out)
 	_equipes(sim, out)
@@ -161,6 +162,16 @@ static func _modelos(sim: Simulation, out: Array) -> void:
 			_add(out, SUGESTAO, "Compute", "Compute de treino ocioso", "%s já usou todo o compute que precisa. Falta só o prazo mínimo." % s.training.name)
 	elif not em_etapa and not LoopSystem.is_on(sim) and _pode_treinar(sim):
 		_add(out, SUGESTAO, "Modelos", "Nenhum modelo em treino", "O compute de treino está parado.")
+
+
+## Contrato perto do fim e volume pago sem uso.
+static func _fornecedoras(sim: Simulation, out: Array) -> void:
+	for c in sim.state.supply_contracts:
+		if c.service == SupplierSystem.PROCESSING and SupplierSystem.processable(sim, c.supplier_id) <= 0.0:
+			_add(out, SUGESTAO, "Compute", "Processamento sem uso", "A %s já tratou tudo o que consegue. Encerre o contrato ou compre mais dados." % SupplierSystem.get_def(sim, c.supplier_id).name)
+	var fora := SupplierSystem.storage_overflow(sim)
+	if fora > float(SupplierSystem.cfg(sim).free_storage_btokens):
+		_add(out, SUGESTAO, "Compute", "%s bi de dados no avulso" % UIKit.num(fora, 0), "Um contrato de armazenamento guarda o mesmo por menos.")
 
 
 ## Lab recém-aberto. Quem perdeu a equipe no meio da partida vê a lista normal.

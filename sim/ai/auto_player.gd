@@ -10,9 +10,9 @@ extends RefCounted
 ##   agressivo: contrata e aluga mais, aposta em modelos grandes
 
 const STYLES := {
-	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1, "max_autonomy": 1, "stations": 0, "pact": true, "crisis": "", "review": 1.0},
-	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 4, "stations": 2, "pact": false, "crisis": "", "review": 1.0},
-	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3, "max_autonomy": 4, "stations": 4, "pact": false, "crisis": "insistir", "review": 0.0},
+	"cauteloso": {"philosophy": "seguranca_primeiro", "alignment": 0.3, "data_budget_share": 0.04, "accept_vetoes": false, "ipo": false, "funding": "anjos", "team": {"research": 2, "training": 2, "product": 1}, "max_burn_share": 0.04, "budget": 1, "price_mult": 1.0, "max_eta": 120, "red_team": 1, "focus": ["generalista"], "hunt": false, "team_focus": {"training": "seguranca", "research": "metodo"}, "project_people": 1, "max_autonomy": 1, "stations": 0, "pact": true, "crisis": "", "review": 1.0, "supply_plan": "anual"},
+	"equilibrado": {"philosophy": "", "alignment": 0.1, "data_budget_share": 0.05, "accept_vetoes": true, "ipo": true, "funding": "aceleradora", "team": {"research": 3, "training": 3, "product": 2}, "max_burn_share": 0.05, "budget": 2, "price_mult": 0.9, "max_eta": 100, "focus": ["codigo", "generalista"], "hunt": false, "team_focus": {}, "project_people": 2, "max_autonomy": 4, "stations": 2, "pact": false, "crisis": "", "review": 1.0, "supply_plan": "anual"},
+	"agressivo": {"philosophy": "comercial_agressivo", "alignment": 0.1, "data_budget_share": 0.06, "accept_vetoes": true, "ipo": true, "funding": "fundo_vc", "team": {"research": 4, "training": 5, "product": 3}, "max_burn_share": 0.07, "budget": 2, "price_mult": 0.8, "max_eta": 90, "focus": ["agentes", "codigo", "generalista"], "hunt": true, "team_focus": {"training": "prazo", "research": "corrida", "product": "crescimento"}, "project_people": 3, "max_autonomy": 4, "stations": 4, "pact": false, "crisis": "insistir", "review": 0.0, "supply_plan": "trienal"},
 }
 
 ## Fundador de cada estilo: origem, pontos, ordem de foco (o próximo entra quando
@@ -60,6 +60,7 @@ func act(sim: Simulation) -> void:
 	_manage_talent(sim)
 	_manage_automation(sim)
 	_manage_compute(sim)
+	_manage_suppliers(sim)
 	_manage_research(sim)
 	_manage_loop(sim)
 	_manage_models(sim)
@@ -320,7 +321,7 @@ func _manage_compute(sim: Simulation) -> void:
 		sim.set_training_share(0.0)
 		if runway < 2:
 			for c in sim.state.clusters.duplicate():
-				if c.qty > 1:
+				if c.qty > 1 and not SupplierSystem.is_term(c):
 					sim.release_compute(c.id, int(c.qty / 4) + 1)
 			# Último recurso: vende um quarto do hardware próprio, mais velho primeiro.
 			if not sim.state.owned_gpus.is_empty():
@@ -334,14 +335,79 @@ func _fit_compute(sim: Simulation, best: Dictionary) -> void:
 	var need := _inference_need(sim) + _training_need(sim, best) + AutomationSystem.compute_need(sim)
 	var gap := need - ComputeSystem.total_pflops(sim)
 	if gap > 0.0:
-		sim.rent_compute(best.id, int(ceilf(gap / float(best.pflops))))
+		_rent(sim, best, gap)
 		return
 	var spare := -gap - need * float(sim.cfg.market.bot_spare_compute)
 	for c in sim.state.clusters.duplicate():
+		if SupplierSystem.is_term(c):
+			continue
 		var qty := mini(int(spare / float(c.pflops_each)), int(c.qty))
 		if qty > 0:
 			spare -= qty * float(c.pflops_each)
 			sim.release_compute(c.id, qty)
+
+
+## Aluga `pflops` no avulso da oferta mais barata por PFLOPS que ainda entrega.
+## Sem nenhuma, fica com a geração `best` da fornecedora de referência.
+func _rent(sim: Simulation, best: Dictionary, pflops: float) -> void:
+	var pick := {}
+	for def in sim.data.get_all("supplier"):
+		for g in ComputeSystem.all_offers(sim):
+			if not SupplierSystem.has_launched(sim, def.id, g.id):
+				continue
+			var each := SupplierSystem.pflops_each(sim, def.id, g.id)
+			var qty := int(ceilf(pflops / each))
+			var cost := SupplierSystem.unit_price(sim, def.id, SupplierSystem.COMPUTE, g.id, SupplierSystem.SPOT) * qty
+			if (pick.is_empty() or cost < pick.cost) and SupplierSystem.sign_block_reason(sim, def.id, SupplierSystem.COMPUTE, g.id, qty, SupplierSystem.SPOT) == "":
+				pick = {"supplier": def.id, "gpu": g.id, "qty": qty, "cost": cost}
+	if pick.is_empty():
+		sim.rent_compute(best.id, int(ceilf(pflops / float(best.pflops))))
+	else:
+		sim.rent_compute(pick.gpu, pick.qty, pick.supplier)
+
+
+## Fornecedoras: prende em contrato parte das GPUs de geração recém-lançada,
+## contrata o armazenamento que passou do espaço do lab, trata os dados sujos e
+## cuida da relação com quem mais recebe do lab.
+func _manage_suppliers(sim: Simulation) -> void:
+	var c := SupplierSystem.cfg(sim)
+	var plan: String = style.supply_plan
+	for row in sim.state.clusters.duplicate():
+		var n := int(int(row.qty) * float(c.bot_commit_share))
+		var launched := SimDate.from_iso(str(SupplierSystem.launch(sim, row.supplier_id, row.gpu_id).get("date", "")))
+		if SupplierSystem.is_term(row) or n < 2 or launched == null or sim.clock.date.months_since(launched) > int(c.bot_fresh_months):
+			continue
+		if sim.release_compute(row.id, n) == "":
+			sim.sign_supply(row.supplier_id, SupplierSystem.COMPUTE, row.gpu_id, n, plan)
+	var over := int(SupplierSystem.storage_overflow(sim))
+	if over >= int(c.free_storage_btokens):
+		sim.sign_supply(_cheapest(sim, SupplierSystem.STORAGE), SupplierSystem.STORAGE, "", over, plan)
+	_manage_processing(sim)
+	var top := ""
+	for def in sim.data.get_all("supplier"):
+		if SupplierSystem.spend(sim, def.id) > (SupplierSystem.spend(sim, top) if top != "" else 0):
+			top = def.id
+	if top != "":
+		sim.publish_supplier_case(top)
+		if SupplierSystem.meeting_cost(sim, top) < sim.state.cash * float(style.max_burn_share) * 0.1:
+			sim.meet_supplier(top)
+
+
+func _manage_processing(sim: Simulation) -> void:
+	for row in SupplierSystem.rows(sim, SupplierSystem.PROCESSING):
+		if SupplierSystem.processable(sim, row.supplier_id) <= 0.0:
+			sim.release_compute(row.id)
+		return
+	var id := _cheapest(sim, SupplierSystem.PROCESSING)
+	var qty := int(SupplierSystem.processable(sim, id) / 12.0)
+	if qty >= 10 and _budget_ok(sim, int(qty * SupplierSystem.list_price(sim, id, SupplierSystem.PROCESSING))):
+		sim.sign_supply(id, SupplierSystem.PROCESSING, "", qty, SupplierSystem.SPOT)
+
+
+func _cheapest(sim: Simulation, kind: String) -> String:
+	var ids := sim.data.get_all("supplier").filter(func(d): return d.services.has(kind)).map(func(d): return d.id)
+	ids.sort_custom(func(a, b): return SupplierSystem.list_price(sim, a, kind) < SupplierSystem.list_price(sim, b, kind))
+	return ids[0]
 
 
 ## Compute que o treino em andamento ainda precisa (PFLOPS-dia).
@@ -381,6 +447,8 @@ func _inference_need(sim: Simulation) -> float:
 func _retire_old_gpus(sim: Simulation, best: Dictionary) -> void:
 	var new_cost := float(best.monthly_cost) / float(best.pflops)
 	for c in sim.state.clusters.duplicate():
+		if SupplierSystem.is_term(c):
+			continue
 		var old := sim.data.get_item("gpu", c.gpu_id)
 		var old_cost := float(old.monthly_cost) / float(old.pflops)
 		if old_cost < new_cost * float(sim.cfg.market.bot_retire_ratio):

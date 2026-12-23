@@ -14,6 +14,7 @@ const LINES := [
 	["office", "Escritório e administrativo", true],
 	["severance", "Rescisões", true],
 	["data", "Dados de treino", true],
+	["suppliers", "Fornecedoras (dados, reuniões e multas)", true],
 	["legal", "Processos e acordos", true],
 	["events", "Eventos (conferências, feiras)", true],
 	["intel", "Inteligência e parcerias", true],

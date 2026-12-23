@@ -22,6 +22,7 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | 21/12 | Menu inicial com configurações do mundo e criação do personagem | Cada partida é ajustável | Mais combinações para testar |
 | 22/12 | Tutorial guiado para iniciantes | O novato aprende jogando | Mudar o rótulo de um botão pode quebrar um passo |
 | 22/12 | O jogo tem conquistas: 48, com aba, aviso e uma coleção que atravessa as partidas. O pedido é do Rodrigo; o formato é proposta do Claude | Metas extras e motivo para jogar de novo; 13 viram objeto do escritório | Não dão bônus nem dinheiro, só o objeto, e cada mudança de balanceamento pode deixar uma fácil ou impossível |
+| 22/12 | Fornecedoras de tecnologia no lugar da nuvem única, com contratos, evolução e relacionamento. O pedido é do Rodrigo; as cinco empresas fictícias, os números e as ações são proposta do Claude | Escolha entre preço, prazo, cota e parceria | Mais uma tela para acompanhar, e guardar dados passa a ter custo |
 
 ### Interface
 

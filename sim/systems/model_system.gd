@@ -169,7 +169,8 @@ static func training_speed(sim: Simulation) -> float:
 		eff += float(c.team_efficiency_per_person) * (0.6 * e.skills.engineering + 0.4 * e.skills.data) / 100.0 * PeopleSystem.productivity(sim, e)
 	eff = minf(eff, float(c.team_efficiency_max))
 	var fx := ResearchSystem.sum_effects(sim, ResearchSystem.global_techs(sim, sim.state.researched))
-	return eff * (1.0 + fx.training_speed) * TalentSystem.modifier(sim, "training_speed") * FounderSystem.mult(sim, "training_speed") * AutomationSystem.output_mult(sim, "training")
+	return eff * (1.0 + fx.training_speed) * TalentSystem.modifier(sim, "training_speed") * FounderSystem.mult(sim, "training_speed") * AutomationSystem.output_mult(sim, "training") \
+		* (1.0 + SupplierSystem.perk(sim, "training_speed"))
 
 
 # --- Ações do jogador -------------------------------------------------------

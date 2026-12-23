@@ -74,6 +74,7 @@ static func capacity_per_pflops(sim: Simulation, model: Dictionary) -> float:
 		return 0.0
 	var c := cfg(sim)
 	var boost := 1.0 + float(c.product_capacity_bonus) * product_bonus(sim) / float(c.product_bonus_max) * (1.0 + TeamSystem.focus_effect(sim, "product", "capacity"))
+	boost *= 1.0 + SupplierSystem.perk(sim, "inference_capacity")
 	return float(c.tokens_m_per_pflops_month) / maxf(float(model.inference_cost), 0.01) * boost
 
 

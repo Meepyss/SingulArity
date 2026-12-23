@@ -6,7 +6,7 @@ extends RefCounted
 ## escreva um passo em _migrate_step() que leve a versão anterior para a nova.
 ## Assim saves antigos continuam abrindo depois de atualizações do jogo.
 
-const CURRENT_SAVE_VERSION := 25
+const CURRENT_SAVE_VERSION := 26
 const SAVE_DIR := "user://saves"
 ## Espaços de save que o jogador escolhe no menu.
 const SLOTS := ["slot1", "slot2", "slot3"]
@@ -305,6 +305,10 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			# AchievementSystem.init_silent, que também entrega as que o save já
 			# cumpre, sem aviso.
 			pass
+		25:
+			# Fornecedoras: o aluguel antigo vira avulso com a de referência no
+			# SupplierSystem.ensure_state, no mesmo preço, sem contratos de dados.
+			d.get("sim", {}).get("state", {}).merge({"suppliers": {}, "supply_contracts": []})
 		_:
 			push_error("SaveSystem: falta migração da versão %d" % from_version)
 	return d

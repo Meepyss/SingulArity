@@ -195,6 +195,35 @@ const SCHEMAS := {
 		"tokens_m": TYPE_FLOAT,
 		"penalty": TYPE_FLOAT,
 	},
+	"supplier": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"icon": TYPE_STRING,
+		"description": TYPE_STRING,
+		"gains": TYPE_STRING,
+		"pays": TYPE_STRING,
+		"relation_speed": TYPE_FLOAT,
+		"break_mult": TYPE_FLOAT,
+		"services": TYPE_DICTIONARY,
+		"perk": TYPE_DICTIONARY,
+	},
+	"supply_plan": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"order": TYPE_FLOAT,
+		"months": TYPE_FLOAT,
+		"discount": TYPE_FLOAT,
+		"description": TYPE_STRING,
+	},
+	"supply_crisis": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"start": TYPE_STRING,
+		"months": TYPE_FLOAT,
+		"price_mult": TYPE_FLOAT,
+		"quota_mult": TYPE_FLOAT,
+		"description": TYPE_STRING,
+	},
 	"energy_contract": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -392,6 +421,7 @@ const OPTIONAL := {
 		"review": TYPE_FLOAT, "agents": TYPE_FLOAT, "tech": TYPE_STRING},
 	"achievement": {"item": TYPE_STRING, "secret": TYPE_BOOL, "streak": TYPE_FLOAT},
 	"automation_phase": {"stations": TYPE_BOOL},
+	"supplier": {"rival_share": TYPE_FLOAT, "signing_credit": TYPE_FLOAT},
 	"energy_contract": {"reputation": TYPE_DICTIONARY},
 	"enterprise_client": {"focus": TYPE_STRING, "reputation_done": TYPE_DICTIONARY},
 	"tech": {"kind": TYPE_STRING, "description": TYPE_STRING, "effects": TYPE_DICTIONARY, "tier": TYPE_FLOAT, "risk": TYPE_FLOAT},
@@ -445,6 +475,13 @@ const HEADLINE_KINDS := ["launch", "record", "paper", "open_weights", "milestone
 	"rival_record", "rival_paper", "partnership", "incident", "rival_incident"]
 const CAMPUS_CATEGORIES := ["mesa", "convivio", "trabalho", "marca", "conquista"]
 const ACHIEVEMENT_CATEGORIES := ["modelos", "pesquisa", "negocio", "pessoas", "infra", "seguranca", "desafios", "finais"]
+## O que uma fornecedora vende, com os campos de cada serviço, e o benefício de parceira.
+const SUPPLIER_SERVICES := {
+	"compute": ["perf", "price", "delay", "delay_spread", "perf_spread", "quota"],
+	"storage": ["price", "improve"],
+	"processing": ["price", "improve", "quality", "quality_per_year"],
+}
+const SUPPLIER_PERKS := ["inference_capacity", "training_speed", "break_fee", "processing_quality", "lawsuit_risk"]
 const INCIDENT_SOURCES := ["api", "open_weights", "internal", "control"]
 
 var errors: Array[String] = []
@@ -590,6 +627,16 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 				errors.append("%s: limiar event_chance precisa de \"event\"" % source)
 			if item.effect == "data_discount":
 				_check_value(item.get("data_kind", ""), DATA_SOURCE_KINDS, source, "data_kind")
+		"supplier":
+			_check_keys(item.services, SUPPLIER_SERVICES.keys(), source, "serviço")
+			for kind in item.services:
+				for field in SUPPLIER_SERVICES.get(kind, []):
+					if not item.services[kind].has(field):
+						errors.append("%s: serviço \"%s\" sem o campo \"%s\"" % [source, kind, field])
+			_check_value(item.perk.get("effect", ""), SUPPLIER_PERKS, source, "perk")
+		"supply_crisis":
+			if SimDate.from_iso(str(item.start) + "-01") == null:
+				errors.append("%s: \"start\" deve ser AAAA-MM" % source)
 		"campus_item":
 			_check_value(item.category, CAMPUS_CATEGORIES, source, "category")
 			if (item.has("comfort") or item.has("productivity") or item.has("review")) and not item.get("seat", false) and not item.has("serves"):

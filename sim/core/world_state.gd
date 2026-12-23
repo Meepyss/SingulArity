@@ -59,6 +59,9 @@ var automation: Dictionary = {}        # {model_id, compute_share, seen, teams}
 
 # Compute
 var clusters: Array = []
+# Fornecedoras (ver SupplierSystem)
+var suppliers: Dictionary = {}        # id -> {relation, launches, storage, processing, deal, last, codev, log}
+var supply_contracts: Array = []      # armazenamento e processamento; os de GPU são os clusters
 var training_share: float = 0.7      # fração do compute que vai para treino; o resto serve a API
 
 # Campus construído pelo jogador (ver CampusSystem)
@@ -162,7 +165,7 @@ func _init() -> void:
 
 func reset_month_acc() -> void:
 	month_acc = {"salaries": 0.0, "compute": 0.0, "severance": 0, "funding": 0, "data": 0, "legal": 0, "grants": 0,
-		"events": 0, "awards": 0, "intel": 0, "incidents": 0, "infra": 0.0, "capex": 0,
+		"events": 0, "awards": 0, "intel": 0, "incidents": 0, "infra": 0.0, "suppliers": 0.0, "capex": 0,
 		"products": 0, "chat_revenue": 0, "enterprise_revenue": 0, "software_revenue": 0, "talent": 0}
 
 
@@ -238,6 +241,8 @@ func _normalize_after_load() -> void:
 			if d[id] is float:
 				d[id] = int(d[id])
 	for c in clusters:
+		_ints(c, ["qty", "monthly_cost"])
+	for c in supply_contracts:
 		_ints(c, ["qty", "monthly_cost"])
 	for l in owned_gpus:
 		_ints(l, ["qty", "unit_price"])
@@ -325,6 +330,7 @@ func _base_metrics() -> Dictionary:
 		"research_points": research_points_month,
 		"techs_researched": researched.size(),
 		"models_launched": models.filter(func(m): return m.launched).size(),
+		"supplier_cost": last.get("suppliers", 0),
 		"tokens_served_m": float(last_market.get("player_served", 0.0)),
 		"api_price": api_price,
 		"founder_equity": founder_equity,
@@ -395,7 +401,7 @@ const _FIELDS := [
 	"era_id", "era_goals", "era_history", "pending_events", "event_log", "events_joined",
 	"reputation_log", "reputation_scars", "thresholds_active", "press",
 	"pending_incidents", "incident_log", "incidents_total", "last_incident", "model_offline_until",
-	"datacenters", "owned_gpus", "energy", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
+	"datacenters", "owned_gpus", "energy", "suppliers", "supply_contracts", "chat", "enterprise_offers", "enterprise_contracts", "enterprise_log", "api_apps", "culture", "culture_log", "poach_offers", "hunt_last", "talent_lost",
 	"campus", "lab_logos", "founder", "teams", "bonds", "summary",
 	"projects", "products", "internal", "projects_done", "automation", "tutorial", "achievements",
 ]

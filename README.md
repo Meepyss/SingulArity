@@ -92,7 +92,8 @@ data/                Conteúdo do jogo em JSON
   founder/           Origens, habilidades, especializações e aparência do fundador
   achievements/      Conquistas: condições sobre as métricas da telemetria e o objeto que dão
   campus/            Prédios, móveis, objetos de conquista e opções de marca do lab
-  compute/           Ofertas de GPU na nuvem, por geração
+  compute/           Gerações de GPU, com o preço de referência
+  suppliers/         Fornecedoras, modalidades de contrato e crises de oferta
   models/            Tamanhos de modelo (100M a 1T)
   market/            Benchmarks
   people/            Personalidades e nomes de candidatos
@@ -111,7 +112,7 @@ O jogo abre no menu inicial. **Nova partida** pede as configurações do mundo e
 
 1. **Rodada seed.** Três propostas, nenhuma dominante: anjos (pouco dinheiro, pouca diluição), aceleradora (créditos de nuvem) e fundo de VC (muito dinheiro, 25% da empresa).
 2. **Pessoas.** O lab começa só com o fundador, e montar a equipe é o primeiro trabalho: abra as vagas para os candidatos aparecerem. Candidatos com quatro habilidades (pesquisa, engenharia, dados, segurança), salário e personalidade. Cada pessoa vai para uma equipe: pesquisa (gera pontos), treino (acelera e melhora modelos) ou produto (atrai clientes e serve mais tokens por GPU). Moral depende de salário comparado ao mercado, ritmo de trabalho e personalidade; moral baixa reduz produtividade e faz gente pedir demissão.
-3. **Compute.** GPUs alugadas na nuvem, cobradas por dia de uso. Um controle divide o compute entre treino e inferência.
+3. **Compute.** GPUs alugadas de cinco fornecedoras, no avulso ou em contrato, cobradas por dia de uso. Um controle divide o compute entre treino e inferência.
 4. **Pesquisa.** Fila de prioridades na rede de técnicas, desenhada como uma rede neural. Técnicas "global" valem para todo modelo; técnicas "modelo" são escolhidas na spec e quase sempre têm custo (ex.: mistura de especialistas encarece o treino; contexto longo encarece a inferência).
 5. **Modelos.** Spec com tamanho, orçamento de compute (0,5x a 4x), fração de alinhamento (0 a 30%) e técnicas. A tela mostra a previsão de capacidade, segurança, custo de inferência e prazo antes de começar.
 6. **Mercado.** Lançar publica o modelo no leaderboard (com benchmarks) e coloca na API. O jogador define o preço por milhão de tokens e vê a previsão de demanda e receita.
@@ -228,6 +229,29 @@ Duas abas novas, **Estratégia** e **Investidores**. Cada decisão tem pelo meno
 | IPO | O maior caixa do jogo | Mais diluição e cobrança de crescimento todo trimestre |
 
 Recusar tudo também é caminho: sem filosofia, sem rodadas e sem publicar, o lab segue com o que tem.
+
+## Fornecedoras e contratos
+
+Cinco empresas fictícias vendem compute, armazenamento e processamento de dados. As regras ficam em `SupplierSystem` (`sim/systems/supplier_system.gd`), o conteúdo em `data/suppliers/` e os números em `suppliers` no `balance.json`. `data/compute/nuvem.json` continua sendo a lista de gerações, com o preço de referência.
+
+| Fornecedora | Vende | Ganha | Paga |
+| --- | --- | --- | --- |
+| Tapajós | Os três serviços | Sem limite de unidades, armazenamento barato | Só o preço de referência |
+| Viridia | GPUs | Mais PFLOPS por unidade, meses antes | Cota pequena até a relação crescer |
+| Rubra | GPUs | Menor preço por PFLOPS | Chega quase um ano depois |
+| Prisma | Os três serviços | Melhor processamento, chips próprios | Multa 30% maior; esfria se você passar de 25% do mercado |
+| Vitral | Os três serviços | Créditos na assinatura | Lista mais cara |
+
+- **Modalidades:** avulso (livre, preço do mês), 12 meses (-15%) e 36 meses (-30%), com preço travado. Sair antes custa metade do que falta. Exclusividade tira mais 5%, fecha o serviço para as outras e as esfria. Vencido, o contrato vira avulso: nada desliga.
+- **Crises de oferta** (`crises.json`) encarecem o avulso e cortam cotas. Quem tem contrato não sente.
+- **Tecnologia:** a data e o desempenho de cada geração, por fornecedora, são sorteados no começo da partida. Armazenamento e processamento melhoram todo janeiro.
+- **Armazenamento:** os primeiros 100 bi de tokens comprados cabem no lab. O excedente é cobrado sozinho no avulso da Tapajós.
+- **Processamento:** a cada mês leva o volume contratado até a qualidade da fornecedora, da pior fonte para a melhor.
+- **Relação (0 a 100):** cliente, conta-chave (35), parceiro (60) e estratégico (85) dão desconto, cota e visão dos lançamentos. Parceiro com contrato ativo recebe o benefício próprio dela. Ações: reunião, negociar, caso de sucesso e desenvolver a próxima geração juntos.
+- **Contabilidade:** GPU fica na linha de compute; dados, reuniões e multas, na linha "Fornecedoras".
+
+**Save versão 26:** o aluguel antigo vira avulso da Tapajós, no mesmo preço.
+
 
 ## Arquitetura
 

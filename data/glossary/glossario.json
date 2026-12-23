@@ -58,6 +58,35 @@
       "related": ["compute", "capacidade_atendimento"], "tab": "Compute"
     },
     {
+      "id": "contratos_fornecedoras", "term": "Contratos com fornecedoras", "category": "compute", "aliases": ["avulso", "multa", "exclusividade"],
+      "short": "Avulso é livre e caro. Com prazo, o preço cai e fica travado, mas sair antes tem multa.",
+      "long": "Contratos de 12 e 36 meses dão desconto sobre o preço de lista do dia e não sentem as crises de oferta. Exclusividade tira mais {pct:suppliers.exclusive_discount}, fecha aquele serviço para as outras e custa {cfg:suppliers.exclusive_rival_loss} de relação com cada uma. Quebrar custa {pct:suppliers.break_share} do que falta pagar e até {cfg:suppliers.break_loss} de relação. Contrato vencido vira avulso.",
+      "formula": "Multa = custo mensal × meses que faltam × {pct:suppliers.break_share}",
+      "gains": "Preço menor e protegido das crises", "pays": "Fica preso à geração enquanto saem outras melhores, e o custo não cai se o caixa apertar",
+      "related": ["compute", "relacao_fornecedoras", "runway"], "tab": "Compute"
+    },
+    {
+      "id": "relacao_fornecedoras", "term": "Relação com fornecedoras", "category": "compute", "aliases": ["fornecedoras", "parceiro"],
+      "short": "De 0 a 100. Quanto maior, mais desconto, cota e aviso do que vem aí.",
+      "long": "Sobe com o gasto mensal (cada vez menos por dólar), com contratos, reuniões e casos de sucesso. Cai com contrato quebrado, caixa negativo e exclusividade dada a outra, e esfria um pouco todo mês: só gasto não chega a parceiro. No nível parceiro vale o benefício próprio da fornecedora e dá para desenvolver a próxima geração junto.",
+      "gains": "Desconto, cota, visão dos lançamentos e o benefício de parceiro", "pays": "Dinheiro em reuniões, e as outras esfriam quando você escolhe uma",
+      "related": ["contratos_fornecedoras"], "tab": "Compute"
+    },
+    {
+      "id": "armazenamento", "term": "Armazenamento de dados", "category": "compute", "aliases": ["storage"],
+      "short": "Guardar os dados comprados custa por mês. Os primeiros {cfg:suppliers.free_storage_btokens} bi cabem no lab.",
+      "long": "Todo dado comprado ocupa espaço enquanto você o tiver. O que não cabe nos discos do lab nem nos contratos é cobrado no avulso, sem cortar o acesso. Os dados públicos não contam.",
+      "gains": "Estoque maior para treinar modelos maiores", "pays": "Um custo mensal que cresce com o estoque",
+      "related": ["dados_treino", "contratos_fornecedoras"], "tab": "Compute"
+    },
+    {
+      "id": "processamento_dados", "term": "Processamento de dados", "category": "compute", "aliases": ["limpeza de dados"],
+      "short": "Limpa os dados que você já tem e sobe a qualidade deles até o nível da fornecedora.",
+      "long": "A cada mês, o volume contratado sai da qualidade atual para a da fornecedora, da fonte pior para a melhor. Dado que já é melhor que isso não muda. O tratamento não tira o risco de processo.",
+      "gains": "Mais capacidade e segurança nos próximos modelos", "pays": "Volume contratado por mês, use ou não",
+      "related": ["dados_treino", "processos", "armazenamento"], "tab": "Compute"
+    },
+    {
       "id": "creditos_nuvem", "term": "Créditos de nuvem", "category": "compute",
       "short": "Saldo que paga o compute antes de sair do caixa. Vem da proposta da aceleradora na rodada seed.",
       "related": ["compute", "rodada_seed"], "tab": "Compute"

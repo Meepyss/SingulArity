@@ -1,0 +1,62 @@
+{
+	"type": "supplier",
+	"_comentario": "Empresas fictícias. compute: desempenho e preço sobre a geração de data/compute/nuvem.json, atraso em meses sobre janeiro do ano dela (delay, com sorteio de delay_spread) e unidades por nível de relação (quota, 0 = sem limite). storage: preço por bi de tokens guardado por mês. processing: preço por bi de tokens tratado e a qualidade que ele alcança. improve = quanto o preço cai por ano. O benefício (perk) vale no nível parceiro, com contrato ativo.",
+	"items": [
+		{
+			"id": "tapajos", "name": "Tapajós", "icon": "forn_tapajos",
+			"description": "A maior nuvem do mercado. Tem de tudo, sem fila e sem surpresa: é o preço de referência.",
+			"gains": "Sem limite de unidades e armazenamento barato", "pays": "Nunca é a mais rápida nem a mais barata por PFLOPS",
+			"relation_speed": 0.8, "break_mult": 1.0,
+			"services": {
+				"compute": {"perf": 1.0, "price": 1.0, "delay": 0, "delay_spread": 0, "perf_spread": 0.0, "quota": [0, 0, 0, 0]},
+				"storage": {"price": 50, "improve": 0.09},
+				"processing": {"price": 420, "improve": 0.08, "quality": 0.52, "quality_per_year": 0.018}
+			},
+			"perk": {"effect": "inference_capacity", "value": 0.06, "text": "+6% de capacidade de atendimento: servidores perto dos seus clientes"}
+		},
+		{
+			"id": "viridia", "name": "Viridia", "icon": "forn_viridia",
+			"description": "Desenha os aceleradores que todo lab quer. Lança antes de todo mundo e escolhe a quem entregar.",
+			"gains": "Mais PFLOPS por unidade e gerações novas meses antes", "pays": "Poucas unidades até a relação crescer",
+			"relation_speed": 1.0, "break_mult": 1.0,
+			"services": {
+				"compute": {"perf": 1.25, "price": 1.2, "delay": -4, "delay_spread": 2, "perf_spread": 0.06, "quota": [8, 24, 80, 0]}
+			},
+			"perk": {"effect": "training_speed", "value": 0.06, "text": "+6% de velocidade de treino: engenheiros deles otimizam o seu código"}
+		},
+		{
+			"id": "rubra", "name": "Rubra", "icon": "forn_rubra",
+			"description": "A desafiante dos chips. Chega quase um ano depois, cobra bem menos e está com pressa de crescer.",
+			"gains": "O menor custo por PFLOPS", "pays": "Gerações novas chegam por último",
+			"relation_speed": 1.3, "break_mult": 1.0,
+			"services": {
+				"compute": {"perf": 0.85, "price": 0.72, "delay": 10, "delay_spread": 3, "perf_spread": 0.08, "quota": [0, 0, 0, 0]}
+			},
+			"perk": {"effect": "break_fee", "value": -0.5, "text": "Multa de saída pela metade nos contratos com ela"}
+		},
+		{
+			"id": "prisma", "name": "Prisma", "icon": "forn_prisma",
+			"description": "Gigante da busca, com chips próprios e o melhor tratamento de dados. Também quer vender IA, e não esquece disso.",
+			"gains": "O melhor processamento de dados e chips próprios eficientes", "pays": "Multa maior para sair, e a relação esfria se você dominar o mercado",
+			"relation_speed": 0.9, "break_mult": 1.3, "rival_share": 0.25,
+			"services": {
+				"compute": {"perf": 1.05, "price": 0.98, "delay": 5, "delay_spread": 2, "perf_spread": 0.07, "quota": [0, 0, 0, 0]},
+				"storage": {"price": 56, "improve": 0.11},
+				"processing": {"price": 560, "improve": 0.08, "quality": 0.6, "quality_per_year": 0.02}
+			},
+			"perk": {"effect": "processing_quality", "value": 0.05, "text": "+5 pontos na qualidade que o processamento dela alcança"}
+		},
+		{
+			"id": "vitral", "name": "Vitral", "icon": "forn_vitral",
+			"description": "A preferida das grandes empresas. Cobra um pouco mais e devolve parte em créditos quando você se compromete.",
+			"gains": "Créditos de nuvem na assinatura e proteção jurídica", "pays": "O preço de lista mais alto por PFLOPS",
+			"relation_speed": 1.1, "break_mult": 1.0, "signing_credit": 0.08,
+			"services": {
+				"compute": {"perf": 1.0, "price": 1.05, "delay": 2, "delay_spread": 1, "perf_spread": 0.03, "quota": [0, 0, 0, 0]},
+				"storage": {"price": 60, "improve": 0.08},
+				"processing": {"price": 500, "improve": 0.09, "quality": 0.57, "quality_per_year": 0.019}
+			},
+			"perk": {"effect": "lawsuit_risk", "value": -0.25, "text": "-25% de risco de processo: os advogados deles cobrem os seus dados"}
+		}
+	]
+}

@@ -29,7 +29,7 @@ static func office_cost(sim: Simulation) -> int:
 
 
 static func run_rate(sim: Simulation) -> int:
-	return PeopleSystem.total_salaries(sim) + ComputeSystem.monthly_cost(sim) + office_cost(sim) + InfraSystem.monthly_operating(sim) + ProductSystem.monthly_fixed(sim)
+	return PeopleSystem.total_salaries(sim) + ComputeSystem.monthly_cost(sim) + office_cost(sim) + InfraSystem.monthly_operating(sim) + ProductSystem.monthly_fixed(sim) + SupplierSystem.monthly_cost(sim)
 
 
 static func accrue_day(sim: Simulation, date: SimDate) -> void:
@@ -41,6 +41,7 @@ static func accrue_day(sim: Simulation, date: SimDate) -> void:
 	sim.state.month_acc.salaries += float(PeopleSystem.total_salaries(sim)) / days
 	sim.state.month_acc.compute += float(ComputeSystem.monthly_cost(sim)) / days
 	sim.state.month_acc["infra"] = float(sim.state.month_acc.get("infra", 0.0)) + float(InfraSystem.monthly_operating(sim)) / days
+	sim.state.month_acc["suppliers"] = float(sim.state.month_acc.get("suppliers", 0.0)) + float(SupplierSystem.monthly_cost(sim)) / days
 	sim.state.monthly_fixed_costs = run_rate(sim)
 
 
@@ -67,7 +68,9 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 	var capex := int(acc.get("capex", 0))
 	var products := int(acc.get("products", 0))
 	var talent := int(acc.get("talent", 0))
-	var total := salaries + compute + office + severance + data_cost + legal + events + intel + incidents + infra + depreciation + products + talent
+	# Armazenamento, processamento, reuniões e multas. As GPUs ficam no compute.
+	var suppliers := int(roundf(float(acc.get("suppliers", 0.0))))
+	var total := salaries + compute + office + severance + data_cost + legal + events + intel + incidents + infra + depreciation + products + talent + suppliers
 	# Receita total = API + chat + contratos enterprise; as partes ficam na DRE.
 	var api_revenue := revenue
 	var chat_revenue := int(acc.get("chat_revenue", 0))
@@ -101,6 +104,7 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 		"incidents": incidents,
 		"products": products,
 		"talent": talent,
+		"suppliers": suppliers,
 		"infra": infra,
 		"depreciation": depreciation,
 		"capex": capex,
