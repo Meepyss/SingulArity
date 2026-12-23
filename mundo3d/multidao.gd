@@ -67,6 +67,9 @@ func passo(g: Dictionary, falta: float, passou: float, velocidade: float, caminh
 	var outros := perto(g)
 	if outros.is_empty() or rumo.is_zero_approx() or g.cede > 0.0:
 		g.parado = 0.0
+		if g.fora and caminhos.tapado(reto) and not caminhos.tapado(ate):
+			g.refazer = true  # desviou para trás de um móvel: espera o caminho novo
+			return _guardar(g, g.pos, passou)
 		return _guardar(g, reto, passou)
 	var frente := rumo.normalized()
 	var alcance := minf(falta, rumo.length())

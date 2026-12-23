@@ -747,7 +747,7 @@ func _dar_passo(g: Dictionary, falta: float, passou: float) -> void:
 	g.pos = _multidao.passo(g, falta, passou, falta / maxf(passou, 0.0001), planta.caminhos)
 	if g.pos.is_equal_approx(g.rota[0]):
 		_proximo_ponto(g)
-	elif g.fora and g.cede <= 0.0 and not planta.caminhos.tapado(g.rota[-1] if g.rota.size() == 1 else g.pos) and not planta.caminhos.desimpedido(g.pos, g.rota[0]):
+	elif g.fora and not planta.caminhos.tapado(g.rota[0]) and not planta.caminhos.desimpedido(g.pos, g.rota[0]):
 		g.refazer = true  # o desvio pôs um móvel entre a pessoa e a rota
 
 
