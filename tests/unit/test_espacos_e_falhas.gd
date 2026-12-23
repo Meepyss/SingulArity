@@ -62,9 +62,7 @@ func test_comeca_com_meia_garagem_e_o_resto_apagado() -> void:
 
 func test_espaco_precisa_encostar_no_que_ja_e_do_lab() -> void:
 	assert_eq(sim.move_office("predio"), "")  # 4 x 2 blocos; o fundo é 0 a 3
-	sim.state.campus.items.clear()
-	sim.state.campus.blocks = []
-	SpaceSystem.open_first(sim)
+	sim.state.campus.blocks = [SpaceSystem._new_block(sim, 4, 0)]
 	assert_ne(sim.add_office_block(1), "", "fundo sem passagem")
 	assert_eq(sim.add_office_block(0), "", "atrás do que já tem")
 	assert_ne(sim.return_office_block(4), "", "o do fundo ficaria sem passagem")
@@ -95,24 +93,25 @@ func test_nao_devolve_espaco_que_da_na_porta_de_uma_sala() -> void:
 	assert_eq(sim.return_office_block(1), "")
 
 
-func test_mudanca_leva_a_passagem_da_porta() -> void:
-	_sala_com_porta_para_o_lado(5)
-	var q := SpaceSystem.move_quote(sim, "predio")
-	assert_eq(q.erro, "")
-	assert_true(1 in q.blocos, "o espaço em frente da porta vai junto")
-	assert_eq(sim.state.campus.office, "andar", "olhar o preço não muda nada")
-	assert_eq(sim.move_office("predio"), "")
-	assert_true(RoomSystem.all_reachable(sim, RoomSystem.walls(sim)))
-
-
-func test_mudanca_aluga_os_espacos_da_planta() -> void:
-	SpaceSystem.open_all(sim)
-	sim.buy_item("mesa_simples", 5, 4)
+func test_mudanca_abre_um_lugar_maior_que_o_antigo_inteiro() -> void:
 	var q := SpaceSystem.move_quote(sim, "andar")
-	assert_eq(q.blocos, [0, 2], "os dois da esquerda: a planta tem 7 de largura")
+	assert_eq(q.erro, "")
+	assert_eq([q.area, q.aluguel, q.custo], [70, 20000, 105000])
+	assert_eq(sim.state.campus.office, "garagem", "olhar o preço não muda nada")
 	assert_eq(sim.move_office("andar"), "")
-	assert_eq(CampusSystem.monthly_cost(sim), 8000 + 2 * 6000)
+	assert_eq(SpaceSystem.blocks(sim).map(func(b): return b.block), [2, 3], "a fileira da frente")
+	assert_eq(CampusSystem.monthly_cost(sim), 20000)
 	assert_ne(sim.move_office("garagem"), "", "não tem volta")
+
+
+func test_aviso_da_mudanca_soma_o_que_nao_volta() -> void:
+	assert_eq(sim.move_office("andar"), "")
+	var espacos := SpaceSystem._paid(SpaceSystem.blocks(sim))
+	assert_eq(SpaceSystem.lost_on_move(sim), espacos, "móvel não entra: vai para o inventário")
+	assert_eq(sim.build_room("simples", 0, 5, 3, 3), "")
+	assert_eq(SpaceSystem.lost_on_move(sim), espacos + int(sim.state.campus.rooms[0].paid))
+	sim.state.campus.land = 1000000
+	assert_eq(SpaceSystem.lost_on_move(sim), espacos + int(sim.state.campus.rooms[0].paid) + 200000, "a venda da terra devolve 80%")
 
 
 # --- Terreno próprio --------------------------------------------------------------
@@ -136,13 +135,13 @@ func test_construir_e_mudar_para_o_terreno() -> void:
 	_terreno()
 	var aluguel := CampusSystem.monthly_cost(sim)
 	assert_ne(sim.move_office("terreno_bairro"), "", "nada construído")
-	assert_eq(sim.build_missing_blocks(), "")
-	assert_eq(SpaceSystem.plot(sim).blocks.size(), 2, "o canto do fundo e o caminho até a recepção")
+	assert_eq(sim.add_office_block(4, true), "")
+	assert_eq(sim.add_office_block(0, true), "")
 	assert_eq(CampusSystem.monthly_cost(sim), aluguel + 2 * 3000, "bloco de pé já paga conta")
-	var moveis: Array = sim.state.campus.items.map(func(i): return [i.id, i.x, i.z])
+	var moveis: Array = sim.state.campus.items.map(func(i): return i.id)
 	var investido := SpaceSystem.invested(sim)
 	assert_eq(sim.move_office("terreno_bairro"), "")
-	assert_eq(sim.state.campus.items.map(func(i): return [i.id, i.x, i.z]), moveis)
+	assert_eq(CampusSystem.stored(sim).map(func(i): return i.id), moveis)
 	assert_eq(SpaceSystem.invested(sim), investido, "terreno e obra continuam sendo patrimônio")
 	assert_eq(CampusSystem.monthly_cost(sim), 6000 + 2 * 3000)
 	assert_true(SpaceSystem.plot(sim).is_empty())
@@ -151,31 +150,28 @@ func test_construir_e_mudar_para_o_terreno() -> void:
 	assert_ne(sim.return_office_block(4), "", "é próprio")
 
 
-func test_sair_do_terreno_devolve_parte() -> void:
+func test_sair_do_terreno_devolve_so_a_terra() -> void:
 	_terreno()
-	sim.build_missing_blocks()
+	sim.add_office_block(4, true)
 	assert_eq(sim.move_office("terreno_bairro"), "")
 	var q := SpaceSystem.move_quote(sim, "andar")
-	assert_eq(int(q.volta), 720000 + 260000, "80% do terreno e metade da obra")
+	assert_eq(int(q.volta), 720000, "80% do terreno; a construção fica para trás")
 	assert_eq(sim.move_office("andar"), "")
 	assert_eq(int(sim.state.campus.land), 0)
 
 
-func test_planta_grande_nao_cabe_em_lugar_menor() -> void:
-	_terreno("terreno_avenida")
-	sim.state.campus.plot.blocks = []
-	for b in range(SpaceSystem.total(SpaceSystem.plot_office(sim)) - 1, -1, -1):
-		assert_eq(sim.add_office_block(b, true), "")
-	assert_eq(sim.move_office("terreno_avenida"), "")
-	assert_eq(sim.buy_item("mesa_simples", 30, 0), "")
-	assert_ne(sim.move_office("andar"), "")
-
-
-## A planta anda junto na mudança: cada prédio precisa conter o anterior.
-func test_cada_predio_contem_o_anterior() -> void:
+## Mudar tem de valer a pena: cada prédio já abre maior do que o anterior inteiro.
+func test_cada_predio_abre_maior_que_o_anterior_inteiro() -> void:
 	var todos := CampusSystem.offices(sim)
 	for i in todos.size() - 1:
-		assert_true(int(todos[i].width) <= int(todos[i + 1].width) and int(todos[i].depth) <= int(todos[i + 1].depth), todos[i].id)
+		var antes := SpaceSystem.area_of(todos[i], SpaceSystem.total(todos[i]))
+		assert_true(SpaceSystem.area_of(todos[i + 1], int(todos[i + 1].start_blocks)) > antes, todos[i + 1].id)
+		assert_eq(SpaceSystem.first_blocks(todos[i + 1]).size(), int(todos[i + 1].start_blocks))
+
+
+func test_todo_endereco_tem_foto() -> void:
+	for o in data.get_all("office"):
+		assert_true(Pecas.LIMITES.has(o.piece) and Pecas.existe(o.piece), o.piece)
 
 
 func test_campus_mostra_o_apagado_e_o_terreno() -> void:
@@ -188,7 +184,7 @@ func test_campus_mostra_o_apagado_e_o_terreno() -> void:
 		assert_eq(p.zonas.filter(func(z): return z.id == id and z.painel == "Construir").size(), 1, id)
 		assert_true(Etiquetas.conteudo(sim, id).valor != "", id)
 	var antes: int = p.pecas.parede_janela.onde.size()
-	assert_eq(sim.build_missing_blocks(), "")
+	assert_eq(sim.add_office_block(4, true), "")
 	assert_true(PlantaCampus.montar(sim).pecas.parede_janela.onde.size() > antes, "o bloco aparece no terreno")
 
 
@@ -321,7 +317,7 @@ func test_save_guarda_espacos_falha_e_plano() -> void:
 	_dark(2)
 	sim.set_maintenance_plan("enxuta")
 	_terreno()
-	sim.build_missing_blocks()
+	sim.add_office_block(4, true)
 	SpaceSystem.open_all(sim)
 	sim.build_room("reuniao", 5, 0, 3, 4)
 	var lido: Simulation = SaveSystem.load_from_text(SaveSystem.to_text(sim), data).sim

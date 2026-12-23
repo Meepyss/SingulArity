@@ -491,7 +491,8 @@ func _grow_office(sim: Simulation) -> void:
 		return
 	var quote := SpaceSystem.move_quote(sim, next.id)
 	if int(quote.custo) <= budget and _budget_ok(sim, int(quote.aluguel) - CampusSystem.monthly_cost(sim)):
-		sim.move_office(next.id)
+		if sim.move_office(next.id) == "":
+			sim.arrange_stored()
 
 
 ## Datacenter próprio: o bot só troca aluguel por hardware próprio, nunca

@@ -6,12 +6,13 @@ extends RefCounted
 ##   office: id do prédio (`data/campus/predios.json`)
 ##   items:  [{id, item_id, x, z, rot, paid, bought, person}] no grid de 1 m
 ##   color, emblem, floor, wall: marca (`data/campus/estilo.json`), sem efeito
+##   stored: inventário, móveis iguais aos de `items` que não estão no chão e não têm efeito
 ##   office_paid: quanto já foi gasto em mudanças de prédio
 ##   blocks, land, plot: espaços alugados ou construídos e o terreno (ver SpaceSystem)
 ##
 ## Regras:
 ## - O endereço define o espaço e o custo por mês; quanto dele o lab tem está no
-##   SpaceSystem. O canto (0, 0) é fixo, então a planta vai junto na mudança.
+##   SpaceSystem. Mudar guarda os móveis no inventário.
 ## - Cada pessoa com equipe usa uma mesa. Sem mesa, rende menos e perde moral.
 ## - Os outros móveis atendem `serves` pessoas cada. Mais cópias só ajudam até
 ##   cobrir a equipe inteira, então variedade vale mais do que repetição, e o
@@ -43,7 +44,7 @@ static func ensure_state(sim: Simulation) -> void:
 			SpaceSystem.open_all(sim)  # save anterior aos espaços: o prédio inteiro
 		refresh(sim)
 		return
-	s.campus = {"office": str(cfg(sim).start_office), "items": [], "rooms": [], "blocks": [], "land": 0, "plot": {}, "office_paid": 0}
+	s.campus = {"office": str(cfg(sim).start_office), "items": [], "stored": [], "rooms": [], "blocks": [], "land": 0, "plot": {}, "office_paid": 0}
 	for key in STYLE_KEYS:
 		s.campus[key] = style_options(sim, key)[0].id
 	var desks := maxi(int(cfg(sim).start_desks), s.employees.size())
@@ -199,22 +200,35 @@ static func find_spot(sim: Simulation, item_id: String) -> Dictionary:
 
 # --- Itens ------------------------------------------------------------------------
 
-## Por que não dá para comprar agora ("" = dá).
-static func block_reason(sim: Simulation, item_id: String) -> String:
-	var def := sim.data.get_item("campus_item", item_id)
-	if def.is_empty():
-		return "Item não encontrado."
+## Já existe para este lab? Falso no que ainda não foi lançado, pesquisado ou ganho e no
+## objeto de conquista que ele já tem. Falta de dinheiro não conta.
+static func is_available(sim: Simulation, item_id: String) -> bool:
+	return _missing(sim, sim.data.get_item("campus_item", item_id)) == ""
+
+
+static func _missing(sim: Simulation, def: Dictionary) -> String:
 	if int(def.get("unlock_year", 0)) > sim.clock.date.year:
 		return "Chega em %d." % int(def.unlock_year)
 	if def.has("tech") and not str(def.tech) in sim.state.researched:
 		return "Falta pesquisar %s." % sim.data.get_item("tech", def.tech).name
 	if def.category == AWARD:
-		var from := AchievementSystem.of_item(sim, item_id)
+		var from := AchievementSystem.of_item(sim, def.id)
 		if not AchievementSystem.has(sim, from.id):
 			return "Conquista: %s" % from.description
-		if sim.state.campus.items.any(func(i): return i.item_id == item_id):
+		if sim.state.campus.items.any(func(i): return i.item_id == def.id):
 			return "Já está no escritório."
-	return _afford(sim, int(def.price))
+		if not stored_of(sim, def.id).is_empty():
+			return "Está no inventário."
+	return ""
+
+
+## Por que não dá para comprar agora ("" = dá).
+static func block_reason(sim: Simulation, item_id: String) -> String:
+	var def := sim.data.get_item("campus_item", item_id)
+	if def.is_empty():
+		return "Item não encontrado."
+	var err := _missing(sim, def)
+	return err if err != "" else _afford(sim, int(def.price))
 
 
 static func buy_item(sim: Simulation, item_id: String, x: int, z: int, rot: int = 0) -> String:
@@ -248,23 +262,98 @@ static func sale_value(sim: Simulation, it: Dictionary) -> int:
 
 
 static func sell_item(sim: Simulation, uid: String) -> String:
+	for list in [sim.state.campus.items, stored(sim)]:
+		var it := sim.state.find_by_id(list, uid)
+		if not it.is_empty():
+			_spend(sim, -sale_value(sim, it))
+			list.erase(it)
+			return ""
+	return "Móvel não encontrado."
+
+
+# --- Inventário -------------------------------------------------------------------
+
+static func stored(sim: Simulation) -> Array:
+	return sim.state.campus.get("stored", [])
+
+
+static func stored_of(sim: Simulation, item_id: String) -> Array:
+	return stored(sim).filter(func(it): return it.item_id == item_id)
+
+
+## Tira do chão sem vender: continua do lab, mas não atende ninguém.
+static func store_item(sim: Simulation, uid: String) -> String:
 	var it := find_item(sim, uid)
 	if it.is_empty():
 		return "Móvel não encontrado."
-	_spend(sim, -sale_value(sim, it))
 	sim.state.campus.items.erase(it)
+	it.person = ""
+	stored(sim).append(it)
 	return ""
 
 
-## Compra e posiciona uma mesa simples para cada pessoa sem mesa, enquanto
-## houver espaço e caixa. É o caminho de quem não quer arrumar o escritório.
+static func store_all(sim: Simulation) -> void:
+	for it in sim.state.campus.items.duplicate():
+		store_item(sim, it.id)
+
+
+## Põe no chão, de graça, um móvel do inventário.
+static func place_stored(sim: Simulation, uid: String, x: int, z: int, rot: int = 0) -> String:
+	var it := sim.state.find_by_id(stored(sim), uid)
+	if it.is_empty():
+		return "Este móvel não está no inventário."
+	var err := placement_error(sim, it.item_id, x, z, rot)
+	if err != "":
+		return err
+	stored(sim).erase(it)
+	it.merge({"x": x, "z": z, "rot": rot}, true)
+	sim.state.campus.items.append(it)
+	return ""
+
+
+## Põe tudo o que couber: as mesas primeiro, da melhor para a pior, e depois os
+## maiores. É o caminho de quem não quer arrumar a mudança na mão.
+static func arrange_stored(sim: Simulation) -> String:
+	if stored(sim).is_empty():
+		return "O inventário está vazio."
+	var order := stored(sim).duplicate()
+	var weight := func(it) -> float:
+		var def := def_of(sim, it)
+		return 1000.0 + float(def.get("productivity", 0.0)) if bool(def.get("seat", false)) else float(def.width) * float(def.depth)
+	order.sort_custom(func(a, b): return weight.call(a) > weight.call(b) or (weight.call(a) == weight.call(b) and int(a.id) < int(b.id)))
+	var placed := 0
+	for it in order:
+		var spot := find_spot(sim, it.item_id)
+		if not spot.is_empty():
+			place_stored(sim, it.id, spot.x, spot.z, spot.rot)
+			placed += 1
+	return "" if placed > 0 else "Nada do inventário cabe aqui."
+
+
+## Quantas mesas "Mobiliar por mim" teria de comprar: as guardadas vêm antes.
+static func desks_to_buy(sim: Simulation) -> int:
+	return maxi(0, without_desk(sim).size() - _stored_desks(sim).size())
+
+
+static func _stored_desks(sim: Simulation) -> Array:
+	var out := stored(sim).filter(func(it): return bool(def_of(sim, it).get("seat", false)))
+	out.sort_custom(func(a, b): return float(def_of(sim, a).productivity) > float(def_of(sim, b).productivity))
+	return out
+
+
+## Dá uma mesa a cada pessoa sem mesa, enquanto houver espaço e caixa: primeiro as do
+## inventário, depois mesas simples compradas. É o caminho de quem não quer arrumar
+## o escritório.
 static func furnish(sim: Simulation) -> String:
 	var missing := without_desk(sim).size()
 	if missing == 0:
 		return "Todo mundo já tem mesa."
 	for i in missing:
-		var spot := find_spot(sim, "mesa_simples")
-		var err := "Não cabe mais mesa. Aumente o espaço na aba Prédio." if spot.is_empty() else buy_item(sim, "mesa_simples", spot.x, spot.z, spot.rot)
+		var spot := find_spot(sim, "mesa_simples")  # toda mesa ocupa o mesmo espaço
+		var kept := _stored_desks(sim)
+		var err := "Não cabe mais mesa. Aumente o espaço na aba Prédio."
+		if not spot.is_empty():
+			err = buy_item(sim, "mesa_simples", spot.x, spot.z, spot.rot) if kept.is_empty() else place_stored(sim, kept[0].id, spot.x, spot.z, spot.rot)
 		if err != "":
 			return err if i == 0 else ""
 	return ""
@@ -442,7 +531,7 @@ static func morale_term(sim: Simulation, e: Dictionary) -> float:
 ## pelo valor de revenda.
 static func assets_value(sim: Simulation) -> int:
 	var total := int(sim.state.campus.get("office_paid", 0))
-	for it in sim.state.campus.get("items", []):
+	for it in sim.state.campus.get("items", []) + stored(sim):
 		total += int(it.paid)
 	for r in sim.state.campus.get("rooms", []):
 		total += int(r.paid)

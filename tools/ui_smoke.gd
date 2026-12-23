@@ -25,8 +25,8 @@ const MAX_CONTENT_WIDTH := 1200
 ## Igual a PlantaCampus.FUNDADOR. Citar as classes da interface aqui as compilaria
 ## antes de os autoloads existirem.
 const FUNDADOR := "fundador"
-## A barra de Construir não pode comer o campus: menos de um terço da tela.
-const MAX_ALTURA_OBRA := 262.0
+## A barra de Construir não pode comer o campus: menos de um quarto da tela.
+const MAX_ALTURA_OBRA := 200.0
 
 var _failed := false
 var _errors := ErrorCounter.new()
@@ -507,6 +507,7 @@ func _check_construir(sim: Simulation) -> void:
 	_check_mover(sim)
 	_check_salas(sim)
 	_check_datacenter(sim)
+	_check_mudanca(sim)
 	_main._on_escape()
 	if campus.construindo():
 		_fail("Esc não soltou o móvel")
@@ -535,7 +536,8 @@ func _check_mover(sim: Simulation) -> void:
 	campus.atualizar()
 	campus._surgindo.clear()
 	var it: Dictionary = sim.state.campus.items[-1]
-	var de: Vector2 = campus.camera.na_tela(Vector3(vaga.x + 0.5, 0.3, vaga.z + 0.5))
+	# No alto da planta: o pé dela pode estar atrás de uma mesa.
+	var de: Vector2 = campus.camera.na_tela(Vector3(vaga.x + 0.5, 0.8, vaga.z + 0.5))
 	if campus.movel_em(de) != it.id:
 		_fail("O móvel sob o cursor não é a planta: %s" % campus.movel_em(de))
 	campus.cursor = de
@@ -553,7 +555,7 @@ func _check_mover(sim: Simulation) -> void:
 	var outra := CampusSystem.find_spot(sim, "planta")
 	if not outra.is_empty():
 		var camera: Vector3 = campus.camera.position
-		_drag(de, campus.camera.na_tela(Vector3(outra.x + 0.5, 0.3, outra.z + 0.5)))
+		_drag(de, campus.camera.na_tela(Vector3(outra.x + 0.5, 0.8, outra.z + 0.5)))
 		if Vector2i(it.x, it.z) != Vector2i(outra.x, outra.z) or campus.construindo():
 			_fail("Arrastar não levou o móvel: está em %s, %s" % [it.x, it.z])
 		if campus.camera.position != camera:
@@ -605,6 +607,52 @@ func _check_salas(sim: Simulation) -> void:
 	card.desfazer()
 	if RoomSystem.rooms(sim).size() != antes:
 		_fail("Desfazer não derrubou a sala")
+	card.refazer()
+
+
+## Abre a janela de mudança, muda pelo botão e põe a mudança no chão pelo inventário.
+func _check_mudanca(sim: Simulation) -> void:
+	var card: Control = _main._construir
+	var destino := CampusSystem.next_office(sim)
+	if destino.is_empty():
+		return
+	var caixa := sim.state.cash
+	sim.state.cash = 100000000
+	card._trocar_aba("predio")
+	for id in ["", str(destino.id)]:
+		_main._show_mudanca(id)
+		var janela: Control = _main._overlay.get_child(0).get_child(0)
+		if janela.get_combined_minimum_size().x > 1600 / float(Preferencias.ESCALAS.max()) or janela.get_combined_minimum_size().y > 900 / float(Preferencias.ESCALAS.max()):
+			_fail("A janela de mudança não cabe na interface maior: %s" % janela.get_combined_minimum_size())
+	var moveis: int = sim.state.campus.items.size()
+	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("Mudar por"))[0].pressed.emit()
+	if sim.state.campus.office == destino.id:
+		_fail("Mudar de prédio não pediu confirmação")
+	_main._overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "Mudar e perder a obra")[0].pressed.emit()
+	if sim.state.campus.office != destino.id or _main._overlay != null or CampusSystem.stored(sim).size() != moveis:
+		_fail("Mudar de prédio não levou os móveis para o inventário")
+	_main.campus.atualizar()
+	card.refazer()
+	if card._aba != card.INVENTARIO:
+		_fail("Depois da mudança, a barra não abriu o inventário")
+	var it: Dictionary = CampusSystem.stored(sim)[0]
+	_main.campus.segurar_guardado(it)
+	var onde := CampusSystem.find_spot(sim, it.item_id)
+	var def := CampusSystem.def_of(sim, it)
+	var ponto: Vector3 = Vector3(onde.x + def.width / 2.0, 0, onde.z + def.depth / 2.0)
+	_main.campus.camera.mexida = false
+	_main._arrumar()
+	# A janela que acabou de fechar ainda segura o mouse até o fim do quadro.
+	_main.campus.cursor = _main.campus.camera.na_tela(ponto)
+	_main._colocar(_main.campus.cursor)
+	if not it in sim.state.campus.items:
+		_fail("Clicar com um móvel do inventário na mão não o pôs no chão: %s" % _main.campus.previa())
+	_main.campus.soltar()
+	card._arrumar()
+	if sim.state.campus.items.size() < moveis:
+		_fail("Arrumar por mim deixou %d no inventário" % CampusSystem.stored(sim).size())
+	sim.state.cash = caixa
+	_main.campus.atualizar()
 	card.refazer()
 
 
