@@ -60,7 +60,7 @@ As sete cores de lab foram escolhidas para continuar distintas entre si em visã
 - **Três níveis:** urgente (losango vermelho), atenção (bola amarela) e sugestão (ponto, sem marca).
 - **Cor nunca sozinha.** Todo nível tem símbolo em `UIKit.LEVEL_SYMBOLS`. No log, quem carrega a cor é o símbolo; o texto fica neutro.
 - **Multa é sempre vermelha** (`UIKit.BAD`), no valor e não só na palavra: no pedido, no contrato, na tabela de clientes enterprise e na confirmação, onde ganha linha própria (`custo` em `UIKit.confirm`). Pedido do Rodrigo em 23/12/2026. Nome de categoria (DRE) e texto do Glossário ficam neutros: ali não há valor a pagar.
-- **Confirmar só o que é grave ou sem volta,** com `UIKit.confirm(título, efeito, ação, callback)`. O texto diz o que se perde e o botão nomeia a ação; nunca "Tem certeza?" com "Sim". Hoje: demitir, cancelar treino, pesos abertos, IPO, ramo que fecha outro, carregar e sair para o menu inicial.
+- **Confirmar só o que é grave ou sem volta,** com `UIKit.confirm(título, efeito, ação, callback)`. O texto diz o que se perde e o botão nomeia a ação; nunca "Tem certeza?" com "Sim". Hoje: demitir, cancelar treino, quebrar contrato com multa, vender GPU depois do dia da compra, pesos abertos, IPO, ramo que fecha outro, carregar e sair para o menu inicial.
 - **Barra só com o que se usa o tempo todo.** O resto fica no Menu (Esc).
 - **Quando o jogo para sozinho, ele diz por quê.**
 - **Texto de 12 px no mínimo** na base de 1600 x 900 (cerca de 14 px em 1080p), e o jogador aumenta para 110% ou 125%.

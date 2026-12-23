@@ -61,8 +61,22 @@ func _minhas_gpus() -> Control:
 	for lot in sim.state.owned_gpus:
 		var lid: String = lot.id
 		rows.append(["%d x %s" % [int(lot.qty), _geracao(lot.gpu_id)], "em uso" if RackSystem.has_arrived(sim, lot) else "chega em %s" % UIKit.month_br(str(lot.arrives).left(7)),
-			UIKit.money_short(InfraSystem.resale_value(sim, lot)), UIKit.button("Vender 1", func(): UIKit.act(sim.sell_gpus(lid, 1)), "Comprada em %s" % UIKit.date_br(lot.bought))])
+			UIKit.money_short(InfraSystem.resale_value(sim, lot)), UIKit.button("Vender 1", _vender.bind(lid), "Comprada em %s" % UIKit.date_br(lot.bought))])
 	return UIKit.table(["GPUs", "Situação", "Revenda", ""], rows)
+
+
+## No dia da compra volta tudo, então desfazer é um clique. Depois se perde
+## dinheiro, e a venda pergunta antes.
+func _vender(lote: String) -> void:
+	var sim := painel.sim
+	var lot := sim.state.find_by_id(sim.state.owned_gpus, lote)
+	var volta := InfraSystem.resale_value(sim, lot)
+	var vender := func(): UIKit.act(sim.sell_gpus(lote, 1))
+	if volta >= int(lot.unit_price):
+		vender.call()
+		return
+	UIKit.confirm("Vender uma %s?" % _geracao(lot.gpu_id), "Ela custou %s e volta %s para o caixa. O lab perde %s PFLOPS." % [
+		UIKit.money(lot.unit_price), UIKit.money(volta), UIKit.num(float(lot.pflops_each))], "Vender", vender)
 
 
 func _geracao(gpu_id: String) -> String:
