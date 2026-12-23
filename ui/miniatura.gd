@@ -6,13 +6,13 @@ extends TextureRect
 const LADO := 64
 
 
-func _init(sim: Simulation, def: Dictionary) -> void:
-	custom_minimum_size = Vector2(LADO, LADO)
+func _init(sim: Simulation, def: Dictionary, lado: int = LADO) -> void:
+	custom_minimum_size = Vector2(lado, lado)
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mouse_filter = MOUSE_FILTER_IGNORE
 	var tela := SubViewport.new()
-	tela.size = Vector2i(LADO, LADO) * 2
+	tela.size = Vector2i(lado, lado) * 2
 	tela.own_world_3d = true
 	tela.transparent_bg = true
 	tela.msaa_3d = Viewport.MSAA_4X

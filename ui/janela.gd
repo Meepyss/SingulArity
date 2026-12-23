@@ -54,6 +54,20 @@ func com_ajuda(acao: Callable) -> void:
 	_barra.move_child(b, -2)
 
 
+## Presa no lugar: não se arrasta. `itens` vão na barra, depois do título, e
+## `sair` troca o X por um botão com nome.
+func fixar(itens: Control, sair: Button) -> void:
+	_barra.gui_input.disconnect(_ao_arrastar)
+	_barra.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	_barra.get_child(titulo.get_index() + 1).visible = false  # o espaço livre passa a ser dos itens
+	_barra.add_child(itens)
+	_barra.move_child(itens, titulo.get_index() + 1)
+	var x := _barra.get_child(-1)
+	_barra.remove_child(x)
+	x.queue_free()
+	_barra.add_child(sair)
+
+
 ## Botão só de ícone: sem moldura, para a barra ter um título e não três caixas.
 static func _botao(icone: String, acao: Callable, dica: String) -> Button:
 	var b := UIKit.button("", acao, dica)

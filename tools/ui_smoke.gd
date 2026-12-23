@@ -25,6 +25,8 @@ const MAX_CONTENT_WIDTH := 1200
 ## Igual a PlantaCampus.FUNDADOR. Citar as classes da interface aqui as compilaria
 ## antes de os autoloads existirem.
 const FUNDADOR := "fundador"
+## A barra de Construir não pode comer o campus: menos de um terço da tela.
+const MAX_ALTURA_OBRA := 262.0
 
 var _failed := false
 var _errors := ErrorCounter.new()
@@ -381,8 +383,12 @@ func _check_construir(sim: Simulation) -> void:
 		card._trocar_aba(a[0])
 		_main._arrumar()
 		var j: Control = _main._janelas[_main.CONSTRUIR]
-		if not _main._area().grow(1.0).encloses(Rect2(j.position, j.size)):
-			_fail("Card Construir não cabe na tela na aba %s: %s" % [a[1], j.size])
+		if not Rect2(Vector2.ZERO, _main.size).encloses(Rect2(j.position, j.size)) or j.size.y > MAX_ALTURA_OBRA:
+			_fail("A barra de Construir não cabe na tela na aba %s: %s" % [a[1], j.size])
+		if j.get_combined_minimum_size().x > 1600 / float(Preferencias.ESCALAS.max()) - 24:
+			_fail("A barra de Construir não cabe na interface maior, na aba %s: %s" % [a[1], j.get_combined_minimum_size()])
+	if _main._dock.visible:
+		_fail("O dock continuou à vista atrás da barra de Construir")
 	card.pegar("planta")
 	var onde := CampusSystem.find_spot(sim, "planta")
 	_click(campus.camera.na_tela(Vector3(onde.x + 0.5, 0, onde.z + 0.5)))
@@ -391,6 +397,7 @@ func _check_construir(sim: Simulation) -> void:
 	card.desfazer()
 	if sim.state.campus.items.size() != antes:
 		_fail("Desfazer não devolveu a compra")
+	_check_mover(sim)
 	_check_salas(sim)
 	_check_datacenter(sim)
 	_main._on_escape()
@@ -410,6 +417,52 @@ func _check_construir(sim: Simulation) -> void:
 		_fail("O editor não gravou a logo do lab")
 
 
+## Pega um móvel com um clique, devolve com Esc, leva outro arrastando, gira e vende.
+func _check_mover(sim: Simulation) -> void:
+	var campus: Node3D = _main.campus
+	var card: Control = _main._construir
+	card._trocar_aba("convivio")
+	var vaga := CampusSystem.find_spot(sim, "planta")
+	if vaga.is_empty() or sim.buy_item("planta", vaga.x, vaga.z) != "":
+		return
+	campus.atualizar()
+	campus._surgindo.clear()
+	var it: Dictionary = sim.state.campus.items[-1]
+	var de: Vector2 = campus.camera.na_tela(Vector3(vaga.x + 0.5, 0.3, vaga.z + 0.5))
+	if campus.movel_em(de) != it.id:
+		_fail("O móvel sob o cursor não é a planta: %s" % campus.movel_em(de))
+	campus.cursor = de
+	campus.clicavel = true
+	campus._apontar()
+	campus._realcar()
+	if campus.movel_apontado == it.id and campus._realces.apontado.get_child_count() == 0:
+		_fail("Passar o mouse num móvel não o destacou")
+	_click(de)
+	if campus._previa.get("movendo", "") != it.id or campus._mao == null or card._movel != it.id:
+		_fail("Clicar num móvel não o pôs na mão: %s" % campus._previa)
+	_main._on_escape()
+	if campus.construindo() or Vector2i(it.x, it.z) != Vector2i(vaga.x, vaga.z) or not card.tem_escolha():
+		_fail("Esc não devolveu o móvel ao lugar, ainda escolhido")
+	var outra := CampusSystem.find_spot(sim, "planta")
+	if not outra.is_empty():
+		var camera: Vector3 = campus.camera.position
+		_drag(de, campus.camera.na_tela(Vector3(outra.x + 0.5, 0.3, outra.z + 0.5)))
+		if Vector2i(it.x, it.z) != Vector2i(outra.x, outra.z) or campus.construindo():
+			_fail("Arrastar não levou o móvel: está em %s, %s" % [it.x, it.z])
+		if campus.camera.position != camera:
+			_fail("Arrastar um móvel moveu a câmera")
+	card.girar_escolhido()
+	if int(it.rot) != 1:
+		_fail("R não girou o móvel escolhido")
+	var antes: int = sim.state.campus.items.size()
+	card.pegar_movel(it.id)
+	card.vender_escolhido()
+	campus.atualizar()
+	card.refazer()
+	if sim.state.campus.items.size() != antes - 1 or campus.construindo() or card.tem_escolha():
+		_fail("Vender com o móvel na mão deixou algo para trás")
+
+
 ## Marca uma sala arrastando o mouse, abre a ficha dela clicando no chão e desfaz.
 func _check_salas(sim: Simulation) -> void:
 	var campus: Node3D = _main.campus
@@ -422,7 +475,7 @@ func _check_salas(sim: Simulation) -> void:
 		for z in area.size.y - 2:
 			var r := Rect2i(x, z, 3, 3)
 			var a: Vector2 = campus.camera.na_tela(Vector3(x + 0.5, 0, z + 0.5))
-			if livre.size == Vector2i.ZERO and RoomSystem.build_error(sim, "simples", r) == "" and a.x > 500.0:
+			if livre.size == Vector2i.ZERO and RoomSystem.build_error(sim, "simples", r) == "" and _main._area().has_point(a):
 				livre = r
 	if livre.size == Vector2i.ZERO:
 		campus.soltar()
@@ -465,8 +518,7 @@ func _check_datacenter(sim: Simulation) -> void:
 		for z in int(RackSystem.tier_of(sim, dc).depth):
 			if RackSystem.placement_error(sim, dc, "switch", x, z, 0) == "":
 				livres.append(Vector2(x, z) + origem + Vector2(0.5, 0.5))
-	# O card cobre parte da tela: usa o que está à vista, longe dele.
-	livres = livres.filter(func(p): return campus.camera.na_tela(Vector3(p.x, 0, p.y)).x > 500.0 and Rect2(0, 60, 1600, 740).has_point(campus.camera.na_tela(Vector3(p.x, 0, p.y))))
+	livres = livres.filter(func(p): return _main._area().has_point(campus.camera.na_tela(Vector3(p.x, 0, p.y))))
 	if livres.size() < 2 or int(sim.data.get_item("dc_item", "switch").price) > sim.state.cash:
 		return
 	_click(campus.camera.na_tela(Vector3(livres[-1].x, 0, livres[-1].y)))

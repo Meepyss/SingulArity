@@ -19,6 +19,7 @@ var limites := Rect2(-10, -10, 40, 40)
 var mexida := false
 
 var _zoom := 18.0
+var _destino := Vector3.INF         # para onde desliza; INF quando parada
 
 
 func _ready() -> void:
@@ -39,6 +40,10 @@ func _process(delta: float) -> void:
 	var peso := minf(1.0, delta * 12.0)
 	rotation.y = lerp_angle(rotation.y, deg_to_rad(giro), peso)
 	camera.size = lerpf(camera.size, _zoom, peso)
+	if _destino != Vector3.INF:
+		position = position.lerp(_destino, peso)
+		if position.distance_to(_destino) < 0.01:
+			_destino = Vector3.INF
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return
 	var d := Vector2(
@@ -50,6 +55,7 @@ func _process(delta: float) -> void:
 
 func _andar(d: Vector2) -> void:
 	mexida = true
+	_destino = Vector3.INF
 	position += Basis(Vector3.UP, rotation.y) * Vector3(d.x, 0, d.y)
 	position.x = clampf(position.x, limites.position.x, limites.end.x)
 	position.z = clampf(position.z, limites.position.y, limites.end.y)
@@ -72,19 +78,24 @@ func girar(passos: int) -> void:
 
 
 ## Mostra a área inteira dentro do retângulo livre da tela (sem barras e cards).
-func enquadrar(area: Rect2, livre: Rect2) -> void:
+## `suave` desliza até lá em vez de cortar.
+func enquadrar(area: Rect2, livre: Rect2, suave: bool = false) -> void:
 	var tela := get_viewport().get_visible_rect().size
 	var direita := Vector2(cos(deg_to_rad(giro)), -sin(deg_to_rad(giro)))
 	var fundo := Vector2(sin(deg_to_rad(giro)), cos(deg_to_rad(giro)))
 	var largura := absf(direita.x) * area.size.x + absf(direita.y) * area.size.y
 	var altura := (absf(fundo.x) * area.size.x + absf(fundo.y) * area.size.y) * sin(deg_to_rad(-INCLINACAO)) + 2.0
 	_zoom = clampf(maxf(altura / livre.size.y, largura / livre.size.x) * tela.y, ZOOM_MIN, ZOOM_MAX)
-	camera.size = _zoom
-	rotation.y = deg_to_rad(giro)
+	if not suave:
+		camera.size = _zoom
+		rotation.y = deg_to_rad(giro)
 	var metros := _zoom / tela.y
 	var desvio := (tela / 2.0 - livre.get_center()) * metros
 	var c := area.get_center() + direita * desvio.x + fundo * desvio.y / sin(deg_to_rad(-INCLINACAO))
-	position = Vector3(c.x, 0, c.y)
+	_destino = Vector3(c.x, 0, c.y)
+	if not suave:
+		position = _destino
+		_destino = Vector3.INF
 	mexida = false
 
 

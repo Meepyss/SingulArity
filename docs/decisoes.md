@@ -44,6 +44,7 @@ Atualizado em 22/12/2026, até o PR 49. As datas seguem o horário de Brasília.
 | 22/12 | A árvore de pesquisa é uma rede neural | Progresso visível de relance | As colunas deixam de ser anos |
 | 22/12 | Tipografia C, Painel condensado (Barlow), entre três (em andamento) | Cabe mais texto, com cara de placar | Os números das tabelas não se alinham sozinhos |
 | 22/12 | Dock em grupos com abas na janela, entre cinco versões inspiradas em The Sims, RollerCoaster Tycoon e Software Inc. | A barra não cresce mais para os lados, e cada grupo resume a própria situação | Uma aba irmã custa um segundo clique, e as 14 abas deixam de estar todas à vista |
+| 23/12 | No modo construção, a barra de baixo vira o catálogo, e o móvel sob o mouse ou na mão dá retorno visual, com The Sims como referência. O pedido é do Rodrigo; contorno por cor, clique que já pega o móvel, arrastar e Del são proposta do Claude | O jogador vê o que vai pegar, onde cabe e por que não cabe | A barra ocupa mais altura que o dock, e gente não se clica durante a obra |
 | 22/12 | Refazer do zero o bloco "Situação do lab" (em andamento) | Informação agrupada em vez de solta | A definir no PR |
 
 ### Arte e marca
