@@ -21,6 +21,8 @@ signal notified(entry: Dictionary)
 signal achieved(def: Dictionary)
 ## Um modelo do jogador estreou. report = LaunchSystem.relatorio().
 signal launched(report: Dictionary)
+## O objetivo do cenário acabou. result = ScenarioSystem.DONE ou LOST.
+signal scenario_ended(result: String)
 ## A partida terminou (falência). Os detalhes estão em state.game_over.
 signal game_over(info: Dictionary)
 
@@ -86,6 +88,7 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
 	sim._update_summary()
 	sim._connect_clock()
+	ScenarioSystem.begin(sim)
 	return sim
 
 
@@ -148,6 +151,9 @@ func _on_month_passed(date: SimDate) -> void:
 	_update_summary()
 	var row := build_metrics_row(closed)
 	state.history.append(row)
+	ScenarioSystem.tick_month(self)
+	# O objetivo olha a linha já no histórico; o resultado volta para a mesma linha.
+	row["scenario_done"] = ScenarioSystem.result(self) == ScenarioSystem.DONE
 	AchievementSystem.check(self)
 	row["achievements"] = state.achievements.size()
 	state.research_points_month = 0.0
@@ -191,7 +197,10 @@ func _update_summary() -> void:
 		"review_coverage": AuditSystem.coverage(self),
 		"loop_generation": LoopSystem.generation_of(AutomationSystem.model(self)),
 		"loop_blind": LoopSystem.blind(self),
+		"house_capability": float(AutomationSystem.model(self).get("capability", 0.0)),
 		"end_reason": str(state.game_over.get("reason", "")),
+		"scenario": ScenarioSystem.id_of(self),
+		"scenario_done": ScenarioSystem.result(self) == ScenarioSystem.DONE,
 		"internal_pflops": ComputeSystem.internal_pflops(self),
 		"supplier_contracts": (state.clusters + state.supply_contracts).filter(SupplierSystem.is_term).size(),
 		"supplier_relation_max": state.suppliers.values().reduce(func(a, st): return maxf(a, float(st.relation)), 0.0),
@@ -527,6 +536,10 @@ func discard_generation() -> String:
 
 func declare_agi() -> String:
 	return _done(_blocked() if _blocked() != "" else LoopSystem.declare_agi(self))
+
+## Encerra a partida por um final de data/endings (menos a AGI, em declare_agi).
+func claim_ending(id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else EndingSystem.claim(self, id))
 
 func leave_pact() -> String:
 	return _done(_blocked() if _blocked() != "" else LoopSystem.leave_pact(self))

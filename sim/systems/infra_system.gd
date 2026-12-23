@@ -135,7 +135,7 @@ static func build(sim: Simulation, tier_id: String, site_id: String = SiteSystem
 # --- Hardware próprio --------------------------------------------------------------------
 
 static func unit_price(sim: Simulation, gpu: Dictionary) -> int:
-	return int(float(gpu.monthly_cost) * float(cfg(sim).purchase_months))
+	return int(float(gpu.monthly_cost) * float(cfg(sim).purchase_months) * float(SupplierSystem.cfg(sim).gpu_price_mult))
 
 
 ## Compra racks já montados: o jogo escolhe o lugar e põe a refrigeração. Quem

@@ -292,10 +292,11 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Comprar ações de rivais e adquirir labs
 - [ ] Futuro especulativo depois de 2030, com tecnologias fictícias
 - [x] Finais: AGI segura, AGI na corrida, intervenção do governo, falência e afastamento pelo board
-- [ ] Finais que faltam: dominância de mercado e código aberto vencedor
+- [x] Finais que faltavam: dominância de mercado e código aberto vencedor
 - [x] Menu inicial e configuração de partida: dificuldade, seed, número de rivais, dias por mês
-- [ ] Ano inicial diferente de 2017 (pede rivais, técnicas e mercado com histórico pronto)
-- [ ] Cenários com objetivos próprios
+- [x] Ano inicial diferente de 2017, dentro de um cenário: os anos anteriores são simulados com a mesma seed
+- [x] Cenários com objetivos próprios: 5, além da partida livre
+- [ ] Cenário que castigue crescer rápido: hoje o bot agressivo cumpre quatro dos cinco objetivos
 - [x] Glossário no jogo: termos em JSON, tooltips com "?" nas abas e aba Glossário com busca e fórmulas
 - [ ] "Por que esse número?": decomposição das fórmulas nos painéis (capacidade, demanda, valuation, runway)
 - [x] Tutorial guiado até o primeiro modelo lançado, e guia de cada aba no "?" do título
@@ -315,7 +316,7 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Tipografia Painel condensado (Barlow) e linhas novas em toda a interface (em andamento)
 - [ ] Refazer o bloco "Situação do lab" do Painel (em andamento)
 - [x] Dock em quatro grupos de abas, com resumo de cada um e as abas do grupo em cima da janela (pedido do Rodrigo, 22/12/2026)
-- [x] Conquistas: lista ampliada para 48, aviso na tela, aba própria e coleção entre partidas (pedido do Rodrigo, 22/12/2026)
+- [x] Conquistas: lista ampliada para 48 (56 com os cenários e finais), aviso na tela, aba própria e coleção entre partidas (pedido do Rodrigo, 22/12/2026)
 - [ ] Dispensar sugestões e escolher o que pausa o jogo, por tipo de aviso
 - [ ] Teste de usabilidade com 3 a 5 pessoas que nunca viram o jogo, nos primeiros 20 minutos
 - [x] Ícones da interface
@@ -331,7 +332,7 @@ Pedido do Rodrigo em 22/12/2026, a partir da análise do que falta para o jogo p
 - [ ] **2. Dinheiro que aperta:** apostas grandes que comprometem o caixa e rivais que tomam clientes. Pede rodada de balanceamento com o bot, antes e depois. Antes de mexer, fazer o teste de usabilidade com 3 a 5 pessoas (Fase 3)
 - [x] **3. Histórias inesperadas:** 45 histórias com pessoas, rivais e modelos da partida. Cada escolha mostra a chance e do que ela depende, e a volta, meses depois, mostra a escolha que a causou
 - [ ] **4. Rival pessoal:** um lab que provoca, copia e disputa os marcos com o jogador, com limite de aparições para não cansar
-- [ ] **5. Cenários e final melhor:** começos diferentes, linha do tempo da partida na tela final e os finais de dominância de mercado e código aberto (itens da Fase 3). Só compensa depois do 2 e do 3
+- [x] **5. Cenários e final melhor:** cinco começos com objetivo e prazo, linha do tempo da partida na tela final e os finais de dominância de mercado e código aberto. O Rodrigo adiantou este item em 23/12/2026, antes do 2 e do 4; quando o 2 entrar, as metas dos cenários precisam ser medidas de novo
 - [ ] Marco menor antes do primeiro modelo: hoje ele sai depois de cerca de 1 hora em 1x
 - [ ] Criação de produtos em fases (protótipo, beta, lançamento), depois do item 2
 

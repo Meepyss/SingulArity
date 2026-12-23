@@ -1,6 +1,7 @@
 extends GamePanel
-## Estratégia, em quatro sub-abas: Reputação (eixos, causas e limiares),
-## Identidade (filosofia e ramos exclusivos), Papers e pesos, e Dados de treino.
+## Estratégia, em cinco sub-abas: Reputação (eixos, causas e limiares),
+## Identidade (filosofia e ramos exclusivos), Papers e pesos, Dados de treino, e Finais (cenário e como a
+## partida pode acabar).
 
 const MOD_NAMES := {
 	"research_speed": "velocidade de pesquisa",
@@ -27,7 +28,7 @@ var _papers_inteiro := false
 
 
 func subabas() -> Array:
-	return [["reputacao", "Reputação"], ["identidade", "Identidade"], ["abertura", "Papers e pesos"], ["dados", "Dados"]]
+	return [["reputacao", "Reputação"], ["identidade", "Identidade"], ["abertura", "Papers e pesos"], ["dados", "Dados"], ["finais", "Finais"]]
 
 
 func rebuild() -> void:
@@ -51,6 +52,11 @@ func rebuild() -> void:
 		"dados":
 			content.add_child(_data_kpis())
 			content.add_child(_data_card())
+		"finais":
+			if not ScenarioSystem.is_free(sim):
+				content.add_child(_scenario_card())
+			for def in EndingSystem.list(sim):
+				content.add_child(_ending_card(def))
 
 
 ## Botão que respeita vetos: se alguém veta, o botão vira "contra o veto".
@@ -349,3 +355,59 @@ func _data_card() -> Control:
 		var last: Dictionary = sim.state.lawsuits.back()
 		box.add_child(UIKit.muted("%d processos até agora. Último: %s, %s." % [sim.state.lawsuits.size(), UIKit.month_br(last.date), UIKit.money(last.cost)]))
 	return box.get_parent()
+
+
+# --- Finais ---------------------------------------------------------------------------
+
+func _scenario_card() -> Control:
+	var def := ScenarioSystem.def_of(sim)
+	var c := UIKit.card("Cenário: %s" % def.name)
+	match ScenarioSystem.result(sim):
+		ScenarioSystem.DONE:
+			c.add_child(UIKit.label("✓ Objetivo cumprido em %s" % UIKit.date_br(sim.state.scenario.result_date), 14, UIKit.GOOD))
+		ScenarioSystem.LOST:
+			c.add_child(UIKit.label("O prazo acabou em %s. A partida segue livre." % Metas.prazo(def), 14, UIKit.MUTED))
+		_:
+			var faltam := ScenarioSystem.months_left(sim)
+			c.add_child(UIKit.label("Prazo: %s (%s)" % [Metas.prazo(def), "falta 1 mês" if faltam == 1 else "faltam %d meses" % faltam], 14))
+			for st in GoalSystem.all(sim, def.conditions):
+				c.add_child(Metas.linha(st))
+	return c.get_parent()
+
+
+func _ending_card(def: Dictionary) -> Control:
+	var c := UIKit.card("Final: %s" % def.name)
+	var topo := UIKit.hbox(14)
+	topo.add_child(Conquistas.emblema(def.icon, true))
+	var textos := UIKit.vbox(4)
+	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	textos.add_child(UIKit.wrap(def.description, 14, UIKit.TEXT))
+	textos.add_child(Metas.trocas(def))
+	topo.add_child(textos)
+	c.add_child(topo)
+	for st in EndingSystem.goals(sim, def.id):
+		c.add_child(Metas.linha(st))
+	if def.has("trust"):
+		var seguro := float(def.trust.safe)
+		var confianca := EndingSystem.trust(sim, def.id)
+		c.add_child(Metas.linha({"label": "Confiança: média da reputação com o público e o governo", "format": "", "now": confianca, "goal": seguro,
+			"at_most": false, "months": 0, "share": clampf(confianca / seguro, 0.0, 1.0), "done": confianca >= seguro}))
+		c.add_child(UIKit.wrap("Chance de passar pelo antitruste hoje: %s" % UIKit.pct(EndingSystem.chance(sim, def.id), 0), 14))
+	if def.has("win"):
+		var b := UIKit.button(def.action, func(): UIKit.confirm("%s?" % def.action, _aviso_final(def), def.action,
+			func(): UIKit.act(sim.claim_ending(def.id))))
+		var falta := EndingSystem.block_reason(sim, def.id)
+		b.disabled = falta != "" or sim.state.is_game_over()
+		b.tooltip_text = falta
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		c.add_child(b)
+	else:
+		c.add_child(UIKit.wrap("O anúncio fica na aba %s." % def.tab, 13))
+	return c.get_parent()
+
+
+func _aviso_final(def: Dictionary) -> String:
+	var chance := EndingSystem.chance(sim, def.id)
+	if chance >= 1.0:
+		return "A partida termina aqui, com o final bom garantido."
+	return "A partida termina aqui. A chance de dar certo é %s; se der errado, o antitruste divide o lab." % UIKit.pct(chance, 0)

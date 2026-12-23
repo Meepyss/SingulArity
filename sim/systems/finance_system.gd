@@ -8,11 +8,20 @@ extends RefCounted
 ## DRE é montada. Isso deixa a DRE e o caixa sempre batendo.
 
 
+## Proposta com os valores desta partida: o cenário pode mexer no tamanho da rodada.
+static func seed_offer(sim: Simulation, offer_id: String) -> Dictionary:
+	var offer := sim.data.get_item("funding_offer", offer_id).duplicate()
+	for k in ["amount", "compute_credit"]:
+		if offer.has(k):
+			offer[k] = float(offer[k]) * float(sim.cfg.funding.seed_mult)
+	return offer
+
+
 static func accept_funding(sim: Simulation, offer_id: String) -> String:
 	var s := sim.state
 	if s.is_funded():
 		return "A rodada seed já foi captada."
-	var offer := sim.data.get_item("funding_offer", offer_id)
+	var offer := seed_offer(sim, offer_id)
 	if offer.is_empty():
 		return "Proposta não encontrada."
 	s.funding_offer_id = offer_id

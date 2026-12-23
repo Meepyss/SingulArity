@@ -122,7 +122,7 @@ static func pflop_day_cost(sim: Simulation, date: SimDate) -> float:
 	for g in sim.data.get_all("gpu"):
 		if int(g.unlock_year) <= date.year:
 			best = minf(best, float(g.monthly_cost) / (float(g.pflops) * 30.0))
-	return best if best < INF else 1000.0
+	return best * float(SupplierSystem.cfg(sim).gpu_price_mult) if best < INF else 1000.0
 
 
 static func tick_month(sim: Simulation, date: SimDate) -> void:

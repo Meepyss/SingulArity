@@ -35,6 +35,8 @@ var _main: Control
 var _shots := ""
 var _tab := 0
 var _sub := 0
+var _cenario := 0
+var _final := 0
 
 
 func _initialize() -> void:
@@ -60,6 +62,9 @@ func _process(_delta: float) -> bool:
 		_check_menu_inicial(gs)
 	if _frames == 4:
 		_main._overlay.abrir("")
+	if _frames == 6 and not _ver_cenarios(gs):
+		_frames = 5  # uma tela a cada dois quadros, até a última
+		return false
 	if _frames == 6:
 		_screenshot("00_menu")
 		_main._overlay.abrir("mundo")
@@ -154,17 +159,20 @@ func _process(_delta: float) -> bool:
 			else:
 				_main.abrir(nome)
 		else:
-			for panel in _main._panels:
-				for a in panel.subabas() if not panel.subabas().is_empty() else [[""]]:
-					panel.sub = a[0]
-					panel.rebuild()
-					var width: float = panel.content.get_combined_minimum_size().x
-					if width > MAX_CONTENT_WIDTH:
-						_fail("Aba %s %s: conteúdo com %d px, máximo %d" % [panel.name, a[0], width, MAX_CONTENT_WIDTH])
-			_check_dock()  # antes dos que abrem overlay: ele segura o clique até o fim do quadro
-			_check_preco_digitado(gs.sim)
-			_check_guias()
-			_check_windows()
+			if _final == 0:
+				for panel in _main._panels:
+					for a in panel.subabas() if not panel.subabas().is_empty() else [[""]]:
+						panel.sub = a[0]
+						panel.rebuild()
+						var width: float = panel.content.get_combined_minimum_size().x
+						if width > MAX_CONTENT_WIDTH:
+							_fail("Aba %s %s: conteúdo com %d px, máximo %d" % [panel.name, a[0], width, MAX_CONTENT_WIDTH])
+				_check_dock()  # antes dos que abrem overlay: ele segura o clique até o fim do quadro
+				_check_preco_digitado(gs.sim)
+				_check_guias()
+				_check_windows()
+			if not _check_final(gs.sim):
+				return false
 			if _failed:
 				quit(1)
 				return false
@@ -225,7 +233,7 @@ func _check_volta(sim: Simulation) -> void:
 func _check_menu_inicial(gs: Node) -> void:
 	if _main._barra.visible or _main._dock.visible or _main._cards.visible:
 		_fail("O menu inicial deixou a interface da partida à vista")
-	for tela in ["mundo", "logo", "carregar", "conquistas", "config"]:
+	for tela in ["cenario", "mundo", "logo", "carregar", "conquistas", "config"]:
 		_main._overlay.abrir(tela)
 	_check_volume()
 	_main._on_escape()
@@ -250,6 +258,53 @@ func _check_volume() -> void:
 		if not is_zero_approx(player.volume_linear):
 			_fail("Volume zero não silenciou %s" % channel)
 		sliders[i].value = initial
+
+
+## Passa por todos os cenários no menu. O tamanho só existe no quadro seguinte.
+func _ver_cenarios(gs: Node) -> bool:
+	var menu: Control = _main._overlay
+	var todos: Array = gs.data.get_all("scenario")
+	var tela := Vector2(1600, 900) / float(Preferencias.ESCALAS.max())
+	if _cenario > 0 and _cenario % 2 == 0:
+		var n := _cenario / 2 - 1
+		var pede: Vector2 = menu._lado.get_combined_minimum_size()
+		var nome := "%s de %s" % [["cenario", "mundo"][n % 2], todos[n / 2].id]
+		if pede.y > tela.y or pede.x > menu.LARGURA_LADO:
+			_fail("Menu: %s não cabe na interface maior: %s" % [nome, pede])
+		_screenshot("00_menu_" + nome.replace(" ", "_"))
+	if _cenario >= todos.size() * 4:
+		menu.rascunho.scenario = ScenarioSystem.FREE
+		menu.abrir("")
+		return true
+	if _cenario % 2 == 0:
+		menu.rascunho.scenario = todos[_cenario / 4].id
+		menu.abrir(["cenario", "mundo"][_cenario / 2 % 2])
+	_cenario += 1
+	return false
+
+
+## Avisos do cenário e tela final, cada um conferido na volta seguinte, já com tamanho.
+func _check_final(sim: Simulation) -> bool:
+	var tela := Vector2(1600, 900) / float(Preferencias.ESCALAS.max())
+	if _final > 0:
+		var caixa: Vector2 = _main._overlay.get_child(0).get_combined_minimum_size()
+		var nome: String = ["briefing", "objetivo", "final"][_final - 1]
+		if caixa.y > tela.y or caixa.x > tela.x:
+			_fail("Tela %s não cabe na interface maior: %s" % [nome, caixa])
+		_screenshot("90_" + nome)
+	_final += 1
+	match _final:
+		1:
+			sim.state.scenario.id = "virada"
+			_main._show_scenario()
+		2:
+			_main._on_scenario_ended(ScenarioSystem.DONE)
+		3:
+			EndingSystem.finish(sim, "aberto", "Patrimônio de todos", true, "O modelo roda em celular, laboratório e sala de aula, e ninguém precisa pedir licença. O lab virou uma fundação, e o que vocês criaram não tem dono.")
+			_main._show_game_over()
+		_:
+			return true
+	return false
 
 
 ## Mundo, ida ao fundador, volta sem perder nada e fundador de novo.

@@ -27,6 +27,7 @@ godot --headless -s tools/simulate.gd -- --seed-range=1-50 --months=96
 godot --headless -s tools/simulate.gd -- --seeds=7 --bot=agressivo --leaderboard
 godot --headless -s tools/simulate.gd -- --seeds=7 --set=market.growth_per_year:3
 godot --headless -s tools/simulate.gd -- --seed-range=1-8 --months=96 --fundador=startups
+godot --headless -s tools/simulate.gd -- --seeds=1,2 --months=36 --cenario=virada --bot=agressivo
 
 # Fumaça da interface (abre todas as abas); com janela, salva screenshots
 godot --headless -s tools/ui_smoke.gd
@@ -172,7 +173,7 @@ Pontos de atenção:
 
 - O bot abre as vagas no primeiro dia, então os números não medem o jogador que demora a contratar.
 - Desde o ajuste de fim de jogo o bot não quebra nem na Dura. Ela aperta o caixa (fica com 45% a 67% do Normal, conforme o estilo), mas falta uma partida de verdade para dizer se está difícil.
-- Ano inicial diferente de 2017 não entrou: rivais, técnicas e inflação partem da data de início e precisariam de um histórico pronto.
+- Começar depois de 2017 é assunto dos cenários (seção "Cenários, objetivos e linha do tempo"): os anos anteriores são simulados, não inventados.
 
 **Save versão 19:** saves antigos abrem com as vagas já abertas para qualquer área.
 
@@ -306,7 +307,7 @@ Atalhos: B constrói, Ctrl+Z desfaz a última compra do dia, espaço pausa, 1/2/
 
 ### Conquistas
 
-São 48, em oito categorias e três níveis de dificuldade. Cada uma avisa na tela quando sai e aparece na aba **Conquistas** (o troféu do dock), com o progresso das que faltam e as três mais próximas em destaque. Treze dão um objeto para o escritório.
+São 56, em oito categorias e três níveis de dificuldade. Cada uma avisa na tela quando sai e aparece na aba **Conquistas** (o troféu do dock), com o progresso das que faltam e as três mais próximas em destaque. Treze dão um objeto para o escritório.
 
 ![Aba Conquistas](docs/img/conquistas.png)
 
@@ -1438,6 +1439,59 @@ Medido com o bot até dezembro de 2033, 12 seeds por estilo (cauteloso / equilib
 Colunas novas na telemetria: `loop_generation`, `loop_blind` (gerações soltas sem auditoria) e `end_reason`. Quando a partida acaba no meio do mês, `simulate.gd` grava uma última linha com o desfecho.
 
 **Save versão 23:** saves antigos abrem com o laço desligado e sem pacto.
+
+### Cenários, objetivos e linha do tempo
+
+Cenários em `data/scenarios/`, finais em `data/endings/`. As regras ficam em quatro sistemas de `sim/systems/`: `ScenarioSystem` (começo e objetivo), `GoalSystem` (condições), `EndingSystem` (finais escolhidos) e `TimelineSystem` (momentos da tela final).
+
+![Escolha do cenário no menu Nova partida](docs/img/cenarios.png)
+
+| Cenário | Ganha | Paga | Objetivo |
+|---|---|---|---|
+| Partida livre | O começo de sempre | Nenhum objetivo marca o caminho | - |
+| Herança da universidade (2017) | Reputação científica 55, duas técnicas e a filosofia Ciência aberta | Rodada seed pela metade | Ecossistema 40 por 12 meses, com metade da empresa, até dez/2025 |
+| O longo inverno (2017) | Salários 20% menores, rivais captam menos | Mercado mais lento, seed 40% menor, valuation pela metade | 24 meses de lucro e $50 mi, até dez/2024 |
+| Sem chips no mercado (2017) | Os rivais pagam o mesmo preço | GPU 2,5 vezes mais cara a partida toda | Capacidade 100 e 25% do mercado, até dez/2023 |
+| A virada (2021) | Lab pronto, com equipe, técnicas e modelos | API fora do ar por 4 meses, $15 mi, público 15, pressão do board 55 | 12 meses de lucro, público 20 e pressão até 30, até dez/2023 |
+| Chegada tardia (2022) | Seed 25 vezes maior e técnicas até 2020 | Rivais com cinco anos de vantagem | 15% do mercado por 6 meses, até dez/2027 |
+
+- **Começo tardio.** O jogo roda de janeiro de 2017 até o dia da chegada, com o bot no lugar do jogador (A virada) ou com a garagem parada (Chegada tardia). Rivais, marcos e preços saem coerentes e mudam com a seed. O custo é esperar alguns segundos na criação; `GameState.new_game_in_background` faz isso em outra thread, e a tela não trava.
+- **Regras do cenário.** `multiply` multiplica o valor que a dificuldade deixou, então as duas escolhas se somam. `setup` arruma o lab no dia da chegada.
+- **Objetivo.** Conferido no fechamento de cada mês. Só contam os meses desde que o jogador assumiu. Cumprir ou perder o prazo não encerra a partida. Cumprido, vira conquista e ganha um ✓ no menu.
+- **Conquistas herdadas.** O que o lab já tinha feito antes de mudar de mãos não entra na coleção do jogador.
+
+Dois finais novos, na sub-aba **Finais** de Estratégia. Cumprir as condições só abre a opção: quem encerra é o jogador.
+
+| Final | Condições | Ganha | Paga |
+|---|---|---|---|
+| Dominância de mercado | 70% do mercado por 24 meses | Não depende do laço nem da AGI | Chance de `confiança / 50`, em que a confiança é a média da reputação com o público e o governo. Se falhar, o antitruste divide o lab |
+| Código aberto vencedor | Ecossistema 85 por 24 meses, 5 modelos abertos, reputação científica 60, metade da empresa e capital fechado | Sem sorteio | Receita menor com pesos abertos, menos investimento e nada de bolsa |
+
+![Tela final com a linha do tempo da partida](docs/img/tela-final.png)
+
+A tela final mostra a fatia de mercado mês a mês, com até 12 momentos numerados. Nada é gravado durante o jogo: os momentos saem do que o estado já guarda (modelos, rodadas, incidentes, marcos, histórias), como uma view sobre as tabelas, e por isso saves antigos também têm linha do tempo. A troca: o que o jogo não registra não aparece, e os registros com limite de tamanho perdem os itens mais velhos em partidas muito longas.
+
+Medido com o bot, 3 seeds por estilo. O estilo `aberto` é novo: abre os pesos de tudo e não vende a maioria. Partidas que cumpriram o objetivo:
+
+| Cenário | Cauteloso | Equilibrado | Agressivo | Aberto |
+|---|---|---|---|---|
+| Herança da universidade | 0 | 0 | 0 | 3 |
+| O longo inverno | 1 | 2 | 3 | 2 |
+| Sem chips no mercado | 0 | 1 | 3 | 1 |
+| A virada | 1 | 1 | 3 | 0 |
+| Chegada tardia | 0 | 0 | 3 | 0 |
+
+Nenhuma das 60 partidas faliu nem foi afastada pelo board até o prazo. Dominância: o agressivo cumpre as condições entre dezembro de 2026 e julho de 2029 nas 3 seeds; cauteloso e equilibrado não cumprem até o fim de 2031. Código aberto: o `aberto` encerra em maio de 2029 e em setembro de 2030, em 2 de 2 seeds. A partida livre não mudou: 60 meses do agressivo na seed 1 dão os mesmos números de antes em todas as colunas.
+
+**Pontos de atenção:**
+- O agressivo cumpre quatro dos cinco objetivos em todas as seeds. O mercado premia escala, e um cenário que castigue crescer rápido ainda falta.
+- O bot não muda de estilo para mirar o objetivo. Os números dizem que dá para cumprir, não quanto um jogador vai sofrer.
+- A reputação com o público cai para menos de 20 em quase toda partida do bot depois de 2025. Sem cuidar dela, a dominância é um sorteio ruim.
+- Nos cenários de 2021 e 2022 não há tutorial: ele ensina o começo de 2017.
+
+**Bot:** `tools/simulate.gd` aceita `--cenario=ID` e `--bot=aberto`; `--months` conta do dia em que o jogador assume. **Telemetria:** `scenario`, `scenario_done` e `house_capability`.
+
+**Save versão 33:** saves antigos viram partida livre.
 
 ### Pessoas avançado: disputa de talentos, estrelas e cultura
 

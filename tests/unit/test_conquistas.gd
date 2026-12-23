@@ -40,7 +40,8 @@ func test_textos_comparados_existem() -> void:
 	var validos := {
 		"office": data.get_all("office").map(func(o): return o.id),
 		"philosophy": data.get_all("philosophy").map(func(p): return p.id),
-		"end_reason": ["agi_segura", "agi_corrida", "government", "board", "bankruptcy"],
+		"end_reason": ["agi_segura", "agi_corrida", "government", "board", "bankruptcy", "dominio", "antitruste", "aberto"],
+		"scenario": data.get_all("scenario").map(func(s): return s.id),
 	}
 	for def in data.get_all("achievement"):
 		for c in def.conditions:

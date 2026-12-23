@@ -33,6 +33,19 @@ func new_game(seed_value: int = -1, overrides: Dictionary = {}) -> void:
 	EventBus.game_started.emit(false)
 
 
+## O mesmo, sem travar a tela: um cenário que começa anos depois simula tudo o que
+## veio antes, e isso leva alguns segundos.
+func new_game_in_background(seed_value: int = -1, overrides: Dictionary = {}) -> void:
+	if seed_value < 0:
+		seed_value = SeededRng.random_seed()
+	var thread := Thread.new()
+	thread.start(func(): return Simulation.create_new(data, seed_value, overrides))
+	while thread.is_alive():
+		await get_tree().process_frame
+	_set_sim(thread.wait_to_finish())
+	EventBus.game_started.emit(false)
+
+
 func save_game(slot: String = "autosave") -> Error:
 	if sim == null:
 		return ERR_UNCONFIGURED
@@ -67,4 +80,5 @@ func _set_sim(new_sim: Simulation) -> void:
 	sim.changed.connect(EventBus.sim_changed.emit)
 	sim.achieved.connect(EventBus.achieved.emit)
 	sim.launched.connect(EventBus.launched.emit)
+	sim.scenario_ended.connect(EventBus.scenario_ended.emit)
 	sim.game_over.connect(EventBus.game_over.emit)
