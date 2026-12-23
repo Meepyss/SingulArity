@@ -917,6 +917,8 @@ Até aqui todo compute era alugado na nuvem. Agora o lab pode construir um datac
 | Datacenter pequeno | 2019 | $3 mi | 12 x 12 m | 6.000 kW | $60 mil |
 | Campus | 2023 | $40 mi | 20 x 24 m | 72.000 kW | $400 mil |
 
+O de 72.000 kW não cabe na rede elétrica do campus: pede um terreno fora (ver "Datacenters fora do campus").
+
 - **Hardware próprio:** cada unidade custa 18 meses do aluguel da mesma GPU e fica presa à sua geração. Por mês, paga só manutenção (15% do aluguel), energia e o fixo do datacenter. Chega de 1 a 4 meses depois da compra (ver "Datacenter montado à mão"). A troca se paga em uns 22 meses, perto do intervalo entre gerações, então comprar é uma aposta: barato por mês, mas o caixa fica preso e a geração seguinte chega.
 - **Energia é limite e custo:** cada GPU consome kW (`power_kw` em `nuvem.json`). Racks, refrigeração e rede dividem o limite de cada prédio. O preço sobe 5% ao ano.
 - **Contratos de energia:** mercado livre (preço do mês, oscila até 25%), contrato fixo (trava o preço com 10% a mais por 3 anos) ou renovável (30% a mais por 3 anos, dá reputação com público e governo). Contrato com prazo é compromisso: não dá para trocar antes de vencer. No fim do contrato volta ao mercado livre.
@@ -1017,8 +1019,49 @@ Comparando seed com seed, a mediana do caixa final cai 2,0% e a da participaçã
 
 **Pontos de atenção:**
 - O bot não testa terreno próprio, gerador nem os outros planos. Os preços deles saíram de conta, não de partida jogada.
-- Terreno próprio é só para o escritório. Os datacenters seguem ao lado do campus.
+- Terreno próprio é só para o escritório. Os dos datacenters são outros (ver abaixo).
 - Devolver um espaço perde as luvas, e vender o terreno perde parte da construção: ampliar cedo demais custa caro.
+
+#### Datacenters fora do campus
+
+![Os quatro lugares: polo industrial, serra fria, deserto solar e zona franca do litoral](docs/img/datacenter-lugares.png)
+
+Em **Compute, Datacenter próprio, Lugares e prédios**, o jogador compara os lugares por foto e quatro números, compra o terreno, espera a licença e constrói. "Visitar" leva até lá, e com terreno próprio surge uma barra embaixo da data para trocar de lugar.
+
+![Menu com a foto de cada lugar](docs/img/datacenter-lugares-menu.png)
+
+| Lugar | Terreno e licença | Rede | Ganha | Paga |
+|---|---|---|---|---|
+| Campus do lab | Grátis, na hora | 13 MW | Nenhum custo extra | Não cabe o prédio de 72 MW |
+| Polo industrial | $8 mi, 1 mês | 90 MW | 60% menos quedas de luz | Terreno caro, energia a 110% |
+| Serra fria | $4 mi, 3 meses | 160 MW | Energia a 65%; o frio poupa refrigeração e quebra menos | API rende 85%, equipe mais cara |
+| Deserto solar | $2 mi, 1 mês | 240 MW | Energia a 40% | Pede quase o dobro de refrigeração, API rende 90%, 50% mais quedas |
+| Zona franca do litoral | $3 mi, 2 meses | 120 MW | Obra a 70%, energia a 80%, API cheia | Dobro de quedas e o maior risco de imposto |
+
+- **Clima** multiplica o que cada refrigerador tira e divide a chance de quebra das peças.
+- **Chega à API** é a distância até o cliente: só reduz a inferência. O treino rende igual em todo lugar.
+- **Imposto novo:** fora do campus, a energia pode encarecer 50% por 12 meses. A chance vai de 5% (polo) a 40% (litoral) por ano, menor com boa reputação no governo e maior com a ruim.
+- **Equipe local** custa de $50 mil a $90 mil por mês em cada lugar com prédio.
+- **Peças não viajam** entre lugares. Vender o terreno vazio devolve 80%.
+
+As regras estão em `SiteSystem` (`sim/systems/site_system.gd`), os lugares em `data/compute/locais.json` e as fotos saem do próprio jogo com `tools/fotos_lugares.gd`.
+
+Conta do mesmo datacenter pequeno, cheio de B-5, em janeiro de 2024:
+
+| Lugar | Racks | PFLOPS na API | PFLOPS no treino | Energia/mês | Conserto/mês | Fixo/mês |
+|---|---|---|---|---|---|---|
+| Campus | 38 | 9.500 | 8.075 | $366 mil | $309 mil | $60 mil |
+| Polo | 38 | 9.500 | 8.075 | $403 mil | $309 mil | $120 mil |
+| Serra | 38 | 8.075 | 8.075 | $238 mil | $221 mil | $150 mil |
+| Deserto | 37 | 8.325 | 7.862 | $147 mil | $402 mil | $130 mil |
+| Litoral | 37 | 9.250 | 7.862 | $291 mil | $354 mil | $110 mil |
+
+**Pontos de atenção:**
+- No prédio pequeno a economia é modesta. Ela cresce com o prédio de 72 MW, que gasta umas 12 vezes mais energia e agora só cabe fora do campus.
+- O bot só constrói no campus, então as partidas dele ficaram idênticas e não testam estes preços. Os números saíram da conta acima.
+- O que já está pronto no campus continua valendo, mesmo acima da rede nova. O limite só impede construir mais.
+
+**Save versão 30:** saves antigos começam sem terrenos, com todos os datacenters no campus.
 
 ### Produtos: chat, contratos enterprise, foco e apps
 
