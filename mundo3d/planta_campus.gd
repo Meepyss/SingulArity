@@ -166,8 +166,9 @@ static func _usos(def: Dictionary) -> Array:
 			var c := Vector3(cos(a) * 1.16, 0.02, -sin(a) * 1.02)
 			r.append([c, rad_to_deg(atan2(-c.x, -c.z)), true, Pecas.Gesto.COMER, true, Vector3(c.x * 0.6, 0.735, c.z * 0.52)])
 		return r
+	var gesto := Pecas.Gesto.ESCREVER if def.piece == "quadro_pe" else Pecas.Gesto.PARADO
 	for i in int(def.width):
-		r.append([Vector3(i + 0.5 - int(def.width) / 2.0, 0, int(def.depth) / 2.0 + 0.4), 180.0, false, Pecas.Gesto.PARADO, false, Vector3.INF])
+		r.append([Vector3(i + 0.5 - int(def.width) / 2.0, 0, int(def.depth) / 2.0 + 0.4), 180.0, false, gesto, false, Vector3.INF])
 	return r
 
 

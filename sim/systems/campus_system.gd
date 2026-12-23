@@ -412,12 +412,17 @@ static func comfort_expected(sim: Simulation) -> float:
 		+ sim.state.employees.size() * float(cfg(sim).comfort_expected_per_person))
 
 
-## Parcela do campus no alvo de moral de cada pessoa.
-static func morale_term(sim: Simulation, e: Dictionary) -> float:
+## Parcela do campus no alvo de moral de cada pessoa, por motivo.
+static func morale_parts(sim: Simulation, e: Dictionary) -> Array:
 	if sim.state.campus.is_empty():
-		return 0.0
+		return []
 	var no_desk: bool = e.team != "" and desk_of(sim, e.id).is_empty()
-	return comfort_for(sim, e) - comfort_expected(sim) - (float(cfg(sim).no_desk_morale) if no_desk else 0.0)
+	return [{"id": "conforto", "text": "Conforto", "value": comfort_for(sim, e) - comfort_expected(sim)},
+		{"id": "sem_mesa", "text": "Sem mesa", "value": -float(cfg(sim).no_desk_morale) if no_desk else 0.0}]
+
+
+static func morale_term(sim: Simulation, e: Dictionary) -> float:
+	return morale_parts(sim, e).reduce(func(acc, x): return acc + x.value, 0.0)
 
 
 ## Tudo o que o lab já comprou: prédio, obras e móveis pelo valor pago, GPUs

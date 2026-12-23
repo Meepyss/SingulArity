@@ -415,7 +415,9 @@ O que evitar, para não virar cópia:
 - [ ] Reuniões de equipe no campus
 - [x] Pessoas andando entre mesa, copa, sofá, sala de reunião e rua (com `AStarGrid2D`, que se refaz de graça a cada móvel; não precisou de `NavigationServer3D`)
 - [x] Ciclo de dia e noite, com jornada de trabalho e número de dias do campus por mês configurável
-- [x] Indicador visual de estado sobre o avatar (moral baixa e sem equipe; crunch ainda não tem sinal)
+- [x] Indicador visual de estado sobre o avatar (moral baixa e sem equipe)
+- [x] Balões de pensamento com o que ajuda ou atrapalha cada pessoa: salário, ritmo, ruído, conforto, relações e outros
+- [x] Chegada e saída a pé em qualquer velocidade, com mochila, aceno na porta, café levado para a mesa e almoço na mesa
 - [x] Clicar no avatar abre o card do colaborador
 
 ### Datacenter próprio

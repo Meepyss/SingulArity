@@ -5,11 +5,13 @@ extends Control
 
 const LARGURA_MIN := 130.0
 const LARGURA_MAX := 210.0
+const BALOES_MAX := 4        # pensamentos por extenso ao mesmo tempo
 
 var ao_abrir: Callable       # recebe o nome da aba
 
 var _placas := {}            # id da zona -> {no, titulo, valor, barra, marca}
 var _nome: Label             # nome de quem está sob o cursor ou selecionado
+var _baloes: Array[Balao] = []
 
 
 func _init() -> void:
@@ -230,6 +232,34 @@ func flutuar(texto: String, cor: Color, onde: Vector2) -> void:
 	t.tween_property(l, "position:y", l.position.y - 46.0, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	t.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.6)
 	t.chain().tween_callback(l.queue_free)
+
+
+## Pensamentos por extenso: o de quem está sob o cursor ou selecionado e, com a
+## câmera perto, os dos outros. Quem ganha texto perde o balão 3D.
+func pensar(campus: Campus, quem: String, livre: Rect2) -> void:
+	var falas := campus.pensamentos.falas(campus, quem) if visible else []
+	var com_texto := {}
+	var postos: Array[Rect2] = []
+	if _nome.visible:
+		postos.append(Rect2(_nome.position, _nome.size))
+	for f in falas:
+		if com_texto.size() == BALOES_MAX:
+			break
+		while _baloes.size() <= com_texto.size():
+			_baloes.append(Balao.new())
+			add_child(_baloes[-1])
+		var b := _baloes[com_texto.size()]
+		b.escrever(f)
+		var ponto := campus.cabeca_na_tela(f.pessoa) - Vector2(0, _nome.size.y + 6.0 if f.pessoa == quem and _nome.visible else 0.0)
+		var r := b.lugar(ponto)
+		if not livre.encloses(r) or postos.any(func(p): return p.intersects(r)):
+			continue
+		b.position = r.position.round()
+		postos.append(r)
+		com_texto[f.pessoa] = true
+	for i in _baloes.size():
+		_baloes[i].visible = i < com_texto.size()
+	campus.pensamentos.com_texto = com_texto
 
 
 func nomear(texto: String, onde: Vector2) -> void:

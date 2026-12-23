@@ -133,6 +133,8 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 | Duas divisas na cor do lab sobre a cabeça | Líder da equipe. Dá lugar ao aviso amarelo, que também marca quem está em conflito |
 | Mesa na recepção, ao lado da fila | O fundador, com a aparência que o jogador escolheu; clicar abre a aba Fundador |
 | Losango vermelho | Moral abaixo do ponto em que a pessoa pode pedir demissão |
+| Balão de pensamento | O que está mexendo com a pessoa agora. Contorno verde e seta para cima ajuda, vermelho e seta para baixo atrapalha; o símbolo diz o motivo |
+| Mochila | Nas costas de quem chega, vai embora ou não tem mesa; no chão, ao lado da cadeira de quem está trabalhando |
 | Antena | GPUs alugadas na nuvem |
 | Placa, guindaste, salão de concreto | Terreno livre, obra e datacenter pronto. Cada rack é uma GPU comprada |
 | Caixote de madeira | Rack encomendado que ainda não chegou |
@@ -232,7 +234,8 @@ godot --headless --import
 | Cabelo cacheado / rabo / topete / Chanel | 738 / 416 / 444 / 430 |
 | Blazer / moletom / colete | 260 / 306 / 280 |
 | Barba / óculos / fone / cachecol | 184 / 144 / 308 / 164 |
-| Refeição / caneca | 122 / 96 |
+| Refeição / caneca / mochila | 122 / 96 / 178 |
+| Balão de pensamento / símbolo do motivo (13) | 367 / 5 a 44 |
 | Mesa com computador / cadeira | 280 / 248 |
 | Rack | 260 |
 | Estação de agentes / mesa de supervisão | 572 / 346 |
@@ -296,6 +299,7 @@ O custo com 200 avatares e 2.000 racks está em [`fase4-prototipo.md`](fase4-pro
 | Interface clara sobre mundo claro | Jogo e painéis parecem uma coisa só | Menos separação que o escuro, compensada com sombra; cansa mais em sala escura; cores de estado e de lab precisam ser mais fechadas |
 | Campus com jardim e cantos arredondados | Identidade própria do lugar, bom para crescer em vários prédios | Mais modelos e mais triângulos que uma maquete de caixas |
 | Rosto com traços nas pessoas | Dá para reconhecer cada um de perto e o retrato do fundador tem expressão | A pessoa em uso passa de cerca de 700 para 2.500 triângulos, e a expressão é fixa: não muda com a moral |
+| Pensamento em balão passageiro, não um rótulo fixo | O campus parece vivo e o olho vai para o que mudou | Quem não estava olhando perde o balão; por isso o motivo também fica no card da pessoa |
 | Equipe pela cor da roupa | Lê de longe com muita gente | Só cabem poucas equipes, e quem não distingue as cores precisa do clique ou de um ícone |
 
 ## Distância do Software Inc

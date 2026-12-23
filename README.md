@@ -71,6 +71,7 @@ mundo3d/             O campus 3D, que é a tela do jogo (só lê a simulação)
   planta_campus.gd   O que fica onde, calculado do estado; testável sem cena
   campus.gd          Desenha a planta, move as pessoas e resolve cliques
   rotina.gd          Agenda de cada pessoa: chegada, pausas, refeição e saída
+  pensamentos.gd     Balões de pensamento: quem pensa, quando e o desenho em 3D
   ceu.gd             Sol, lua e luz ambiente conforme a hora
   camera_campus.gd   Câmera: andar, aproximar, girar e enquadrar
 ui/                  Interface por cima do campus, montada em código
@@ -112,7 +113,7 @@ data/                Conteúdo do jogo em JSON
   suppliers/         Fornecedoras, modalidades de contrato e crises de oferta
   models/            Tamanhos de modelo (100M a 1T)
   market/            Benchmarks
-  people/            Personalidades e nomes de candidatos
+  people/            Personalidades, nomes, desejos e pensamentos
   rivals/            Labs rivais e os parâmetros de cada arquétipo
   funding/           Propostas da rodada seed
   strategy/          Fase 2: filosofias, ramos exclusivos, fontes de dados,
@@ -327,11 +328,27 @@ Toda a regra do jogo mora em classes `RefCounted` dentro de `sim/core`. A classe
 `Rotina.agenda()` monta o dia de cada pessoa a partir do id dela e do dia: chegada, duas pausas, almoço em turnos e saída (em crunch, também jantar). A jornada é a do ritmo de trabalho (`people.work_paces`: `start_hour` e `end_hour`). O `Campus` leva a pessoa até a mesa, um móvel, a mesa de um colega ou a rua.
 
 - É só apresentação: não produz, não custa e não entra no save.
-- Copa, sofá e mesa de reunião servem refeição. Sem vaga livre, a pessoa almoça fora.
-- Quando o caminho tomaria mais da metade da atividade, a pessoa aparece direto no lugar. Em 3x quase tudo é assim; em 1x todo mundo anda.
+- Todo mundo chega e vai embora a pé, em qualquer velocidade. A pessoa sai de casa antes da hora de entrar, conforme a distância até a mesa, e aperta o passo se precisar (`PRESSA`). Em 2x e 3x o relógio corre mais que as pernas: a equipe se senta mais tarde, sem efeito na produção.
+- Uma partida aberta antes do expediente começa com o escritório vazio. Aberta no meio do dia, com cada um no seu lugar.
+- A mochila vai nas costas e fica ao lado da cadeira. Quem não tem mesa segue com ela. Quem entra acena para quem está perto da porta.
+- Copa, sofá e mesa de reunião servem refeição. Sem vaga livre, a pessoa almoça fora. Se não dá tempo de ir e voltar, come na mesa; o café, ela pula.
+- Quem toma café na copa volta com a caneca, que fica na mesa até o fim do dia.
 - Na pausa tudo congela: pessoas, gestos e luz. Só a câmera e a construção respondem. Quem é contratado ou muda de mesa com o jogo parado aparece direto no lugar.
 - Braços e pernas mexem no `peca.gdshader`, pela marca de membro no segundo UV da malha. MultiMesh não aceita esqueleto.
+- Com 150 pessoas, a rotina custa em média 1,3 ms de script por quadro, contra 0,6 ms de quando a maioria saltava (medido sem placa de vídeo, num servidor).
 - As lâmpadas acendem à noite só enquanto houver alguém dentro. São cor somada no shader, sem luz extra para a placa de vídeo.
+
+### Pensamentos
+
+`MoodSystem.reasons()` lista o que afeta cada pessoa: as parcelas do alvo de moral (`PeopleSystem.morale_parts`, as mesmas que `tick_month` soma) e o que a mesa, a sala e o ruído fazem com a produção dela. Um dos motivos com peso de `people.thought_min_weight` ou mais vira o balão, com mais chance para o mais forte.
+
+- De longe, o balão mostra só o símbolo. De perto, ou com a pessoa sob o cursor ou selecionada, mostra a frase e o número.
+- Contorno verde com seta para cima ajuda; vermelho com seta para baixo atrapalha.
+- No máximo 7 balões por vez (`Pensamentos.MAX`), por 6 segundos. O balão some se o motivo acabar antes.
+- Frases em `data/people/pensamentos.json`. Motivo novo em `morale_parts` precisa de uma entrada lá: `test_pensamentos.gd` cobra.
+- Candidatos e o fundador não pensam, porque não têm moral.
+
+**Custo:** um ponto de moral e um ponto percentual de produção pesam igual na escolha do assunto. É simples de ler, mas não mede qual dos dois custa mais ao lab.
 
 ### Dados em JSON
 

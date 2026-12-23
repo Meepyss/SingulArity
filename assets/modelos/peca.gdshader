@@ -37,6 +37,11 @@ const int CANECA = 2;       // em pé, com a caneca na mão
 const int DIGITAR = 3;      // sentado
 const int COMER = 4;        // sentado
 const int JOGAR = 5;        // em pé, braços na mesa de jogo
+const int ACENAR = 6;       // andando, um braço para o alto
+const int CARREGAR = 7;     // andando, com a caneca na mão
+const int CONVERSAR = 8;    // em pé, mãos que explicam
+const int ESCREVER = 9;     // em pé, braço no quadro
+const int ACENAR_SENTADO = 10;
 
 varying flat vec4 escolha;
 varying vec3 mundo;
@@ -62,10 +67,26 @@ void vertex() {
 		bool perna = membro < 3;
 		float raiz = 0.0;   // ombro ou quadril
 		float meio = 0.0;   // cotovelo ou joelho
-		if (gesto == ANDAR) {
+		if (gesto == ANDAR || gesto == ACENAR || gesto == CARREGAR) {
 			float passo = sin(fase) * lado;
 			raiz = perna ? passo * 0.55 : -passo * 0.45;
 			meio = perna ? -max(0.0, cos(fase) * lado) * 0.8 : 0.35;
+			if (membro == 3 && gesto == ACENAR) {
+				raiz = 2.55;
+				meio = 0.35 + 0.4 * sin(tempo * 13.0);
+			} else if (membro == 3 && gesto == CARREGAR) {
+				raiz = 0.15;
+				meio = 1.42;
+			}
+		} else if (gesto == ACENAR_SENTADO && membro == 3) {
+			raiz = 1.75;
+			meio = 0.2 + 0.4 * sin(tempo * 13.0);
+		} else if (gesto == CONVERSAR && !perna) {
+			raiz = 0.22 + 0.14 * sin(tempo * 2.3 + fase + lado);
+			meio = 0.95 + 0.4 * sin(tempo * 3.4 + fase + lado * 1.3);
+		} else if (gesto == ESCREVER && membro == 3) {
+			raiz = 1.5 + 0.12 * sin(tempo * 1.9 + fase);
+			meio = 0.35 + 0.14 * sin(tempo * 9.0 + fase);
 		} else if (gesto == CANECA && membro == 3) {
 			float gole = smoothstep(0.55, 0.95, sin(tempo * 1.3 + fase));
 			raiz = mix(0.15, 0.7, gole);
