@@ -281,6 +281,7 @@ func _check_campus(sim: Simulation) -> void:
 	if _main._pessoa_id != FUNDADOR or not _main._janelas[_main.PESSOA].visible:
 		_fail("Clicar no fundador não abriu o card dele (abriu %s)" % _main._pessoa_id)
 	_main._on_escape()
+	_check_mundo_travado(candidato)
 	for zona in campus.planta.zonas:
 		campus.clicou.emit("", zona)
 		if _main._painel_aberto() != zona.painel:
@@ -288,6 +289,29 @@ func _check_campus(sim: Simulation) -> void:
 		_main._on_escape()
 	if _main._painel_aberto() != "" or _main._overlay != null:
 		_fail("Esc não voltou para o campus")
+
+
+## Com uma aba aberta, clicar no campus à volta dela não faz nada.
+func _check_mundo_travado(candidato: String) -> void:
+	var campus: Node3D = _main.campus
+	var ponto: Vector2 = campus.camera.na_tela(campus.planta.pessoas[candidato].lugar + Vector3(0, 0.8, 0))
+	_main.abrir("Glossário")
+	var janela: Control = _main._janelas["Glossário"]
+	var onde := janela.position
+	janela.position = Vector2(ponto.x + 60.0, onde.y)  # tira a janela de cima do candidato
+	if janela.get_global_rect().has_point(ponto) or campus.pessoa_em(ponto) != candidato:
+		_fail("O teste do campus travado não achou um candidato à vista")
+	_click(ponto)
+	if _main._pessoa_id != "" or _main._painel_aberto() != "Glossário":
+		_fail("Com uma aba aberta, clicar no campus ainda abriu %s" % (_main._pessoa_id if _main._pessoa_id != "" else _main._painel_aberto()))
+	_main._process(0.0)
+	if campus.clicavel:
+		_fail("Com uma aba aberta, o campus ainda destaca o que está sob o mouse")
+	janela.position = onde
+	_main._on_escape()
+	_main._process(0.0)
+	if not campus.clicavel:
+		_fail("Fechar a aba não devolveu os cliques ao campus")
 
 
 ## Na pausa ninguém sai do lugar, e Construir para o relógio e o devolve como estava.

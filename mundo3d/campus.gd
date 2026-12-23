@@ -29,6 +29,7 @@ var planta := {}
 var selecionada := ""
 var apontada := ""                 # pessoa embaixo do cursor
 var zona_apontada := {}
+var clicavel := true               # a interface desliga enquanto há uma aba aberta
 var cursor := Vector2.ZERO         # último ponto da tela em que o mouse esteve sobre o mundo
 
 var _pecas: Node3D
@@ -802,7 +803,7 @@ func movel_em(tela: Vector2) -> String:
 func _apontar() -> void:
 	apontada = ""
 	zona_apontada = {}
-	if not construindo() and get_viewport().gui_get_hovered_control() == null:
+	if clicavel and not construindo() and get_viewport().gui_get_hovered_control() == null:
 		var mouse := get_viewport().get_mouse_position()
 		apontada = pessoa_em(mouse)
 		if apontada == "":

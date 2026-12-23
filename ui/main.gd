@@ -170,7 +170,9 @@ func _atualizar_mundo() -> void:
 	var com_dica: bool = GameState.has_game() and _overlay == null and get_viewport().gui_get_hovered_control() == null
 	Etiquetas.escrever(_na_mao, campus.dica_da_mao() if com_dica else "", campus.cursor - Vector2(0, 14))
 	_etiquetas.visible = _overlay == null and _painel_aberto() == "" and not _janelas[CONSTRUIR].visible
+	campus.clicavel = _mundo_clicavel()
 	if not _etiquetas.visible or not GameState.has_game():
+		Input.set_default_cursor_shape(Input.CURSOR_DRAG if _arrastando else Input.CURSOR_ARROW)
 		return
 	var ocupados := _janelas.values().filter(func(j): return j.is_visible_in_tree()).map(func(j): return Rect2(j.position, j.size))
 	_etiquetas.posicionar(campus, livre, ocupados)
@@ -203,6 +205,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+## Com uma aba ou janela por cima, o que está no campus não responde ao mouse; só
+## a câmera. Os cards dos cantos e Construir, que se usa clicando no chão, não travam.
+func _mundo_clicavel() -> bool:
+	return _overlay == null and _painel_aberto() == ""
+
+
 func _mouse_no_mundo(event: InputEventMouse) -> void:
 	campus.cursor = event.position
 	if event is InputEventMouseButton:
@@ -213,11 +221,11 @@ func _mouse_no_mundo(event: InputEventMouse) -> void:
 			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT:
 				if event.pressed:
 					_clique = event.position
-					if event.button_index == MOUSE_BUTTON_LEFT and campus.marcando_sala():
+					if event.button_index == MOUSE_BUTTON_LEFT and campus.marcando_sala() and _mundo_clicavel():
 						campus.comecar_sala()
 				else:
 					if _clique != Vector2.INF and not _arrastando:
-						if event.button_index == MOUSE_BUTTON_LEFT:
+						if event.button_index == MOUSE_BUTTON_LEFT and _mundo_clicavel():
 							if campus.marcando_sala():
 								# Soltar na mesma célula deixa a quina marcada: dá para arrastar
 								# ou clicar nas duas pontas.
