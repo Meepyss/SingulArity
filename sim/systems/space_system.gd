@@ -18,11 +18,13 @@ extends RefCounted
 ##
 ## Regras:
 ## - Um bloco precisa encostar na recepção ou em outro que o lab já tem.
-## - Mudar leva a planta junto, então o endereço novo tem de ter abertos os
-##   blocos em que há móveis ou salas. No aluguel eles entram na conta da mudança;
-##   no terreno, precisam estar construídos antes.
-## - Quem sai de um terreno próprio o vende: `land_resale` do terreno e a parte de
-##   revenda (`campus.resale_share`) da construção. Luvas não voltam.
+## - Mudar é recomeçar num lugar maior: o prédio alugado já abre com `start_blocks`
+##   espaços, sempre mais área do que o anterior inteiro. No terreno, abre o que foi
+##   construído antes.
+## - O que foi construído no endereço antigo fica lá: salas, luvas e blocos não
+##   voltam. Os móveis vão para o inventário (`campus.stored`). Os datacenters não
+##   mudam de lugar.
+## - Quem sai de um terreno próprio vende a terra (`land.resale`), sem a construção.
 
 const RENT := "aluguel"
 const OWN := "proprio"
@@ -106,31 +108,6 @@ static func open_cells(sim: Simulation) -> Dictionary:
 	return out
 
 
-## Blocos que ligam cada um de `list` à recepção, em linha reta, sem repetir.
-static func _with_path(office: Dictionary, list: Array) -> Array:
-	var cols := grid(office).x
-	var out := {}
-	for b in list:
-		for i in range(b, total(office), cols):
-			out[i] = true
-	var all := out.keys()
-	all.sort()
-	return all
-
-
-## Blocos que a planta de hoje ocuparia em outro endereço.
-static func needed(sim: Simulation, office: Dictionary) -> Array:
-	var used := {}
-	# A célula em frente de cada porta também: sem ela a sala ficaria trancada.
-	var doors := RoomSystem.rooms(sim).map(func(r): return Rect2i(RoomSystem.door_step(r), Vector2i.ONE))
-	for area in _used_areas(sim) + doors:
-		for b in _touched(office, area):
-			used[b] = true
-	if used.is_empty():
-		used[total(office) - grid(office).x] = true
-	return _with_path(office, used.keys())
-
-
 static func _used_areas(sim: Simulation) -> Array:
 	var out: Array = sim.state.campus.items.map(func(it): return CampusSystem.footprint(CampusSystem.def_of(sim, it), int(it.x), int(it.z), int(it.rot)))
 	return out + RoomSystem.rooms(sim).map(func(r): return RoomSystem.rect_of(r))
@@ -158,10 +135,25 @@ static func open_all(sim: Simulation) -> void:
 	sim.state.campus["blocks"] = range(total(CampusSystem.office(sim))).map(func(b): return _new_block(sim, b, 0))
 
 
+## Os espaços com que um prédio alugado começa: da recepção para o fundo.
+static func first_blocks(office: Dictionary) -> Array:
+	var g := grid(office)
+	var out := []
+	for row in range(g.y - 1, -1, -1):
+		for col in g.x:
+			out.append(row * g.x + col)
+	return out.slice(0, int(office.start_blocks))
+
+
+## Metros quadrados de trabalho em `count` blocos.
+static func area_of(office: Dictionary, count: int) -> int:
+	return count * int(office.block.width) * int(office.block.depth)
+
+
 ## Partida nova: só o primeiro espaço.
 static func open_first(sim: Simulation) -> void:
-	var o := CampusSystem.office(sim)
-	blocks(sim).append(_new_block(sim, total(o) - grid(o).x, 0))
+	for b in first_blocks(CampusSystem.office(sim)):
+		blocks(sim).append(_new_block(sim, b, 0))
 
 
 # --- Alugar e construir -----------------------------------------------------------
@@ -204,28 +196,6 @@ static func next_block(sim: Simulation) -> int:
 	return -1
 
 
-## Constrói de uma vez o que falta no terreno para a planta de hoje caber.
-static func missing_on_plot(sim: Simulation) -> Array:
-	return needed(sim, plot_office(sim)).filter(func(b): return block_of(sim, b, true).is_empty())
-
-
-static func build_missing(sim: Simulation) -> String:
-	if plot(sim).is_empty():
-		return "O lab não tem terreno."
-	var list := missing_on_plot(sim)
-	if list.is_empty():
-		return "A planta de hoje já cabe no que foi construído."
-	var err := CampusSystem._afford(sim, list.size() * int(plot_office(sim).block.price))
-	if err != "":
-		return err
-	list.reverse()  # da recepção para o fundo, para cada um encostar no anterior
-	for b in list:
-		err = add_block(sim, b, true)
-		if err != "":
-			return err
-	return ""
-
-
 static func return_error(sim: Simulation, block: int) -> String:
 	var o := CampusSystem.office(sim)
 	if is_own(o):
@@ -239,21 +209,18 @@ static func return_error(sim: Simulation, block: int) -> String:
 		return "O lab precisa de pelo menos um espaço."
 	if not _all_connected(o, rest):
 		return "Os espaços do fundo ficariam sem passagem."
-	if not _all_walkable(sim, o, rest):
+	if not _all_walkable(sim, rest):
 		return "Uma sala ficaria sem passagem. Mude a porta dela antes."
 	return ""
 
 
-## Com só estes blocos, neste endereço, dá para andar da recepção a todo canto?
-## Troca o endereço por um instante e devolve, para usar as mesmas regras de parede.
-static func _all_walkable(sim: Simulation, office: Dictionary, list: Array) -> bool:
-	var c: Dictionary = sim.state.campus
-	var now := [c.office, c.blocks]
-	c.office = office.id
-	c.blocks = list
+## Com só estes blocos, dá para andar da recepção a todo canto? Troca a lista por um
+## instante e devolve, para usar as mesmas regras de parede.
+static func _all_walkable(sim: Simulation, list: Array) -> bool:
+	var now := blocks(sim)
+	sim.state.campus.blocks = list
 	var ok := RoomSystem.all_reachable(sim, RoomSystem.walls(sim))
-	c.office = now[0]
-	c.blocks = now[1]
+	sim.state.campus.blocks = now
 	return ok
 
 
@@ -323,16 +290,12 @@ static func buy_land(sim: Simulation, office_id: String, haggle: bool) -> String
 	return ""
 
 
-static func _resale(sim: Simulation, land: int, list: Array) -> int:
-	return int(land * float(sim.cfg.land.resale)) + int(_paid(list) * float(CampusSystem.cfg(sim).resale_share))
-
-
 static func _paid(list: Array) -> int:
 	return list.reduce(func(acc, b): return acc + int(b.paid), 0)
 
 
 static func plot_value(sim: Simulation) -> int:
-	return _resale(sim, int(plot(sim).get("paid", 0)), plot(sim).get("blocks", []))
+	return int(int(plot(sim).get("paid", 0)) * float(sim.cfg.land.resale)) + int(_paid(plot(sim).get("blocks", [])) * float(CampusSystem.cfg(sim).resale_share))
 
 
 static func sell_land(sim: Simulation) -> String:
@@ -345,40 +308,30 @@ static func sell_land(sim: Simulation) -> String:
 
 # --- Mudança ----------------------------------------------------------------------
 
-## O que a mudança custa: {erro, custo, volta, blocos, aluguel}. Não muda nada.
+## O que a mudança custa e o que muda: {erro, custo, volta, aluguel, area}. `volta` é
+## a venda da terra de hoje e `area`, os m² abertos na chegada. Não muda nada.
 static func move_quote(sim: Simulation, office_id: String) -> Dictionary:
-	var out := {"erro": "", "custo": 0, "volta": 0, "blocos": [], "aluguel": 0}
+	var out := {"erro": "", "custo": 0, "volta": 0, "aluguel": 0, "area": 0}
 	var o := sim.data.get_item("office", office_id)
 	var now := CampusSystem.office(sim)
 	if o.is_empty():
 		out.erro = "Prédio não encontrado."
 		return out
-	out.blocos = needed(sim, o)
-	out.custo = int(o.move_cost)
-	out.volta = _resale(sim, int(sim.state.campus.land), blocks(sim)) if is_own(now) else 0
-	var open: int = out.blocos.size()
+	var mine: bool = plot(sim).get("office", "") == o.id
+	var open: int = int(o.get("start_blocks", 0)) if not is_own(o) else (plot(sim).blocks.size() if mine else 0)
+	out.custo = int(o.move_cost) + (0 if is_own(o) else open * int(o.block.price))
+	out.volta = int(int(sim.state.campus.land) * float(sim.cfg.land.resale))
+	out.aluguel = _monthly(sim, o, open)
+	out.area = area_of(o, open)
 	if o.id == now.id:
 		out.erro = "O lab já está aqui."
-	elif is_own(o):
-		if plot(sim).get("office", "") != o.id:
-			out.erro = "Compre antes este terreno."
-		else:
-			open = plot(sim).blocks.size()
-			if out.blocos.any(func(b): return block_of(sim, b, true).is_empty()):
-				out.erro = "Falta construir onde ficam os móveis de hoje."
+	elif is_own(o) and not mine:
+		out.erro = "Compre antes este terreno."
+	elif is_own(o) and open == 0:
+		out.erro = "Construa pelo menos um bloco antes."
+	elif not is_own(o) and not is_own(now) and int(o.order) < int(now.order):
+		out.erro = "O lab já está num lugar maior."
 	else:
-		out.custo += open * int(o.block.price)
-		if not is_own(now) and int(o.order) < int(now.order):
-			out.erro = "O lab já está num lugar desse tamanho ou maior."
-	out.aluguel = _monthly(sim, o, open)
-	var room := Rect2i(0, 0, int(o.width), int(o.depth) - CampusSystem.RECEPTION_ROWS)
-	if out.erro == "" and _used_areas(sim).any(func(a): return not room.encloses(a)):
-		out.erro = "A planta de hoje não cabe lá."
-	if out.erro == "":
-		var there: Array = plot(sim).blocks if is_own(o) else out.blocos.map(func(b): return {"block": b})
-		if not _all_walkable(sim, o, there):
-			out.erro = "Uma sala ficaria sem passagem lá. Mude a porta dela antes."
-	if out.erro == "":
 		out.erro = CampusSystem._afford(sim, out.custo - out.volta)
 	return out
 
@@ -390,6 +343,8 @@ static func move(sim: Simulation, office_id: String) -> String:
 	var c: Dictionary = sim.state.campus
 	var o := sim.data.get_item("office", office_id)
 	CampusSystem._spend(sim, q.custo - q.volta)
+	CampusSystem.store_all(sim)
+	c.rooms = []
 	# O que ficou para trás e não voltou segue na conta do que já foi investido.
 	c.office_paid = int(c.office_paid) + int(q.custo) + int(c.land) + _paid(blocks(sim)) - int(q.volta)
 	c.office = o.id
@@ -399,8 +354,9 @@ static func move(sim: Simulation, office_id: String) -> String:
 		c.plot = {}
 	else:
 		c.land = 0
-		c.blocks = q.blocos.map(func(b): return _new_block(sim, b, 0))
-	sim.notify("De mudança: %s é a nova casa do %s." % [o.name, sim.state.company_name], "success")
+		c.blocks = []
+		open_first(sim)
+	sim.notify("De mudança: %s é a nova casa do %s. Os móveis estão no inventário." % [o.name, sim.state.company_name], "success")
 	return ""
 
 
@@ -410,9 +366,14 @@ static func _monthly(sim: Simulation, office: Dictionary, open: int) -> int:
 	return roundi(float(int(office.monthly_cost) + open * int(office.block.monthly_cost)) * float(CampusSystem.cfg(sim).rent_mult))
 
 
-## Aluguel ou contas do endereço de hoje, mais as dos blocos já construídos no terreno.
+## Aluguel ou contas só do endereço de hoje.
+static func monthly_here(sim: Simulation) -> int:
+	return _monthly(sim, CampusSystem.office(sim), blocks(sim).size())
+
+
+## O endereço de hoje mais os blocos já construídos no terreno.
 static func monthly_cost(sim: Simulation) -> int:
-	var cost := _monthly(sim, CampusSystem.office(sim), blocks(sim).size())
+	var cost := monthly_here(sim)
 	if not plot(sim).is_empty():
 		cost += plot(sim).blocks.size() * int(plot_office(sim).block.monthly_cost)
 	return cost
@@ -428,4 +389,4 @@ static func tick_day(sim: Simulation) -> void:
 	var land := plot(sim)
 	if has_deed(sim) and not bool(land.announced):
 		land.announced = true
-		sim.notify("A escritura saiu: %s é do lab. Já dá para construir (Construir, aba Prédio)." % str(plot_office(sim).name).to_lower(), "success", true)
+		sim.notify("A escritura saiu: %s é do lab. Já dá para construir (Construir, Mudar de prédio)." % str(plot_office(sim).name).to_lower(), "success", true)

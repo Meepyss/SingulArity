@@ -67,6 +67,7 @@ const SCHEMAS := {
 	"office": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
+		"piece": TYPE_STRING,
 		"description": TYPE_STRING,
 		"order": TYPE_FLOAT,
 		"width": TYPE_FLOAT,
@@ -451,7 +452,7 @@ const SCHEMAS := {
 
 ## Campos opcionais: só checa o tipo quando o campo existe.
 const OPTIONAL := {
-	"office": {"land": TYPE_FLOAT},
+	"office": {"land": TYPE_FLOAT, "start_blocks": TYPE_FLOAT},
 	"gpu": {"power_kw": TYPE_FLOAT},
 	"dc_item": {"cooling_kw": TYPE_FLOAT, "cooling_kind": TYPE_STRING, "reach": TYPE_FLOAT, "ports": TYPE_FLOAT,
 		"power_share": TYPE_FLOAT, "max_per_building": TYPE_FLOAT, "failure": TYPE_FLOAT, "leak_reach": TYPE_FLOAT,
@@ -693,6 +694,8 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 				errors.append("%s: os blocos de \"%s\" não fecham a área do prédio" % [source, item.id])
 			if item.mode == SpaceSystem.OWN and not item.has("land"):
 				errors.append("%s: terreno \"%s\" precisa de \"land\"" % [source, item.id])
+			if item.mode == SpaceSystem.RENT and int(item.get("start_blocks", 0)) < 1:
+				errors.append("%s: prédio \"%s\" precisa de \"start_blocks\"" % [source, item.id])
 		"dc_item":
 			if item.has("cooling_kw"):
 				_check_value(item.get("cooling_kind", ""), COOLING_KINDS, source, "cooling_kind")

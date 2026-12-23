@@ -37,6 +37,8 @@ const LIMITES := {
 	"divisoria": 50, "divisoria_poste": 50, "divisoria_porta": 250,
 	"placa_simples": 100, "placa_pesquisa": 100, "placa_treino": 100, "placa_produto": 100, "placa_seguranca": 100, "placa_reuniao": 100, "placa_copa": 100,
 	"ruido_medio": 12, "ruido_alto": 20,
+	"predio_garagem": 900, "predio_andar": 900, "predio_comercial": 1300, "predio_sede": 1500, "predio_campus": 2600,
+	"predio_bairro": 1000, "predio_avenida": 1400, "predio_parque": 2200,
 }
 const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo", "cabelo_raspado", "cabelo_cacheado", "cabelo_rabo", "cabelo_topete", "cabelo_franja"]
 const ROSTOS := ["rosto_redondo", "rosto_oval", "rosto_quadrado", "rosto_fino"]

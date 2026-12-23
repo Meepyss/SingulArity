@@ -1945,6 +1945,291 @@ def poca():
         malha(v, [(0, i + 1, (i + 1) % n + 1) for i in range(n)], cor)
 
 
+# --- Prédios em maquete, para a janela de mudança -------------------------------------
+# Cada um é a "foto" de um endereço: maquete numa base, vista de frente e pela direita
+# (-Y e +X no Blender). Costas e lado esquerdo não aparecem, então não ganham detalhe.
+# O que é do lab leva a cor da marca. Escala livre: a foto enquadra a base inteira.
+
+def _placa_x(prof, alt, centro, cor):
+    """Retângulo virado para a direita (+X)."""
+    y, z = prof / 2, alt / 2
+    c = Vector(centro)
+    return malha([c + Vector(p) for p in ((0, -y, -z), (0, y, -z), (0, y, z), (0, -y, z))], [(0, 1, 2, 3)], cor, False)
+
+
+def _base(larg, prof, cor="gramado"):
+    caixa((larg, prof, 0.12), (0, 0, -0.06), cor, 0.03, sem=("z-",))
+
+
+def _chapa(larg, prof, x, y, cor, z=0.006):
+    tampo(larg, prof, (x, y, z), cor)
+
+
+def _arvorezinha(x, y, s=1.0):
+    caixa((0.05 * s, 0.05 * s, 0.2 * s), (x, y, 0.1 * s), "tronco", sem=("z-", "z+"))
+    esfera(0.2 * s, (x, y, 0.36 * s), "copa", 7, 5, (1, 1, 1.1))
+    esfera(0.13 * s, (x + 0.07 * s, y - 0.06 * s, 0.5 * s), "copa_clara", 6, 4)
+
+
+def _carro(x, y, cor, s=1.0, deitado=True):
+    """`deitado`: comprido no eixo X."""
+    a, b = (0.42 * s, 0.2 * s) if deitado else (0.2 * s, 0.42 * s)
+    caixa((a, b, 0.1 * s), (x, y, 0.09 * s), cor, 0.02 * s, sem=("z-",))
+    caixa((a * (0.55 if deitado else 0.85), b * (0.85 if deitado else 0.55), 0.09 * s), (x, y, 0.18 * s), "equipamento", 0.02 * s, sem=("z-",))
+
+
+def _bloco(larg, prof, alt, x, y, cor="parede", z=0.0, topo="parede_topo"):
+    """Corpo de prédio com a platibanda no alto."""
+    caixa((larg, prof, alt), (x, y, z + alt / 2), cor, sem=("z-", "z+"))
+    caixa((larg + 0.05, prof + 0.05, 0.06), (x, y, z + alt + 0.03), topo, 0.012, sem=("z-",))
+    tampo(larg - 0.08, prof - 0.08, (x, y, z + alt + 0.062), "piso_dc")
+
+
+def _janelas(larg, prof, x, y, z, colunas, fundos, alt=0.16, cor="vidro"):
+    """Uma fila de janelas na frente e outra na direita de um bloco."""
+    passo = larg / colunas
+    for i in range(colunas):
+        placa(passo * 0.68, alt, (x - larg / 2 + passo * (i + 0.5), y - prof / 2 - 0.006, z), cor)
+    passo = prof / fundos
+    for i in range(fundos):
+        _placa_x(passo * 0.68, alt, (x + larg / 2 + 0.006, y - prof / 2 + passo * (i + 0.5), z), cor)
+
+
+def _faixa_de_vidro(larg, prof, x, y, z, alt, cor="vidro"):
+    """Vidro corrido em volta de um andar."""
+    placa(larg - 0.06, alt, (x, y - prof / 2 - 0.006, z), cor)
+    _placa_x(prof - 0.06, alt, (x + larg / 2 + 0.006, y, z), cor)
+
+
+def _marca_no_topo(x, y, z, s=1.0):
+    """Letreiro do lab em cima do prédio."""
+    for dx in (-0.2, 0.2):
+        caixa((0.03 * s, 0.03 * s, 0.12 * s), (x + dx * s, y, z + 0.06 * s), "metal", sem=("z-", "z+"))
+    caixa((0.7 * s, 0.07 * s, 0.24 * s), (x, y, z + 0.24 * s), "marca", 0.02 * s)
+    placa(0.44 * s, 0.05 * s, (x + 0.06 * s, y - 0.04 * s, z + 0.24 * s), "parede_topo")
+    placa(0.08 * s, 0.1 * s, (x - 0.24 * s, y - 0.04 * s, z + 0.24 * s), "parede_topo")
+
+
+def _casa(x, y, s, parede, telhado):
+    caixa((0.8 * s, 0.7 * s, 0.45 * s), (x, y, 0.225 * s), parede, sem=("z-", "z+"))
+    verts = [(x + sx * 0.46 * s, y + dy * s, z * s) for sx in (-1, 1) for dy, z in ((-0.42, 0.43), (0.42, 0.43), (0, 0.78))]
+    malha(verts, [(0, 2, 1), (3, 4, 5), (0, 3, 5, 2), (1, 2, 5, 4)], [parede, parede, telhado, telhado], False)
+    placa(0.15 * s, 0.29 * s, (x - 0.18 * s, y - 0.355 * s, 0.145 * s), "tronco")
+    placa(0.22 * s, 0.17 * s, (x + 0.16 * s, y - 0.355 * s, 0.25 * s), "vidro")
+    _placa_x(0.26 * s, 0.17 * s, (x + 0.405 * s, y, 0.25 * s), "vidro")
+
+
+def predio_garagem():
+    """A garagem de casa: portão entreaberto, luz acesa e o carro para fora."""
+    _base(3.2, 3.0)
+    _chapa(1.3, 1.45, -0.25, -0.77, "caminho")
+    caixa((1.7, 1.5, 0.95), (-0.25, 0.55, 0.475), "parede", sem=("z-", "z+"))
+    verts = [(-0.25 + sx * 0.98, 0.55 + dy, z) for sx in (-1, 1) for dy, z in ((-0.9, 0.88), (0.9, 0.88), (0, 1.5))]
+    malha(verts, [(0, 2, 1), (3, 4, 5), (0, 3, 5, 2), (1, 2, 5, 4), (0, 1, 4, 3)], ["parede", "parede", "vaso", "vaso", "tronco"], False)
+    placa(1.2, 0.7, (-0.25, -0.206, 0.37), "marca_clara")
+    placa(0.5, 0.05, (-0.25, -0.211, 0.27), "equipamento")  # o tampo da mesa, lá dentro
+    for i in range(3):
+        caixa((1.24, 0.04, 0.12), (-0.25, -0.22, 0.68 - i * 0.13), "parede_topo", 0.01)
+    _placa_x(0.42, 0.3, (0.607, 0.5, 0.55), "vidro")
+    caixa((0.03, 0.03, 0.3), (0.95, -1.25, 0.15), "tronco", sem=("z-",))
+    caixa((0.14, 0.22, 0.13), (0.95, -1.25, 0.34), "marca", 0.02)
+    _carro(-0.25, -0.95, "equipe_produto", 1.7, False)
+    _arvorezinha(1.15, 0.75, 2.1)
+    _arvorezinha(1.2, -0.45, 1.2)
+
+
+def predio_andar():
+    """Prédio de rua com um andar do lab, aceso na cor da marca."""
+    _base(3.4, 3.0, "piso_dc")
+    _chapa(3.4, 0.5, 0, -1.25, "servidor")
+    for i in range(5):
+        _chapa(0.3, 0.04, -1.3 + i * 0.65, -1.25, "parede_topo", 0.01)
+    _bloco(2.1, 1.7, 2.3, -0.2, 0.35, "vaso")
+    caixa((2.16, 1.76, 0.07), (-0.2, 0.35, 0.62), "parede_topo", 0.01)
+    placa(1.35, 0.42, (-0.42, -0.507, 0.27), "vidro")
+    placa(0.32, 0.5, (0.55, -0.507, 0.25), "equipamento")
+    caixa((1.5, 0.3, 0.05), (-0.42, -0.62, 0.55), "feltro", 0.01)
+    for i in range(3):
+        meu = i == 1
+        z = 0.95 + i * 0.52
+        _janelas(2.1, 1.7, -0.2, 0.35, z, 5, 4, 0.3, "marca_clara" if meu else "vidro")
+        if meu:
+            for dz in (-0.21, 0.21):
+                caixa((2.16, 1.76, 0.05), (-0.2, 0.35, z + dz), "marca", 0.01)
+    caixa((0.4, 0.4, 0.22), (-0.7, 0.7, 2.47), "metal", 0.02, sem=("z-",))
+    tubo([((0.35, 0.6, 2.36), 0.17), ((0.35, 0.6, 2.7), 0.17), ((0.35, 0.6, 2.8), 0)], "tronco", 9)
+    _carro(0.7, -1.33, "equipe_treino", 1.1)
+    _arvorezinha(1.25, -0.72, 1.3)
+    _arvorezinha(1.3, 0.55, 1.6)
+
+
+def predio_comercial():
+    """Prédio inteiro do lab: quatro andares de vidro, marquise e letreiro."""
+    _base(4.6, 3.8)
+    _chapa(4.6, 1.0, 0, -1.4, "caminho")
+    _chapa(4.6, 0.42, 0, -1.69, "servidor", 0.01)
+    _bloco(2.9, 1.9, 2.5, -0.35, 0.45)
+    for i in range(4):
+        z = 0.38 + i * 0.62
+        _faixa_de_vidro(2.9, 1.9, -0.35, 0.45, z, 0.4, "vidro")
+        for k in range(6):
+            caixa((0.05, 0.05, 0.42), (-1.55 + k * 0.48, -0.51, z), "parede_topo", sem=("z-", "z+", "y+"))
+        for k in range(4):
+            caixa((0.05, 0.05, 0.42), (1.11, -0.28 + k * 0.48, z), "parede_topo", sem=("z-", "z+", "x-"))
+    placa(0.7, 0.42, (-0.35, -0.54, 0.24), "marca_clara")
+    caixa((1.1, 0.55, 0.07), (-0.35, -0.75, 0.52), "marca", 0.015)
+    for x in (-0.82, 0.12):
+        caixa((0.05, 0.05, 0.5), (x, -0.96, 0.25), "metal", sem=("z-", "z+"))
+    _marca_no_topo(-0.35, -0.35, 2.56, 1.9)
+    caixa((0.6, 0.45, 0.25), (0.45, 0.85, 2.68), "metal", 0.02, sem=("z-",))
+    _carro(1.5, -1.72, "equipe_produto", 0.9)
+    _carro(-1.6, -1.72, "parede_topo", 0.9)
+    for x, y, t in ((1.75, -0.6, 1.3), (1.8, 0.4, 1.5), (1.7, 1.35, 1.3), (-2.05, -0.6, 1.1)):
+        _arvorezinha(x, y, t)
+
+
+def predio_sede():
+    """Torre: base larga, dois corpos de vidro e o letreiro no alto."""
+    _base(5.0, 4.4, "piso_dc")
+    _chapa(5.0, 0.5, 0, -1.95, "servidor")
+    _chapa(2.0, 1.0, -0.2, -1.15, "caminho")
+    _bloco(3.4, 2.3, 0.75, -0.3, 0.55)
+    _faixa_de_vidro(3.4, 2.3, -0.3, 0.55, 0.36, 0.5)
+    placa(0.9, 0.5, (-0.2, -0.612, 0.27), "marca_clara")
+    caixa((1.3, 0.5, 0.07), (-0.2, -0.82, 0.58), "marca", 0.015)
+    # torre alta e a mais baixa, encostada
+    for larg, prof, x, y, andares in ((1.55, 1.5, -0.75, 0.75, 11), (1.2, 1.3, 0.62, 0.65, 6)):
+        alt = andares * 0.36
+        caixa((larg, prof, alt), (x, y, 0.8 + alt / 2), "vidro", sem=("z-", "z+"))
+        for i in range(andares + 1):
+            caixa((larg + 0.05, prof + 0.05, 0.07), (x, y, 0.8 + i * 0.36), "parede_topo", sem=("z-",) if i else ())
+        for sx in (-1, 1):
+            caixa((0.09, 0.09, alt), (x + sx * larg / 2, y - prof / 2, 0.8 + alt / 2), "parede", sem=("z-", "z+"))
+        caixa((0.09, 0.09, alt), (x + larg / 2, y + prof / 2, 0.8 + alt / 2), "parede", sem=("z-", "z+"))
+    for i in (7, 8):  # os andares acesos, na cor do lab
+        _faixa_de_vidro(1.55, 1.5, -0.75, 0.75, 0.98 + i * 0.36, 0.27, "marca_clara")
+    _marca_no_topo(-0.75, 0.2, 4.8, 1.9)
+    tubo([((-0.5, 1.2, 4.8), 0.03), ((-0.5, 1.2, 5.7), 0.012)], "metal", 5)
+    tampo(0.8, 0.8, (0.62, 0.65, 3.0), "feltro")
+    for x in (-1.9, -1.35, 0.95, 1.5, 2.1):
+        _arvorezinha(x, -1.35, 1.0)
+    _arvorezinha(2.05, 0.3, 1.4)
+    _arvorezinha(2.05, 1.4, 1.4)
+    _carro(1.3, -1.97, "equipe_treino", 0.75)
+    _carro(-1.5, -1.97, "parede_topo", 0.75)
+
+
+def predio_campus():
+    """Campus: laboratório redondo no meio da praça e três alas em volta."""
+    _base(7.4, 6.4)
+    _chapa(7.4, 0.42, 0, -2.9, "servidor")
+    _chapa(4.6, 3.2, 0.1, -0.7, "caminho")
+    _chapa(0.8, 0.9, 0.1, -2.5, "caminho", 0.008)
+    # o redondo, com cobertura na cor do lab
+    c = (0.1, -0.55)
+    tubo([((*c, 0.0), 0.95), ((*c, 0.16), 0.95), ((*c, 0.5), 0.95), ((*c, 0.62), 0.95), ((*c, 0.96), 0.95), ((*c, 1.06), 0.95)],
+         ["parede", "vidro", "parede_topo", "vidro", "parede_topo"], 20)
+    tubo([((*c, 1.04), 1.05), ((*c, 1.14), 1.05), ((*c, 1.32), 0.4), ((*c, 1.34), 0)], ["marca", "marca", "marca_clara"], 20)
+    # alas: esquerda, fundo e direita
+    for larg, prof, x, y, andares, colunas, fundos in ((1.3, 3.2, -2.55, 0.2, 3, 3, 7), (3.4, 1.2, 0.2, 2.25, 5, 8, 3), (1.3, 2.4, 2.65, 0.75, 2, 3, 6)):
+        _bloco(larg, prof, andares * 0.45 + 0.1, x, y)
+        for i in range(andares):
+            _janelas(larg, prof, x, y, 0.3 + i * 0.45, colunas, fundos, 0.25, "marca_clara" if (i + colunas) % 4 == 0 else "vidro")
+    _marca_no_topo(0.2, 1.85, 2.42, 2.0)
+    for i in range(3):  # placas solares na ala da direita
+        caixa((0.95, 0.42, 0.03), (2.65, 0.05 + i * 0.6, 1.12), "equipamento", rot=Matrix.Rotation(0.3, 3, "X"))
+    # passarelas cobertas
+    caixa((1.05, 0.22, 0.06), (-1.4, -0.3, 0.55), "parede_topo", 0.012)
+    caixa((1.05, 0.22, 0.06), (1.55, -0.3, 0.55), "parede_topo", 0.012)
+    caixa((0.22, 1.3, 0.06), (0.1, 1.0, 0.62), "parede_topo", 0.012)
+    for x, y, t in ((-1.6, -1.9, 1.3), (-0.8, -2.1, 1.1), (1.0, -2.1, 1.1), (1.8, -1.9, 1.3), (2.9, -1.3, 1.5), (-3.2, -1.95, 1.4), (3.3, -2.2, 1.2), (3.35, 2.4, 1.6), (2.6, 2.7, 1.5), (-2.4, 2.7, 1.6), (-1.35, 0.9, 1.1), (1.5, 0.9, 1.1)):
+        _arvorezinha(x, y, t)
+    _carro(1.9, -2.92, "equipe_produto", 0.8)
+    _carro(-1.7, -2.92, "vaso", 0.8)
+
+
+def _lote_vago(larg, prof, x, y, passo=0.5):
+    """Terra batida com estacas e corda em volta, e a placa na cor do lab."""
+    _chapa(larg, prof, x, y, "terra_obra", 0.012)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            caixa((0.06, 0.06, 0.34), (x + sx * larg / 2, y + sy * prof / 2, 0.17), "obra", sem=("z-",))
+    for sy in (-1, 1):
+        caixa((larg, 0.025, 0.03), (x, y + sy * prof / 2, 0.26), "aviso_atencao", sem=("x-", "x+"))
+    for sx in (-1, 1):
+        caixa((0.025, prof, 0.03), (x + sx * larg / 2, y, 0.26), "aviso_atencao", sem=("y-", "y+"))
+    n = max(2, int(larg / passo))
+    for i in range(1, n):  # o traçado dos blocos no chão
+        _chapa(0.03, prof - 0.15, x - larg / 2 + larg * i / n, y, "caminho", 0.018)
+    for i in range(1, max(2, int(prof / passo))):
+        _chapa(larg - 0.15, 0.03, x, y - prof / 2 + prof * i / max(2, int(prof / passo)), "caminho", 0.018)
+
+
+def _placa_do_lote(x, y, s=1.0):
+    for dx in (-0.3, 0.3):
+        caixa((0.05 * s, 0.05 * s, 0.6 * s), (x + dx * s, y, 0.3 * s), "tronco", sem=("z-",))
+    caixa((0.9 * s, 0.06 * s, 0.5 * s), (x, y, 0.72 * s), "marca", 0.02 * s)
+    placa(0.6 * s, 0.08 * s, (x, y - 0.035 * s, 0.8 * s), "parede_topo")
+    placa(0.4 * s, 0.06 * s, (x, y - 0.035 * s, 0.63 * s), "parede_topo")
+
+
+def predio_bairro():
+    """Lote de esquina entre casas."""
+    _base(4.4, 3.8)
+    _chapa(4.4, 0.45, 0, -1.67, "servidor")
+    _chapa(4.4, 0.2, 0, -1.32, "caminho")
+    _lote_vago(1.9, 1.9, -0.1, -0.1)
+    _placa_do_lote(-0.1, -0.85, 1.0)
+    _casa(-1.65, 0.0, 1.0, "parede", "vaso")
+    _casa(1.6, 0.35, 1.05, "parede_topo", "tronco")
+    _casa(-0.5, 1.45, 0.9, "parede_topo", "calca")
+    _casa(0.75, 1.45, 0.9, "madeira", "vaso")
+    _arvorezinha(1.7, -0.75, 1.2)
+    _arvorezinha(-1.75, -0.9, 1.1)
+    _arvorezinha(1.85, 1.45, 1.3)
+    _carro(0.9, -1.68, "equipe_produto", 1.0)
+
+
+def predio_avenida():
+    """Frente larga numa avenida, com vizinhos altos."""
+    _base(5.8, 4.4, "piso_dc")
+    _chapa(5.8, 1.0, 0, -1.62, "servidor")
+    for i in range(7):
+        _chapa(0.42, 0.04, -2.5 + i * 0.84, -1.62, "parede_topo", 0.012)
+    _lote_vago(3.0, 1.9, -0.15, 0.1)
+    _placa_do_lote(-0.15, -0.65, 1.2)
+    for larg, prof, alt, x, y, cor in ((0.95, 1.4, 1.9, -2.3, 0.3, "vaso"), (1.0, 1.1, 1.3, 2.25, 0.0, "parede"), (1.5, 0.75, 2.4, -0.85, 1.65, "parede"), (1.3, 0.75, 1.7, 0.85, 1.65, "madeira"), (0.9, 0.75, 2.8, 2.25, 1.6, "parede_topo")):
+        _bloco(larg, prof, alt, x, y, cor)
+        for i in range(int(alt / 0.4)):
+            _janelas(larg, prof, x, y, 0.28 + i * 0.4, max(2, round(larg / 0.32)), max(2, round(prof / 0.32)), 0.2)
+    for x in (-2.4, 1.75, 2.6):
+        _arvorezinha(x, -0.85, 1.0)
+    _carro(1.4, -1.83, "equipe_treino", 1.0)
+    _carro(-0.7, -1.4, "equipe_produto", 1.0)
+    _carro(-2.1, -1.83, "parede_topo", 1.0)
+
+
+def predio_parque():
+    """Hectares planos entre bosques, com um lago e a universidade ao fundo."""
+    _base(8.0, 6.6)
+    _chapa(8.0, 0.4, 0, -3.0, "servidor")
+    _chapa(0.4, 1.0, 0.0, -2.4, "caminho")
+    _lote_vago(5.2, 3.2, -0.4, -0.3, 0.8)
+    _placa_do_lote(-0.4, -1.55, 1.6)
+    n = 16  # lago
+    malha([(3.1, -1.6, 0.014)] + [(3.1 + math.cos(i * math.tau / n) * (0.62 + 0.08 * math.sin(i * 2.1)), -1.6 + math.sin(i * math.tau / n) * (0.85 + 0.1 * math.sin(i * 1.7)), 0.014) for i in range(n)],
+          [(0, i + 1, (i + 1) % n + 1) for i in range(n)], "vidro", False)
+    _bloco(2.2, 0.8, 0.9, -1.6, 2.55, "vaso")
+    for i in range(2):
+        _janelas(2.2, 0.8, -1.6, 2.55, 0.28 + i * 0.4, 7, 2, 0.22)
+    caixa((0.45, 0.45, 1.5), (-0.3, 2.55, 0.75), "vaso", sem=("z-",))
+    malha([(-0.3 + sx * 0.28, 2.55 + sy * 0.28, 1.5) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(-0.3, 2.55, 2.05)],
+          [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], "calca", False)
+    for x, y, t in ((0.8, 2.5, 1.7), (1.5, 2.8, 1.9), (2.2, 2.4, 1.7), (2.9, 2.8, 2.0), (3.5, 2.2, 1.7), (3.4, 1.3, 1.6), (2.9, 0.5, 1.3), (3.6, 0.2, 1.7), (-3.6, 2.5, 1.9), (-3.5, 1.4, 1.5), (-3.6, -2.2, 1.4), (-2.6, -2.35, 1.1), (1.9, -2.35, 1.1), (3.6, -2.5, 1.2)):
+        _arvorezinha(x, y, t)
+    _carro(-1.6, -3.0, "equipe_produto", 0.9)
+
+
 PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          rosto_redondo, rosto_oval, rosto_quadrado, rosto_fino,
          cabelo_curto, cabelo_coque, cabelo_longo, cabelo_raspado, cabelo_cacheado, cabelo_rabo, cabelo_topete, cabelo_franja, roupa_blazer, roupa_moletom, roupa_colete, barba,
@@ -1959,7 +2244,8 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          letreiro, base_escultura,
          dc_ar, dc_liquida, dc_switch, dc_transformador, dc_caixote, dc_gerador, dc_baterias, aviso_conserto, aviso_energia, poca, calor_frio, calor_morno, calor_quente, rede_ligada,
          divisoria, divisoria_poste, divisoria_porta, placa_simples, placa_pesquisa, placa_treino, placa_produto, placa_seguranca, placa_reuniao, placa_copa, ruido_medio, ruido_alto,
-         celula_grade, celula_origem, seta_frente]
+         celula_grade, celula_origem, seta_frente,
+         predio_garagem, predio_andar, predio_comercial, predio_sede, predio_campus, predio_bairro, predio_avenida, predio_parque]
 
 
 def main():

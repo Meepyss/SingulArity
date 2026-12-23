@@ -54,7 +54,7 @@ var _malhas_pecas := {}            # peça -> MultiMesh do que é fixo
 var _surgindo := {}                # id do móvel -> segundos que faltam
 var _pousando := {}                # os que já existiam e só trocaram de lugar
 var _letreiro: Label3D
-var _previa := {}                  # {item_id, rot, movendo, dc, x, z, erro}; `dc` só em peça de datacenter
+var _previa := {}                  # {item_id, rot, movendo, guardado, dc, x, z, erro}; `dc` só em peça de datacenter
 var _previa_no: Node3D
 var _mao: Node3D                   # o móvel na mão, que flutua e desliza até a prévia
 var _mao_onde := Vector3.ZERO
@@ -599,11 +599,16 @@ func item_na_mao() -> String:
 	return _previa.get("item_id", "")
 
 
+## Id do móvel do inventário que está na mão, ou "".
+func guardado_na_mao() -> String:
+	return _previa.get("guardado", "")
+
+
 ## Põe um item na mão. `movendo` é o id do móvel que está mudando de lugar. Com
 ## `pelo_cursor`, ele continua preso no ponto em que o jogador o pegou.
 func segurar(item_id: String, rot: int = 0, movendo: String = "", pelo_cursor: bool = false) -> void:
 	soltar()
-	_previa = {"item_id": item_id, "rot": rot, "movendo": movendo, "x": 0, "z": 0, "dc": "", "erro": "", "desenho": "", "pega": Vector2.ZERO}
+	_previa = {"item_id": item_id, "rot": rot, "movendo": movendo, "x": 0, "z": 0, "dc": "", "erro": "", "desenho": "", "pega": Vector2.ZERO, "guardado": ""}
 	var m := _movel(movendo)
 	if not m.is_empty():
 		var c: Vector2 = m.area.get_center()
@@ -614,6 +619,12 @@ func segurar(item_id: String, rot: int = 0, movendo: String = "", pelo_cursor: b
 	_encher_mao(m)
 	_esconder_movido()
 	_mostrar_sentado(movendo)
+
+
+## Põe na mão um móvel do inventário: não custa nada e não é compra.
+func segurar_guardado(it: Dictionary, rot: int = 0) -> void:
+	segurar(it.item_id, rot)
+	_previa.guardado = it.id
 
 
 ## Monta o móvel na mão, com o contorno. Sai do lugar em que estava ou, se é
@@ -671,7 +682,7 @@ func _mover_mao(delta: float) -> void:
 ## Marca uma sala no chão. `rot` é quantos lugares a porta anda a partir do melhor.
 func segurar_sala(funcao: String) -> void:
 	soltar()
-	_previa = {"item_id": "sala:" + funcao, "sala": funcao, "rot": 0, "movendo": "", "inicio": null, "area": Rect2i(), "dc": "", "erro": "", "desenho": ""}
+	_previa = {"item_id": "sala:" + funcao, "sala": funcao, "rot": 0, "movendo": "", "guardado": "", "inicio": null, "area": Rect2i(), "dc": "", "erro": "", "desenho": ""}
 
 
 func marcando_sala() -> bool:
@@ -713,12 +724,12 @@ func dica_da_mao() -> String:
 		return "✕ " + _previa.erro
 	var def := _def_na_mao()
 	var partes := []
-	if _previa.movendo == "" and int(def.price) > 0:
+	if _previa.movendo == "" and _previa.guardado == "" and int(def.price) > 0:
 		partes.append(UIKit.money(def.price))
 	if not def.has("serves"):
-		return " · ".join(partes)
+		return " · ".join(partes + ["R gira"])
 	var perto := RoomSystem.served_at(sim, Rect2(CampusSystem.footprint(def, _previa.x, _previa.z, _previa.rot)).get_center())
-	partes.append("atende %d de %d pessoas" % [mini(perto, int(def.serves)), sim.state.employees.size()])
+	partes.append("atende %d de %d" % [mini(perto, int(def.serves)), sim.state.employees.size()])
 	return " · ".join(partes)
 
 
@@ -821,7 +832,7 @@ func _atualizar_previa() -> void:
 			_previa.erro = RackSystem.placement_error(sim, RackSystem.dc_by_id(sim, _previa.dc), _previa.item_id, _previa.x, _previa.z, _previa.rot, _previa.movendo)
 	else:
 		_previa.erro = CampusSystem.placement_error(sim, _previa.item_id, _previa.x, _previa.z, _previa.rot, _previa.movendo)
-		if _previa.erro == "" and _previa.movendo == "":
+		if _previa.erro == "" and _previa.movendo == "" and _previa.guardado == "":
 			_previa.erro = CampusSystem.block_reason(sim, _previa.item_id)
 	var desenho := "%s %d %d %d %s" % [_previa.dc, _previa.x, _previa.z, _previa.rot, _previa.erro]
 	if desenho == _previa.desenho:

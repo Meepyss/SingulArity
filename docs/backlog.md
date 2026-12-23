@@ -399,6 +399,7 @@ O que evitar, para não virar cópia:
 - [x] Comprar ou alugar terreno ou andar, com tamanho e preço por era
 - [x] Construção em grid: paredes, portas e salas com função (pesquisa, treino, produto, segurança, reunião e copa), com ruído e alcance dos móveis
 - [x] Escritório alugado por espaços ou construído em terreno próprio, com construção instantânea (no lugar da ampliação por alas)
+- [x] Mudança de prédio com foto e aluguel de cada um, recomeço vazio e inventário de móveis
 - [x] Falhas, queda de energia, gerador e manutenção no datacenter
 - [ ] Terrenos fora do campus para datacenters, com lugar, preço e energia próprios
 - [x] Itens: mesas, cadeiras, computadores, monitores, quadros, plantas, climatização

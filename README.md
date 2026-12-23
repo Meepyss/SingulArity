@@ -83,7 +83,8 @@ ui/                  Interface por cima do campus, montada em código
   dia_lancamento.gd  Cena do lançamento de um modelo; sons.gd toca os efeitos
   etiquetas.gd       Plaquinhas presas aos lugares do campus
   editor_logo.gd    Editor da logo do lab, na nova partida e na barra Construir
-  construir.gd       Barra do modo construção, no lugar do dock: catálogo, prédio, marca e móvel escolhido
+  construir.gd       Barra do modo construção, no lugar do dock: catálogo, prédio, inventário e móvel escolhido
+  mudanca.gd         Vitrine de prédios e terrenos, e a conta da mudança
   miniatura.gd       Foto 3D de um móvel para o catálogo
   criacao_fundador.gd  Tela de criação do fundador
   visual_fundador.gd   Escolhas de aparência com retrato 3D
@@ -187,7 +188,7 @@ Textos em `data/tutorial/`: `passos.json` (ordem, meta, alvos) e `guias.json`. A
 
 ### Construir o campus
 
-O lab começa numa garagem com duas mesas. A tecla B entra no modo **Construir**: a barra de baixo vira um catálogo, no jeito do modo construção de The Sims. Escolha um móvel, clique no chão, R gira. O jogo pausa enquanto o modo está aberto e, ao sair, volta à velocidade de antes. Se já estava pausado, continua pausado. Espaço solta o tempo sem sair da obra.
+O lab começa numa garagem com duas mesas. A tecla B entra no modo **Construir**: a barra de baixo vira um catálogo de fotos, uma categoria por vez, no jeito do modo construção de The Sims. Passar o mouse mostra nome e efeito. Escolha um móvel, clique no chão, R gira. O jogo pausa enquanto o modo está aberto e, ao sair, volta à velocidade de antes. Se já estava pausado, continua pausado. Espaço solta o tempo sem sair da obra.
 
 **Mexer no que já está no campus**, dentro do modo:
 
@@ -206,13 +207,14 @@ Fora do modo, clicar num móvel entra em Construir com ele escolhido, sem tirá-
 | Decisão | Ganha | Paga |
 |---|---|---|
 | Alugar mais um espaço do prédio | Lugar para mesas em poucos dias | Luvas na entrada e aluguel maior |
-| Mudar para um prédio maior (andar, prédio, sede, campus) | Um limite maior de espaços | A mudança, as luvas dos espaços que a planta ocupa e aluguel maior |
+| Mudar para um prédio maior (andar, prédio, sede, campus) | Já abre maior que o antigo inteiro, com mais espaços para alugar | A mudança, aluguel maior e tudo o que foi construído no antigo |
 | Comprar terreno e construir | Planta livre e custo mensal bem menor | Dinheiro preso e espera pela escritura |
 | Mesa melhor | +4% ou +8% de produção de quem senta nela | 5 ou 20 vezes o preço da mesa simples |
 | Móveis de convívio | Conforto, que sobe o alvo de moral de todos | Dinheiro e espaço que seriam de mesas |
 | Móveis de trabalho | +1% ou +2% de produção da equipe | O mesmo |
 | Deixar alguém sem mesa | Contrata já, sem gastar | -15% de produção e -6 no alvo de moral da pessoa |
-| "Mobiliar por mim" | Não precisa arrumar nada | Só compra mesa simples |
+| Guardar um móvel no inventário | Libera o chão sem perder dinheiro | Guardado, não faz efeito |
+| "Mobiliar por mim" | Não precisa arrumar nada | Usa as mesas guardadas e só compra mesa simples |
 
 - **Cada tipo de móvel atende um número de pessoas, e só quem senta a até 12 m dele.** Repetir um móvel ajuda quem está longe do primeiro ou quando a equipe cresce; de resto, variar rende mais.
 - **A equipe espera mais conforto conforme o lab cresce** (4 no começo, até 10). Conforto abaixo do esperado derruba a moral.
@@ -236,7 +238,7 @@ Fora do modo, clicar num móvel entra em Construir com ele escolhido, sem tirá-
 | Sede corporativa | 8 | $675 mil | $27 mil |
 | Campus de pesquisa | 8 | $3,4 mi | $90 mil |
 
-**Comprar:** três terrenos. Pagar o pedido passa a escritura em 1 mês; negociar tira 15% e leva 3 meses. Depois o jogador constrói os blocos que quiser, e se muda quando os blocos cobrem a planta de hoje. Até lá, o lab segue no prédio alugado.
+**Comprar:** três terrenos. Pagar o pedido passa a escritura em 1 mês; negociar tira 15% e leva 3 meses. Depois o jogador constrói os blocos que quiser e se muda quando achar que dá. Até lá, o lab segue no prédio alugado.
 
 ![Terreno próprio com parte dos blocos construída](docs/img/espacos-terreno.png)
 
@@ -251,7 +253,24 @@ Fora do modo, clicar num móvel entra em Construir com ele escolhido, sem tirá-
 
 As regras estão em `SpaceSystem` (`sim/systems/space_system.gd`), os prédios e terrenos em `data/campus/predios.json` e os números no bloco `land` de `balance.json`.
 
+**Mudar de prédio:** em Construir, aba Prédio, "Mudar de prédio" abre a vitrine, com a foto de cada endereço, o tamanho e o aluguel.
+
+![Vitrine de prédios, com foto e aluguel](docs/img/mudar-vitrine.png)
+
+| O quê | O que acontece na mudança |
+|---|---|
+| Móveis, objetos de conquista e emblema | Vão para o inventário e voltam ao chão de graça |
+| Salas, espaços abertos e luvas | Ficam para trás |
+| Terreno e blocos próprios | O terreno volta por 80%; os blocos ficam para trás |
+| Datacenters | Não mudam |
+
+O prédio novo abre com os primeiros espaços já alugados, sempre mais área que o antigo inteiro. Entre alugados, só se muda para um maior. Quem fica sem mesa rende menos, então a barra já abre no Inventário, e "Arrumar por mim" põe tudo no chão.
+
+![Prédio novo vazio, com o inventário na barra](docs/img/mudar-inventario.png)
+
 **Save versão 29:** quem já tinha um prédio continua com todos os espaços dele alugados, pelo aluguel novo. Datacenter que estava em obra abre ao carregar.
+
+**Save versão 30:** saves antigos abrem com o inventário vazio.
 
 #### Salas do escritório
 
