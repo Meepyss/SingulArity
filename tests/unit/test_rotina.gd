@@ -76,3 +76,10 @@ func test_ceu_escurece_a_noite_e_fecha_o_ciclo() -> void:
 	assert_true(Ceu.quadro(23.0)[3] < Ceu.quadro(12.5)[3])
 	assert_eq(Ceu.quadro(23.0)[7], 1.0)
 	assert_eq(Ceu.quadro(8.0).slice(1), Ceu.quadro(32.0).slice(1))
+
+
+func test_volta_do_cafe_antes_do_almoco() -> void:
+	# A pausa inclui a ida e a volta: não pode encostar no que vem depois.
+	assert_true(Rotina.CAFES[0][0] + Rotina.CAFES[0][1] + Rotina.CAFE_DURA < Rotina.ALMOCO)
+	for ritmo in sim.cfg.people.work_paces:
+		assert_true(Rotina.CAFES[1][0] + Rotina.CAFES[1][1] + Rotina.CAFE_DURA < float(sim.cfg.people.work_paces[ritmo].end_hour), ritmo)

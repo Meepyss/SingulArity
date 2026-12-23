@@ -378,7 +378,7 @@
     {
       "id": "moral", "term": "Moral", "category": "pessoas",
       "short": "Ânimo de cada pessoa (0 a 100). Moral baixa reduz a produtividade e, abaixo de {cfg:people.morale_quit_threshold}, faz gente pedir demissão.",
-      "long": "Depende do salário comparado ao mercado, do ritmo de trabalho e da personalidade. Demissões e trocas de filosofia derrubam a moral de todos.",
+      "long": "Depende do salário comparado ao mercado, do ritmo de trabalho, do escritório, da equipe e da personalidade. Os balões no campus mostram o que mais pesa em cada pessoa, e o card dela traz a conta. Demissões e trocas de filosofia derrubam a moral de todos.",
       "related": ["ritmo", "equipes"], "tab": "Pessoas"
     },
     {

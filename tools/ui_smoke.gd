@@ -106,6 +106,7 @@ func _process(_delta: float) -> bool:
 		_main._on_escape()
 	if _frames == 30:  # antes dos cliques: a janela fechada segura o mouse até o fim do quadro
 		_check_pausa(gs.sim)
+		_check_chegada(gs.sim)
 	if _frames == 32:
 		_check_campus(gs.sim)
 		_screenshot("00_campus")
@@ -370,6 +371,47 @@ func _check_pausa(sim: Simulation) -> void:
 	clock.set_paused(true)
 
 
+## Um dia inteiro em cada velocidade: todo mundo entra e sai a pé, sem surgir na
+## mesa. Confere também que os pensamentos aparecem e somem com o motivo.
+func _check_chegada(sim: Simulation) -> void:
+	var campus: Node3D = _main.campus
+	var clock := sim.clock
+	var quadro := 1.0 / 20.0
+	var dia := clock.date
+	var fracao: float = clock._accumulator
+	var pensou := false
+	for v in clock.speeds.size():
+		clock.set_speed(v)
+		clock._accumulator = 0.0
+		campus.reiniciar()
+		var sentou := {}
+		var antes := {}
+		for i in int(clock.day_seconds / clock.speeds[v] / quadro):
+			# Só a hora anda: a partida fica como está para as outras conferências.
+			clock._accumulator += quadro * clock.calendar_days_per_second()
+			clock.paused = false
+			campus._process(quadro)
+			pensou = pensou or not campus.pensamentos._ativos.is_empty()
+			for id in campus._gente:
+				var g: Dictionary = campus._gente[id]
+				var passo: float = campus._velocidade() * campus.PRESSA[v] * quadro
+				if antes.has(id) and g.pos.distance_to(antes[id]) > passo + 0.01 and not g.longe:
+					_fail("Em %dx, %s saltou de %s para %s às %.1fh" % [v + 1, id, antes[id], g.pos, clock.hour()])
+					return
+				antes[id] = g.pos
+				if g.rota.is_empty() and not g.longe and g.fazer == "trabalho":
+					sentou[id] = true
+		if sentou.size() < campus._gente.size():
+			_fail("Em %dx, só %d de %d pessoas chegaram ao posto" % [v + 1, sentou.size(), campus._gente.size()])
+	if not pensou:
+		_fail("Ninguém pensou em nada o dia inteiro")
+	clock.date = dia
+	clock._accumulator = fracao
+	clock.set_speed(0)
+	clock.set_paused(true)
+	campus.reiniciar()
+
+
 ## Compra um móvel com cliques de verdade, desfaz e visita todo o card Construir.
 func _check_construir(sim: Simulation) -> void:
 	var campus: Node3D = _main.campus
@@ -434,7 +476,8 @@ func _check_mover(sim: Simulation) -> void:
 	campus.atualizar()
 	campus._surgindo.clear()
 	var it: Dictionary = sim.state.campus.items[-1]
-	var de: Vector2 = campus.camera.na_tela(Vector3(vaga.x + 0.5, 0.3, vaga.z + 0.5))
+	# No alto da planta: o pé dela pode estar atrás de uma mesa.
+	var de: Vector2 = campus.camera.na_tela(Vector3(vaga.x + 0.5, 0.8, vaga.z + 0.5))
 	if campus.movel_em(de) != it.id:
 		_fail("O móvel sob o cursor não é a planta: %s" % campus.movel_em(de))
 	campus.cursor = de
@@ -452,7 +495,7 @@ func _check_mover(sim: Simulation) -> void:
 	var outra := CampusSystem.find_spot(sim, "planta")
 	if not outra.is_empty():
 		var camera: Vector3 = campus.camera.position
-		_drag(de, campus.camera.na_tela(Vector3(outra.x + 0.5, 0.3, outra.z + 0.5)))
+		_drag(de, campus.camera.na_tela(Vector3(outra.x + 0.5, 0.8, outra.z + 0.5)))
 		if Vector2i(it.x, it.z) != Vector2i(outra.x, outra.z) or campus.construindo():
 			_fail("Arrastar não levou o móvel: está em %s, %s" % [it.x, it.z])
 		if campus.camera.position != camera:

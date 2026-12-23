@@ -205,24 +205,42 @@ static func total_salaries(sim: Simulation) -> int:
 
 # --- Mês ---------------------------------------------------------------------
 
-## Moral anda 35% do caminho até o alvo a cada mês. O alvo depende de salário
-## comparado ao mercado, ritmo de trabalho e personalidade.
+## Tudo o que mexe no alvo de moral de uma pessoa, por motivo: [{id, text, value}].
+## É a mesma lista que a ficha e os pensamentos mostram, para o jogador nunca ver um
+## motivo que a regra não usa.
+static func morale_parts(sim: Simulation, e: Dictionary) -> Array:
+	var c := cfg(sim)
+	var t := get_trait(sim, e)
+	var expected := float(market_salary(sim, e))
+	var pace_term := float(c.work_paces[sim.state.work_pace].morale)
+	if pace_term < 0:
+		pace_term *= float(t.get("pace_tolerance", 1.0))
+	var out := [
+		{"id": "salario", "text": "Salário", "value": clampf((e.salary / expected - 1.0) * 100.0 * float(t.get("salary_sensitivity", 1.0)), -30.0, 20.0)},
+		{"id": "ritmo", "text": "Ritmo de trabalho", "value": pace_term},
+		{"id": "sem_equipe", "text": "Sem equipe", "value": -float(c.unassigned_morale_penalty) if e.team == "" else 0.0},
+		{"id": "personalidade", "text": "Personalidade", "value": float(t.get("morale_base", 0))},
+		{"id": "cultura", "text": "Cultura do lab", "value": TalentSystem.morale_term(sim, e)},
+	]
+	out.append_array(CampusSystem.morale_parts(sim, e))
+	out.append_array(TeamSystem.morale_parts(sim, e))
+	out.append({"id": "fundador", "text": "Fundador", "value": FounderSystem.bonus(sim, "morale")})
+	return out.filter(func(x): return x.value != 0.0)
+
+
+## Para onde a moral da pessoa caminha.
+static func morale_target(sim: Simulation, e: Dictionary) -> float:
+	return clampf(float(cfg(sim).morale_base) + morale_parts(sim, e).reduce(func(acc, x): return acc + x.value, 0.0), 0.0, 100.0)
+
+
+## Moral anda 35% do caminho até o alvo a cada mês.
 static func tick_month(sim: Simulation) -> void:
 	var s := sim.state
 	var c := cfg(sim)
-	var pace: Dictionary = c.work_paces[s.work_pace]
 	var rng := sim.rng.stream("people")
 	var quitters := []
 	for e in s.employees:
-		var t := get_trait(sim, e)
-		var expected := float(market_salary(sim, e))
-		var salary_term := clampf((e.salary / expected - 1.0) * 100.0 * float(t.get("salary_sensitivity", 1.0)), -30.0, 20.0)
-		var pace_term := float(pace.morale)
-		if pace_term < 0:
-			pace_term *= float(t.get("pace_tolerance", 1.0))
-		var idle_term := -float(c.unassigned_morale_penalty) if e.team == "" else 0.0
-		var target := clampf(float(c.morale_base) + salary_term + pace_term + idle_term + float(t.get("morale_base", 0)) + TalentSystem.morale_term(sim, e) + CampusSystem.morale_term(sim, e) + TeamSystem.morale_term(sim, e) + FounderSystem.bonus(sim, "morale"), 0.0, 100.0)
-		e.morale = clampf(e.morale + (target - e.morale) * float(c.morale_adjust_rate), 0.0, 100.0)
+		e.morale = clampf(e.morale + (morale_target(sim, e) - e.morale) * float(c.morale_adjust_rate), 0.0, 100.0)
 		var threshold := float(c.morale_quit_threshold)
 		if e.morale < threshold and rng.randf() < (threshold - e.morale) / 100.0 + 0.05:
 			quitters.append(e)
