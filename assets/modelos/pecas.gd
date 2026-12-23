@@ -40,6 +40,9 @@ const LIMITES := {
 	"chao_neve": 2, "chao_areia": 2, "chao_patio": 2, "chao_mar": 2,
 	"montanha": 150, "pinheiro": 150, "rocha": 100, "cacto": 200, "painel_solar": 100, "galpao": 100, "chamine": 250,
 	"torre_energia": 450, "conteineres": 450, "palmeira": 400,
+	"mochila": 200, "balao_bom": 400, "balao_ruim": 400,
+	"pensa_salario": 50, "pensa_ritmo": 50, "pensa_ruido": 50, "pensa_mesa": 50, "pensa_conforto": 50, "pensa_colega": 50, "pensa_equipe": 50,
+	"pensa_lider": 50, "pensa_foco": 50, "pensa_robo": 50, "pensa_desejo": 50, "pensa_sala": 50, "pensa_cultura": 50,
 }
 const CABELOS := ["cabelo_curto", "cabelo_coque", "cabelo_longo", "cabelo_raspado", "cabelo_cacheado", "cabelo_rabo", "cabelo_topete", "cabelo_franja"]
 const ROSTOS := ["rosto_redondo", "rosto_oval", "rosto_quadrado", "rosto_fino"]
@@ -47,7 +50,7 @@ const UM_DE_OCULOS_A_CADA := 5
 const EQUIPES := {"research": 0, "training": 1, "product": 2, "": 3, "safety": 8}
 enum Luz { APAGADA, LIGADA, FALHA }
 ## O que o corpo está fazendo; o shader mexe braços e pernas (ver peca.gdshader).
-enum Gesto { PARADO, ANDAR, CANECA, DIGITAR, COMER, JOGAR }
+enum Gesto { PARADO, ANDAR, CANECA, DIGITAR, COMER, JOGAR, ACENAR, CARREGAR, CONVERSAR, ESCREVER, ACENAR_SENTADO }
 
 static var _malhas := {}
 

@@ -187,6 +187,12 @@ const SCHEMAS := {
 		"pays": TYPE_STRING,
 		"effects": TYPE_DICTIONARY,
 	},
+	"thought": {
+		"id": TYPE_STRING,
+		"piece": TYPE_STRING,
+		"good": TYPE_ARRAY,
+		"bad": TYPE_ARRAY,
+	},
 	"wish": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,

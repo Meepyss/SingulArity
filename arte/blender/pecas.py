@@ -1832,6 +1832,162 @@ def ruido_alto():
     _ondas("celula_ruim", 2)
 
 
+def mochila():
+    """Nas costas do avatar em pé. O fundo fica a 0,56 m: baixada disso, ela para em pé no chão."""
+    caixa((0.27, 0.13, 0.34), (0, 0.185, 0.73), "marca", 0.035)
+    caixa((0.2, 0.06, 0.16), (0, 0.27, 0.66), "marca_clara", 0.02)
+    caixa((0.09, 0.02, 0.035), (0, 0.185, 0.905), "equipamento", sem=("z-",))
+    for x in (-0.115, 0.115):
+        # Alças: por cima do ombro, pela frente do peito e de volta por baixo do braço.
+        tubo([((x, 0.12, 0.87), 0.016), ((x, 0.03, 0.965), 0.016), ((x * 1.05, -0.09, 0.93), 0.016), ((x * 1.1, -0.145, 0.78), 0.016), ((x * 1.35, -0.04, 0.64), 0.016), ((x * 1.1, 0.12, 0.6), 0.016)],
+             "equipamento", 4)
+
+
+# --- Pensamentos -----------------------------------------------------------------
+# Balão que o jogo vira para a câmera. A origem é a bolinha mais perto da cabeça.
+# O contorno e a seta dizem se o pensamento é bom ou ruim; o símbolo diz do quê.
+# Tudo em cor sem luz, para se ler igual de dia e de noite.
+
+BALAO = Vector((0, 0, 0.62))  # centro da nuvem
+PAPEL = "cabelo_8"            # o creme claro da linha sem luz da paleta
+
+
+def _nuvem(raios, folga, y, cor):
+    """Silhueta de nuvem: discos sobrepostos, todos no mesmo plano."""
+    for x, z, r in raios:
+        n = 16
+        pts = [Vector((x + math.cos(math.tau * k / n) * (r + folga), y, z + math.sin(math.tau * k / n) * (r + folga))) for k in range(n)]
+        malha(pts, [tuple(range(n))], cor, False)
+
+
+def _balao(cor, sobe):
+    nuvem = [(BALAO.x + x, BALAO.z + z, r) for x, z, r in ((0, 0, 0.27), (-0.24, -0.03, 0.2), (0.24, -0.03, 0.2), (-0.12, 0.13, 0.19), (0.13, 0.13, 0.19), (0, -0.12, 0.2))]
+    bolhas = [(0, 0.02, 0.05), (0.03, 0.17, 0.075)]
+    _nuvem(nuvem + bolhas, 0.075, 0.02, "contorno")
+    _nuvem(nuvem + bolhas, 0.05, 0.01, cor)
+    _nuvem(nuvem + bolhas, 0.0, 0.0, PAPEL)
+    # Selo no canto, com a seta: não depende de enxergar verde e vermelho.
+    c = (BALAO.x + 0.36, BALAO.z + 0.24)
+    _nuvem([(c[0], c[1], 0.13)], 0.025, -0.02, "contorno")
+    _nuvem([(c[0], c[1], 0.13)], 0.0, -0.03, cor)
+    d = 1 if sobe else -1
+    seta = [(-0.085, -0.015), (0.085, -0.015), (0, 0.085)]
+    haste = [(-0.03, -0.08), (0.03, -0.08), (0.03, -0.01), (-0.03, -0.01)]
+    for forma in (seta, haste):
+        pts = [Vector((c[0] + x, -0.04, c[1] + z * d)) for x, z in forma]
+        malha(pts, [tuple(range(len(pts)))[::d]], "contorno", False)
+
+
+def balao_bom():
+    _balao("celula_ok", True)
+
+
+def balao_ruim():
+    _balao("celula_ruim", False)
+
+
+def _simbolo(formas):
+    """Desenho chapado no meio da nuvem: [(cor, pontos em sentido anti-horário)], cada um à frente do anterior."""
+    for i, (cor, pontos) in enumerate(formas):
+        malha([Vector((BALAO.x + x, -0.012 - i * 0.004, BALAO.z + z)) for x, z in pontos], [tuple(range(len(pontos)))], cor, False)
+
+
+def _disco(x, z, r, n=14):
+    return tuple((x + math.cos(math.tau * k / n) * r, z + math.sin(math.tau * k / n) * r) for k in range(n))
+
+
+def _traco(x0, z0, x1, z1, grosso=0.04):
+    d = Vector((x1 - x0, z1 - z0)).normalized() * grosso / 2
+    return ((x0 + d.y, z0 - d.x), (x1 + d.y, z1 - d.x), (x1 - d.y, z1 + d.x), (x0 - d.y, z0 + d.x))
+
+
+def _arco(x, z, r, de, ate, n=5):
+    p = [(x + math.cos(math.radians(de + (ate - de) * k / n)) * r, z + math.sin(math.radians(de + (ate - de) * k / n)) * r) for k in range(n + 1)]
+    return [("contorno", _traco(*p[k], *p[k + 1], 0.045)) for k in range(n)]
+
+
+def pensa_salario():
+    """Moeda com cifrão."""
+    _simbolo([("contorno", _disco(0, 0, 0.21)), ("aviso_atencao", _disco(0, 0, 0.175)),
+              ("contorno", _ret(0, 0.085, 0.16, 0.04)), ("contorno", _ret(0, 0, 0.16, 0.04)), ("contorno", _ret(0, -0.085, 0.16, 0.04)),
+              ("contorno", _ret(-0.06, 0.042, 0.04, 0.08)), ("contorno", _ret(0.06, -0.042, 0.04, 0.08)), ("contorno", _ret(0, 0, 0.03, 0.27))])
+
+
+def pensa_ritmo():
+    """Relógio."""
+    _simbolo([("contorno", _disco(0, 0, 0.21)), (PAPEL, _disco(0, 0, 0.165)), ("contorno", _traco(0, -0.01, 0, 0.13)), ("contorno", _traco(-0.01, 0, 0.1, -0.05))])
+
+
+def pensa_ruido():
+    """Alto-falante com ondas."""
+    _simbolo([("contorno", _ret(-0.16, 0, 0.09, 0.13)), ("contorno", ((-0.13, -0.06), (0.0, -0.17), (0.0, 0.17), (-0.13, 0.06)))]
+             + _arco(-0.02, 0, 0.12, -45, 45, 3) + _arco(-0.02, 0, 0.21, -45, 45, 4))
+
+
+def pensa_mesa():
+    """Mesa com monitor."""
+    _simbolo([("contorno", _ret(0, -0.05, 0.44, 0.05)), ("contorno", _ret(-0.18, -0.13, 0.045, 0.14)), ("contorno", _ret(0.18, -0.13, 0.045, 0.14)),
+              ("contorno", _ret(0, 0.085, 0.25, 0.17)), ("grafico", _ret(0, 0.09, 0.19, 0.11)), ("contorno", _ret(0, -0.015, 0.05, 0.05))])
+
+
+def pensa_conforto():
+    """Vaso com planta."""
+    _simbolo([("contorno", ((-0.09, -0.2), (0.09, -0.2), (0.13, -0.04), (-0.13, -0.04))), ("contorno", _traco(0, -0.05, 0, 0.1)),
+              ("celula_ok", ((0, -0.02), (0.13, 0.03), (0.19, 0.16), (0.06, 0.12))), ("celula_ok", ((0, -0.02), (-0.06, 0.12), (-0.19, 0.16), (-0.13, 0.03))),
+              ("celula_ok", ((0, 0.04), (0.055, 0.14), (0, 0.24), (-0.055, 0.14)))])
+
+
+def _busto(x, z, e, cor):
+    return [(cor, _disco(x, z + 0.09 * e, 0.075 * e)), (cor, tuple((x + math.cos(math.radians(a)) * 0.13 * e, z - 0.13 * e + math.sin(math.radians(a)) * 0.13 * e) for a in range(0, 181, 30)))]
+
+
+def pensa_colega():
+    """Duas pessoas."""
+    _simbolo(_busto(0.1, 0.03, 1.0, "aviso_atencao") + _busto(-0.08, -0.02, 1.25, "contorno"))
+
+
+def pensa_equipe():
+    """Ponto de interrogação."""
+    p = [(-0.09, 0.09), (-0.06, 0.155), (0.0, 0.18), (0.065, 0.15), (0.085, 0.085), (0.05, 0.03), (0.0, -0.01), (0.0, -0.07)]
+    _simbolo([("contorno", _traco(*p[i], *p[i + 1], 0.06)) for i in range(len(p) - 1)] + [("contorno", _disco(0, -0.16, 0.042, 8))])
+
+
+def pensa_lider():
+    """Bandeira."""
+    _simbolo([("contorno", _ret(-0.13, 0, 0.045, 0.42)), ("grafico", ((-0.11, 0.0), (0.19, 0.0), (0.12, 0.09), (0.19, 0.18), (-0.11, 0.18)))])
+
+
+def pensa_foco():
+    """Alvo."""
+    _simbolo([("contorno", _disco(0, 0, 0.21)), (PAPEL, _disco(0, 0, 0.16)), ("contorno", _disco(0, 0, 0.11)), ("grafico", _disco(0, 0, 0.06, 10))])
+
+
+def pensa_robo():
+    """Cabeça de robô."""
+    _simbolo([("contorno", _ret(0, 0.17, 0.03, 0.1)), ("grafico", _disco(0, 0.22, 0.035, 8)), ("contorno", _ret(0, -0.02, 0.36, 0.28)), ("contorno", _ret(0, -0.02, 0.44, 0.09)),
+              ("grafico", _disco(-0.08, 0.02, 0.042, 8)), ("grafico", _disco(0.08, 0.02, 0.042, 8)), (PAPEL, _ret(0, -0.1, 0.17, 0.03))])
+
+
+def pensa_desejo():
+    """Estrela de cinco pontas."""
+    def estrela(r):
+        pontas = [(math.cos(math.radians(90 + 36 * k)) * r * (1 if k % 2 == 0 else 0.45), math.sin(math.radians(90 + 36 * k)) * r * (1 if k % 2 == 0 else 0.45)) for k in range(10)]
+        return [((0, 0), pontas[k], pontas[(k + 1) % 10]) for k in range(10)]
+    for y, r, cor in ((-0.012, 0.25, "contorno"), (-0.02, 0.185, "aviso_atencao")):
+        for tri in estrela(r):
+            malha([Vector((BALAO.x + x, y, BALAO.z - 0.01 + z)) for x, z in tri], [(0, 1, 2)], cor, False)
+
+
+def pensa_sala():
+    """Porta aberta."""
+    _simbolo([("contorno", _ret(0, 0, 0.29, 0.42)), (PAPEL, _ret(0, -0.02, 0.21, 0.38)), ("grafico", ((-0.105, -0.21), (0.04, -0.17), (0.04, 0.13), (-0.105, 0.17))), ("contorno", _disco(0.01, -0.02, 0.022, 6))])
+
+
+def pensa_cultura():
+    """Bússola."""
+    _simbolo([("contorno", _disco(0, 0, 0.21)), (PAPEL, _disco(0, 0, 0.165)), ("aviso_grave", ((0.035, -0.035), (0.11, 0.11), (-0.035, 0.035))), ("contorno", ((-0.035, 0.035), (-0.11, -0.11), (0.035, -0.035)))])
+
+
 # --- Espaço que o lab não alugou ---------------------------------------------------
 
 def piso_apagado():
@@ -2109,6 +2265,8 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          letreiro, base_escultura,
          dc_ar, dc_liquida, dc_switch, dc_transformador, dc_caixote, dc_gerador, dc_baterias, aviso_conserto, aviso_energia, poca, calor_frio, calor_morno, calor_quente, rede_ligada,
          divisoria, divisoria_poste, divisoria_porta, placa_simples, placa_pesquisa, placa_treino, placa_produto, placa_seguranca, placa_reuniao, placa_copa, ruido_medio, ruido_alto,
+         mochila, balao_bom, balao_ruim, pensa_salario, pensa_ritmo, pensa_ruido, pensa_mesa, pensa_conforto, pensa_colega, pensa_equipe,
+         pensa_lider, pensa_foco, pensa_robo, pensa_desejo, pensa_sala, pensa_cultura,
          celula_grade, celula_origem, seta_frente,
          chao_neve, chao_areia, chao_patio, chao_mar, montanha, pinheiro, rocha, cacto, painel_solar, galpao, chamine, torre_energia, conteineres, palmeira]
 

@@ -54,7 +54,8 @@ const ESCALA_LOGO := 1.25  # no letreiro; a logo é chata e precisa de mais altu
 ##   zonas:   [{id, painel, area (Rect2 no chão), ancora}]
 ##   moveis:  [{id, area (Rect2), pecas: [[peça, índice]]}], do escritório e dos datacenters
 ##   predios: [{id, area}] dos datacenters prontos, para a peça na mão achar a grade
-##   grade:   GradeCampus do escritório, com móveis e paredes como obstáculo
+##   fechadas: [Vector2i] células do endereço que ainda não são do lab
+##   caminhos: por onde dá para andar sem encostar em nada (Caminhos)
 ##   salas:   [{id, area (Rect2i)}] fechadas pelo jogador
 ##   vagas:   [{lugar, giro, sentado, gesto, come, prato}] onde dá para usar um móvel;
 ##            `come` = serve para a refeição, `prato` = onde ela fica (INF = na mão)
@@ -82,25 +83,21 @@ static func _escritorio(sim: Simulation, p: Dictionary, giro: float) -> void:
 	p.corredor = largura - 1.5
 	p.porta = Vector3(p.corredor, 0.01, fundo + 1.6)
 	p.canto_fundador = Rect2(Vector2(0.2, fundo - CANTO_FUNDADOR.y - 0.2), CANTO_FUNDADOR)
-	p.grade = GradeCampus.new()
-	p.grade.paredes = RoomSystem.walls(sim)
-	p.grade.region = Rect2i(0, 0, largura, fundo)
-	p.grade.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	p.grade.update()
 	_espacos(sim, p, giro)
 	p.salas = RoomSystem.rooms(sim).map(func(r): return {"id": r.id, "area": RoomSystem.rect_of(r)})
-	var divisorias := divisorias(p.grade.paredes, RoomSystem.rooms(sim), sim)
+	var divisorias := divisorias(RoomSystem.walls(sim), RoomSystem.rooms(sim), sim)
 	for peca in divisorias:
 		for onde in divisorias[peca]:
 			_por_em(p, peca, onde)
 	p.vagas = []
 	for it in sim.state.campus.items:
 		_movel(sim, p, it)
-	# Vaga em pé tapada por outro móvel ou pela parede não serve.
-	p.vagas = p.vagas.filter(func(v): return v.sentado or livre_em(p, v.lugar))
 	_fundador(sim, p)
 	_recepcao(sim, p, giro)
 	_letreiro(sim, p, Vector3(largura / 2.0 - 1.4, 0, fundo + 0.75))
+	p.caminhos = Caminhos.de(p.pecas, p.escritorio, p.porta, p.fechadas)
+	# Vaga em pé tapada por outro móvel ou pela parede não serve.
+	p.vagas = p.vagas.filter(func(v): return v.sentado or p.caminhos.livre(v.lugar))
 	# As equipes dividem o prédio: a plaquinha de cada uma fica na parede do lado.
 	var livre := float(CampusSystem.build_area(sim).size.y)
 	# A de Segurança só aparece depois que alguém entra nela.
@@ -153,7 +150,6 @@ static func _movel(sim: Simulation, p: Dictionary, it: Dictionary) -> void:
 	var centro := Rect2(area).get_center()
 	var base := Transform3D(Basis(Vector3.UP, rot * PI / 2.0), Vector3(centro.x, 0.01, centro.y))
 	if not bool(def.get("seat", false)):
-		p.grade.fill_solid_region(area)
 		for uso in _usos(def):
 			var prato: Vector3 = uso[5]
 			if sala_em(p, base * uso[0]) != sala_em(p, base.origin):
@@ -161,15 +157,6 @@ static func _movel(sim: Simulation, p: Dictionary, it: Dictionary) -> void:
 			p.vagas.append({"lugar": base * uso[0], "giro": rot * 90.0 + uso[1], "sentado": uso[2], "gesto": uso[3], "come": uso[4],
 				"prato": base * prato if prato != Vector3.INF else prato})
 		return
-	# Do espaço da mesa, só o tampo é obstáculo: na cadeira dá para passar, mas
-	# é melhor dar a volta.
-	for x in range(area.position.x, area.end.x):
-		for z in range(area.position.y, area.end.y):
-			var local := base.affine_inverse() * Vector3(x + 0.5, 0, z + 0.5)
-			if local.z < 0.0:
-				p.grade.set_point_solid(Vector2i(x, z))
-			else:
-				p.grade.set_point_weight_scale(Vector2i(x, z), 4.0)
 	var e := sim.state.find_by_id(sim.state.employees, it.person)
 	if not e.is_empty():
 		p.pessoas[e.id] = {"lugar": base * Vector3(0, 0, ASSENTO_Z), "giro": rot * 90.0 + 180.0, "sentado": true,
@@ -187,15 +174,10 @@ static func _usos(def: Dictionary) -> Array:
 			var c := Vector3(cos(a) * 1.16, 0.02, -sin(a) * 1.02)
 			r.append([c, rad_to_deg(atan2(-c.x, -c.z)), true, Pecas.Gesto.COMER, true, Vector3(c.x * 0.6, 0.735, c.z * 0.52)])
 		return r
+	var gesto := Pecas.Gesto.ESCREVER if def.piece == "quadro_pe" else Pecas.Gesto.PARADO
 	for i in int(def.width):
-		r.append([Vector3(i + 0.5 - int(def.width) / 2.0, 0, int(def.depth) / 2.0 + 0.4), 180.0, false, Pecas.Gesto.PARADO, false, Vector3.INF])
+		r.append([Vector3(i + 0.5 - int(def.width) / 2.0, 0, int(def.depth) / 2.0 + 0.4), 180.0, false, gesto, false, Vector3.INF])
 	return r
-
-
-## Dá para ficar em pé neste ponto do escritório?
-static func livre_em(p: Dictionary, ponto: Vector3) -> bool:
-	var c := Vector2i(floori(ponto.x), floori(ponto.z))
-	return p.grade.region.has_point(c) and not p.grade.is_point_solid(c)
 
 
 ## Id da sala em que o ponto está; "" no salão.
@@ -299,7 +281,6 @@ static func _fundador(sim: Simulation, p: Dictionary) -> void:
 	_por(p, "mesa", mesa, 180.0, Pecas.variacao(3, 0, 0, Pecas.Luz.LIGADA))
 	var tela := ["mesa", p.pecas["mesa"].onde.size() - 1]
 	_por(p, "cadeira", assento)
-	p.grade.fill_solid_region(Rect2i(floori(canto.position.x), floori(mesa.z), ceili(canto.size.x), 1))
 	p.pessoas[FUNDADOR] = {"lugar": assento, "giro": 0.0, "sentado": true, "equipe": "",
 		"candidato": false, "aviso": "", "posto": FUNDADOR, "tela": tela}
 
@@ -364,10 +345,11 @@ static func _espacos(sim: Simulation, p: Dictionary, giro: float) -> void:
 	var piso: String = CampusSystem.style_of(sim, "floor").piece
 	var porta := int(p.corredor - 0.5)
 	var abertas := SpaceSystem.open_cells(sim)
+	p.fechadas = []
 	for x in int(o.width):
 		for z in int(o.depth):
 			if not abertas.has(Vector2i(x, z)):
-				p.grade.set_point_solid(Vector2i(x, z))
+				p.fechadas.append(Vector2i(x, z))
 	var livre := SpaceSystem.next_block(sim)
 	if SpaceSystem.is_own(o):
 		_chao(p, "chao_obra", p.escritorio, 0.002)
@@ -477,7 +459,8 @@ static func _fora_do_campus(sim: Simulation, p: Dictionary, giro: float, lugar: 
 	p.porta = Vector3(0, 0.01, 9.6)
 	p.lote = 0.0
 	p.fundo_terreno = 0.0
-	p.grade = GradeCampus.new()
+	p.fechadas = []
+	p.caminhos = Caminhos.new()
 	p.salas = []
 	p.vagas = []
 	var x := _predios(sim, p, giro, lugar, 5.0)

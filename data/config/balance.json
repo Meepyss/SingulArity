@@ -29,6 +29,7 @@
 			"star_chance": 0.05,
 			"morale_start": 70,
 			"morale_base": 65,
+			"thought_min_weight": 1.5,
 			"morale_adjust_rate": 0.35,
 			"morale_quit_threshold": 30,
 			"morale_hit_on_fire": 5,
