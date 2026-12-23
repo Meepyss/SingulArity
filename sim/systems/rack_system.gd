@@ -86,6 +86,11 @@ static func has_arrived(sim: Simulation, lot: Dictionary) -> bool:
 	return sim.clock.date.to_iso() >= str(lot.get("arrives", ""))
 
 
+## Quanto rende cada refrigerador no lugar do prédio.
+static func climate_of(sim: Simulation, dc: Dictionary) -> float:
+	return float(SiteSystem.site_of(sim, dc).cooling_mult)
+
+
 static func capacity_kw(sim: Simulation, dc: Dictionary) -> float:
 	var base := float(tier_of(sim, dc).power_kw)
 	var total := base
@@ -165,8 +170,9 @@ static func _reached(items: Array, cells: Dictionary, it: Dictionary, reach: int
 
 
 ## Parte do calor de cada rack que a refrigeração tira: índice -> 0 a 1. `off`
-## diz que peça não conta (parada ou em instalação); sem ele vale a planta montada.
-static func cooling(sim: Simulation, items: Array, off: Callable = _none) -> Dictionary:
+## diz que peça não conta (parada); sem ele vale a planta montada. `climate` é
+## quanto cada refrigerador rende no lugar.
+static func cooling(sim: Simulation, items: Array, off: Callable = _none, climate: float = 1.0) -> Dictionary:
 	var cells := _cells(sim, items)
 	var kw := {}
 	var got := {}
@@ -183,7 +189,7 @@ static func cooling(sim: Simulation, items: Array, off: Callable = _none) -> Dic
 			var def := def_of(sim, it.item_id)
 			if def.get("cooling_kind", "") == kind and not off.call(it):
 				var near := _reached(items, cells, it, int(def.reach))
-				coolers.append([float(def.cooling_kw), near])
+				coolers.append([float(def.cooling_kw) * climate, near])
 				for i in near:
 					options[i] = int(options.get(i, 0)) + 1
 		for c in coolers:
@@ -241,7 +247,7 @@ static func powered(sim: Simulation, dc: Dictionary, kw: float) -> Dictionary:
 ## `total_pflops` é lido várias vezes por dia e não pode varrer os racks.
 static func refresh(sim: Simulation) -> void:
 	for dc in sim.state.datacenters:
-		var cool := cooling(sim, dc.items, FaultSystem.is_down)
+		var cool := cooling(sim, dc.items, FaultSystem.is_down, climate_of(sim, dc))
 		var linked := network(sim, dc.items, FaultSystem.is_down)
 		var out := {"pflops": 0.0, "training": 0.0}
 		var on := powered(sim, dc, FaultSystem.supply_kw(sim, dc))
@@ -256,6 +262,8 @@ static func refresh(sim: Simulation) -> void:
 				var pf := float(def_of(sim, it.item_id).pflops) * performance(sim, it)
 				out.pflops += pf
 				out.training += pf * float(cfg(sim).network_on if it.net else cfg(sim).network_off)
+		# A distância atrasa a resposta aos clientes, não o treino.
+		out.pflops *= float(SiteSystem.site_of(sim, dc).serving)
 		dc.out = out
 
 
@@ -359,6 +367,8 @@ static func move(sim: Simulation, uid: String, dc_id: String, x: int, z: int, ro
 		return "Peça não encontrada."
 	var from := dc_of_item(sim, uid)
 	var err := placement_error(sim, to, it.item_id, x, z, rot, uid)
+	if err == "" and from.site != to.site:
+		err = "Peça não viaja de um lugar para outro. Venda aqui e compre lá."
 	if err == "" and from != to:
 		err = _removal_error(sim, from, it)
 	if err != "":
@@ -429,7 +439,7 @@ static func _auto_rack(sim: Simulation, dc: Dictionary, gpu_id: String, add: Cal
 	var cooler := cooler_for(sim, gpu_id)
 	var kw := float(def_of(sim, gpu_id).power_kw)
 	var goal := 1.0 if cooler == "liquida" else minf(1.0, float(cfg(sim).air_max_rack_kw) / kw)
-	var sum := func() -> float: return cooling(sim, dc.items).values().reduce(func(a, b): return a + b, 0.0)
+	var sum := func() -> float: return cooling(sim, dc.items, _none, climate_of(sim, dc)).values().reduce(func(a, b): return a + b, 0.0)
 	var before: float = sum.call()
 	var plan := []
 	var placed := false
@@ -438,7 +448,7 @@ static func _auto_rack(sim: Simulation, dc: Dictionary, gpu_id: String, add: Cal
 			dc.items.append(_planned(gpu_id, s, "?"))
 			# Ele precisa ficar frio e não esquentar os outros. Só a soma não basta:
 			# vizinhos que já estavam quentes podem levar a refrigeração nova.
-			var cool := cooling(sim, dc.items)
+			var cool := cooling(sim, dc.items, _none, climate_of(sim, dc))
 			placed = cool[dc.items.size() - 1] >= goal - 0.001 and sum.call() >= before + goal - 0.001
 			if placed:
 				plan.append([gpu_id, s])
@@ -482,10 +492,10 @@ static func _cooler_spot(sim: Simulation, dc: Dictionary, cooler: String, target
 
 
 ## Compra `qty` racks já montados, com a refrigeração. Ou todos, ou nenhum.
-static func buy_mounted(sim: Simulation, gpu_id: String, qty: int) -> String:
-	var built := sim.state.datacenters
+static func buy_mounted(sim: Simulation, gpu_id: String, qty: int, site_id: String = "") -> String:
+	var built := sim.state.datacenters if site_id == "" else SiteSystem.buildings(sim, site_id)
 	if built.is_empty():
-		return "O lab ainda não tem um datacenter."
+		return "O lab ainda não tem um datacenter." if site_id == "" else "O lab não tem datacenter neste lugar."
 	var saved := _snapshot(sim)
 	var add := func(dc, id, x, z, rot): _buy(sim, dc, id, x, z, rot)
 	var fits := func(dc, id, x, z, rot): return placement_error(sim, dc, id, x, z, rot) == ""
@@ -617,7 +627,7 @@ static func ensure_state(sim: Simulation) -> void:
 			loose = _rebuild(sim, dc, loose, true)
 	while not loose.is_empty():
 		var tier := sim.data.get_item("datacenter", "datacenter_pequeno")
-		var dc := {"id": sim.state.new_id("dc"), "tier": tier.id, "name": tier.name, "items": [], "out": {}, "blackout": {}}
+		var dc := {"id": sim.state.new_id("dc"), "tier": tier.id, "name": tier.name, "site": SiteSystem.HOME, "items": [], "out": {}, "blackout": {}}
 		sim.state.datacenters.append(dc)
 		loose = _rebuild(sim, dc, loose, true)
 	refresh(sim)

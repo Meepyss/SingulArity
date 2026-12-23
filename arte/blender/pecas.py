@@ -2101,6 +2101,156 @@ def poca():
         malha(v, [(0, i + 1, (i + 1) % n + 1) for i in range(n)], cor)
 
 
+# Lugares fora do campus: chão, plantas e construções que dizem onde se está.
+
+def chao_neve():
+    tampo(1, 1, (0, 0, 0), "cabelo_8")
+
+
+def chao_areia():
+    tampo(1, 1, (0, 0, 0), "caminho")
+
+
+def chao_patio():
+    """Pátio de concreto do polo industrial."""
+    tampo(1, 1, (0, 0, 0), "piso_dc_linha")
+
+
+def chao_mar():
+    tampo(1, 1, (0, 0, 0), "vidro")
+
+
+def _relevo(camadas, lados, fase=0.0):
+    """Pedra facetada. camadas = [(altura, raio, cor até a próxima)]; cada quina
+    entra ou sai um pouco, sempre do mesmo jeito."""
+    verts, faces, cores = [], [], []
+    for n, (z, r, _) in enumerate(camadas):
+        for k in range(lados):
+            t = math.tau * (k + 0.5 * (n % 2)) / lados
+            q = r * (1 + 0.16 * math.sin(k * 2.7 + n * 1.9 + fase))
+            verts.append((math.cos(t) * q, math.sin(t) * q, z + (0.05 * r * math.sin(k * 1.7 + n + fase) if 0 < n else 0)))
+    for n in range(len(camadas) - 1):
+        for k in range(lados):
+            j, a, b = (k + 1) % lados, n * lados, (n + 1) * lados
+            par = [(a + k, a + j, b + k), (a + j, b + j, b + k)] if n % 2 == 0 else [(a + k, a + j, b + j), (a + k, b + j, b + k)]
+            faces += par
+            cores += [camadas[n][2]] * 2
+    topo = (len(camadas) - 1) * lados
+    verts.append((0, 0, camadas[-1][0] + camadas[-1][1] * 0.6))
+    for k in range(lados):
+        faces.append((topo + k, topo + (k + 1) % lados, len(verts) - 1))
+        cores.append(camadas[-1][2])
+    malha(verts, faces, cores, False)
+
+
+def montanha():
+    """Pico de pedra com neve no alto."""
+    _relevo([(-0.1, 7.0, "metal"), (2.6, 5.2, "metal"), (5.4, 3.5, "parede_topo"), (8.0, 1.9, "parede_topo"), (9.6, 0.8, "parede_topo")], 9)
+
+
+def pinheiro():
+    """Pinheiro com neve em cima de cada saia."""
+    tubo([((0, 0, 0), 0.15), ((0, 0, 0.7), 0.11)], "tronco", 6)
+    for z, r, alt in ((0.55, 0.95, 1.15), (1.25, 0.74, 1.05), (1.95, 0.5, 1.0)):
+        tubo([((0, 0, z + 0.12), 0), ((0, 0, z), r), ((0, 0, z + alt * 0.55), r * 0.45), ((0, 0, z + alt), 0)], ["copa", "copa", "parede_topo"], 9)
+
+
+def rocha():
+    """Morro de topo chato do deserto, em faixas."""
+    _relevo([(-0.1, 3.4, "terra_obra"), (1.1, 2.9, "piso"), (1.7, 2.7, "terra_obra"), (2.9, 2.4, "piso"), (3.3, 2.3, "terra_obra")], 8, 1.3)
+
+
+def cacto():
+    tubo([((0, 0, 0), 0.17), ((0, 0, 1.7), 0.17), ((0, 0, 1.86), 0.1), ((0, 0, 1.9), 0)], "copa", 8)
+    for lado, z, alt in ((1, 0.75, 0.65), (-1, 1.0, 0.5)):
+        x = 0.46 * lado
+        tubo([((0, 0, z), 0.1), ((x * 0.8, 0, z), 0.11), ((x, 0, z + 0.14), 0.11), ((x, 0, z + alt), 0.1), ((x, 0, z + alt + 0.1), 0)], "copa_clara", 7)
+
+
+def painel_solar():
+    """Mesa de painéis inclinada para o sol."""
+    giro = Matrix.Rotation(math.radians(28), 3, "X")
+    for x in (-1.1, 1.1):
+        caixa((0.1, 0.1, 0.62), (x, -0.25, 0.31), "metal", sem=("z-",))
+        caixa((0.1, 0.1, 1.05), (x, 0.45, 0.52), "metal", sem=("z-",))
+    caixa((3.2, 1.7, 0.07), (0, 0.1, 0.95), "parede", rot=giro)
+    n = giro @ Vector((0, 0, 1))
+    for i in range(4):
+        for j in range(2):
+            c = Vector((0, 0.1, 0.95)) + giro @ Vector((-1.17 + i * 0.78, -0.4 + j * 0.8, 0)) + n * 0.042
+            x, y = giro @ Vector((0.36, 0, 0)), giro @ Vector((0, 0.37, 0))
+            malha([c - x - y, c + x - y, c + x + y, c - x + y], [(0, 1, 2, 3)], "cabelo_6:sombra", False)
+
+
+def galpao():
+    """Galpão industrial de telhado em dente de serra."""
+    caixa((9, 6, 3), (0, 0, 1.5), "parede", sem=("z-", "z+"))
+    for i in range(3):
+        x0, x1 = -4.5 + i * 3, -1.5 + i * 3
+        v = [(x0, -3, 3), (x0, 3, 3), (x0, 3, 4.3), (x0, -3, 4.3), (x1, -3, 3), (x1, 3, 3)]
+        malha(v, [(0, 3, 2, 1), (3, 4, 5, 2), (0, 4, 3), (1, 2, 5)], ["vidro", "calca", "parede", "parede"], False)
+    placa(2.4, 2.2, (-2, -3.02, 1.1), "calca")
+    for k in range(4):
+        placa(2.3, 0.05, (-2, -3.03, 0.4 + k * 0.5), "metal")
+    placa(0.9, 1.9, (1.6, -3.02, 0.95), "equipamento")
+    for x in (-3.4, -0.6):
+        caixa((0.18, 0.18, 0.7), (x, -3.35, 0.35), "obra", sem=("z-",))
+
+
+def chamine():
+    """Chaminé listrada de fábrica."""
+    caixa((1.8, 1.8, 0.5), (0, 0, 0.25), "piso_dc", 0.05)
+    tubo([((0, 0, 0.5), 0.62), ((0, 0, 4.4), 0.48), ((0, 0, 5.2), 0.46), ((0, 0, 6.0), 0.43), ((0, 0, 6.8), 0.41), ((0, 0, 6.8), 0.3), ((0, 0, 6.3), 0)],
+         ["parede", "vaso", "parede", "vaso", "metal", "equipamento"], 12)
+
+
+def torre_energia():
+    """Torre de alta tensão: a rede que chega ao lugar."""
+    def viga(a, b, r=0.05):
+        tubo([(a, r), (b, r)], "metal", 4)
+    base, topo, alto = 0.95, 0.24, 6.4
+    niveis = [(0, base), (2.2, 0.68), (4.0, 0.46), (5.4, 0.3), (alto, topo)]
+    cantos = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    for (z0, r0), (z1, r1) in zip(niveis, niveis[1:]):
+        for i, (x, y) in enumerate(cantos):
+            nx, ny = cantos[(i + 1) % 4]
+            viga((x * r0, y * r0, z0), (x * r1, y * r1, z1), 0.06)
+            viga((x * r0, y * r0, z0), (nx * r1, ny * r1, z1), 0.035)
+    for z, larg in ((4.6, 1.9), (5.8, 1.5)):
+        caixa((larg * 2, 0.14, 0.12), (0, 0, z), "metal")
+        for lado in (-1, 1):
+            viga((lado * larg, 0, z + 0.05), (lado * 0.25, 0, z + 0.55), 0.035)
+            tubo([((lado * larg * 0.94, 0, z - 0.05), 0.05), ((lado * larg * 0.94, 0, z - 0.45), 0.09)], "vaso", 6)
+
+
+def conteineres():
+    """Pilha de contêineres do porto."""
+    for x, y, z, cor in ((0, 0, 0, "terra_obra"), (0, 2.6, 0, "calca"), (0.3, 1.2, 2.3, "estofado")):
+        caixa((5.6, 2.3, 2.25), (x, y, z + 1.125), cor, 0.04)
+        for k in range(8):
+            caixa((0.12, 2.36, 1.9), (x - 2.45 + k * 0.7, y, z + 1.125), cor, sem=("z-", "z+"))
+        for lado in (-1, 1):
+            caixa((0.1, 2.38, 2.28), (x + lado * 2.77, y, z + 1.14), "metal", sem=("z-",))
+
+
+def palmeira():
+    tubo([((0, 0, 0), 0.18), ((0.12, 0, 0.9), 0.13), ((0.34, 0, 1.9), 0.11), ((0.68, 0, 2.9), 0.1)], "tronco", 7)
+    c = Vector((0.68, 0, 2.95))
+    for k in range(8):
+        a = math.tau * k / 8 + 0.2
+        d, lado = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+        # Folha dobrada no meio: nervura alta, bordas caídas.
+        meio = [c, c + d * 0.7 + Vector((0, 0, 0.32)), c + d * 1.35 + Vector((0, 0, 0.1)), c + d * 1.75 + Vector((0, 0, -0.45))]
+        for s in (-1, 1):
+            borda = [c + lado * s * 0.06, meio[1] + lado * s * 0.3 - Vector((0, 0, 0.14)), meio[2] + lado * s * 0.26 - Vector((0, 0, 0.14)), meio[3]]
+            faces = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 6)]
+            v = meio[:4] + borda[:3]
+            malha(v, faces if s > 0 else [tuple(reversed(f)) for f in faces], "copa" if k % 2 else "copa_clara", False)
+            malha(v, [tuple(reversed(f)) for f in faces] if s > 0 else faces, "copa", False)
+    for a in (0.5, 2.6, 4.6):
+        esfera(0.11, c + Vector((math.cos(a) * 0.16, math.sin(a) * 0.16, -0.08)), "terra", 6, 4)
+
+
 PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          rosto_redondo, rosto_oval, rosto_quadrado, rosto_fino,
          cabelo_curto, cabelo_coque, cabelo_longo, cabelo_raspado, cabelo_cacheado, cabelo_rabo, cabelo_topete, cabelo_franja, roupa_blazer, roupa_moletom, roupa_colete, barba,
@@ -2117,7 +2267,8 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          divisoria, divisoria_poste, divisoria_porta, placa_simples, placa_pesquisa, placa_treino, placa_produto, placa_seguranca, placa_reuniao, placa_copa, ruido_medio, ruido_alto,
          mochila, balao_bom, balao_ruim, pensa_salario, pensa_ritmo, pensa_ruido, pensa_mesa, pensa_conforto, pensa_colega, pensa_equipe,
          pensa_lider, pensa_foco, pensa_robo, pensa_desejo, pensa_sala, pensa_cultura,
-         celula_grade, celula_origem, seta_frente]
+         celula_grade, celula_origem, seta_frente,
+         chao_neve, chao_areia, chao_patio, chao_mar, montanha, pinheiro, rocha, cacto, painel_solar, galpao, chamine, torre_energia, conteineres, palmeira]
 
 
 def main():

@@ -270,6 +270,12 @@
 			"resale": 0.8
 		},
 
+		"sites": {
+			"resale": 0.8,
+			"tax_mult": 1.5,
+			"tax_months": 12
+		},
+
 		"infra": {
 			"purchase_months": 18,
 			"maintenance_share": 0.15,

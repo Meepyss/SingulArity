@@ -16,7 +16,11 @@ func before_each() -> void:
 
 
 func _build(tier: String) -> Dictionary:
-	assert_eq(sim.build_datacenter(tier), "")
+	# O prédio grande não cabe na rede do campus: o polo rende igual.
+	var site := "polo" if tier == "campus" else SiteSystem.HOME
+	if site != SiteSystem.HOME and not SiteSystem.is_open(sim, site):
+		sim.state.sites.append({"id": site, "ready": sim.clock.date.to_iso(), "paid": 0, "announced": true, "tax_until": ""})
+	assert_eq(sim.build_datacenter(tier, site), "")
 	return sim.state.datacenters.back()
 
 

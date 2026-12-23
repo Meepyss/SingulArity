@@ -10,7 +10,7 @@ Tarefas de desenvolvimento em Godot 4, por fase. O porquê de cada escolha do Ro
 - **Fases 0 e 1:** concluídas, menos ter várias equipes da mesma função.
 - **Fase 2:** todos os épicos principais estão no jogo, inclusive os modelos que substituem as equipes. Sobram complementos, marcados com `[ ]`.
 - **Fase 3:** começou. Já tem menu inicial, tutorial, glossário e cinco finais.
-- **Fase 4:** o campus 3D é a tela do jogo, e o jogador compra prédio e móveis. O escritório tem salas com função, e o datacenter se monta à mão. O escritório cresce por aluguel de espaços ou construção em terreno próprio.
+- **Fase 4:** o campus 3D é a tela do jogo, e o jogador compra prédio e móveis. O escritório tem salas com função, e o datacenter se monta à mão, no campus ou em quatro lugares fora dele. O escritório cresce por aluguel de espaços ou construção em terreno próprio.
 - **Em andamento:** acabamento da interface (tipografia e bloco "Situação do lab"), na Fase 3.
 
 ## Pilares de design
@@ -400,7 +400,7 @@ O que evitar, para não virar cópia:
 - [x] Construção em grid: paredes, portas e salas com função (pesquisa, treino, produto, segurança, reunião e copa), com ruído e alcance dos móveis
 - [x] Escritório alugado por espaços ou construído em terreno próprio, com construção instantânea (no lugar da ampliação por alas)
 - [x] Falhas, queda de energia, gerador e manutenção no datacenter
-- [ ] Terrenos fora do campus para datacenters, com lugar, preço e energia próprios
+- [x] Terrenos fora do campus para datacenters, com lugar, preço e energia próprios
 - [x] Itens: mesas, cadeiras, computadores, monitores, quadros, plantas, climatização
 - [ ] Gerações de computador que destravam por ano, como as GPUs
 - [x] Cada colaborador precisa de uma mesa; sem mesa, rende menos
@@ -426,7 +426,7 @@ O que evitar, para não virar cópia:
 
 Depende do épico "Compute avançado" da Fase 2: o custo e a energia ficam na simulação. Aqui entra a construção física e as escolhas de engenharia.
 
-- [ ] Comprar terreno para datacenter, com preço de energia, clima e risco regulatório por local
+- [x] Comprar terreno para datacenter, com preço de energia, clima e risco regulatório por local
 - [x] Montar à mão os racks de GPU por geração, com consumo e calor
 - [x] Taxa de falha dos racks e manutenção
 - [ ] Rede elétrica: subestação, contrato de energia, geradores de backup e energia renovável (custo maior, reputação melhor)
