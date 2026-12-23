@@ -1,0 +1,11 @@
+{
+	"type": "supply_crisis",
+	"items": [
+		{"id": "falta_de_chips", "name": "Falta de chips", "start": "2020-10", "months": 15, "price_mult": 1.2, "quota_mult": 0.5,
+		 "description": "As fábricas não dão conta. O avulso encarece e as cotas caem; quem tem contrato não sente."},
+		{"id": "corrida_por_gpus", "name": "Corrida por GPUs", "start": "2023-03", "months": 14, "price_mult": 1.35, "quota_mult": 0.5,
+		 "description": "Todo mundo quer treinar modelos ao mesmo tempo. O avulso dispara; contratos seguem no preço assinado."},
+		{"id": "gargalo_de_memoria", "name": "Gargalo de memória", "start": "2027-06", "months": 10, "price_mult": 1.25, "quota_mult": 0.6,
+		 "description": "Falta memória rápida para os aceleradores novos. O avulso sobe até a produção alcançar a demanda."}
+	]
+}

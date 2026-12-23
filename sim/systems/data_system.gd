@@ -158,7 +158,7 @@ static func lawsuit_chance(sim: Simulation, src: Dictionary, date: SimDate) -> f
 	if held <= 0.0:
 		return 0.0
 	var p := 1.0 - pow(1.0 - risk, held / 100.0)
-	return clampf(p * ReputationSystem.legal_risk_mult(sim) * IdentitySystem.modifier(sim, "lawsuit_risk") * FounderSystem.mult(sim, "lawsuit_risk"), 0.0, 1.0)
+	return clampf(p * ReputationSystem.legal_risk_mult(sim) * IdentitySystem.modifier(sim, "lawsuit_risk") * FounderSystem.mult(sim, "lawsuit_risk") * (1.0 + SupplierSystem.perk(sim, "lawsuit_risk")), 0.0, 1.0)
 
 
 ## Fechamento do mês: zera as cotas de compra e sorteia processos. Custos de

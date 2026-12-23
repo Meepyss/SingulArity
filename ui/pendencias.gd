@@ -17,8 +17,8 @@ const CONSTRUIR := "Construir"
 const ORDEM := [URGENTE, ATENCAO, SUGESTAO]
 
 
-## [{nivel, painel, texto, detalhe}], do mais grave para o menos. `painel` é o
-## nome da aba onde se resolve.
+## [{nivel, painel, texto, detalhe, sub}], do mais grave para o menos. `painel` é
+## o nome da aba onde se resolve e `sub`, a sub-aba ("" = a que estiver aberta).
 static func listar(sim: Simulation) -> Array:
 	var out := []
 	if sim == null or not sim.state.is_funded() or sim.state.is_game_over():
@@ -32,6 +32,7 @@ static func listar(sim: Simulation) -> Array:
 	_respostas(sim, out)
 	_equipe_e_pesquisa(sim, out)
 	_modelos(sim, out)
+	_fornecedoras(sim, out)
 	_fundador(sim, out)
 	_campus(sim, out)
 	_equipes(sim, out)
@@ -44,8 +45,8 @@ static func listar(sim: Simulation) -> Array:
 	return ordenada
 
 
-static func _add(out: Array, nivel: String, painel: String, texto: String, detalhe: String = "") -> void:
-	out.append({"nivel": nivel, "painel": painel, "texto": texto, "detalhe": detalhe})
+static func _add(out: Array, nivel: String, painel: String, texto: String, detalhe: String = "", sub: String = "") -> void:
+	out.append({"nivel": nivel, "painel": painel, "texto": texto, "detalhe": detalhe, "sub": sub})
 
 
 ## Autonomia sem compute só faz parte do trabalho.
@@ -155,9 +156,9 @@ static func _modelos(sim: Simulation, out: Array) -> void:
 			_add(out, ATENCAO, "Modelos", "%s pronto para lançar" % m.name, "Lance agora ou faça red teaming antes.")
 	var mercado := s.last_market
 	if not no_ar.is_empty() and float(mercado.get("player_demand", 0.0)) > float(mercado.get("player_capacity", 0.0)) and not IncidentSystem.is_offline(sim):
-		_add(out, ATENCAO, "Compute", "API sem capacidade", "Pedidos ficaram sem resposta no último mês. Aumente a inferência ou suba o preço.")
+		_add(out, ATENCAO, "Compute", "API sem capacidade", "Pedidos ficaram sem resposta no último mês. Aumente a inferência ou suba o preço.", "geral")
 	if ComputeSystem.total_pflops(sim) <= 0.0:
-		_add(out, SUGESTAO, "Compute", "Nenhuma GPU alugada", "Sem compute não há treino nem API.")
+		_add(out, SUGESTAO, "Compute", "Nenhuma GPU alugada", "Sem compute não há treino nem API.", "gpus")
 	elif not s.training.is_empty():
 		if not AutomationSystem.staffed(sim, "training") or ComputeSystem.training_pflops(sim) <= 0.0:
 			_add(out, ATENCAO, "Pessoas" if not AutomationSystem.staffed(sim, "training") else "Compute", "Treino parado", "Falta gente na equipe de treino ou compute para treino.")
@@ -165,6 +166,16 @@ static func _modelos(sim: Simulation, out: Array) -> void:
 			_add(out, SUGESTAO, "Compute", "Compute de treino ocioso", "%s já usou todo o compute que precisa. Falta só o prazo mínimo." % s.training.name)
 	elif not em_etapa and not LoopSystem.is_on(sim) and _pode_treinar(sim):
 		_add(out, SUGESTAO, "Modelos", "Nenhum modelo em treino", "O compute de treino está parado.")
+
+
+## Contrato perto do fim e volume pago sem uso.
+static func _fornecedoras(sim: Simulation, out: Array) -> void:
+	for c in sim.state.supply_contracts:
+		if c.service == SupplierSystem.PROCESSING and SupplierSystem.processable(sim, c.supplier_id) <= 0.0:
+			_add(out, SUGESTAO, "Compute", "Processamento sem uso", "A %s já tratou tudo o que consegue. Encerre o contrato ou compre mais dados." % SupplierSystem.get_def(sim, c.supplier_id).name, "contratos")
+	var fora := SupplierSystem.storage_overflow(sim)
+	if fora > float(SupplierSystem.cfg(sim).free_storage_btokens):
+		_add(out, SUGESTAO, "Compute", "%s bi de dados no avulso" % UIKit.num(fora, 0), "Um contrato de armazenamento guarda o mesmo por menos.", "dados")
 
 
 ## Lab recém-aberto. Quem perdeu a equipe no meio da partida vê a lista normal.

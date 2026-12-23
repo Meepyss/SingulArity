@@ -25,9 +25,7 @@ const PANELS := [
 	["Conquistas", "res://ui/panels/achievements_panel.gd", "conquistas"],
 	["Glossário", "res://ui/panels/glossary_panel.gd", "gloss"],
 ]
-## Abas de consulta, só com o ícone no dock: com nome, ele não cabe na tela em 125%.
-const SO_ICONE := ["Conquistas", "Glossário"]
-## Cards do canto: [nome, nome no dock, ícone, canto (0 a 1), aberto no começo].
+## Cards do canto: [nome, nome curto, ícone, canto (0 a 1), aberto no começo].
 const CARDS := [
 	["Precisa de você", "Avisos", "avisos", Vector2(1, 0), true],
 	["Placar", "Placar", "placar", Vector2(0, 1), true],
@@ -56,9 +54,7 @@ var _abas: Control    # camada das abas
 var _etiquetas: Etiquetas
 var _tutorial: Tutorial
 var _barra: PanelContainer
-var _dock: PanelContainer
-var _dock_buttons: Dictionary = {}
-var _dock_marks: Dictionary = {}
+var _dock: Dock
 var _niveis: Dictionary = {}  # aba -> pior pendência
 var _pessoa_id := ""
 
@@ -304,8 +300,14 @@ func _build_ui() -> void:
 	_abas = _nova_camada()
 	_barra = _build_top_bar()
 	add_child(_barra)
-	_dock = _build_dock()
+	_dock = Dock.new(PANELS, CARDS, alternar, abrir)
 	add_child(_dock)
+	_abas.add_child(_dock.tira)
+	_aviso = AvisoConquista.new()
+	_aviso.clicado.connect(func():
+		if _overlay == null:
+			abrir("Conquistas"))
+	add_child(_aviso)
 
 	for p in PANELS:
 		var corpo := _nova_janela(p[0], p[2], true)
@@ -314,6 +316,7 @@ func _build_ui() -> void:
 		panel.size_flags_vertical = SIZE_EXPAND_FILL
 		corpo.add_child(panel)
 		_panels.append(panel)
+		_janelas[p[0]].item_rect_changed.connect(_encostar_tira)
 	_pend_list = _novo_card(CARDS[0][0], CARDS[0][2])
 	_placar = _novo_card(CARDS[1][0], CARDS[1][2])
 	_build_log(_novo_card(CARDS[2][0], CARDS[2][2]))
@@ -326,12 +329,6 @@ func _build_ui() -> void:
 
 	_tutorial = Tutorial.new(self)
 	add_child(_tutorial)
-
-	_aviso = AvisoConquista.new()
-	_aviso.clicado.connect(func():
-		if _overlay == null:
-			abrir("Conquistas"))
-	add_child(_aviso)
 
 	_toast = UIKit.wrap("", 14, UIKit.TEXT)
 	_toast.visible = false
@@ -433,64 +430,6 @@ func _build_top_bar() -> PanelContainer:
 	return bar
 
 
-func _build_dock() -> PanelContainer:
-	var dock := PanelContainer.new()
-	dock.add_theme_stylebox_override("panel", Janela.moldura())
-	var row := UIKit.hbox(2)
-	dock.add_child(row)
-	row.add_child(_dock_button(CONSTRUIR, CONSTRUIR, "construir", "B: comprar móveis, mudar de prédio e cuidar da marca"))
-	row.add_child(VSeparator.new())
-	for i in PANELS.size():
-		if PANELS[i][0] in SO_ICONE:
-			row.add_child(_dock_button(PANELS[i][0], "", PANELS[i][2], PANELS[i][0]))
-		else:
-			row.add_child(_dock_button(PANELS[i][0], PANELS[i][0], PANELS[i][2], "F%d" % (i + 1) if i < 12 else ""))
-	row.add_child(VSeparator.new())
-	for c in CARDS:
-		var b := _dock_button(c[0], c[1], c[2], "Mostrar ou esconder: %s%s" % [c[0], " (L)" if c[1] == "Log" else ""])
-		# Cartão à vista é só um traço âmbar: o botão cheio fica para a aba aberta.
-		var aceso := UIKit.control_box(UIKit.CARD, UIKit.CARD, 5)
-		aceso.set_corner_radius_all(0)
-		aceso.set_border_width_all(0)
-		aceso.border_width_bottom = 3
-		aceso.border_color = UIKit.PRESSED
-		b.add_theme_stylebox_override("pressed", aceso)
-		b.add_theme_stylebox_override("hover_pressed", aceso)
-		row.add_child(b)
-	return dock
-
-
-func _dock_button(nome: String, texto: String, icone: String, dica: String) -> Button:
-	var b := UIKit.button(texto, alternar.bind(nome), dica)
-	b.toggle_mode = true
-	b.focus_mode = Control.FOCUS_NONE
-	b.icon = Icones.textura(icone)
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	b.expand_icon = true
-	b.add_theme_font_size_override("font_size", UIKit.font_size(12))
-	b.add_theme_color_override("icon_normal_color", UIKit.MUTED)
-	b.add_theme_color_override("icon_hover_color", UIKit.ACCENT)
-	b.add_theme_color_override("icon_pressed_color", UIKit.ON_PRESSED)
-	b.add_theme_color_override("icon_hover_pressed_color", UIKit.ON_PRESSED)
-	b.add_theme_stylebox_override("normal", UIKit.control_box(UIKit.CARD, UIKit.CARD, 5))
-	b.add_theme_stylebox_override("hover", UIKit.control_box(UIKit.CARD_HOVER, UIKit.BORDER, 5))
-	b.add_theme_stylebox_override("pressed", UIKit.control_box(UIKit.PRESSED, UIKit.PRESSED, 5))
-	b.custom_minimum_size = Vector2(62 if texto != "" else 40, 52)
-	if texto == "":
-		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-	var marca := UIKit.label("", 13)
-	marca.mouse_filter = MOUSE_FILTER_IGNORE
-	marca.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	marca.grow_horizontal = GROW_DIRECTION_BEGIN
-	marca.offset_left = -6
-	marca.offset_right = -6
-	b.add_child(marca)
-	_dock_buttons[nome] = b
-	_dock_marks[nome] = marca
-	return b
-
-
 # --- Janelas ----------------------------------------------------------------------
 
 ## Faixa entre a barra e o dock, em que as janelas podem ficar.
@@ -517,18 +456,22 @@ func _arrumar() -> void:
 		faixa.reset_size()
 		faixa.position.x = roundf((tela.x - faixa.size.x) / 2.0)
 	_barra.position.y = MARGEM
-	_aviso.position = Vector2(roundf((tela.x - AvisoConquista.LARGURA) / 2.0), _barra.position.y + _barra.size.y + MARGEM)
+	_aviso.position.x = roundf((tela.x - AvisoConquista.LARGURA) / 2.0)
 	_dock.position.y = tela.y - _dock.size.y - MARGEM
+	_encostar_tira()
 	var area := _area()
 	for nome in _janelas:
 		var j: Janela = _janelas[nome]
-		if j.area != area:
-			j.area = area
+		var livre := area
+		if Dock.grupo_de(nome) != "":
+			livre = area.grow_side(SIDE_TOP, -Dock.ALTURA_TIRA)  # as abas do grupo vão em cima dela
+		if j.area != livre:
+			j.area = livre
 			j.movida = false
 		if _eh_painel(nome):
 			if not j.movida:
-				j.size = TAM_PAINEL.min(area.size)
-				j.position = area.position + (area.size - j.size) / 2.0
+				j.size = TAM_PAINEL.min(livre.size)
+				j.position = livre.position + (livre.size - j.size) / 2.0
 			continue
 		j.reset_size()
 		if not j.movida:
@@ -562,6 +505,7 @@ func alternar(nome: String) -> void:
 
 ## Abre uma aba ou um card. Aba é uma por vez, e abrir um card volta ao campus.
 func abrir(nome: String) -> void:
+	var antes := _painel_aberto()
 	for p in PANELS:
 		_janelas[p[0]].visible = false
 	if nome != CONSTRUIR and (_eh_painel(nome) or nome == PESSOA) and _janelas[CONSTRUIR].visible:
@@ -574,6 +518,11 @@ func abrir(nome: String) -> void:
 		_pausar_obra()
 		_placar_antes = _janelas["Placar"].visible
 		_janelas["Placar"].visible = false
+	if antes != "" and antes != nome and Dock.grupo_de(antes) != "" and Dock.grupo_de(antes) == Dock.grupo_de(nome):
+		# Trocar de aba no grupo não pode parecer outra janela.
+		j.size = _janelas[antes].size
+		j.position = _janelas[antes].position
+		j.movida = _janelas[antes].movida
 	j.visible = true
 	j.move_to_front()
 	_dirty[nome] = true
@@ -601,8 +550,17 @@ func _pausar_obra() -> void:
 
 func _marcar_dock() -> void:
 	_cards.visible = _painel_aberto() == ""
-	for nome in _dock_buttons:
-		_dock_buttons[nome].set_pressed_no_signal(_janelas[nome].visible)
+	_dock.marcar(_painel_aberto(), func(nome): return _janelas[nome].visible)
+	_encostar_tira()
+
+
+## As abas do grupo acompanham a janela aberta, também enquanto ela é arrastada.
+## O aviso de conquista desce para não cobrir a tira, que fica logo abaixo da barra.
+func _encostar_tira() -> void:
+	_aviso.position.y = _barra.position.y + _barra.size.y + MARGEM + (Dock.ALTURA_TIRA if _dock.tira.visible else 0.0)
+	var aberta := _painel_aberto()
+	if aberta != "":
+		_dock.tira.position = _janelas[aberta].position + Vector2(12, -Dock.ALTURA_TIRA)
 
 
 func _refazer(nome: String) -> void:
@@ -705,6 +663,7 @@ func _on_game_started(_loaded: bool) -> void:
 		_com_tutorial = false
 		Roteiro.comecar(GameState.sim)
 	_tutorial.reiniciar()
+	_dock.esquecer()
 	for p in PANELS:
 		_janelas[p[0]].visible = false
 	_janelas[PESSOA].fechar()
@@ -872,18 +831,17 @@ func _refresh_pending() -> void:
 	for p in list:
 		if not _niveis.has(p.painel):  # a lista já vem da mais grave para a menos
 			_niveis[p.painel] = p.nivel
-	for p in PANELS + [[CONSTRUIR]]:
-		# Sugestão não marca aba: marca em tudo deixa de ser sinal.
-		var level: String = _niveis.get(p[0], "")
-		_dock_marks[p[0]].text = UIKit.LEVEL_SYMBOLS[level] if level in [Pendencias.URGENTE, Pendencias.ATENCAO] else ""
-		_dock_marks[p[0]].add_theme_color_override("font_color", UIKit.LEVEL_COLORS.get(level, UIKit.TEXT))
+	_dock.avisar(_niveis)
 
 
 func _pending_row(p: Dictionary) -> Control:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = "Abrir %s" % p.painel
-	b.pressed.connect(abrir.bind(p.painel))
+	b.pressed.connect(func():
+		abrir(p.painel)
+		if p.get("sub", "") != "":
+			_panels[PANELS.map(func(x): return x[0]).find(p.painel)].trocar_sub(p.sub))
 	var fundo := UIKit.control_box(Color.TRANSPARENT, UIKit.LINE, 0)
 	fundo.set_corner_radius_all(0)
 	fundo.set_border_width_all(0)
@@ -932,6 +890,7 @@ func _refresh_top() -> void:
 	for i in _speed_buttons.size():
 		_speed_buttons[i].button_pressed = (i == clock.speed_index and not clock.paused)
 	_auto_pause_button.set_pressed_no_signal(sim.state.auto_pause)
+	_dock.atualizar(sim)
 	if _barra.get_combined_minimum_size().x > _barra.size.x:
 		_arrumar_pendente = true
 

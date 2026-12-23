@@ -72,6 +72,17 @@ static func conquista(id: String, acesa: bool) -> Texture2D:
 	return _cache[chave]
 
 
+## Marca de uma fornecedora, nas cores dela. O desenho vem de
+## assets/fornecedoras/<id>.svg e vale nos dois temas, por isso não troca de cor.
+static func fornecedora(id: String, lado: int = 22) -> TextureRect:
+	var chave := "fornecedora_%s_%d" % [id, lado]
+	if not _cache.has(chave):
+		var img := Image.new()
+		img.load_svg_from_string(FileAccess.get_file_as_string("res://assets/fornecedoras/%s.svg" % id), lado * 2 / 48.0)
+		_cache[chave] = ImageTexture.create_from_image(img)
+	return _quadro(_cache[chave], lado)
+
+
 ## Caixinha de seleção de 18 px, vazia ou marcada.
 static func caixa(marcada: bool, fundo: Color, traco: Color) -> Texture2D:
 	var svg := "<rect x='1.5' y='1.5' width='15' height='15' rx='3' fill='#%s' stroke='#%s' stroke-width='1.5'/>" % [fundo.to_html(false), traco.to_html(false)]
@@ -99,12 +110,17 @@ static func limpar() -> void:
 
 
 static func novo(nome: String, cor: Color, lado: int = 22) -> TextureRect:
+	var r := _quadro(textura(nome, lado), lado)
+	r.modulate = cor
+	return r
+
+
+static func _quadro(tex: Texture2D, lado: int) -> TextureRect:
 	var r := TextureRect.new()
-	r.texture = textura(nome, lado)
+	r.texture = tex
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	r.custom_minimum_size = Vector2(lado, lado)
 	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	r.modulate = cor
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r

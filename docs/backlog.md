@@ -127,6 +127,16 @@ Aqui entram os dilemas que dão liberdade ao jogador. Cada épico deve oferecer 
 - [x] Construção física do datacenter no mundo 3D (Fase 4)
 - [ ] Escassez de GPUs da geração nova (fila de entrega) e eventos de preço de energia
 
+### Fornecedoras e contratos
+
+- [x] Cinco fornecedoras de compute, armazenamento e processamento de dados
+- [x] Contratos avulsos, de 12 e 36 meses, com multa, exclusividade e crises de oferta
+- [x] Compute em seis abas, com a conta do contrato antes de assinar
+- [x] Logo e história de cada fornecedora, com o arquivo editável no Figma
+- [x] Tecnologia das fornecedoras evolui, com datas e desempenho próprios por partida
+- [x] Relacionamento com níveis, benefícios e ações
+- [ ] Comprar hardware escolhendo o fabricante (depende do datacenter montado à mão)
+
 ### Segurança e incidentes
 
 - [x] Fase de red teaming antes do lançamento, com custo de tempo
@@ -303,6 +313,7 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [x] Pesquisa desenhada como rede neural
 - [ ] Tipografia Painel condensado (Barlow) e linhas novas em toda a interface (em andamento)
 - [ ] Refazer o bloco "Situação do lab" do Painel (em andamento)
+- [x] Dock em quatro grupos de abas, com resumo de cada um e as abas do grupo em cima da janela (pedido do Rodrigo, 22/12/2026)
 - [x] Conquistas: lista ampliada para 48, aviso na tela, aba própria e coleção entre partidas (pedido do Rodrigo, 22/12/2026)
 - [ ] Dispensar sugestões e escolher o que pausa o jogo, por tipo de aviso
 - [ ] Teste de usabilidade com 3 a 5 pessoas que nunca viram o jogo, nos primeiros 20 minutos
