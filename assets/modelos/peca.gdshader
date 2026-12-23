@@ -31,6 +31,7 @@ const float QUADRIL = 0.50;
 const float JOELHO = 0.27;
 const float OMBRO = 0.93;
 const float COTOVELO = 0.745;
+const float OMBRO_X = 0.2;
 
 const int ANDAR = 1;
 const int CANECA = 2;       // em pé, com a caneca na mão
@@ -72,15 +73,15 @@ void vertex() {
 			raiz = perna ? passo * 0.55 : -passo * 0.45;
 			meio = perna ? -max(0.0, cos(fase) * lado) * 0.8 : 0.35;
 			if (membro == 3 && gesto == ACENAR) {
-				raiz = 2.55;
-				meio = 0.35 + 0.4 * sin(tempo * 13.0);
+				raiz = 2.8;
+				meio = 0.1;
 			} else if (membro == 3 && gesto == CARREGAR) {
 				raiz = 0.15;
 				meio = 1.42;
 			}
 		} else if (gesto == ACENAR_SENTADO && membro == 3) {
-			raiz = 1.75;
-			meio = 0.2 + 0.4 * sin(tempo * 13.0);
+			raiz = 2.1;
+			meio = -0.4;
 		} else if (gesto == CONVERSAR && !perna) {
 			raiz = 0.22 + 0.14 * sin(tempo * 2.3 + fase + lado);
 			meio = 0.95 + 0.4 * sin(tempo * 3.4 + fase + lado * 1.3);
@@ -101,6 +102,14 @@ void vertex() {
 		}
 		girar(VERTEX, NORMAL, perna ? JOELHO : COTOVELO, meio * UV2.y);
 		girar(VERTEX, NORMAL, perna ? QUADRIL : OMBRO, raiz);
+		if (membro == 3 && (gesto == ACENAR || gesto == ACENAR_SENTADO)) {
+			// O braço levantado abre para o lado, longe da cabeça, e balança.
+			float abre = 0.6 + 0.25 * sin(tempo * 11.0 + fase);
+			vec2 ombro = vec2(-OMBRO_X, OMBRO);
+			mat2 giro = mat2(vec2(cos(abre), sin(abre)), vec2(-sin(abre), cos(abre)));
+			VERTEX.xy = giro * (VERTEX.xy - ombro) + ombro;
+			NORMAL.xy = giro * NORMAL.xy;
+		}
 	}
 	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }

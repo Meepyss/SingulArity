@@ -332,7 +332,7 @@ Toda a regra do jogo mora em classes `RefCounted` dentro de `sim/core`. A classe
 - Uma partida aberta antes do expediente começa com o escritório vazio. Aberta no meio do dia, com cada um no seu lugar.
 - A mochila vai nas costas e fica ao lado da cadeira. Quem não tem mesa segue com ela. Quem entra acena para quem está perto da porta.
 - Copa, sofá e mesa de reunião servem refeição. Sem vaga livre, a pessoa almoça fora. Se não dá tempo de ir e voltar, come na mesa; o café, ela pula.
-- Quem toma café na copa volta com a caneca, que fica na mesa até o fim do dia.
+- Quem toma café na copa volta para a mesa com a caneca na mão.
 - Na pausa tudo congela: pessoas, gestos e luz. Só a câmera e a construção respondem. Quem é contratado ou muda de mesa com o jogo parado aparece direto no lugar.
 - Braços e pernas mexem no `peca.gdshader`, pela marca de membro no segundo UV da malha. MultiMesh não aceita esqueleto.
 - Com 150 pessoas, a rotina custa em média 1,3 ms de script por quadro, contra 0,6 ms de quando a maioria saltava (medido sem placa de vídeo, num servidor).

@@ -24,7 +24,6 @@ const ACENO := 1.3
 const ALCANCE_ACENO := 7.0         # a que distância da porta alguém responde ao bom-dia
 const MOCHILA_CHAO := Vector3(0.62, -0.555, 0.12)  # ao lado da cadeira, no espaço de quem senta
 const PRATO_NA_MESA := Vector3(0.0, 0.75, 0.42)
-const CANECA_EM_PE := Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3(-0.22, 0.765, 1.02))  # a peça vem deitada, na mão
 const VIRAR := 40.0                # graus que alguém sentado vira para a visita
 const VIRADA := 14.0               # quão depressa o corpo segue a curva
 const LUZ_SUAVE := 1.5             # quão depressa as lâmpadas acendem e apagam
@@ -177,7 +176,7 @@ func _atualizar_gente(primeira: bool) -> void:
 		if g.is_empty():
 			# Quem ainda não estava no campus vem da rua.
 			g = {"id": id, "pos": _esquina(id), "giro": 0.0, "rota": [], "fazer": Rotina.CASA, "alvo": {}, "longe": true, "andou": 0.0, "tela": -1,
-				"passo": 1.0, "espera": 0.0, "acena": 0.0, "mochila": true, "caneca": -1, "levando": false, "visita": "", "vindo": false, "entrada": 0.0}
+				"passo": 1.0, "espera": 0.0, "acena": 0.0, "mochila": true, "levando": false, "visita": "", "vindo": false, "entrada": 0.0}
 			_gente[id] = g
 		elif g.info.posto == novo.posto and g.fazer == Rotina.TRABALHO and g.info.lugar != novo.lugar:
 			# O prédio cresceu ou a fila andou: a pessoa vai junto, sem caminhada.
@@ -264,8 +263,6 @@ func _seguir_agendas(direto: bool = false) -> void:
 				g.mochila = true
 			g.vindo = g.longe and antes == Rotina.CASA
 			g.levando = com_caneca
-			if com_caneca:
-				g.caneca = g.dia
 			g.rota = rota
 			g.passo = clampf(passo, 1.0, pressa)
 			g.espera = SENTAR if levanta else 0.0
@@ -531,16 +528,13 @@ func _posicionar(g: Dictionary) -> void:
 	_mostrar(g, "avatar_sentado", aqui and sentado, t, dados)
 	for peca in g.camadas:
 		_mostrar(g, peca, aqui, t.translated_local(Vector3(0, 0.03 if sentado else 0.0, 0)), g.cor)
-	var posto := Transform3D(Basis(Vector3.UP, deg_to_rad(g.info.giro)), g.info.lugar)
 	if _malhas.has("caneca"):
-		# Na mão, ou esquecida na mesa até a pessoa ir embora.
-		var na_mao: bool = gesto == Pecas.Gesto.CANECA or gesto == Pecas.Gesto.CARREGAR
-		var na_mesa: bool = g.caneca == g.dia and g.info.sentado and not na_mao and g.fazer != Rotina.CASA and not g.levando
-		_mostrar(g, "caneca", aqui and (na_mao or na_mesa), posto * CANECA_EM_PE if na_mesa else t, g.cor if na_mesa else dados)
+		_mostrar(g, "caneca", aqui and gesto in [Pecas.Gesto.CANECA, Pecas.Gesto.CARREGAR], t, dados)
 	if _malhas.has("refeicao"):
 		var come: bool = sentado and g.fazer == Rotina.REFEICAO and g.alvo.has("prato")
 		_mostrar(g, "refeicao", come, Transform3D(t.basis, g.alvo.prato) if come else t, g.cor)
 	if _malhas.has("mochila"):
+		var posto := Transform3D(Basis(Vector3.UP, deg_to_rad(g.info.giro)), g.info.lugar)
 		_mostrar(g, "mochila", aqui, t if g.mochila else posto.translated_local(MOCHILA_CHAO), g.cor)
 	_acender_tela(g, sentado and g.fazer == Rotina.TRABALHO)
 
@@ -549,7 +543,7 @@ func _gesto(g: Dictionary, andando: bool, sentado: bool) -> Pecas.Gesto:
 	if andando:
 		if g.acena > 0.0:
 			return Pecas.Gesto.ACENAR
-		return Pecas.Gesto.CARREGAR if g.caneca == g.dia and g.levando else Pecas.Gesto.ANDAR
+		return Pecas.Gesto.CARREGAR if g.levando else Pecas.Gesto.ANDAR
 	if not g.rota.is_empty() or (g.alvo.get("sentado", false) and not sentado):
 		return Pecas.Gesto.PARADO  # sentando ou levantando
 	if g.fazer != Rotina.TRABALHO and g.alvo.has("gesto"):
