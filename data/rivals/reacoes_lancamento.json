@@ -1,0 +1,27 @@
+{
+	"type": "launch_reaction",
+	"items": [
+		{"id": "big_tech_passou_1", "archetype": "big_tech", "mood": "passou", "text": "Parabéns ao {lab}. Nossa escala continua sendo outra."},
+		{"id": "big_tech_passou_2", "archetype": "big_tech", "mood": "passou", "text": "{model} é um bom trabalho. O nosso próximo treino é dez vezes maior."},
+		{"id": "big_tech_frente_1", "archetype": "big_tech", "mood": "frente", "text": "Bem-vindos à corrida. Avisem quando chegarem perto."},
+		{"id": "big_tech_frente_2", "archetype": "big_tech", "mood": "frente", "text": "Vimos o {model}. Nossos clientes não perguntaram por ele."},
+		{"id": "big_tech_antecipa_1", "archetype": "big_tech", "mood": "antecipa", "text": "A diretoria pediu uma reunião hoje. O nosso cronograma mudou."},
+		{"id": "big_tech_antecipa_2", "archetype": "big_tech", "mood": "antecipa", "text": "{model} chamou a atenção da matriz, e ela abriu o cofre."},
+		{"id": "startup_agressiva_passou_1", "archetype": "startup_agressiva", "mood": "passou", "text": "Aproveitem a semana. É só o que vocês têm."},
+		{"id": "startup_agressiva_passou_2", "archetype": "startup_agressiva", "mood": "passou", "text": "Ok, {lab}. Agora ficou pessoal."},
+		{"id": "startup_agressiva_frente_1", "archetype": "startup_agressiva", "mood": "frente", "text": "Fofo. O nosso ainda é melhor."},
+		{"id": "startup_agressiva_frente_2", "archetype": "startup_agressiva", "mood": "frente", "text": "{model}? A gente já passou por essa fase."},
+		{"id": "startup_agressiva_antecipa_1", "archetype": "startup_agressiva", "mood": "antecipa", "text": "Ninguém aqui dorme até passar o {model}."},
+		{"id": "startup_agressiva_antecipa_2", "archetype": "startup_agressiva", "mood": "antecipa", "text": "Cancelamos as férias. A resposta sai antes."},
+		{"id": "pesquisa_aberta_passou_1", "archetype": "pesquisa_aberta", "mood": "passou", "text": "Belo resultado. Vão publicar como fizeram?"},
+		{"id": "pesquisa_aberta_passou_2", "archetype": "pesquisa_aberta", "mood": "passou", "text": "{model} levou a melhor. Ciência boa é assim, um passa o outro."},
+		{"id": "pesquisa_aberta_frente_1", "archetype": "pesquisa_aberta", "mood": "frente", "text": "Bom trabalho. Nosso modelo segue aberto para quem quiser comparar."},
+		{"id": "pesquisa_aberta_frente_2", "archetype": "pesquisa_aberta", "mood": "frente", "text": "Boa contribuição. Os nossos pesos continuam na frente e de graça."},
+		{"id": "pesquisa_aberta_antecipa_1", "archetype": "pesquisa_aberta", "mood": "antecipa", "text": "A comunidade pediu uma resposta ao {model}, e ela vem mais cedo."},
+		{"id": "lab_seguranca_passou_1", "archetype": "lab_seguranca", "mood": "passou", "text": "Impressionante. Quais testes de segurança vocês fizeram?"},
+		{"id": "lab_seguranca_passou_2", "archetype": "lab_seguranca", "mood": "passou", "text": "{model} é mais capaz que o nosso. Esperamos que seja igualmente cuidadoso."},
+		{"id": "lab_seguranca_frente_1", "archetype": "lab_seguranca", "mood": "frente", "text": "Seguimos na frente sem pular etapas."},
+		{"id": "lab_seguranca_frente_2", "archetype": "lab_seguranca", "mood": "frente", "text": "Bom ver mais um lab avançando. Sem pressa, por favor."},
+		{"id": "lab_seguranca_antecipa_1", "archetype": "lab_seguranca", "mood": "antecipa", "text": "Vamos responder ao {model}, com todos os testes feitos."}
+	]
+}

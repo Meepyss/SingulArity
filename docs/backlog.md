@@ -307,9 +307,21 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Dispensar sugestões e escolher o que pausa o jogo, por tipo de aviso
 - [ ] Teste de usabilidade com 3 a 5 pessoas que nunca viram o jogo, nos primeiros 20 minutos
 - [x] Ícones da interface
-- [ ] Áudio: efeitos e música
+- [ ] Áudio: efeitos e música (os efeitos do dia do lançamento já existem; faltam os do resto do jogo e a música)
 - [ ] Localização em português e inglês
 - [ ] Build e publicação (itch.io para testes, Steam depois)
+
+### Emoção: perigo, surpresa e recompensa
+
+Pedido do Rodrigo em 22/12/2026, a partir da análise do que falta para o jogo prender mais. Medido com o bot em 18 partidas até 2030: nenhum mês no vermelho, 42 decisões de calendário vindas de só 5 eventos, e lançar um modelo era só um botão. A ordem abaixo é a de entrega.
+
+- [x] **1. Dia do lançamento:** cena animada na interface, com benchmarks em corrida, subida no ranking, reação da imprensa e dos rivais, balanço do que mudou e os primeiros sons do jogo. Curta e pulável, porque são uns 15 lançamentos por partida
+- [ ] **2. Dinheiro que aperta:** apostas grandes que comprometem o caixa e rivais que tomam clientes. Pede rodada de balanceamento com o bot, antes e depois. Antes de mexer, fazer o teste de usabilidade com 3 a 5 pessoas (Fase 3)
+- [ ] **3. Histórias inesperadas:** 30 a 40 eventos sorteados, com consequência meses depois e ligados às pessoas do lab. O jogador precisa ver a causa, para a sorte não parecer injusta
+- [ ] **4. Rival pessoal:** um lab que provoca, copia e disputa os marcos com o jogador, com limite de aparições para não cansar
+- [ ] **5. Cenários e final melhor:** começos diferentes, linha do tempo da partida na tela final e os finais de dominância de mercado e código aberto (itens da Fase 3). Só compensa depois do 2 e do 3
+- [ ] Marco menor antes do primeiro modelo: hoje ele sai depois de cerca de 1 hora em 1x
+- [ ] Criação de produtos em fases (protótipo, beta, lançamento), depois do item 2
 
 ## Fase 4: mundo em 3D, escritório e datacenter
 
