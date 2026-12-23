@@ -18,7 +18,7 @@
 		{"id": "avisos", "order": 8, "name": "O que pede decisão", "goal": "", "targets": ["painel:Precisa de você", "dock:Precisa de você"],
 			"text": "Tudo o que espera por você aparece aqui, do mais grave para o menos. Clicar leva à aba certa."},
 		{"id": "esperar_pesquisa", "order": 9, "name": "Espere a pesquisa", "goal": "tecnicas", "needs": ["pesquisadores", "fila"], "targets": ["barra:tempo"],
-			"text": "Leva alguns meses. Use 3x: o jogo para sozinho quando houver algo a decidir."},
+			"text": "Leva alguns meses. Use 3x. Se o relógio parar com um aviso, leia e solte de novo: a pesquisa continua."},
 		{"id": "treinador", "order": 10, "name": "Contrate alguém para o Treino", "goal": "treinador", "pause": true, "targets": ["painel:Pessoa/Treino", "painel:Pessoas/Contratar", "candidato", "dock:Pessoas"],
 			"text": "As técnicas estão prontas. Agora falta quem treine o modelo: escolha a equipe Treino e prefira a nota de Engenharia mais alta."},
 		{"id": "mesas", "order": 11, "name": "Uma mesa para cada um", "goal": "mesas", "targets": ["painel:Construir/Mobiliar por mim", "dock:Construir"],

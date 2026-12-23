@@ -166,7 +166,7 @@ Toda partida nova pergunta se quer o tutorial, que vem ligado para quem nunca o 
 
 - **Os passos se cumprem pelo estado da partida, não pelo clique.** Quem faz por outro caminho avança igual, e quem liga no meio da partida pula o que já fez. Se algo se desfaz (a pessoa pediu demissão), o passo volta.
 - **Nada fica travado.** O jogador pode ignorar o tutorial e mexer em outra coisa. O custo é que ele também pode se perder no caminho.
-- **O relógio para** quando a espera acaba e há algo a fazer.
+- **O relógio para** quando a espera acaba e há algo a fazer. Nos passos de espera, o card diz quanto falta e por que o relógio parou, e tem o botão que o solta em 3x.
 - **Guia das abas.** O "?" no título de cada janela abre a explicação dela, por sub-aba quando há divisão. É onde moram os textos que saíram das telas.
 
 Textos em `data/tutorial/`: `passos.json` (ordem, meta, alvos) e `guias.json`. As metas possíveis estão em `Roteiro.METAS` e os tipos de alvo no topo de `ui/tutorial.gd`. Os alvos acham o botão pelo começo do texto dele: mudou o rótulo, mude o passo. `tools/tutorial_smoke.gd` roda na CI e quebra se um alvo sumir.
@@ -546,7 +546,7 @@ O relógio continua igual; o que muda é quanto tempo cada etapa leva e quantas 
 | Red teaming | Segurança (atende filosofia e governo) | 30 dias por rodada: o holofote cai e os rivais andam |
 | Anunciar | Holofote agora e mais no lançamento | Reputação pública se atrasar |
 
-**Pausa automática** (botão "Auto-pausa" na barra do topo, ligada por padrão, salva com a partida): o relógio para quando algo pede decisão. Isso vale para o fim do pré-treino, da avaliação e do red teaming, para marcos históricos, labs novos no mercado, metas do board perdidas e anúncios vencidos. `Simulation.notify(msg, level, pause)` marca esses eventos. Os runs headless (`advance_months`) ignoram a pausa.
+**Pausa automática** (botão "Auto-pausa" na barra do topo, ligada por padrão, salva com a partida): o relógio para quando algo pede decisão. Isso vale para o fim do pré-treino, da avaliação e do red teaming, para marcos históricos, labs novos no mercado, metas do board perdidas e anúncios vencidos. Área de pesquisa que sobe de nível só para o relógio se a fila não tiver mais o que pesquisar. `Simulation.notify(msg, level, pause)` marca esses eventos. Os runs headless (`advance_months`) ignoram a pausa.
 
 Ritmo medido com o bot, 8 seeds e 96 meses, antes e depois desta etapa:
 

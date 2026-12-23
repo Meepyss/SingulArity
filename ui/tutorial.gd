@@ -24,6 +24,8 @@ var alvo := ""             # alvo em uso, "" sem nenhum à vista
 var _passo := ""
 var _card: PanelContainer
 var _corpo: VBoxContainer
+var _andamento: Label      # só nos passos de espera
+var _seguir: Button        # idem
 var _recolhido := false
 var _contorno := Rect2()
 var _ate_procurar := 0.0
@@ -81,6 +83,7 @@ func conferir() -> void:
 	var passo := Roteiro.atual(sim)
 	var id: String = passo.get("id", "")
 	if id == _passo:
+		_atualizar_espera()
 		return
 	_passo = id
 	_recolhido = false
@@ -118,6 +121,8 @@ func _entendi() -> void:
 
 func _montar(passo: Dictionary) -> void:
 	UIKit.clear(_corpo)
+	_andamento = null
+	_seguir = null
 	if passo.is_empty():
 		return
 	var sim := GameState.sim
@@ -131,6 +136,9 @@ func _montar(passo: Dictionary) -> void:
 	_corpo.add_child(UIKit.wrap(passo.name, 16, UIKit.ACCENT))
 	if not _recolhido:
 		_corpo.add_child(UIKit.wrap(Roteiro.texto(sim, passo), 14, UIKit.TEXT))
+		if Roteiro.espera(passo):
+			_andamento = UIKit.wrap("", 14, UIKit.TEXT)
+			_corpo.add_child(_andamento)
 		var ultimo: bool = Roteiro.passos(sim.data)[-1].id == passo.id
 		var pe := UIKit.hbox(8)
 		if not ultimo:
@@ -138,8 +146,23 @@ func _montar(passo: Dictionary) -> void:
 		pe.add_child(UIKit.spacer())
 		if passo.goal == "":
 			pe.add_child(_botao("Concluir" if ultimo else "Entendi", _entendi))
+		if Roteiro.espera(passo):
+			_seguir = _botao("", GameClock.set_speed.bind(2), "Tecla 3")
+			pe.add_child(_seguir)
 		_corpo.add_child(pe)
+	_atualizar_espera()
 	_card.reset_size()
+
+
+## Numa espera, o card diz o que falta e por que o relógio parou, e tem o botão
+## que o solta. Só troca texto: refazer o card no meio de um clique o perderia.
+func _atualizar_espera() -> void:
+	if _andamento == null:
+		return
+	var sim := GameState.sim
+	_andamento.text = Roteiro.andamento(sim, Roteiro.atual(sim))
+	_seguir.text = "▶ Seguir em 3x" if sim.clock.paused else "Acelerar para 3x"
+	_seguir.visible = sim.clock.paused or sim.clock.speed_index != 2
 
 
 ## Sem foco: o Espaço tem de continuar pausando o jogo.

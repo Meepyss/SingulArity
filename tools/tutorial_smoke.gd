@@ -59,7 +59,17 @@ func _process(_delta: float) -> bool:
 		_botao(_main._tutorial, ["Entendi", "Concluir"]).pressed.emit()
 	elif alvo == "":
 		return _falhar("Passo %s sem alvo à vista" % passo.id)
-	elif alvo == "barra:tempo" and not sim.clock.paused:
+	elif alvo == "barra:tempo" and (sim.clock.paused or sim.clock.speed_index != 2):
+		# Quem espera precisa ver, no próprio card, como seguir.
+		_cliques += 1
+		var seguir: Button = _main._tutorial._seguir
+		if _cliques > MAX_CLIQUES or seguir == null or not seguir.is_visible_in_tree():
+			return _falhar("Passo %s parado e o card não solta o relógio" % passo.id)
+		if sim.clock.paused and not "relógio" in _main._tutorial._andamento.text:
+			return _falhar("Passo %s parado sem dizer por quê" % passo.id)
+		_foto("%02d_%s_parado_%d" % [passo.order, passo.id, _dias])
+		_clicar(seguir.get_global_rect().get_center())
+	elif alvo == "barra:tempo":
 		# Dia a dia, como o relógio faria, até algo mudar.
 		while Roteiro.atual(sim).get("id", "") == _passo and not sim.clock.paused and _dias < MAX_DIAS:
 			sim.clock.advance_day()
