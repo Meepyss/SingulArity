@@ -123,6 +123,38 @@ static func tecnica_que_falta(sim: Simulation) -> String:
 	return ""
 
 
+## Passo em que só resta deixar o tempo correr.
+static func espera(passo: Dictionary) -> bool:
+	return "barra:tempo" in passo.get("targets", [])
+
+
+## Numa espera: por que o relógio parou, se parou, e quanto falta.
+static func andamento(sim: Simulation, passo: Dictionary) -> String:
+	var linhas := PackedStringArray()
+	if sim.clock.paused:
+		var motivo := "O relógio está parado."
+		var avisos: Array = sim.state.notifications.filter(func(n): return n.get("pause", false) and n.date == sim.clock.date.to_iso())
+		if sim.state.auto_pause and not avisos.is_empty():
+			motivo = "O relógio parou: %s" % avisos[-1].message
+		linhas.append(motivo)
+	var falta := ""
+	var dias := -1
+	if passo.goal == "tecnicas":
+		falta = str(sim.data.get_item("tech", ResearchSystem.current_target(sim)).get("name", ""))
+		dias = ResearchSystem.eta_days(sim)
+	elif not sim.state.training.is_empty():
+		falta = "treino de %s" % sim.state.training.name
+		dias = ModelSystem.eta_days(sim)
+	else:
+		for m in sim.state.models:
+			if int(m.get("stage_days_left", 0)) > 0:
+				falta = "avaliação de %s" % m.name
+				dias = int(m.stage_days_left)
+	if falta != "":
+		linhas.append("Agora: %s, %s." % [falta, ("%d dia" if dias == 1 else "%d dias") % dias if dias >= 0 else "parado"])
+	return "\n".join(linhas)
+
+
 static func texto(sim: Simulation, passo: Dictionary) -> String:
 	var nomes := _tecnicas(sim).map(func(id): return str(sim.data.get_item("tech", id).name))
 	return str(passo.text).replace("{tecnicas}", " e ".join(nomes))

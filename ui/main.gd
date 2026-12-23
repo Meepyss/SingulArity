@@ -111,7 +111,9 @@ func _ready() -> void:
 		_retomar_obra = false  # o jogador mexeu na pausa durante a obra: vale a escolha dele
 		_refresh_top()
 		_tutorial.conferir())
-	EventBus.speed_changed.connect(func(_s): _refresh_top())
+	EventBus.speed_changed.connect(func(_s):
+		_refresh_top()
+		_tutorial.conferir())
 	EventBus.game_started.connect(_on_game_started)
 	EventBus.month_closed.connect(func(_r): _mark_all_dirty())
 	EventBus.sim_changed.connect(_mark_all_dirty)

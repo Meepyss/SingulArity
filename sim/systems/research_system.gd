@@ -279,7 +279,8 @@ static func _attempt(sim: Simulation, tech_id: String, cost: float) -> bool:
 		sim.notify("Pesquisa concluída: %s." % t.name, "info")
 	var level_after := area_level(sim, area)
 	if level_after > level_before:
-		sim.notify("%s chegou ao nível %d: técnicas mais profundas da área podem ser pesquisadas." % [area_name(sim, area), level_after], "success", true)
+		# Com fila andando não há o que decidir agora: avisa sem parar o relógio.
+		sim.notify("%s chegou ao nível %d: técnicas mais profundas da área podem ser pesquisadas." % [area_name(sim, area), level_after], "success", current_target(sim) == "")
 	return true
 
 

@@ -82,6 +82,46 @@ func test_passo_desfeito_volta_a_aparecer() -> void:
 	assert_eq(_passo(), "pesquisadores", "a pessoa saiu")
 
 
+## A primeira técnica pronta sobe a área de nível. Com a outra na fila, o relógio
+## não pode parar: o card manda esperar, e parado o passo 9 nunca se cumpre.
+func test_espera_da_pesquisa_nao_para_entre_as_tecnicas() -> void:
+	_comecar_lab()
+	sim.set_tutorial("esperar_pesquisa")
+	sim.clock.set_paused(false)
+	var primeira: String = sim.state.research_queue[0]
+	for i in 400:
+		if primeira in sim.state.researched:
+			break
+		sim.clock.advance_day()
+	assert_true(primeira in sim.state.researched)
+	assert_true(sim.state.area_xp.values().any(func(xp): return xp >= 50.0), "a área subiu de nível")
+	assert_false(sim.state.notifications.any(func(n): return n.pause and "chegou ao nível" in n.message))
+	assert_eq(_passo(), "esperar_pesquisa")
+
+
+func test_area_que_sobe_com_a_fila_vazia_para_o_relogio() -> void:
+	_comecar_lab()
+	while sim.state.research_queue.size() > 1:
+		sim.dequeue_research(sim.state.research_queue[-1])
+	sim.clock.set_paused(false)
+	for i in 400:
+		if sim.state.research_queue.is_empty():
+			break
+		sim.clock.advance_day()
+	assert_true(sim.state.notifications.any(func(n): return n.pause and "chegou ao nível" in n.message))
+
+
+func test_espera_parada_diz_por_que_e_quanto_falta() -> void:
+	_comecar_lab()
+	sim.set_tutorial("esperar_pesquisa")
+	sim.clock.set_paused(false)
+	var nome: String = data.get_item("tech", sim.state.research_queue[0]).name
+	assert_false("relógio" in Roteiro.andamento(sim, Roteiro.atual(sim)))
+	assert_true(nome in Roteiro.andamento(sim, Roteiro.atual(sim)))
+	sim.notify("Lab novo.", "rival", true)
+	assert_true("O relógio parou: Lab novo." in Roteiro.andamento(sim, Roteiro.atual(sim)))
+
+
 func test_fim_desliga() -> void:
 	sim.set_tutorial(Roteiro.passos(data)[-1].id)
 	Roteiro.entendi(sim)
