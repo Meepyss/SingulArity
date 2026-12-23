@@ -21,6 +21,7 @@ extends RefCounted
 ##   rende menos que uma boa planta.
 
 const TRANSFORMER := "transformador"
+const AUTO_COOLERS := 4  # por rack comprado montado; mais de um só com vizinhos quentes
 
 
 static func cfg(sim: Simulation) -> Dictionary:
@@ -399,8 +400,8 @@ static func cooler_for(sim: Simulation, gpu_id: String) -> String:
 	return "liquida" if dense and liquid else "ar"
 
 
-## Põe um rack no primeiro lugar em que ele fique frio, com até dois
-## refrigeradores novos. `add` recebe (dc, item_id, x, z, rot) e coloca de fato;
+## Põe um rack no primeiro lugar em que ele fique frio, com até
+## `AUTO_COOLERS` refrigeradores novos. `add` recebe (dc, item_id, x, z, rot) e coloca de fato;
 ## `fits` diz se a vaga serve. O plano é testado antes no próprio prédio, para
 ## uma tentativa que falha não deixar refrigerador sobrando.
 static func _auto_rack(sim: Simulation, dc: Dictionary, gpu_id: String, add: Callable, fits: Callable) -> bool:
@@ -414,11 +415,14 @@ static func _auto_rack(sim: Simulation, dc: Dictionary, gpu_id: String, add: Cal
 	for s in _slots(tier_of(sim, dc)):
 		while fits.call(dc, gpu_id, s[0], s[1], s[2]):
 			dc.items.append(_planned(gpu_id, s, "?"))
-			placed = sum.call() >= before + goal - 0.001
+			# Ele precisa ficar frio e não esquentar os outros. Só a soma não basta:
+			# vizinhos que já estavam quentes podem levar a refrigeração nova.
+			var cool := cooling(sim, dc.items)
+			placed = cool[dc.items.size() - 1] >= goal - 0.001 and sum.call() >= before + goal - 0.001
 			if placed:
 				plan.append([gpu_id, s])
 			dc.items.pop_back()
-			if placed or plan.size() >= 2:
+			if placed or plan.size() >= AUTO_COOLERS:
 				break
 			var spot := _cooler_spot(sim, dc, cooler, s, fits)
 			if spot.is_empty():

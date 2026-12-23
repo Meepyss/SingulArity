@@ -146,6 +146,16 @@ func test_comprar_montado_poe_refrigeracao() -> void:
 	assert_true(dc.out.training < dc.out.pflops, "sem rede")
 
 
+func test_comprar_montado_ao_lado_de_racks_quentes_deixa_o_novo_frio() -> void:
+	for x in range(0, 7):
+		if x > 0:
+			_put("k1", x, 0)
+		if x != 3:
+			_put("k1", x, 2, 2)
+	assert_eq(sim.buy_gpus("k1", 1), "")
+	assert_almost_eq(RackSystem.racks(sim, dc).back().cool, 1.0, 0.001, "os vizinhos quentes não podem ficar com a refrigeração dele")
+
+
 func test_comprar_montado_e_tudo_ou_nada() -> void:
 	var antes := JSON.stringify([dc.items, sim.state.owned_gpus, sim.state.month_acc, sim.state.next_id])
 	assert_ne(sim.buy_gpus("k1", 90), "")
