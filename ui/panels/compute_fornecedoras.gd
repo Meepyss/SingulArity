@@ -105,7 +105,7 @@ func _detalhe(card: Control, def: Dictionary) -> void:
 		h.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.add_child(h)
 	var parceiro := SupplierSystem.has_perk(sim, id)
-	card.add_child(UIKit.wrap("%s: %s" % ["Benefício ativo" if parceiro else "Como parceiro", def.perk.text], 14, UIKit.GOOD if parceiro else UIKit.MUTED))
+	card.add_child(UIKit.wrap("%s: %s" % ["Benefício ativo" if parceiro else "Ao virar parceiro", def.perk.text], 14, UIKit.GOOD if parceiro else UIKit.MUTED))
 	if SupplierSystem.deal(sim, id) > 0.0:
 		card.add_child(UIKit.label("Negociado: -%d%% no próximo contrato com prazo" % int(roundf(SupplierSystem.deal(sim, id) * 100)), 14, UIKit.GOOD))
 

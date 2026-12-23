@@ -27,7 +27,7 @@ func _gpu() -> bool:
 
 
 func montar(pilha: Control) -> void:
-	var partes: Array = painel.gaveta(pilha, "Mais compute" if _gpu() else "Dados")
+	var partes: Array = painel.gaveta(pilha, "Mais GPUs" if _gpu() else "Dados")
 	partes[1].add_child(painel.aluguel_ou_compra() if _gpu() else painel.servico_de_dados())
 	var ofertas := _ofertas()
 	if ofertas.is_empty():
@@ -115,7 +115,7 @@ func _pedido(onde: Control, o: Dictionary) -> void:
 	var qtd := SpinBox.new()
 	var cota := SupplierSystem.quota_left(sim, sid) if _gpu() else -1
 	if cota >= 0:
-		linha.add_child(UIKit.label("cota: mais %d" % cota, 13, UIKit.WARN if cota == 0 else UIKit.MUTED))
+		linha.add_child(UIKit.label("cota: restam %d" % cota, 13, UIKit.WARN if cota == 0 else UIKit.MUTED))
 	qtd.step = PASSO.get(kind, 1)
 	qtd.min_value = qtd.step
 	qtd.max_value = (maxi(cota, 1) if cota >= 0 else 500) if _gpu() else 100000
@@ -137,7 +137,7 @@ func _pedido(onde: Control, o: Dictionary) -> void:
 	if _plano != SupplierSystem.SPOT:
 		var ex := CheckBox.new()
 		ex.text = "Exclusivo (-%d%%)" % int(roundf(float(SupplierSystem.cfg(sim).exclusive_discount) * 100))
-		ex.tooltip_text = "Fecha este serviço para as outras fornecedoras até o fim do contrato, e elas esfriam com o lab."
+		ex.tooltip_text = "Fecha este serviço para as outras fornecedoras até o fim do contrato, e a relação com elas piora."
 		ex.button_pressed = _exclusivo
 		ex.toggled.connect(func(on: bool):
 			_exclusivo = on
@@ -195,7 +195,7 @@ func _conta(onde: Control, o: Dictionary, n: int) -> void:
 	match kind:
 		SupplierSystem.STORAGE:
 			var fora := SupplierSystem.storage_overflow(sim)
-			onde.add_child(ListaEscolha.par("Excedente", "%s para %s bi" % [UIKit.num(fora, 0), UIKit.num(maxf(0.0, fora - n), 0)]))
+			onde.add_child(ListaEscolha.par("Dados sem contrato", "de %s para %s bi" % [UIKit.num(fora, 0), UIKit.num(maxf(0.0, fora - n), 0)] if fora >= 1.0 else "nenhum"))
 		SupplierSystem.PROCESSING:
 			var resta := SupplierSystem.processable(sim, o.def.id)
 			onde.add_child(ListaEscolha.par("Pode melhorar", "%s bi" % UIKit.num(resta, 0)))
@@ -203,7 +203,7 @@ func _conta(onde: Control, o: Dictionary, n: int) -> void:
 				UIKit.TEXT if resta > 0.0 else UIKit.WARN))
 	if _plano != SupplierSystem.SPOT:
 		onde.add_child(ListaEscolha.par("Total até %s" % UIKit.date_br(q.until), UIKit.money_short(q.total)))
-		onde.add_child(ListaEscolha.par("Multa se sair no começo", UIKit.money_short(q.fee), UIKit.WARN))
+		onde.add_child(ListaEscolha.par("Multa para sair antes", "até %s" % UIKit.money_short(q.fee), UIKit.BAD))
 		if int(q.credit) > 0:
 			onde.add_child(ListaEscolha.par("Créditos na assinatura", UIKit.money_short(q.credit), UIKit.GOOD))
 	onde.add_child(ListaEscolha.par("Por mês", UIKit.money(q.month), UIKit.TEXT, true))

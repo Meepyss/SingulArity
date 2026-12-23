@@ -453,7 +453,7 @@ static func release(sim: Simulation, row_id: String, qty: int = 0, accept_fee: b
 	if fee > 0:
 		_charge(sim, fee)
 		change_relation(sim, id, -float(cfg(sim).break_loss) * share, "Contrato quebrado")
-		sim.notify("Contrato com a %s encerrado antes do prazo. Multa de %s." % [get_def(sim, id).name, FinanceSystem.format_money(fee)], "warning")
+		sim.notify("Contrato com a %s encerrado antes do prazo. Multa de %s." % [get_def(sim, id).name, FinanceSystem.format_money(fee)], "error")
 	return ""
 
 

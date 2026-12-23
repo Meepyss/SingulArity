@@ -75,7 +75,7 @@ func _energia() -> Control:
 	card.add_child(ListaEscolha.par("Preço de hoje", "%s por MWh" % UIKit.money(int(InfraSystem.energy_price(sim)))))
 	var ate := str(sim.state.energy.get("until", ""))
 	if ate != "":
-		card.add_child(ListaEscolha.par("Preso até", UIKit.date_br(ate)))
+		card.add_child(ListaEscolha.par("Contrato até", UIKit.date_br(ate)))
 	for e in sim.data.get_all("energy_contract"):
 		var eid: String = e.id
 		var atual := eid == str(sim.state.energy.get("contract_id", "spot"))

@@ -183,7 +183,7 @@ func aluguel_ou_compra() -> Control:
 
 
 func servico_de_dados() -> Control:
-	return escolha([[SupplierSystem.STORAGE, "Guardar"], [SupplierSystem.PROCESSING, "Tratar"]], _dados.kind, func(id):
+	return escolha([[SupplierSystem.STORAGE, "Armazenamento"], [SupplierSystem.PROCESSING, "Processamento"]], _dados.kind, func(id):
 		_dados = _guardar if id == SupplierSystem.STORAGE else _tratar
 		trocar_sub("dados"))
 
@@ -221,9 +221,9 @@ func _resumo_dos_dados() -> Control:
 func _aviso_dos_dados() -> String:
 	for c in sim.state.supply_contracts:
 		if c.service == SupplierSystem.PROCESSING and SupplierSystem.processable(sim, c.supplier_id) <= 0.0:
-			return "Tratamento da %s sem uso" % SupplierSystem.get_def(sim, c.supplier_id).name
+			return "Processamento da %s sem uso" % SupplierSystem.get_def(sim, c.supplier_id).name
 	var fora := SupplierSystem.storage_overflow(sim)
-	return "%s bi no avulso" % UIKit.num(fora, 0) if fora >= 1.0 else ""
+	return "%s bi sem contrato" % UIKit.num(fora, 0) if fora >= 1.0 else ""
 
 
 func _medida(nome: String, termo: String, valor: String, v: float, maximo: float, metas: Array) -> Control:

@@ -125,7 +125,7 @@ static func origens(sim: Simulation) -> Array:
 				chega += int(lot.qty) * float(lot.pflops_each)
 		out.append({"id": "proprio", "nome": "Datacenter próprio", "linhas": [], "unidades": racks, "pflops": InfraSystem.owned_pflops(sim),
 			"custo": float(InfraSystem.monthly_operating(sim)),
-			"detalhe": "+%s PF a caminho" % UIKit.num(chega, 0) if chega > 0.0 else ("%d GPUs compradas" % racks if racks > 0 else "sem GPUs ainda")})
+			"detalhe": "+%s PFLOPS a caminho" % UIKit.num(chega, 0) if chega > 0.0 else ("%d GPUs compradas" % racks if racks > 0 else "sem GPUs ainda")})
 	return out
 
 
@@ -144,7 +144,7 @@ func _lado_das_origens(ao_abrir: Callable, ao_alugar: Callable) -> Control:
 		var b := _cartao(o, altura, ao_abrir.bind(o.id))
 		_origens.append([b, float(o.pflops)])
 		v.add_child(b)
-	v.add_child(UIKit.principal(UIKit.button("Mais compute", ao_alugar)))
+	v.add_child(UIKit.principal(UIKit.button("Mais GPUs", ao_alugar)))
 	return v
 
 
@@ -196,7 +196,7 @@ func atualizar() -> void:
 	_mostrar_treino(p)
 	_mostrar_api(p)
 	if _texto_interno != null:
-		_texto_interno.text = "%s PF" % pf(p.internal)
+		_texto_interno.text = "%s PFLOPS" % pf(p.internal)
 	_coluna.mostrar(fatia, ComputeSystem.internal_share(_sim), p.total)
 	_corpo.queue_redraw()
 
@@ -205,7 +205,7 @@ func _mostrar_treino(p: Dictionary) -> void:
 	var job: Dictionary = _sim.state.training
 	var linhas := []
 	if absf(p.network) >= 0.5:
-		linhas.append(["Rede do datacenter", "%s%s PF" % ["+" if p.network > 0.0 else "−", pf(absf(p.network))], UIKit.GOOD if p.network > 0.0 else UIKit.WARN])
+		linhas.append(["Rede do datacenter", "%s%s PFLOPS" % ["+" if p.network > 0.0 else "−", pf(absf(p.network))], UIKit.GOOD if p.network > 0.0 else UIKit.WARN])
 	if job.is_empty():
 		var parado: bool = p.training > 0.0
 		_treino.mostrar("Treino", p.training, 0.0, ["● Nenhum modelo em treino" if parado else "Nenhum modelo em treino", UIKit.WARN if parado else UIKit.MUTED],
@@ -214,7 +214,7 @@ func _mostrar_treino(p: Dictionary) -> void:
 	var falta := ModelSystem.pflops_for_deadline(_sim)
 	var dias := ModelSystem.eta_days(_sim, p.training)
 	var minimo := int(job.get("min_days", 0)) - int(job.get("days", 0))
-	var estado := ["Pronto em %s, o prazo mínimo" % UIKit.days(dias), UIKit.TEXT]
+	var estado := ["Pronto em %s, no prazo mínimo" % UIKit.days(dias), UIKit.TEXT]
 	if ModelSystem.compute_pronto(job):
 		estado = ["✓ Compute completo. Faltam %s de prazo" % UIKit.days(maxi(minimo, 0)), UIKit.GOOD]
 	elif dias < 0:
@@ -227,8 +227,8 @@ func _mostrar_treino(p: Dictionary) -> void:
 	if is_finite(falta):
 		var sobra: float = p.training - falta
 		if falta > 0.0:
-			linhas.append(["Precisa de", "%s PF" % pf(falta), UIKit.TEXT])
-		linhas.append(["Sobra" if sobra >= 0.0 else "Falta", "%s PF" % pf(absf(sobra)), UIKit.TEXT if absf(sobra) < 0.05 else UIKit.WARN])
+			linhas.append(["Precisa de", "%s PFLOPS" % pf(falta), UIKit.TEXT])
+		linhas.append(["Sobra" if sobra >= 0.0 else "Falta", "%s PFLOPS" % pf(absf(sobra)), UIKit.TEXT if absf(sobra) < 0.05 else UIKit.WARN])
 		if previa <= 0.0 and _fatia_que_basta(falta) < fatia - 0.001 and not _sim.state.active_model().is_empty():
 			botao = "Passar a sobra para a API"
 	_treino.mostrar("Treino do %s" % job.name, p.training, ModelSystem.progress(job), estado, linhas, botao,
@@ -249,7 +249,7 @@ func _mostrar_api(p: Dictionary) -> void:
 	var linhas := []
 	var reserva := ProductSystem.reserved_tokens(_sim)
 	if reserva > 0.0:
-		linhas.append(["Produtos usam antes", "%s PF" % pf(minf(p.inference, reserva / maxf(MarketSystem.capacity_per_pflops(_sim, m), 0.001))), UIKit.TEXT])
+		linhas.append(["Reservado para produtos", "%s PFLOPS" % pf(minf(p.inference, reserva / maxf(MarketSystem.capacity_per_pflops(_sim, m), 0.001))), UIKit.TEXT])
 	var pedido := float(_sim.state.last_market.get("player_demand", 0.0))
 	var cabe := ProductSystem.api_capacity(_sim, m, p.inference)
 	var uso := pedido / cabe if cabe > 0.0 else INF
@@ -261,7 +261,7 @@ func _mostrar_api(p: Dictionary) -> void:
 	elif uso > 1.0:
 		estado = ["▲ %s dos pedidos sem resposta" % UIKit.pct(1.0 - cabe / pedido, 0), UIKit.BAD]
 	if pedido > 0.0:
-		linhas.append(["Uso da capacidade", UIKit.pct(uso, 0) if uso < 10.0 else "mais de 10 vezes", UIKit.BAD if uso > 1.0 else UIKit.TEXT])
+		linhas.append(["Uso da capacidade", UIKit.pct(uso, 0) if uso < 10.0 else "acima de 1.000%", UIKit.BAD if uso > 1.0 else UIKit.TEXT])
 		linhas.append(["Pedidos no último mês", UIKit.tokens(pedido), UIKit.TEXT])
 	_api.mostrar("API, com o %s" % m.name, p.inference, minf(uso, 1.25) / 1.25 if pedido > 0.0 else 0.0, estado, linhas, "", Callable(), [0.8], uso > 1.0 and pedido > 0.0)
 
@@ -283,11 +283,11 @@ func _modelo_da_casa() -> Control:
 	barra.max_value = float(_sim.cfg.automation.max_compute_share) * 100.0
 	barra.step = 1
 	barra.value = roundf(ComputeSystem.internal_share(_sim) * 100)
-	barra.value_changed.connect(func(v): _texto_interno.text = "%s PF" % pf(ComputeSystem.total_pflops(_sim) * v / 100.0))
+	barra.value_changed.connect(func(v): _texto_interno.text = "%s PFLOPS" % pf(ComputeSystem.total_pflops(_sim) * v / 100.0))
 	barra.drag_ended.connect(func(_mudou): UIKit.act(_sim.set_internal_share(barra.value / 100.0)))
 	card.add_child(barra)
 	var pe := UIKit.hbox(8)
-	pe.add_child(UIKit.muted("Equipes pedem %s PF" % pf(AutomationSystem.compute_need(_sim)), 13))
+	pe.add_child(UIKit.muted("Equipes pedem %s PFLOPS" % pf(AutomationSystem.compute_need(_sim)), 13))
 	pe.add_child(UIKit.spacer())
 	var reservar := Equipes.botao_reserva(_sim)
 	reservar.text = "Reservar %s" % UIKit.pct(AutomationSystem.share_needed(_sim), 0)
@@ -404,7 +404,7 @@ class Destino:
 	func mostrar(nome: String, pflops: float, feito: float, estado: Array, linhas: Array, botao: String = "", acao: Callable = Callable(), metas: Array = [], cheia: bool = false) -> void:
 		_nome.text = nome
 		_nome.tooltip_text = nome
-		_pflops.text = "%s PF" % FluxoCompute.pf(pflops)
+		_pflops.text = "%s PFLOPS" % FluxoCompute.pf(pflops)
 		_barra.value = feito
 		_barra.metas = metas
 		if cheia:

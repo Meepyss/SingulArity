@@ -54,7 +54,7 @@
 		]},
 		{"id": "Compute/contratos", "points": [
 			{"title": "Travar o preço", "text": "Um avulso vira contrato no preço de hoje com desconto. Vale a pena antes de uma crise de oferta; perde quando uma geração melhor está para sair."},
-			{"title": "Devolver", "text": "Avulso sai sem multa. Contrato com prazo cobra parte do que falta pagar e esfria a relação. O valor aparece antes de você confirmar."},
+			{"title": "Devolver", "text": "Avulso sai sem multa. Contrato com prazo cobra parte do que falta pagar e piora a relação. O valor aparece em vermelho antes de você confirmar."},
 			{"title": "Vencimento", "text": "Contrato vencido continua ativo como avulso, no preço do mês. Nada desliga, mas a conta sobe."}
 		]},
 		{"id": "Compute/fornecedoras", "points": [
@@ -63,7 +63,7 @@
 			{"title": "Tecnologia", "text": "Quem está na frente muda: data e desempenho de cada geração são diferentes em cada partida. Todo ano o armazenamento e o processamento também ficam melhores e mais baratos, cada empresa no seu ritmo."}
 		]},
 		{"id": "Compute/dados", "points": [
-			{"title": "Armazenamento", "text": "Os discos do lab guardam {cfg:suppliers.free_storage_btokens} bi de tokens de graça. O que você compra além disso é cobrado sozinho, no avulso. Um contrato cobre o volume por menos."},
+			{"title": "Armazenamento", "text": "Os discos do lab guardam {cfg:suppliers.free_storage_btokens} bi de tokens de graça. O que você compra além disso é cobrado sozinho, no preço cheio. Um contrato cobre o volume por menos."},
 			{"title": "Processamento", "text": "Todo mês, trata o volume contratado, começando pela fonte de pior qualidade. Dado barato e sujo mais tratamento pode sair melhor que licença cara, mas o risco de processo continua."},
 			{"title": "Quando encerrar", "text": "O contrato cobra o volume inteiro mesmo sem o que tratar. Olhe o que ainda pode melhorar antes de fechar por muito tempo."}
 		]},

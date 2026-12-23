@@ -1088,7 +1088,7 @@ Comparando seed com seed, a mediana do caixa final cai 2,0% e a da participaçã
 
 ![Os quatro lugares: polo industrial, serra fria, deserto solar e zona franca do litoral](docs/img/datacenter-lugares.png)
 
-Em **Compute, Datacenter próprio, Lugares e prédios** (sem prédio ainda: Mais compute, Compra), o jogador compara os lugares por foto e quatro números, compra o terreno, espera a licença e constrói. "Visitar" leva até lá, e com terreno próprio surge uma barra embaixo da data para trocar de lugar.
+Em **Compute, Datacenter próprio, Lugares e prédios** (sem prédio ainda: Mais GPUs, Compra), o jogador compara os lugares por foto e quatro números, compra o terreno, espera a licença e constrói. "Visitar" leva até lá, e com terreno próprio surge uma barra embaixo da data para trocar de lugar.
 
 ![Menu com a foto de cada lugar](docs/img/datacenter-lugares-menu.png)
 

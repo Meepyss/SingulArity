@@ -1221,9 +1221,11 @@ func _dismiss_overlay() -> void:
 		GameClock.set_paused(false)
 
 
-func _show_confirm(title: String, text: String, action: String, callback: Callable) -> void:
+func _show_confirm(title: String, text: String, action: String, callback: Callable, custo: String = "") -> void:
 	var box := _open_overlay(560, true)
 	box.add_child(UIKit.heading(title, 20))
+	if custo != "":
+		box.add_child(UIKit.nome(custo, 20, UIKit.BAD))
 	box.add_child(UIKit.wrap(text, 14, UIKit.TEXT))
 	var row := UIKit.hbox(12)
 	row.add_child(UIKit.spacer())

@@ -23,7 +23,7 @@
 			"text": "As técnicas estão prontas. Agora falta quem treine o modelo: escolha a equipe Treino e prefira a nota de Engenharia mais alta."},
 		{"id": "mesas", "order": 11, "name": "Uma mesa para cada um", "goal": "mesas", "targets": ["painel:Construir/Mobiliar por mim", "painel:Construir/Mesas", "dock:Construir"],
 			"text": "Quem não tem mesa rende menos e perde moral. Em Construir, compre uma mesa ou deixe o jogo mobiliar."},
-		{"id": "compute", "order": 12, "name": "Alugue GPUs", "goal": "compute", "targets": ["painel:Compute/Alugar", "painel:Compute/Mais compute", "dock:Compute"],
+		{"id": "compute", "order": 12, "name": "Alugue GPUs", "goal": "compute", "targets": ["painel:Compute/Alugar", "painel:Compute/Mais GPUs", "dock:Compute"],
 			"text": "GPU é o que treina e o que atende os clientes. Comece com uma ou duas unidades: o aluguel é cobrado por dia, e dá para devolver quando quiser."},
 		{"id": "treino", "order": 13, "name": "Treine o primeiro modelo", "goal": "treino", "needs": ["treinador", "compute"], "targets": ["painel:Modelos/Começar treino", "dock:Modelos"],
 			"text": "O menor tamanho já serve para começar. Confira a previsão de prazo e custo no pé da aba e comece o treino."},

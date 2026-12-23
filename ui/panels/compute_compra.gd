@@ -16,7 +16,7 @@ func _init(p_painel: GamePanel) -> void:
 
 func montar(pilha: Control) -> void:
 	var sim := painel.sim
-	var partes: Array = painel.gaveta(pilha, "Mais compute")
+	var partes: Array = painel.gaveta(pilha, "Mais GPUs")
 	partes[1].add_child(painel.aluguel_ou_compra())
 	var ofertas := ComputeSystem.available_offers(sim)
 	ofertas.reverse()  # a geração nova primeiro
@@ -85,7 +85,7 @@ func _conta(onde: Control, g: Dictionary, n: int) -> bool:
 	onde.add_child(ListaEscolha.par("Chega em", UIKit.date_br(InfraSystem.arrival_date(sim, g.id))))
 	var livre := sim.state.cash - InfraSystem.committed(sim)
 	if racks > livre:
-		onde.add_child(ListaEscolha.par("Só os racks", UIKit.money(racks), UIKit.TEXT, true))
+		onde.add_child(ListaEscolha.par("Só as GPUs", UIKit.money(racks), UIKit.TEXT, true))
 		onde.add_child(UIKit.wrap("O caixa não paga esta compra.", 14, UIKit.WARN))
 		return false
 	var orca := _orcamento(g.id, n)
@@ -102,7 +102,7 @@ func _conta(onde: Control, g: Dictionary, n: int) -> bool:
 	if aluguel > 0.0:
 		onde.add_child(ListaEscolha.par("Empata com o aluguel em", "%s meses, fora a energia" % UIKit.num(orca.custo / (aluguel * float(g.pflops) * n), 0)))
 	if orca.custo > racks:
-		onde.add_child(ListaEscolha.par("Racks", UIKit.money(racks)))
+		onde.add_child(ListaEscolha.par("GPUs", UIKit.money(racks)))
 		onde.add_child(ListaEscolha.par("Refrigeração que falta", UIKit.money(orca.custo - racks)))
 	onde.add_child(ListaEscolha.par("Paga agora", UIKit.money(orca.custo), UIKit.TEXT, true))
 	if orca.custo > livre:

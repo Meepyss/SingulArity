@@ -67,7 +67,7 @@ func _resumo(onde: Control, todos: Array) -> void:
 			if proximo == "" or c.until < proximo:
 				proximo = c.until
 	onde.add_child(HSeparator.new())
-	onde.add_child(ListaEscolha.par("Com preço travado", UIKit.pct(preso / total if total > 0.0 else 0.0, 0)))
+	onde.add_child(ListaEscolha.par("Gasto com preço travado", UIKit.pct(preso / total if total > 0.0 else 0.0, 0)))
 	if proximo != "":
 		onde.add_child(ListaEscolha.par("Próximo vencimento", UIKit.date_br(proximo)))
 	if sim.state.compute_credit > 0:
@@ -114,8 +114,8 @@ static func entrega(sim: Simulation, c: Dictionary) -> String:
 		SupplierSystem.COMPUTE:
 			return "%d x %s, %s PFLOPS" % [int(c.qty), SupplierSystem.short_gpu(sim.data.get_item("gpu", c.gpu_id)), UIKit.num(c.qty * c.pflops_each)]
 		SupplierSystem.STORAGE:
-			return "%s bi guardados" % UIKit.num(c.qty, 0)
-	return "%s bi tratados por mês" % UIKit.num(c.qty, 0)
+			return "%s bi de tokens guardados" % UIKit.num(c.qty, 0)
+	return "%s bi de tokens tratados por mês" % UIKit.num(c.qty, 0)
 
 
 func _detalhe(partes: Array, c: Dictionary) -> void:
@@ -136,7 +136,7 @@ func _detalhe(partes: Array, c: Dictionary) -> void:
 			if int(p.months) == 0:
 				continue
 			var q := SupplierSystem.quote(sim, c.supplier_id, SupplierSystem.service_of(c), str(c.get("gpu_id", "")), int(c.qty), p.id)
-			var b := UIKit.button("Fixar %d meses: %s/mês" % [int(p.months), UIKit.money(q.month)], func(): UIKit.act(sim.commit_supply(id, p.id)), p.description)
+			var b := UIKit.button("Travar por %d meses: %s/mês" % [int(p.months), UIKit.money(q.month)], func(): UIKit.act(sim.commit_supply(id, p.id)), p.description)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			card.add_child(b)
 
@@ -155,8 +155,8 @@ func _detalhe(partes: Array, c: Dictionary) -> void:
 	var quanto := func() -> int: return int(qtd.value) if qtd != null and qtd.value < qtd.max_value else 0
 	var mostrar := func(_v = 0.0):
 		var fee := SupplierSystem.break_fee(sim, c, quanto.call())
-		multa.text = "Sem multa." if fee <= 0 else "Multa de %s, e a relação esfria." % UIKit.money(fee)
-		multa.add_theme_color_override("font_color", UIKit.MUTED if fee <= 0 else UIKit.WARN)
+		multa.text = "Sem multa." if fee <= 0 else "Multa de %s, e a relação piora." % UIKit.money(fee)
+		multa.add_theme_color_override("font_color", UIKit.MUTED if fee <= 0 else UIKit.BAD)
 	if qtd != null:
 		qtd.value_changed.connect(mostrar)
 	mostrar.call()
@@ -175,6 +175,6 @@ func _devolver(c: Dictionary, qty: int) -> void:
 	if fee <= 0:
 		UIKit.act(sim.release_compute(id, qty))
 		return
-	UIKit.confirm("Quebrar o contrato?", "O contrato vale até %s. Sair agora custa %s de multa e esfria a relação com a %s." % [
-		UIKit.date_br(c.until), UIKit.money(fee), SupplierSystem.get_def(sim, c.supplier_id).name], "Pagar a multa",
-		func(): UIKit.act(sim.release_compute(id, qty, true)))
+	UIKit.confirm("Quebrar o contrato?", "O contrato vale até %s. Sair antes também piora a relação com a %s." % [
+		UIKit.date_br(c.until), SupplierSystem.get_def(sim, c.supplier_id).name], "Pagar a multa e sair",
+		func(): UIKit.act(sim.release_compute(id, qty, true)), "Multa de %s" % UIKit.money(fee))

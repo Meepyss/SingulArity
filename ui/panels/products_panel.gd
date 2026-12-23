@@ -334,7 +334,7 @@ func _enterprise_card() -> VBoxContainer:
 			cliente.tooltip_text = o.name
 			cliente.mouse_filter = MOUSE_FILTER_PASS
 			rows.append([cliente, "%d / %d" % [int(o.min_capability), int(o.min_safety)], str(sim.data.get_item("model_focus", str(o.get("focus", ""))).get("name", "—")),
-				UIKit.money_short(o.monthly_value), "%d meses" % int(o.months), UIKit.money_short(o.penalty),
+				UIKit.money_short(o.monthly_value), "%d meses" % int(o.months), UIKit.label(UIKit.money_short(o.penalty), 0, UIKit.BAD),
 				UIKit.label("%s · %s" % [UIKit.tokens(float(o.tokens_m)), UIKit.pct(after, 0)], 0, UIKit.BAD if risk else UIKit.TEXT), UIKit.date_br(o.expires), act,
 				UIKit.button("Recusar", func(): UIKit.act(sim.decline_enterprise(o.id)))])
 		box.add_child(UIKit.table(["Proposta", "Cap. / seg.", "Foco", "Por mês", "Prazo", "Multa", "Consumo · atende", "Vale até", "", ""], rows))
@@ -342,9 +342,9 @@ func _enterprise_card() -> VBoxContainer:
 		var rows := []
 		for k in s.enterprise_contracts:
 			var gap := ProductSystem.requirement_gap(sim, k)
-			rows.append([k.name, UIKit.money_short(k.monthly_value), "%d meses" % int(k.months_left),
+			rows.append([k.name, UIKit.money_short(k.monthly_value), "%d meses" % int(k.months_left), UIKit.label(UIKit.money_short(k.penalty), 0, UIKit.BAD),
 				UIKit.label("em dia" if gap == "" else "em risco: " + gap, 0, UIKit.GOOD if gap == "" else UIKit.BAD)])
-		box.add_child(UIKit.table(["Contrato ativo", "Por mês", "Faltam", "Situação"], rows))
+		box.add_child(UIKit.table(["Contrato ativo", "Por mês", "Faltam", "Multa", "Situação"], rows))
 	box.add_child(UIKit.muted("Inferência: %s por mês, %s reservados para chat e contratos (atendidos %s)." % [
 		UIKit.tokens(MarketSystem.player_capacity(sim, s.active_model())), UIKit.tokens(ProductSystem.reserved_tokens(sim)),
 		UIKit.pct(ProductSystem.served_fraction(sim), 0)], 14))

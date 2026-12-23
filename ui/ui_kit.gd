@@ -374,10 +374,11 @@ static func opcao(b: Button, escolhida: bool) -> void:
 
 
 ## Pede confirmação antes de uma ação grave ou sem volta. Só para esses casos:
-## confirmar tudo ensina a clicar sem ler. `action` nomeia a ação no botão.
-static func confirm(title: String, text: String, action: String, callback: Callable) -> void:
+## confirmar tudo ensina a clicar sem ler. `action` nomeia a ação no botão, e
+## `custo` é o que se paga por ela (multa), em vermelho e numa linha própria.
+static func confirm(title: String, text: String, action: String, callback: Callable, custo: String = "") -> void:
 	if confirmer.is_valid():
-		confirmer.call(title, text, action, callback)
+		confirmer.call(title, text, action, callback, custo)
 	else:
 		callback.call()
 
