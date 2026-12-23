@@ -7,6 +7,7 @@ var painel: GamePanel
 var _geracao := ""
 var _lugar := ""  # o prédio que recebe
 var _qtd := 1
+var _orcado := []  # [chave, orçamento] do último pedido
 
 
 func _init(p_painel: GamePanel) -> void:
@@ -79,24 +80,46 @@ func _pedido(onde: Control, g: Dictionary, predios: Array) -> void:
 func _conta(onde: Control, g: Dictionary, n: int) -> bool:
 	var sim := painel.sim
 	UIKit.clear(onde)
-	var preco := InfraSystem.unit_price(sim, g) * n
+	var racks := InfraSystem.unit_price(sim, g) * n
 	onde.add_child(ListaEscolha.par("Capacidade nova", "+%s PFLOPS" % UIKit.num(float(g.pflops) * n)))
 	onde.add_child(ListaEscolha.par("Chega em", UIKit.date_br(InfraSystem.arrival_date(sim, g.id))))
-	var usa := 0.0
+	var livre := sim.state.cash - InfraSystem.committed(sim)
+	if racks > livre:
+		onde.add_child(ListaEscolha.par("Só os racks", UIKit.money(racks), UIKit.TEXT, true))
+		onde.add_child(UIKit.wrap("O caixa não paga esta compra.", 14, UIKit.WARN))
+		return false
+	var orca := _orcamento(g.id, n)
+	if orca.erro != "":
+		onde.add_child(UIKit.wrap(orca.erro, 14, UIKit.WARN))
+		return false
+	var usa := float(orca.kw)
 	var cabe := 0.0
 	for dc in SiteSystem.buildings(sim, _lugar):
 		usa += RackSystem.used_kw(sim, dc)
 		cabe += RackSystem.capacity_kw(sim, dc)
-	var pede := usa + float(g.get("power_kw", 0.0)) * n
-	onde.add_child(ListaEscolha.par("Energia", "%s de %s kW" % [UIKit.num(pede, 0), UIKit.num(cabe, 0)], UIKit.WARN if pede > cabe else UIKit.TEXT))
+	onde.add_child(ListaEscolha.par("Energia", "%s de %s kW" % [UIKit.num(usa, 0), UIKit.num(cabe, 0)]))
 	var aluguel := _aluguel_por_pflops(g.id)
 	if aluguel > 0.0:
-		onde.add_child(ListaEscolha.par("Empata com o aluguel em", "%s meses, fora a energia" % UIKit.num(InfraSystem.unit_price(sim, g) / (aluguel * float(g.pflops)), 0)))
-	onde.add_child(ListaEscolha.par("Paga agora", UIKit.money(preco), UIKit.TEXT, true))
-	if preco > sim.state.cash - InfraSystem.committed(sim):
+		onde.add_child(ListaEscolha.par("Empata com o aluguel em", "%s meses, fora a energia" % UIKit.num(orca.custo / (aluguel * float(g.pflops) * n), 0)))
+	if orca.custo > racks:
+		onde.add_child(ListaEscolha.par("Racks", UIKit.money(racks)))
+		onde.add_child(ListaEscolha.par("Refrigeração que falta", UIKit.money(orca.custo - racks)))
+	onde.add_child(ListaEscolha.par("Paga agora", UIKit.money(orca.custo), UIKit.TEXT, true))
+	if orca.custo > livre:
 		onde.add_child(UIKit.wrap("O caixa não paga esta compra.", 14, UIKit.WARN))
 		return false
 	return true
+
+
+## Orçar é montar a compra de mentira, e perto do limite do maior prédio isso
+## passa de 1 s: só refaz se o pedido ou a planta mudou.
+func _orcamento(gpu_id: String, n: int) -> Dictionary:
+	var sim := painel.sim
+	var planta := sim.state.datacenters.map(func(dc): return dc.items.map(func(it): return [it.item_id, it.x, it.z, it.rot]))
+	var chave := [gpu_id, n, _lugar, sim.clock.date.year, planta]
+	if _orcado.is_empty() or _orcado[0] != chave:
+		_orcado = [chave, RackSystem.mounted_quote(sim, gpu_id, n, _lugar)]
+	return _orcado[1]
 
 
 ## O avulso mais barato desta geração, por PFLOPS. 0 = ninguém aluga.

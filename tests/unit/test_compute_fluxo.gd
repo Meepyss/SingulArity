@@ -65,3 +65,23 @@ func test_origens_somam_por_fornecedora() -> void:
 	assert_eq(lista.size(), 1)
 	assert_eq(lista[0].unidades, 5)
 	assert_almost_eq(lista[0].pflops, ComputeSystem.total_pflops(sim), 0.001)
+
+
+func test_orcamento_da_compra_e_o_que_ela_cobra() -> void:
+	assert_eq(sim.build_datacenter("sala_servidores", SiteSystem.HOME), "")
+	var dc: Dictionary = sim.state.datacenters.back()
+	var foto := func() -> String: return JSON.stringify([dc.items, sim.state.owned_gpus, sim.state.month_acc, sim.state.next_id])
+	var antes: String = foto.call()
+	var gasto := InfraSystem.committed(sim)
+	var orca := RackSystem.mounted_quote(sim, "k1", 5, SiteSystem.HOME)
+	assert_eq(orca.erro, "")
+	assert_eq(foto.call(), antes, "orçar não muda nada")
+	assert_true(orca.custo > InfraSystem.unit_price(sim, data.get_item("gpu", "k1")) * 5, "a refrigeração entra na conta")
+	assert_ne(RackSystem.mounted_quote(sim, "k1", 90, SiteSystem.HOME).erro, "", "não cabe")
+	assert_eq(foto.call(), antes)
+	sim.state.cash = gasto + orca.custo - 1
+	assert_ne(sim.buy_gpus("k1", 5, SiteSystem.HOME), "", "falta 1")
+	sim.state.cash += 1
+	assert_eq(sim.buy_gpus("k1", 5, SiteSystem.HOME), "")
+	assert_eq(InfraSystem.committed(sim) - gasto, orca.custo)
+	assert_almost_eq(RackSystem.used_kw(sim, dc), orca.kw, 0.001)
