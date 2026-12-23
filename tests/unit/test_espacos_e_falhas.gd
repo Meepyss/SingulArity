@@ -181,7 +181,7 @@ func test_cada_predio_contem_o_anterior() -> void:
 func test_campus_mostra_o_apagado_e_o_terreno() -> void:
 	var p := PlantaCampus.montar(sim)
 	assert_true(p.pecas.has("piso_apagado") and p.pecas.has("divisa_apagada") and p.pecas.has("placa_aluga"))
-	assert_true(p.grade.is_point_solid(Vector2i(5, 1)), "ninguém anda no escuro")
+	assert_false(p.caminhos.livre(Vector3(5.5, 0.01, 1.5)), "ninguém anda no escuro")
 	_terreno()
 	for id in ["espaco", "lote"]:
 		p = PlantaCampus.montar(sim)

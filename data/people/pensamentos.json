@@ -1,0 +1,21 @@
+{
+	"type": "thought",
+	"_comentario": "O que a pessoa pensa sobre cada motivo de MoodSystem.reasons. piece: símbolo do balão, feito no Blender. good e bad: frases para efeito positivo e negativo; lista vazia = o motivo nunca vai para esse lado. Trocas: {colega}, {lider}, {foco} e {desejo}.",
+	"items": [
+		{"id": "salario", "piece": "pensa_salario", "good": ["Aqui pagam melhor que lá fora.", "Este mês dá até para guardar dinheiro.", "Meu trabalho é bem pago aqui."], "bad": ["Em outro lab eu ganharia mais.", "Meu salário ficou para trás do mercado."]},
+		{"id": "ritmo", "piece": "pensa_ritmo", "good": ["Que bom sair daqui ainda de dia.", "Neste ritmo dá para pensar direito.", "Hoje ainda dá tempo de ver o sol."], "bad": ["Mais uma noite no lab... estou no limite.", "Faz tempo que não janto em casa.", "Já nem sei que dia é hoje.", "Mais um café e eu aguento."]},
+		{"id": "sem_equipe", "piece": "pensa_equipe", "good": [], "bad": ["Ninguém me disse o que fazer.", "Queria ter uma equipe."]},
+		{"id": "sem_mesa", "piece": "pensa_mesa", "good": [], "bad": ["Trabalhar em pé cansa. Cadê minha mesa?", "Nem um lugar para sentar eu tenho."]},
+		{"id": "mesa_boa", "piece": "pensa_mesa", "good": ["Esta mesa é outra vida.", "Com estas telas eu rendo muito mais."], "bad": []},
+		{"id": "conforto", "piece": "pensa_conforto", "good": ["Dá gosto de trabalhar neste escritório.", "Este lugar ficou bem agradável.", "Que escritório gostoso."], "bad": ["Este escritório é meio sem graça.", "Falta um canto para respirar por aqui."]},
+		{"id": "ruido", "piece": "pensa_ruido", "good": [], "bad": ["Não consigo me concentrar com esse barulho.", "Uma parede aqui ia bem."]},
+		{"id": "sala", "piece": "pensa_sala", "good": ["Uma sala só da equipe faz diferença.", "Aqui dentro o trabalho flui."], "bad": []},
+		{"id": "relacao", "piece": "pensa_colega", "good": ["Trabalhar com {colega} é um prazer.", "Que equipe boa a nossa."], "bad": ["Hoje não quero cruzar com {colega}.", "O clima na equipe está pesado."]},
+		{"id": "lider", "piece": "pensa_lider", "good": ["Com {lider} na liderança, sei para onde ir.", "{lider} cuida bem da equipe."], "bad": []},
+		{"id": "foco", "piece": "pensa_foco", "good": ["Gosto do foco da equipe: {foco}.", "A equipe está no rumo certo."], "bad": ["Este foco em {foco} está cansando.", "Não sei se concordo com o rumo da equipe."]},
+		{"id": "modelo_da_casa", "piece": "pensa_robo", "good": ["O modelo faz a parte chata por mim."], "bad": ["O modelo está fazendo o meu trabalho.", "Será que ainda precisam de mim aqui?"]},
+		{"id": "desejo", "piece": "pensa_desejo", "good": ["Consegui o que eu queria: {desejo}!", "Entrar neste lab valeu a pena."], "bad": ["Ainda espero por isto: {desejo}.", "Será que esqueceram do que eu pedi?"]},
+		{"id": "cultura", "piece": "pensa_cultura", "good": ["O lab pensa como eu.", "Aqui se trabalha do jeito certo."], "bad": ["O lab não valoriza o que eu faço.", "Não me encaixo no jeito deste lab."]},
+		{"id": "fundador", "piece": "pensa_lider", "good": ["Quem fundou este lab sabe inspirar."], "bad": ["Quem manda aqui parece distante."]}
+	]
+}

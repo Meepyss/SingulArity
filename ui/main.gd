@@ -178,6 +178,7 @@ func _atualizar_mundo() -> void:
 	_etiquetas.visible = _overlay == null and _painel_aberto() == "" and not campus.obra
 	campus.clicavel = _mundo_clicavel()
 	if not _etiquetas.visible or not GameState.has_game():
+		campus.pensamentos.com_texto = {}
 		Input.set_default_cursor_shape(_cursor_da_obra() if campus.obra and com_dica else (Input.CURSOR_DRAG if _arrastando else Input.CURSOR_ARROW))
 		return
 	var ocupados := _janelas.values().filter(func(j): return j.is_visible_in_tree()).map(func(j): return Rect2(j.position, j.size))
@@ -186,6 +187,7 @@ func _atualizar_mundo() -> void:
 	var e := _achar_pessoa(quem)
 	var fazendo := campus.fazendo(quem)
 	_etiquetas.nomear(("★ " if e.get("star", false) else "") + str(e.get("name", "")) + (" · " + fazendo if fazendo != "" else ""), campus.cabeca_na_tela(quem))
+	_etiquetas.pensar(campus, quem, livre)
 	var em_algo: bool = campus.apontada != "" or not campus.zona_apontada.is_empty()
 	Input.set_default_cursor_shape(Input.CURSOR_DRAG if _arrastando else (Input.CURSOR_POINTING_HAND if em_algo else Input.CURSOR_ARROW))
 

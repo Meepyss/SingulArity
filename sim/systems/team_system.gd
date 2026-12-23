@@ -326,21 +326,21 @@ static func on_launch(sim: Simulation) -> void:
 
 # --- Efeitos ----------------------------------------------------------------------
 
-## Parcela da equipe no alvo de moral, por motivo: [{text, value}].
+## Parcela da equipe no alvo de moral, por motivo: [{id, text, value}].
 static func morale_parts(sim: Simulation, p: Dictionary) -> Array:
 	var c := cfg(sim)
 	var out := []
 	if p.team != "":
 		var leader := leader_of(sim, p.team)
 		if not leader.is_empty() and leader.id != p.id:
-			out.append({"text": "Líder", "value": float(c.leader_morale_max) * float(leader.get("leadership", 0)) / 100.0})
-		out.append({"text": "Foco da equipe", "value": focus_effect(sim, p.team, "morale")})
-		out.append({"text": "Trabalho com o modelo da casa", "value": AutomationSystem.side_effect(sim, p.team, "morale")})
-		out.append({"text": "Relação com os colegas", "value": float(c.bond_morale) * bond_average(sim, p) / 100.0})
+			out.append({"id": "lider", "text": "Líder", "value": float(c.leader_morale_max) * float(leader.get("leadership", 0)) / 100.0})
+		out.append({"id": "foco", "text": "Foco da equipe", "value": focus_effect(sim, p.team, "morale")})
+		out.append({"id": "modelo_da_casa", "text": "Trabalho com o modelo da casa", "value": AutomationSystem.side_effect(sim, p.team, "morale")})
+		out.append({"id": "relacao", "text": "Relação com os colegas", "value": float(c.bond_morale) * bond_average(sim, p) / 100.0})
 	if str(p.get("wish_done", "")) != "":
-		out.append({"text": "Desejo realizado", "value": float(c.wish_morale)})
+		out.append({"id": "desejo", "text": "Desejo realizado", "value": float(c.wish_morale)})
 	elif wish_late(sim, p):
-		out.append({"text": "Desejo ignorado", "value": float(c.wish_late_morale)})
+		out.append({"id": "desejo", "text": "Desejo ignorado", "value": float(c.wish_late_morale)})
 	return out.filter(func(x): return absf(x.value) >= 0.05)
 
 

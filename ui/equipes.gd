@@ -287,6 +287,8 @@ static func perfil(caixa: VBoxContainer, sim: Simulation, e: Dictionary, candida
 	for r in destaque:
 		if absf(r.value) >= 15.0:
 			caixa.add_child(UIKit.wrap("Com %s: %s" % [r.person.name, relacao(r.value)], 13, cor_relacao(r.value)))
-	var partes := TeamSystem.morale_parts(sim, e).map(func(x): return "%s %+d" % [x.text.to_lower(), int(roundf(x.value))] if absf(x.value) >= 0.5 else "").filter(func(t): return t != "")
-	if not partes.is_empty():
-		caixa.add_child(UIKit.muted("Na moral: " + ", ".join(partes), 12))
+	for grupo in [["Na moral", ""], ["Na produção", "%"]]:
+		var partes := MoodSystem.reasons(sim, e).filter(func(x): return x.unit == grupo[1] and absf(x.value) >= 0.5) \
+			.map(func(x): return "%s %+d%s" % [x.text.to_lower(), int(roundf(x.value)), x.unit])
+		if not partes.is_empty():
+			caixa.add_child(UIKit.muted("%s: %s" % [grupo[0], ", ".join(partes)], 12))

@@ -61,6 +61,8 @@ Atualizado em 23/12/2026. As datas seguem o horário de Brasília. Ganhos e cust
 | 22/12 | O nome é "logo", não "ícone" | Um termo só no jogo | Nada relevante |
 | 22/12 | O letreiro 3D do campus mostra a logo do jogador | A marca aparece no mundo | É sempre uma placa em relevo, sem volume livre |
 | 22/12 | Modelo não tem imagem própria | O Ranking não confunde lab com modelo | Os modelos se distinguem só pelo nome |
+| 23/12 | A equipe chega ao trabalho a pé, em vez de surgir no computador | O dia tem começo e fim à vista | Em 2x e 3x a equipe se senta mais tarde, porque o relógio corre mais que as pernas |
+| 23/12 | Os pensamentos da equipe aparecem em balões, quando algo ajuda ou atrapalha | O motivo da moral se vê no campus, sem abrir aba | Mais elementos sobre a cena; há um limite de balões por vez |
 
 ### Projeto
 
