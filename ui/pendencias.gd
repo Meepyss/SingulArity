@@ -132,6 +132,8 @@ static func _respostas(sim: Simulation, out: Array) -> void:
 	var s := sim.state
 	for p in s.pending_incidents:
 		_add(out, URGENTE, "Mundo", "Incidente: %s" % sim.data.get_item("incident", p.incident_id).get("name", p.incident_id), "Escolha a resposta até o fim do mês.")
+	for p in s.stories.pending:
+		_add(out, ATENCAO, "Mundo", "História: %s" % StorySystem.def_of(sim, p.story_id).name, "Decida até %s." % UIKit.date_br(p.deadline))
 	for o in s.poach_offers:
 		_add(out, URGENTE, "Pessoas", "%s quer levar %s" % [o.rival_name, o.name], "Cubra ou libere até %s." % UIKit.date_br(o.deadline))
 	for p in s.pending_events:

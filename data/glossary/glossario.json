@@ -142,6 +142,14 @@
       "related": ["era", "holofote", "reputacao"], "tab": "Mundo"
     },
     {
+      "id": "historia", "term": "História do lab", "category": "estrategia", "aliases": ["histórias", "história", "história inesperada", "volta"],
+      "short": "Uma situação sorteada que pede uma escolha. Muitas escolhas voltam meses depois, bem ou mal.",
+      "long": "A história é sempre com alguém que existe: uma pessoa da equipe, um rival ou um modelo seu. Quem está longe do que a história pede não é sorteado, e nenhuma se repete na mesma partida. O custo é calculado em meses de custo fixo, para pesar igual num lab pequeno e num grande. A chance de acabar bem usa o valor do dia da volta, não o do dia da escolha. A moral que uma história dá ou tira some depois de {cfg:stories.memory_months} meses.",
+      "formula": "chance = base + peso × (moral, reputação, relação ou outro valor mostrado na escolha), entre 10% e 90%",
+      "gains": "Gente leal, reputação, dinheiro ou relação com um rival", "pays": "Dinheiro ou moral agora, e o risco de acabar mal depois",
+      "related": ["evento_mundo", "moral", "reputacao"], "tab": "Mundo"
+    },
+    {
       "id": "ciclo_hype", "term": "Hype e inverno", "category": "mercado", "aliases": ["ciclo de hype", "inverno da IA"],
       "short": "Períodos fixos em que a demanda de API e os valuations sobem (hype) ou caem (inverno).",
       "long": "O mundo alterna fases de entusiasmo e de desconfiança com a IA. No hype, a demanda de API sobe até 15% e os valuations até 40%: é a melhor hora para captar. No inverno, a demanda cai até 10% e os valuations até 20%: quem depende de rodada sofre. As datas estão no calendário da aba Mundo.",

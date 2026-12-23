@@ -81,6 +81,7 @@ ui/                  Interface por cima do campus, montada em código
   vagas.gd           Escolha da área que o lab procura
   dock.gd            Barra de baixo: grupos de abas, resumo de cada um e a tira em cima da janela
   main.gd            Barra do topo, janelas, pendências, log, menu, rodada seed, fim de jogo
+  historia.gd        História aberta: a cena com as escolhas e a volta meses depois
   dia_lancamento.gd  Cena do lançamento de um modelo; sons.gd toca os efeitos
   etiquetas.gd       Plaquinhas presas aos lugares do campus
   editor_logo.gd    Editor da logo do lab, na nova partida e na barra Construir
@@ -108,6 +109,7 @@ data/                Conteúdo do jogo em JSON
   techs/             Árvore de tecnologia (20 técnicas, 2017 a 2024)
   automation/        Fases de autonomia das equipes (copiloto, estagiário, equipe mista)
   founder/           Origens, habilidades, especializações e aparência do fundador
+  stories/           Histórias inesperadas: cena, escolhas e voltas
   achievements/      Conquistas: condições sobre as métricas da telemetria e o objeto que dão
   campus/            Prédios, móveis, objetos de conquista e opções de marca do lab
   compute/           Gerações de GPU, com o preço de referência
@@ -800,6 +802,44 @@ Medido com o bot, 8 seeds e 96 meses, contra a main de antes desta etapa:
 - O paper aceito na conferência não conta como paper publicado (aba Estratégia): ele não entrega a técnica aos rivais.
 
 **Save versão 6:** saves antigos entram na era da data atual, sem decisões abertas nem histórico.
+
+### Histórias inesperadas
+
+`StorySystem` (`sim/systems/story_system.gd`) sorteia situações com gente do lab, rivais e modelos que existem na partida. São 45 em `data/stories/`: 42 sorteadas e 3 que só chegam como continuação de outra. Os prazos, limites e a memória ficam em `stories` (`balance.json`), e o sorteio usa o stream `stories`.
+
+1. **Cena.** A primeira vem entre 100 e 170 dias, e as outras a cada 110 a 200 dias. Só entra no sorteio a história que tem elenco e condições cumpridas, e nenhuma se repete na partida. Não começa com o tutorial ligado nem com outra decisão aberta.
+2. **Escolha.** Duas ou três opções, com o que muda na hora e o que está em jogo depois. Sem resposta em 31 dias, vale a opção marcada na tela.
+3. **Volta.** Meses depois a escolha acaba bem ou mal, e a tela liga as duas datas. A chance usa o valor **do dia da volta** (moral da pessoa, reputação, relação com o rival...), então dá para melhorá-la até lá. Se alguém do elenco já saiu, a história termina sem consequência.
+
+O custo é calculado em meses de custo fixo, congelado no dia da cena, para pesar igual num lab pequeno e num grande. A moral que uma história dá ou tira é uma lembrança que some em 12 meses.
+
+| Escolha | Ganha | Paga |
+|---|---|---|
+| Investir na situação (dinheiro ou dias de pesquisa) | Chance de moral, reputação, talento ou caixa meses depois | O custo sai agora, e pode acabar mal |
+| Pedir ou cobrar de alguém | Resolve sem dinheiro | Moral da pessoa agora, e em 7 finais ela pode sair do lab |
+| Deixar para lá | Nada volta depois em 36 das 45 histórias | Costuma custar um pouco de moral ou de reputação, e a chance de ganhar passa |
+
+Na interface, `ui/historia.gd` mostra a cena e a volta, com o retrato de quem está nelas. Abre sozinha só com a pausa automática ligada; sem ela, a cena espera em "Precisa de você" e a volta fica no log. A aba Mundo lista as abertas, as que ainda vão voltar e as últimas quatro.
+
+**Bot:** escolhe entre as opções que cabem em 10% do caixa, por um hash da história e do estilo.
+
+Medido com o bot, 6 seeds e 156 meses, contra a main de antes:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Chegaram ao fim sem ser afastados (cauteloso / equilibrado / agressivo) | 2 / 6 / 6 | 2 / 5 / 6 |
+| Caixa final médio, cauteloso | $579 mi | $736 mi |
+| Caixa final médio, equilibrado | $17,1 bi | $16,2 bi |
+| Caixa final médio, agressivo | $40,5 bi | $39,8 bi |
+| Histórias por partida (equilibrado, 3 seeds) | - | 23 a 31 |
+| Voltas que acabaram bem (equilibrado, 3 seeds) | - | 27 de 43 |
+
+**Pontos de atenção:**
+- O afastamento do equilibrado é da seed 2. As histórias somaram 3 pontos de pressão do board nessa partida, de 100, então o que mudou foi o rumo do sorteio, não uma história pesada. Seis seeds são poucas para separar isso de um efeito pequeno.
+- Uma partida mostra pouco mais da metade das histórias. Na segunda já há repetição, e escrever mais é só acrescentar ao JSON.
+- O bot decide sem ler a história. Quem escolhe pela chance e cuida da moral deve acertar mais que ele.
+
+**Save versão 32:** saves antigos marcam a primeira história a partir do dia em que são abertos. **Telemetria:** `stories_seen` e `stories_decided`.
 
 ### Reputação com memória, limiares e imprensa
 

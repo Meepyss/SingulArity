@@ -16,6 +16,7 @@
 		{"id": "modelo_da_casa", "piece": "pensa_robo", "good": ["O modelo faz a parte chata por mim."], "bad": ["O modelo está fazendo o meu trabalho.", "Será que ainda precisam de mim aqui?"]},
 		{"id": "desejo", "piece": "pensa_desejo", "good": ["Consegui o que eu queria: {desejo}!", "Entrar neste lab valeu a pena."], "bad": ["Ainda espero por isto: {desejo}.", "Será que esqueceram do que eu pedi?"]},
 		{"id": "cultura", "piece": "pensa_cultura", "good": ["O lab pensa como eu.", "Aqui se trabalha do jeito certo."], "bad": ["O lab não valoriza o que eu faço.", "Não me encaixo no jeito deste lab."]},
+		{"id": "historia", "piece": "pensa_desejo", "good": ["Ainda sorrio quando lembro: {historia}.", "Histórias assim só acontecem aqui."], "bad": ["Ainda não engoli aquilo: {historia}.", "Tem coisa que a gente não esquece."]},
 		{"id": "fundador", "piece": "pensa_lider", "good": ["Quem fundou este lab sabe inspirar."], "bad": ["Quem manda aqui parece distante."]}
 	]
 }

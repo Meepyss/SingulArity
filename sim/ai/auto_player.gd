@@ -69,6 +69,7 @@ func act(sim: Simulation) -> void:
 	_manage_strategy(sim)
 	_manage_world(sim)
 	_manage_incidents(sim)
+	_manage_stories(sim)
 
 
 ## Especialização: a preferida do estilo; sem preferência, a primeira aberta.
@@ -99,6 +100,16 @@ func _manage_incidents(sim: Simulation) -> void:
 				continue
 			sim.respond_incident(p.key, r.id)
 			break
+
+
+## Histórias: não há escolha certa, então cada estilo cai numa diferente entre as
+## que cabem no caixa. O nome decide, para a mesma partida se repetir.
+func _manage_stories(sim: Simulation) -> void:
+	for p in sim.state.stories.pending.duplicate():
+		var options: Array = StorySystem.def_of(sim, p.story_id).choices.filter(func(c): return StorySystem.choice_blocked(sim, p, c) == "" \
+			and StorySystem.cost_of(p, c) <= sim.state.cash * float(StorySystem.cfg(sim).bot_max_cash_share))
+		if not options.is_empty():
+			sim.resolve_story(p.key, options[SeededRng.fnv1a_32(p.key + style_name) % options.size()].id)
 
 
 ## Calendário do mundo: a primeira escolha possível que caiba no orçamento

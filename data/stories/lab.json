@@ -1,0 +1,193 @@
+{
+	"type": "story",
+	"items": [
+		{
+			"id": "gato",
+			"name": "O gato do datacenter",
+			"text": "Um gato entrou no datacenter atrás do calor. A equipe já escolheu o nome: Overflow.",
+			"cast": {},
+			"conditions": [{"metric": "datacenters", "min": 1}],
+			"default_choice": "familia",
+			"choices": [
+				{"id": "adotar", "name": "Adotar Overflow", "cost_months": 0.02, "effects": {"team_morale": 4},
+				 "later": {"months": [3, 7], "chance": {"base": 0.6},
+					"good": {"text": "Overflow miou para um rack a noite inteira. Havia uma fonte prestes a queimar.", "effects": {"cash_months": 0.2}},
+					"bad": {"text": "Overflow dormiu em cima de um switch.", "effects": {"cash_months": -0.15}}}},
+				{"id": "familia", "name": "Achar uma casa para ele", "effects": {"public": 1, "team_morale": -2}}
+			]
+		},
+		{
+			"id": "cachorro",
+			"name": "O cachorro do bilionário",
+			"text": "Um bilionário oferece uma fortuna se um projeto do lab levar o nome do cachorro dele: Barão.",
+			"cast": {},
+			"default_choice": "recusar",
+			"choices": [
+				{"id": "aceitar", "name": "Aceitar o Projeto Barão", "effects": {"cash_months": 0.8, "scientific": -3},
+				 "later": {"months": [4, 9], "chance": {"axis": "public", "base": 0.35, "per_point": 0.006},
+					"good": {"text": "A piada pegou. Vendem até camiseta do Barão.", "effects": {"public": 4, "spotlight": 6}},
+					"bad": {"text": "Barão virou símbolo de lab à venda.", "effects": {"scientific": -4, "public": -2}}}},
+				{"id": "sala", "name": "Oferecer uma sala com o nome", "effects": {"cash_months": 0.2, "team_morale": -2}},
+				{"id": "recusar", "name": "Recusar com educação", "effects": {"scientific": 1, "board_pressure": 2}}
+			]
+		},
+		{
+			"id": "cinema",
+			"name": "Câmeras no corredor",
+			"text": "Uma equipe de cinema quer passar meses filmando o dia a dia do lab.",
+			"cast": {},
+			"conditions": [{"metric": "headcount", "min": 6}],
+			"default_choice": "recusar",
+			"choices": [
+				{"id": "abrir", "name": "Abrir todas as portas", "effects": {"spotlight": 4, "team_morale": -3},
+				 "later": {"months": [6, 10], "chance": {"axis": "team", "base": 0.15, "per_point": 0.008},
+					"good": {"text": "O filme estreou, e o público torceu pela equipe.", "effects": {"public": 7, "spotlight": 10}},
+					"bad": {"text": "O filme estreou. A cena mais comentada é uma briga na copa.", "effects": {"public": -5, "team_morale": -3}}}},
+				{"id": "roteiro", "name": "Aprovar cada cena", "effects": {"spotlight": 2, "public": -1}},
+				{"id": "recusar", "name": "Recusar", "effects": {"spotlight": -2}}
+			]
+		},
+		{
+			"id": "aniversario",
+			"name": "A festa do lab",
+			"text": "O lab faz aniversário, e cada equipe tem uma ideia de festa.",
+			"cast": {},
+			"from_year": 2019,
+			"conditions": [{"metric": "headcount", "min": 5}],
+			"default_choice": "bolo",
+			"choices": [
+				{"id": "cidade", "name": "Festa aberta à cidade", "cost_months": 0.15, "effects": {"public": 2, "spotlight": 3},
+				 "later": {"months": [11, 13], "chance": {"axis": "team", "base": 0.25, "per_point": 0.006},
+					"good": {"text": "Este ano pediram de novo. A festa virou tradição do bairro.", "effects": {"public": 3, "team_morale": 4}},
+					"bad": {"text": "Um ano depois, a prefeitura ainda cobra a limpeza da praça.", "effects": {"cash_months": -0.1}}}},
+				{"id": "jantar", "name": "Jantar só da equipe", "cost_months": 0.08, "effects": {"team_morale": 5}},
+				{"id": "bolo", "name": "Um bolo e volta ao trabalho", "effects": {"research_days": 2, "team_morale": -2}}
+			]
+		},
+		{
+			"id": "porao",
+			"name": "Os cadernos do porão",
+			"text": "{a} achou, no porão de uma editora falida, dez mil cadernos manuscritos.",
+			"cast": {"a": "data", "r": "rival"},
+			"default_choice": "deixar",
+			"choices": [
+				{"id": "comprar", "name": "Comprar e digitalizar", "cost_months": 0.2, "effects": {},
+				 "later": {"months": [4, 8], "chance": {"axis": "skill", "role": "a", "base": 0.25, "per_point": 0.006},
+					"good": {"text": "Os cadernos mostram um jeito de raciocinar que a web não tem.", "effects": {"research_days": 26, "people": {"a": {"morale": 6}}}},
+					"bad": {"text": "Metade era lista de compras.", "effects": {"people": {"a": {"morale": -5}}}}}},
+				{"id": "amostra", "name": "Pedir uma amostra", "cost_months": 0.04, "effects": {},
+				 "later": {"months": [2, 4], "chance": {"base": 0.5},
+					"good": {"text": "A amostra já rendeu um bom artigo.", "effects": {"scientific": 4}},
+					"bad": {"text": "Enquanto isso, {r} comprou tudo.", "effects": {"people": {"a": {"morale": -5}}}}}},
+				{"id": "deixar", "name": "Deixar para lá", "effects": {"people": {"a": {"morale": -4}}}}
+			]
+		},
+		{
+			"id": "zero_a_mais",
+			"name": "Um zero a mais",
+			"text": "{a} digitou um zero a mais num experimento. O resultado melhorou, e ninguém entende por quê.",
+			"cast": {"a": "engineering"},
+			"default_choice": "corrigir",
+			"choices": [
+				{"id": "investigar", "name": "Investigar o acaso", "effects": {"research_days": -8},
+				 "later": {"months": [2, 5], "chance": {"axis": "skill", "role": "a", "base": 0.2, "per_point": 0.006},
+					"good": {"text": "Dentro do erro havia uma técnica nova.", "effects": {"research_days": 28, "scientific": 3}},
+					"bad": {"text": "Era só sorte da semente.", "effects": {"people": {"a": {"morale": -3}}}}}},
+				{"id": "deixar", "name": "Deixar o zero lá", "effects": {"research_days": 5, "culture": -4},
+				 "later": {"months": [4, 8], "chance": {"base": 0.5},
+					"good": {"text": "O zero segue lá, com um bilhete: não mexa.", "effects": {"team_morale": 3}},
+					"bad": {"text": "O zero cobrou a conta no pior dia.", "effects": {"cash_months": -0.25, "research_days": -5}}}},
+				{"id": "corrigir", "name": "Corrigir e seguir", "effects": {"culture": 2}}
+			]
+		},
+		{
+			"id": "invasor",
+			"name": "O currículo do invasor",
+			"text": "Alguém invadiu seu servidor de testes, não levou nada e deixou um currículo.",
+			"cast": {"m": "model"},
+			"default_choice": "policia",
+			"choices": [
+				{"id": "conversar", "name": "Marcar uma entrevista", "effects": {"culture": -3},
+				 "later": {"months": [1, 3], "chance": {"base": 0.55},
+					"good": {"text": "A pessoa fechou onze brechas de {m} em uma tarde e quer ficar.", "effects": {"safety": 4, "candidate": "good"}},
+					"bad": {"text": "A entrevista era distração. Desta vez levaram dados.", "effects": {"government": -5, "public": -3}}}},
+				{"id": "auditoria", "name": "Pagar uma auditoria", "cost_months": 0.2, "effects": {"safety": 3}},
+				{"id": "policia", "name": "Chamar a polícia", "effects": {"government": 2, "public": -2}}
+			]
+		},
+		{
+			"id": "vizinhos",
+			"name": "O calor da rua",
+			"text": "A vizinhança diz que o seu datacenter esquentou a rua e encareceu a luz.",
+			"cast": {},
+			"conditions": [{"metric": "datacenters", "min": 1}],
+			"default_choice": "laudos",
+			"choices": [
+				{"id": "visita", "name": "Abrir as portas para eles", "cost_months": 0.04, "effects": {"public": 1},
+				 "later": {"months": [2, 5], "chance": {"axis": "public", "base": 0.35, "per_point": 0.006},
+					"good": {"text": "As visitas viraram rotina, e a queixa sumiu.", "effects": {"public": 4, "government": 2}},
+					"bad": {"text": "A visita virou protesto.", "effects": {"public": -5}}}},
+				{"id": "praca", "name": "Pagar uma praça nova", "cost_months": 0.25, "effects": {"public": 4}},
+				{"id": "laudos", "name": "Só mostrar os laudos", "effects": {"public": -1},
+				 "later": {"months": [3, 6], "chance": {"axis": "government", "base": 0.3, "per_point": 0.006},
+					"good": {"text": "Os laudos encerraram o caso.", "effects": {"government": 3}},
+					"bad": {"text": "Um laudo independente disse outra coisa.", "effects": {"public": -5, "government": -3}}}}
+			]
+		},
+		{
+			"id": "museu",
+			"name": "Peça de museu",
+			"text": "Um museu quer expor o computador do seu primeiro modelo.",
+			"cast": {},
+			"from_year": 2020,
+			"conditions": [{"metric": "models_launched", "min": 3}],
+			"default_choice": "recepcao",
+			"choices": [
+				{"id": "doar", "name": "Doar ao museu", "cost_months": 0.03, "effects": {"public": 2},
+				 "later": {"months": [5, 9], "chance": {"base": 0.65},
+					"good": {"text": "Há fila no museu, e as crianças tiram foto com ele.", "effects": {"public": 3, "spotlight": 5}},
+					"bad": {"text": "Alguém ligou a máquina. Ainda havia dados lá.", "effects": {"government": -4, "public": -2}}}},
+				{"id": "leilao", "name": "Vender em leilão", "effects": {"cash_months": 0.15, "team_morale": -3}},
+				{"id": "recepcao", "name": "Guardar na recepção", "effects": {"team_morale": 3, "public": -1}}
+			]
+		},
+		{
+			"id": "patente",
+			"name": "A patente esquecida",
+			"text": "Uma empresa sem nenhum produto diz ser dona de uma técnica que você usa.",
+			"cast": {},
+			"conditions": [{"metric": "techs_researched", "min": 4}],
+			"default_choice": "justica",
+			"choices": [
+				{"id": "justica", "name": "Ir à Justiça", "cost_months": 0.12, "effects": {},
+				 "later": {"months": [6, 12], "chance": {"axis": "government", "base": 0.35, "per_point": 0.005},
+					"good": {"text": "O tribunal anulou a patente. O setor inteiro agradece.", "effects": {"scientific": 4, "public": 4}},
+					"bad": {"text": "O tribunal deu razão a eles.", "effects": {"cash_months": -0.7}}}},
+				{"id": "imprensa", "name": "Contar tudo à imprensa", "effects": {"spotlight": 4},
+				 "later": {"months": [3, 6], "chance": {"axis": "public", "base": 0.3, "per_point": 0.006},
+					"good": {"text": "A pressão funcionou, e a empresa desistiu.", "effects": {"public": 4}},
+					"bad": {"text": "A empresa dobrou o pedido, e pagar saiu mais caro.", "effects": {"cash_months": -0.5}}}},
+				{"id": "pagar", "name": "Pagar e encerrar", "cost_months": 0.3, "effects": {"board_pressure": -2}}
+			]
+		},
+		{
+			"id": "sem_internet",
+			"name": "O dia sem internet",
+			"text": "Uma escavadeira cortou o cabo da rua. O lab ficou sem internet até amanhã.",
+			"cast": {},
+			"conditions": [{"metric": "headcount", "min": 3}],
+			"default_choice": "casa",
+			"choices": [
+				{"id": "quadro", "name": "Passar o dia no quadro-branco", "effects": {"research_days": -2, "team_morale": 3},
+				 "later": {"months": [1, 3], "chance": {"axis": "team", "base": 0.2, "per_point": 0.006},
+					"good": {"text": "Uma ideia daquele dia continua no quadro, e funcionando.", "effects": {"research_days": 15}},
+					"bad": {"text": "Alguém apagou o quadro.", "effects": {"team_morale": -2}}}},
+				{"id": "satelite", "name": "Alugar uma antena", "cost_months": 0.08, "effects": {},
+				 "later": {"months": [3, 8], "chance": {"base": 0.6},
+					"good": {"text": "O cabo caiu de novo. Desta vez, ninguém percebeu.", "effects": {"research_days": 5, "team_morale": 2}},
+					"bad": {"text": "A antena virou poleiro de pombos.", "effects": {"cash_months": -0.03}}}},
+				{"id": "casa", "name": "Mandar todo mundo para casa", "effects": {"research_days": -4, "team_morale": 4}}
+			]
+		}
+	]
+}

@@ -57,6 +57,10 @@ func limpar() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	# O mesmo aviso, de volta depois de segurado, termina com a altura mínima de
+	# antes: o sinal não dispara e ele ficaria com a altura do texto sem largura.
+	if size.y > get_combined_minimum_size().y:
+		reset_size()
 	_resta -= delta
 	if _resta <= 0.0 or (not _fila.is_empty() and _resta <= DURACAO - DURACAO_COM_FILA):
 		_proxima()

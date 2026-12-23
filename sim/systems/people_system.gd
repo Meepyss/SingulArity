@@ -38,7 +38,9 @@ static func jobs_open(sim: Simulation) -> bool:
 
 static func refresh_candidates(sim: Simulation) -> void:
 	var s := sim.state
-	s.candidates.clear()
+	# Quem chegou por uma história fica o prazo dele, senão some na virada do mês.
+	var hoje := sim.clock.date.to_iso()
+	s.candidates.assign(s.candidates.filter(func(c): return str(c.get("stays_until", "")) >= hoje))
 	if s.jobs.is_empty():
 		return
 	for i in int(cfg(sim).candidate_pool_size):
@@ -224,6 +226,7 @@ static func morale_parts(sim: Simulation, e: Dictionary) -> Array:
 	]
 	out.append_array(CampusSystem.morale_parts(sim, e))
 	out.append_array(TeamSystem.morale_parts(sim, e))
+	out.append_array(StorySystem.morale_parts(sim, e))
 	out.append({"id": "fundador", "text": "Fundador", "value": FounderSystem.bonus(sim, "morale")})
 	return out.filter(func(x): return x.value != 0.0)
 
