@@ -9,18 +9,13 @@ var sim: Simulation
 func before_each() -> void:
 	data = DataRegistry.new()
 	data.load_dir("res://data")
-	# Instalação e obra na hora: aqui interessa a planta (o prazo é do test_obra_e_falhas).
-	for def in data.get_all("dc_item"):
-		def.install_days = 0
 	sim = Simulation.create_new(data, 4)
 	sim.state.cash = 50000000
 
 
 func _ready_room() -> Dictionary:
 	assert_eq(sim.build_datacenter("sala_servidores"), "")
-	var dc: Dictionary = sim.state.datacenters.back()
-	dc.ready = sim.clock.date.to_iso()
-	return dc
+	return sim.state.datacenters.back()
 
 
 ## Faz chegar hoje o que está encomendado.
@@ -42,17 +37,15 @@ func test_comeca_no_mercado_livre() -> void:
 	assert_true(InfraSystem.energy_price(sim) > 0.0)
 
 
-func test_obra_leva_meses_e_e_investimento() -> void:
+func test_obra_abre_na_hora_e_e_investimento() -> void:
 	var cash := sim.state.cash
 	assert_eq(sim.build_datacenter("sala_servidores"), "")
-	assert_eq(InfraSystem.power_capacity(sim), 0.0, "em obra não dá energia")
+	assert_eq(InfraSystem.power_capacity(sim), 500.0)
 	sim.advance_months(1)
 	var row: Dictionary = sim.state.statements.back()
 	assert_eq(int(row.capex), 300000)
 	assert_false(row.total_costs >= 300000 and int(row.net_income) < -300000, "obra não entra como custo na DRE")
 	assert_true(sim.state.cash < cash)
-	sim.advance_months(2)
-	assert_true(InfraSystem.power_capacity(sim) > 0.0, "pronto depois da obra")
 
 
 func test_tier_travado_por_ano() -> void:

@@ -9,7 +9,7 @@ func before_each() -> void:
 	data = DataRegistry.new()
 	data.load_dir("res://data")
 	sim = Simulation.create_new(data, 7)
-	SpaceSystem.open_all(sim)  # o aluguel por espaços está no test_obra_e_falhas
+	SpaceSystem.open_all(sim)  # o aluguel por espaços está no test_espacos_e_falhas
 	sim.open_jobs()
 	sim.accept_funding("fundo_vc")
 

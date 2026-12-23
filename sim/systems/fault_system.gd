@@ -34,7 +34,7 @@ static func ensure_state(sim: Simulation) -> void:
 	for dc in sim.state.datacenters:
 		dc.merge({"blackout": {}})
 		for it in dc.items:
-			it.merge({"down": "", "setup": ""})
+			it.merge({"down": ""})
 
 
 # --- Plano de manutenção ----------------------------------------------------------
@@ -63,15 +63,6 @@ static func is_down(it: Dictionary) -> bool:
 	return str(it.get("down", "")) != ""
 
 
-## Peça de infraestrutura comprada que ainda está sendo instalada.
-static func in_setup(it: Dictionary) -> bool:
-	return str(it.get("setup", "")) != ""
-
-
-static func is_off(it: Dictionary) -> bool:
-	return is_down(it) or in_setup(it)
-
-
 static func broken(dc: Dictionary) -> Array:
 	return dc.items.filter(is_down)
 
@@ -98,10 +89,10 @@ static func supply_kw(sim: Simulation, dc: Dictionary) -> float:
 	if not in_blackout(dc):
 		# Save antigo convertido pode usar mais do que o prédio tem: não desliga ninguém.
 		var total := maxf(RackSystem.capacity_kw(sim, dc), RackSystem.used_kw(sim, dc))
-		for it in dc.items.filter(is_off):
+		for it in dc.items.filter(is_down):
 			total -= base * float(RackSystem.def_of(sim, it.item_id).get("power_share", 0.0))
 		return total
-	var day := WorksSystem._days(dc.blackout.since, sim.clock.date.to_iso())
+	var day := sim.clock.date.to_days() - SimDate.from_iso(dc.blackout.since).to_days()
 	return backup_kw(sim, dc, day)
 
 
@@ -110,7 +101,7 @@ static func backup_kw(sim: Simulation, dc: Dictionary, day: int) -> float:
 	var share := 0.0
 	for it in dc.items:
 		var def := RackSystem.def_of(sim, it.item_id)
-		if not is_off(it) and (not def.has("backup_days") or day < int(def.backup_days)):
+		if not is_down(it) and (not def.has("backup_days") or day < int(def.backup_days)):
 			share += float(def.get("backup_share", 0.0))
 	return float(RackSystem.tier_of(sim, dc).power_kw) * minf(1.0, share)
 
@@ -152,11 +143,6 @@ static func tick_day(sim: Simulation) -> bool:
 			if is_down(it) and today >= str(it.down):
 				it.down = ""
 				changed = true
-		for it in dc.items:
-			if in_setup(it) and today >= str(it.setup):
-				it.setup = ""
-				changed = true
-				sim.notify("%s em funcionamento: %s." % [RackSystem.def_of(sim, it.item_id).name, dc.name], "success")
 		if in_blackout(dc):
 			changed = true  # a bateria acaba no meio da queda
 			if today >= str(dc.blackout.until):
@@ -167,7 +153,7 @@ static func tick_day(sim: Simulation) -> bool:
 
 static func tick_month(sim: Simulation) -> void:
 	var rng := sim.rng.stream("faults")
-	for dc in RackSystem.ready_dcs(sim):
+	for dc in sim.state.datacenters:
 		_wear(sim, dc, rng)
 		_grid(sim, dc, rng)
 	RackSystem.refresh(sim)
@@ -183,7 +169,7 @@ static func _wear(sim: Simulation, dc: Dictionary, rng: RandomNumberGenerator) -
 	var new := []
 	var leaked := 0
 	for it in dc.items:
-		if is_off(it) or (it.lot != "" and not RackSystem.has_arrived(sim, RackSystem.lot_of(sim, it))):
+		if is_down(it) or (it.lot != "" and not RackSystem.has_arrived(sim, RackSystem.lot_of(sim, it))):
 			continue
 		if rng.randf() < failure_chance(sim, it):
 			_break(sim, it)

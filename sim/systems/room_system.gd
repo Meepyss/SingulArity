@@ -2,8 +2,7 @@ class_name RoomSystem
 extends RefCounted
 ## A planta do escritório: salas, ruído e alcance dos móveis.
 ##
-## Salas em `state.campus.rooms`: [{id, kind, x, z, w, d, door, paid, bought,
-## started, ready, announced, rushed}].
+## Salas em `state.campus.rooms`: [{id, kind, x, z, w, d, door, paid, bought}].
 ## `x, z, w, d` são as células de dentro. As paredes ficam na linha entre duas
 ## células, então não gastam chão, e salas vizinhas dividem a mesma parede.
 ## `door` é a linha aberta: [x, z, eixo]. Eixo 0 separa (x-1, z) de (x, z); eixo
@@ -16,8 +15,6 @@ extends RefCounted
 ##   `noise_reach` metros. A parede deixa passar só `noise_wall` do barulho.
 ## - **Função:** a sala com o tamanho e os móveis que a função pede dá produção à
 ##   equipe dela, ou faz os móveis de dentro renderem mais.
-## - **Obra:** levantar ou reformar leva dias (WorksSystem). Até o fim as paredes já
-##   ocupam o lugar, mas não seguram som nem dão função, e a obra faz barulho.
 ## - **Relações:** no salão, colegas se aproximam no ritmo normal; na mesma sala
 ##   fechada, mais devagar; em ambientes diferentes, mais devagar ainda.
 ##
@@ -55,14 +52,8 @@ static func room_at(sim: Simulation, cell: Vector2i) -> String:
 	return OPEN
 
 
-## O mesmo, mas sala em obra ainda é salão: não isola nem funciona.
-static func closed_room_at(sim: Simulation, cell: Vector2i) -> String:
-	var id := room_at(sim, cell)
-	return id if id != OPEN and WorksSystem.is_done(sim, find(sim, id)) else OPEN
-
-
 static func _item_room(sim: Simulation, it: Dictionary) -> String:
-	return closed_room_at(sim, Vector2i(int(it.x), int(it.z)))
+	return room_at(sim, Vector2i(int(it.x), int(it.z)))
 
 
 static func items_in(sim: Simulation, room: Dictionary) -> Array:
@@ -250,19 +241,9 @@ static func build(sim: Simulation, kind: String, rect: Rect2i, door_step: int = 
 	var price := cost(sim, rect)
 	var r := {"id": sim.state.new_id("s"), "kind": kind, "x": rect.position.x, "z": rect.position.y, "w": rect.size.x, "d": rect.size.y,
 		"door": door_for(sim, rect, door_step), "paid": price, "bought": sim.clock.date.to_iso()}
-	_start_work(sim, r, 1.0)
 	sim.state.campus.rooms.append(r)
 	CampusSystem._spend(sim, price)
 	return ""
-
-
-static func work_days(sim: Simulation, rect: Rect2i) -> int:
-	return roundi(float(sim.cfg.works.room_days) + rect.get_area() * float(sim.cfg.works.room_days_per_cell))
-
-
-static func _start_work(sim: Simulation, r: Dictionary, share: float) -> void:
-	r.merge({"started": sim.clock.date.to_iso(), "ready": sim._plus_days(roundi(work_days(sim, rect_of(r)) * share)),
-		"announced": false, "rushed": false}, true)
 
 
 ## Derrubar devolve como móvel: tudo no dia, depois só uma parte.
@@ -287,8 +268,6 @@ static func set_kind(sim: Simulation, uid: String, kind: String) -> String:
 		return "Sala não encontrada."
 	if r.kind == kind:
 		return ""
-	if not WorksSystem.is_done(sim, r):
-		return "Espere a obra desta sala terminar."
 	if rect_of(r).get_area() < int(def.min_area):
 		return "Pequena demais: precisa de %d m²." % int(def.min_area)
 	var price := change_cost(sim, r)
@@ -297,7 +276,6 @@ static func set_kind(sim: Simulation, uid: String, kind: String) -> String:
 		return err
 	CampusSystem._spend(sim, price)
 	r.kind = kind
-	_start_work(sim, r, 0.5)  # as paredes já existem
 	return ""
 
 
@@ -354,7 +332,7 @@ static func missing(sim: Simulation, room: Dictionary) -> String:
 
 static func has_function(sim: Simulation, room: Dictionary) -> bool:
 	var def := kind_of(sim, room)
-	return (def.has("productivity") or def.has("boost")) and missing(sim, room) == "" and WorksSystem.is_done(sim, room)
+	return (def.has("productivity") or def.has("boost")) and missing(sim, room) == ""
 
 
 # --- Ruído ------------------------------------------------------------------------
@@ -375,15 +353,6 @@ static func noise_sources(sim: Simulation) -> Array:
 			value = 0.0
 		if value > 0.0:
 			out.append({"at": center(def, it), "room": _item_room(sim, it), "value": value, "team": teams.get(it.person, "")})
-	# Obra incomoda todo mundo em volta, inclusive a do bloco ao lado, do outro lado da parede.
-	var loud := float(sim.cfg.works.noise)
-	for r in rooms(sim):
-		if not WorksSystem.is_done(sim, r):
-			out.append({"at": Rect2(rect_of(r)).get_center(), "room": OPEN, "value": loud, "team": ""})
-	var o := CampusSystem.office(sim)
-	for b in SpaceSystem.blocks(sim) if SpaceSystem.is_own(o) else []:
-		if not WorksSystem.is_done(sim, b):
-			out.append({"at": Rect2(SpaceSystem.block_rect(o, int(b.block))).get_center(), "room": OPEN, "value": loud, "team": ""})
 	return out
 
 
@@ -424,7 +393,7 @@ static func noise_loss(sim: Simulation) -> float:
 # --- Efeito em cada pessoa --------------------------------------------------------
 
 static func refresh(sim: Simulation) -> void:
-	var key := hash([sim.state.campus.office, SpaceSystem.blocks(sim).map(func(b): return [b.block, WorksSystem.is_done(sim, b)]), rooms(sim).map(func(r): return WorksSystem.is_done(sim, r)), sim.state.campus.items, rooms(sim), sim.state.employees.map(func(e): return [e.id, e.team, e.has("noise")])])
+	var key := hash([sim.state.campus.office, SpaceSystem.blocks(sim), sim.state.campus.items, rooms(sim), sim.state.employees.map(func(e): return [e.id, e.team, e.has("noise")])])
 	if key == sim.layout_key:
 		return
 	sim.layout_key = key

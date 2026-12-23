@@ -10,9 +10,6 @@ var dc: Dictionary
 func before_each() -> void:
 	data = DataRegistry.new()
 	data.load_dir("res://data")
-	# Instalação e obra na hora: aqui interessa a planta (o prazo é do test_obra_e_falhas).
-	for def in data.get_all("dc_item"):
-		def.install_days = 0
 	sim = Simulation.create_new(data, 4)
 	sim.state.cash = 2000000000
 	dc = _build("sala_servidores")
@@ -20,9 +17,7 @@ func before_each() -> void:
 
 func _build(tier: String) -> Dictionary:
 	assert_eq(sim.build_datacenter(tier), "")
-	var d: Dictionary = sim.state.datacenters.back()
-	d.ready = sim.clock.date.to_iso()
-	return d
+	return sim.state.datacenters.back()
 
 
 func _put(item_id: String, x: int, z: int, rot: int = 0) -> Dictionary:
@@ -47,8 +42,8 @@ func test_rack_precisa_de_corredor() -> void:
 	assert_ne(sim.place_rack_item(dc.id, "k1", 8, 0, 0), "", "fora do prédio")
 
 
-func test_so_constroi_em_predio_pronto() -> void:
-	dc.ready = "2030-01-01"
+func test_rack_precisa_de_predio() -> void:
+	sim.state.datacenters.clear()
 	assert_ne(sim.place_rack_item(dc.id, "k1", 0, 0, 0), "")
 	assert_ne(sim.buy_gpus("k1", 1), "")
 

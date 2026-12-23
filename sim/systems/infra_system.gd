@@ -91,13 +91,9 @@ static func _update_energy(sim: Simulation, date: SimDate) -> void:
 
 # --- Datacenters ---------------------------------------------------------------------
 
-static func is_ready(sim: Simulation, dc: Dictionary) -> bool:
-	return sim.clock.date.to_iso() >= str(dc.ready)
-
-
 static func power_capacity(sim: Simulation) -> float:
 	var total := 0.0
-	for dc in RackSystem.ready_dcs(sim):
+	for dc in sim.state.datacenters:
 		total += RackSystem.capacity_kw(sim, dc)
 	return total
 
@@ -124,11 +120,10 @@ static func build(sim: Simulation, tier_id: String) -> String:
 	var cost := int(t.build_cost)
 	if cost > sim.state.cash - committed(sim):
 		return "Caixa insuficiente: a obra custa %s." % FinanceSystem.format_money(cost)
-	var ready := WorksSystem._date_after(sim, int(t.build_months))
-	sim.state.datacenters.append({"id": sim.state.new_id("dc"), "tier": t.id, "name": t.name, "started": sim.clock.date.to_iso(),
-		"ready": ready, "announced": false, "items": [], "out": {}, "blackout": {}})
+	sim.state.datacenters.append({"id": sim.state.new_id("dc"), "tier": t.id, "name": t.name,
+		"items": [], "out": {}, "blackout": {}})
 	sim.state.month_acc["capex"] = committed(sim) + cost
-	sim.notify("Obra iniciada: %s, pronto em %s." % [t.name, SimDate.from_iso(ready).to_year_month()], "info")
+	sim.notify("%s pronto: %s kW esperando racks (Construir, aba Datacenter)." % [t.name, Simulation.fmt(float(t.power_kw), 0)], "success")
 	return ""
 
 
@@ -254,7 +249,7 @@ static func maintenance_cost(sim: Simulation) -> float:
 		total += float(lot.qty) * float(lot.unit_price) / float(cfg(sim).purchase_months) * float(cfg(sim).maintenance_share)
 	total *= float(FaultSystem.plan(sim).cost_mult)
 	# Gerador e baterias: combustível e teste todo mês.
-	for dc in RackSystem.ready_dcs(sim):
+	for dc in sim.state.datacenters:
 		for it in dc.items:
 			total += float(RackSystem.def_of(sim, it.item_id).get("monthly_cost", 0.0))
 	return total
@@ -263,8 +258,7 @@ static func maintenance_cost(sim: Simulation) -> float:
 static func fixed_cost(sim: Simulation) -> float:
 	var total := 0.0
 	for dc in sim.state.datacenters:
-		if is_ready(sim, dc):
-			total += float(sim.data.get_item("datacenter", dc.tier).monthly_fixed)
+		total += float(sim.data.get_item("datacenter", dc.tier).monthly_fixed)
 	return total
 
 

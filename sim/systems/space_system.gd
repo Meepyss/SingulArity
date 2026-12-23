@@ -6,12 +6,12 @@ extends RefCounted
 ## iguais, com a recepção (as últimas linhas) na frente. `mode` diz como se
 ## consegue cada bloco:
 ## - **aluguel**: o prédio está pronto. Cada bloco custa luvas e aluguel, e abre
-##   em poucos dias. O que não foi alugado fica apagado e sem uso.
+##   na hora. O que não foi alugado fica apagado e sem uso.
 ## - **proprio**: compra-se o terreno (preço pedido ou negociado, com prazo de
-##   escritura) e cada bloco é construído, em etapas. Custa pouco por mês.
+##   escritura) e cada bloco é construído, também na hora. Custa pouco por mês.
 ##
 ## Estado, em `state.campus`:
-##   blocks: [{id, block, paid, started, ready, announced, rushed}] do endereço de hoje
+##   blocks: [{id, block, paid}] do endereço de hoje
 ##   land:   quanto custou o terreno de hoje (0 no aluguel)
 ##   plot:   {} ou {id, office, paid, started, ready, announced, blocks}: o terreno
 ##           em que o lab ainda não mora
@@ -88,22 +88,16 @@ static func block_of(sim: Simulation, block: int, on_plot: bool = false) -> Dict
 	return _find(plot(sim).get("blocks", []) if on_plot else blocks(sim), block)
 
 
-static func open_blocks(sim: Simulation) -> Array:
-	return blocks(sim).filter(func(b): return WorksSystem.is_done(sim, b))
-
-
 ## Área toda aberta? A recepção sempre está.
 static func is_open(sim: Simulation, area: Rect2i) -> bool:
-	return _touched(CampusSystem.office(sim), area).all(func(b):
-		var own := block_of(sim, b)
-		return not own.is_empty() and WorksSystem.is_done(sim, own))
+	return _touched(CampusSystem.office(sim), area).all(func(b): return not block_of(sim, b).is_empty())
 
 
 ## Células em que dá para andar: recepção e blocos abertos.
 static func open_cells(sim: Simulation) -> Dictionary:
 	var o := CampusSystem.office(sim)
 	var out := {}
-	var areas := open_blocks(sim).map(func(b): return block_rect(o, int(b.block)))
+	var areas := blocks(sim).map(func(b): return block_rect(o, int(b.block)))
 	areas.append(Rect2i(0, int(o.depth) - CampusSystem.RECEPTION_ROWS, int(o.width), CampusSystem.RECEPTION_ROWS))
 	for a in areas:
 		for x in range(a.position.x, a.end.x):
@@ -155,21 +149,19 @@ static func _connected(office: Dictionary, list: Array, block: int) -> bool:
 	return near.any(func(n): return not _find(list, n).is_empty())
 
 
-static func _new_block(sim: Simulation, office: Dictionary, block: int, paid: int, ready: String) -> Dictionary:
-	return {"id": sim.state.new_id("b"), "block": block, "paid": paid, "started": sim.clock.date.to_iso(), "ready": ready,
-		"announced": ready <= sim.clock.date.to_iso(), "rushed": not is_own(office)}
+static func _new_block(sim: Simulation, block: int, paid: int) -> Dictionary:
+	return {"id": sim.state.new_id("b"), "block": block, "paid": paid}
 
 
 ## Abre o prédio inteiro sem cobrar: partida nova ou save anterior aos blocos.
 static func open_all(sim: Simulation) -> void:
-	var o := CampusSystem.office(sim)
-	sim.state.campus["blocks"] = range(total(o)).map(func(b): return _new_block(sim, o, b, 0, sim.clock.date.to_iso()))
+	sim.state.campus["blocks"] = range(total(CampusSystem.office(sim))).map(func(b): return _new_block(sim, b, 0))
 
 
 ## Partida nova: só o primeiro espaço.
 static func open_first(sim: Simulation) -> void:
 	var o := CampusSystem.office(sim)
-	blocks(sim).append(_new_block(sim, o, total(o) - grid(o).x, 0, sim.clock.date.to_iso()))
+	blocks(sim).append(_new_block(sim, total(o) - grid(o).x, 0))
 
 
 # --- Alugar e construir -----------------------------------------------------------
@@ -180,7 +172,7 @@ static func block_error(sim: Simulation, block: int, on_plot: bool = false) -> S
 	var o := plot_office(sim) if on_plot else CampusSystem.office(sim)
 	if o.is_empty() or block < 0 or block >= total(o):
 		return "Espaço não encontrado."
-	if on_plot and not WorksSystem.is_done(sim, plot(sim)):
+	if on_plot and not has_deed(sim):
 		return "A escritura do terreno ainda não saiu."
 	var list: Array = plot(sim).blocks if on_plot else blocks(sim)
 	if not _find(list, block).is_empty():
@@ -195,9 +187,8 @@ static func add_block(sim: Simulation, block: int, on_plot: bool = false) -> Str
 	if err != "":
 		return err
 	var o := plot_office(sim) if on_plot else CampusSystem.office(sim)
-	var ready := WorksSystem._date_after(sim, int(o.block.months)) if is_own(o) else sim._plus_days(int(o.block.days))
 	CampusSystem._spend(sim, int(o.block.price))
-	(plot(sim).blocks if on_plot else blocks(sim)).append(_new_block(sim, o, block, int(o.block.price), ready))
+	(plot(sim).blocks if on_plot else blocks(sim)).append(_new_block(sim, block, int(o.block.price)))
 	return ""
 
 
@@ -288,8 +279,26 @@ static func return_block(sim: Simulation, block: int) -> String:
 
 # --- Terreno ----------------------------------------------------------------------
 
+## A escritura do terreno já saiu?
+static func has_deed(sim: Simulation) -> bool:
+	return not plot(sim).is_empty() and sim.clock.date.to_iso() >= str(plot(sim).ready)
+
+
+## Quanto do prazo da escritura já passou, de 0 a 1.
+static func deed_progress(sim: Simulation) -> float:
+	var from := SimDate.from_iso(plot(sim).started).to_days()
+	return clampf(float(sim.clock.date.to_days() - from) / maxi(1, SimDate.from_iso(plot(sim).ready).to_days() - from), 0.0, 1.0)
+
+
+static func _date_after(sim: Simulation, months: int) -> String:
+	var d := sim.clock.date.copy()
+	for i in months:
+		d = RivalSystem._add_month(d)
+	return d.to_iso()
+
+
 static func land_price(sim: Simulation, office: Dictionary, haggle: bool) -> int:
-	return roundi(int(office.land) * (1.0 - float(sim.cfg.works.haggle_discount) * float(haggle)))
+	return roundi(int(office.land) * (1.0 - float(sim.cfg.land.haggle_discount) * float(haggle)))
 
 
 static func land_error(sim: Simulation, office_id: String, haggle: bool) -> String:
@@ -310,12 +319,12 @@ static func buy_land(sim: Simulation, office_id: String, haggle: bool) -> String
 	var price := land_price(sim, sim.data.get_item("office", office_id), haggle)
 	CampusSystem._spend(sim, price)
 	sim.state.campus["plot"] = {"id": sim.state.new_id("t"), "office": office_id, "paid": price, "started": sim.clock.date.to_iso(),
-		"ready": WorksSystem._date_after(sim, int(sim.cfg.works.haggle_months if haggle else sim.cfg.works.deed_months)), "announced": false, "blocks": []}
+		"ready": _date_after(sim, int(sim.cfg.land.haggle_months if haggle else sim.cfg.land.deed_months)), "announced": false, "blocks": []}
 	return ""
 
 
 static func _resale(sim: Simulation, land: int, list: Array) -> int:
-	return int(land * float(sim.cfg.works.land_resale)) + int(_paid(list) * float(CampusSystem.cfg(sim).resale_share))
+	return int(land * float(sim.cfg.land.resale)) + int(_paid(list) * float(CampusSystem.cfg(sim).resale_share))
 
 
 static func _paid(list: Array) -> int:
@@ -327,7 +336,7 @@ static func plot_value(sim: Simulation) -> int:
 
 
 static func sell_land(sim: Simulation) -> String:
-	if plot(sim).is_empty() or not WorksSystem.is_done(sim, plot(sim)):
+	if not has_deed(sim):
 		return "O lab não tem terreno para vender."
 	CampusSystem._spend(sim, -plot_value(sim))
 	sim.state.campus.plot = {}
@@ -354,9 +363,8 @@ static func move_quote(sim: Simulation, office_id: String) -> Dictionary:
 		if plot(sim).get("office", "") != o.id:
 			out.erro = "Compre antes este terreno."
 		else:
-			var ready: Array = plot(sim).blocks.filter(func(b): return WorksSystem.is_done(sim, b))
-			open = ready.size()
-			if out.blocos.any(func(b): return _find(ready, b).is_empty()):
+			open = plot(sim).blocks.size()
+			if out.blocos.any(func(b): return block_of(sim, b, true).is_empty()):
 				out.erro = "Falta construir onde ficam os móveis de hoje."
 	else:
 		out.custo += open * int(o.block.price)
@@ -367,7 +375,7 @@ static func move_quote(sim: Simulation, office_id: String) -> Dictionary:
 	if out.erro == "" and _used_areas(sim).any(func(a): return not room.encloses(a)):
 		out.erro = "A planta de hoje não cabe lá."
 	if out.erro == "":
-		var there: Array = plot(sim).blocks if is_own(o) else out.blocos.map(func(b): return {"block": b, "ready": sim.clock.date.to_iso()})
+		var there: Array = plot(sim).blocks if is_own(o) else out.blocos.map(func(b): return {"block": b})
 		if not _all_walkable(sim, o, there):
 			out.erro = "Uma sala ficaria sem passagem lá. Mude a porta dela antes."
 	if out.erro == "":
@@ -391,7 +399,7 @@ static func move(sim: Simulation, office_id: String) -> String:
 		c.plot = {}
 	else:
 		c.land = 0
-		c.blocks = q.blocos.map(func(b): return _new_block(sim, o, b, 0, sim.clock.date.to_iso()))
+		c.blocks = q.blocos.map(func(b): return _new_block(sim, b, 0))
 	sim.notify("De mudança: %s é a nova casa do %s." % [o.name, sim.state.company_name], "success")
 	return ""
 
@@ -402,11 +410,11 @@ static func _monthly(sim: Simulation, office: Dictionary, open: int) -> int:
 	return roundi(float(int(office.monthly_cost) + open * int(office.block.monthly_cost)) * float(CampusSystem.cfg(sim).rent_mult))
 
 
-## Aluguel ou contas do endereço de hoje, mais as do terreno em obra.
+## Aluguel ou contas do endereço de hoje, mais as dos blocos já construídos no terreno.
 static func monthly_cost(sim: Simulation) -> int:
-	var cost := _monthly(sim, CampusSystem.office(sim), open_blocks(sim).size())
+	var cost := _monthly(sim, CampusSystem.office(sim), blocks(sim).size())
 	if not plot(sim).is_empty():
-		cost += plot(sim).blocks.filter(func(b): return WorksSystem.is_done(sim, b)).size() * int(plot_office(sim).block.monthly_cost)
+		cost += plot(sim).blocks.size() * int(plot_office(sim).block.monthly_cost)
 	return cost
 
 
@@ -415,17 +423,9 @@ static func invested(sim: Simulation) -> int:
 	return int(sim.state.campus.get("land", 0)) + _paid(blocks(sim)) + int(plot(sim).get("paid", 0)) + _paid(plot(sim).get("blocks", []))
 
 
-## Avisa contratos, escritura e blocos que terminam.
+## Avisa quando a escritura sai.
 static func tick_day(sim: Simulation) -> void:
 	var land := plot(sim)
-	if not land.is_empty() and not bool(land.announced) and WorksSystem.is_done(sim, land):
+	if has_deed(sim) and not bool(land.announced):
 		land.announced = true
 		sim.notify("A escritura saiu: %s é do lab. Já dá para construir (Construir, aba Prédio)." % str(plot_office(sim).name).to_lower(), "success", true)
-	var own := is_own(CampusSystem.office(sim))
-	for pair in [[blocks(sim), "Obra pronta: o bloco novo abriu." if own else "Contrato assinado: o espaço novo está aceso e liberado."],
-			[land.get("blocks", []), "Obra pronta: um bloco do terreno está de pé."]]:
-		var done: Array = pair[0].filter(func(b): return not bool(b.announced) and WorksSystem.is_done(sim, b))
-		for b in done:
-			b.announced = true
-		if not done.is_empty():
-			sim.notify(pair[1], "success")

@@ -87,7 +87,7 @@ var reputation_scars: Array = []     # [{axis, amount, source, date}] tetos abai
 var thresholds_active: Dictionary = {} # limiar -> data em que ligou
 var press: Array = []                 # [{date, kind, tone, text}] manchetes
 # Compute avançado
-var datacenters: Array = []           # [{id, tier, name, started, ready, announced, items, out, blackout, rushed}] (ver RackSystem)
+var datacenters: Array = []           # [{id, tier, name, items, out, blackout}] (ver RackSystem)
 var owned_gpus: Array = []            # [{id, gpu_id, name, qty, pflops_each, power_kw, unit_price, bought, arrives}]
 var energy: Dictionary = {}           # {contract_id, price (por MWh), until}
 var upkeep: Dictionary = {}           # {plan, breaks, outages} (ver FaultSystem)

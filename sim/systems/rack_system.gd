@@ -19,7 +19,6 @@ extends RefCounted
 ##   pior. Para inferência, a rede não importa.
 ## - Peça quebrada (`down`) e queda de energia estão no FaultSystem. Aqui, `on`
 ##   diz se o rack está ligado agora.
-## - Refrigeração, rede e energia levam `install_days` para funcionar (`setup`).
 ## - Montar por conta do jogo não põe rede nem transformador: funciona, mas
 ##   rende menos que uma boa planta.
 
@@ -56,10 +55,6 @@ static func dc_by_id(sim: Simulation, dc_id: String) -> Dictionary:
 
 static func tier_of(sim: Simulation, dc: Dictionary) -> Dictionary:
 	return sim.data.get_item("datacenter", dc.tier)
-
-
-static func ready_dcs(sim: Simulation) -> Array:
-	return sim.state.datacenters.filter(func(dc): return InfraSystem.is_ready(sim, dc))
 
 
 ## Prédio em que um item está, ou {}.
@@ -109,11 +104,9 @@ static func used_kw(sim: Simulation, dc: Dictionary) -> float:
 
 ## kW que já aparecem na conta de luz.
 static func running_kw(sim: Simulation, dc: Dictionary) -> float:
-	if not InfraSystem.is_ready(sim, dc):
-		return 0.0
 	var total := 0.0
 	for it in dc.items:
-		if it.on if it.lot != "" else not (FaultSystem.is_off(it) or FaultSystem.in_blackout(dc)):
+		if it.on if it.lot != "" else not (FaultSystem.is_down(it) or FaultSystem.in_blackout(dc)):
 			total += float(def_of(sim, it.item_id).power_kw)
 	return total
 
@@ -230,7 +223,7 @@ static func powered(sim: Simulation, dc: Dictionary, kw: float) -> Dictionary:
 	var out := {}
 	var racks_in := []
 	for it in dc.items:
-		if FaultSystem.is_off(it):
+		if FaultSystem.is_down(it):
 			continue
 		if it.lot == "":
 			kw -= float(def_of(sim, it.item_id).power_kw)
@@ -248,10 +241,10 @@ static func powered(sim: Simulation, dc: Dictionary, kw: float) -> Dictionary:
 ## `total_pflops` é lido várias vezes por dia e não pode varrer os racks.
 static func refresh(sim: Simulation) -> void:
 	for dc in sim.state.datacenters:
-		var cool := cooling(sim, dc.items, FaultSystem.is_off)
-		var linked := network(sim, dc.items, FaultSystem.is_off)
+		var cool := cooling(sim, dc.items, FaultSystem.is_down)
+		var linked := network(sim, dc.items, FaultSystem.is_down)
 		var out := {"pflops": 0.0, "training": 0.0}
-		var on := powered(sim, dc, FaultSystem.supply_kw(sim, dc)) if InfraSystem.is_ready(sim, dc) else {}
+		var on := powered(sim, dc, FaultSystem.supply_kw(sim, dc))
 		for i in dc.items.size():
 			var it: Dictionary = dc.items[i]
 			if it.lot == "":
@@ -266,17 +259,16 @@ static func refresh(sim: Simulation) -> void:
 		dc.out = out
 
 
-## Só refaz as contas no dia em que algo muda: um lote chega, uma obra termina,
-## uma peça volta do conserto ou a energia cai e volta.
+## Só refaz as contas no dia em que algo muda: um lote chega, uma
+## peça volta do conserto ou a energia cai e volta.
 static func tick_day(sim: Simulation) -> void:
 	var today := sim.clock.date.to_iso()
 	var arrived := sim.state.owned_gpus.filter(func(l): return str(l.arrives) == today)
 	for lot in arrived:
 		sim.notify("Chegaram %d racks %s: já estão ligados no datacenter." % [int(lot.qty), str(lot.name).trim_prefix("Nuvem ")] if int(lot.qty) != 1
 			else "Chegou 1 rack %s: já está ligado no datacenter." % str(lot.name).trim_prefix("Nuvem "), "success")
-	var opened := WorksSystem.tick_day(sim)
 	var changed := FaultSystem.tick_day(sim)
-	if not arrived.is_empty() or opened or changed:
+	if not arrived.is_empty() or changed:
 		refresh(sim)
 
 
@@ -291,9 +283,7 @@ static func front_of(it: Dictionary) -> Vector2i:
 ## "" quando cabe. `ignore` é o id do item que está sendo movido.
 static func placement_error(sim: Simulation, dc: Dictionary, item_id: String, x: int, z: int, rot: int, ignore: String = "") -> String:
 	if dc.is_empty():
-		return "Escolha um lugar dentro de um datacenter pronto."
-	if not InfraSystem.is_ready(sim, dc):
-		return "O prédio ainda está em obra."
+		return "Escolha um lugar dentro de um datacenter."
 	var def := def_of(sim, item_id)
 	var tier := tier_of(sim, dc)
 	var room := Rect2i(0, 0, int(tier.width), int(tier.depth))
@@ -331,8 +321,8 @@ static func block_reason(sim: Simulation, item_id: String) -> String:
 		return "Item não encontrado."
 	if int(def.unlock_year) > sim.clock.date.year:
 		return "Chega em %d." % int(def.unlock_year)
-	if ready_dcs(sim).is_empty():
-		return "Nenhum datacenter pronto."
+	if sim.state.datacenters.is_empty():
+		return "O lab ainda não tem um datacenter."
 	if int(def.price) > sim.state.cash - InfraSystem.committed(sim):
 		return "Caixa insuficiente: custa %s." % FinanceSystem.format_money(int(def.price))
 	return ""
@@ -353,14 +343,12 @@ static func _buy(sim: Simulation, dc: Dictionary, item_id: String, x: int, z: in
 	var it := _new_item(sim, item_id, x, z, rot, int(def.price))
 	if def.get("rack", false):
 		it.lot = InfraSystem.add_to_lot(sim, item_id)
-	elif int(def.get("install_days", 0)) > 0:
-		it.setup = sim._plus_days(int(def.install_days))
 	dc.items.append(it)
 
 
 static func _new_item(sim: Simulation, item_id: String, x: int, z: int, rot: int, paid: int) -> Dictionary:
 	return {"id": sim.state.new_id("r"), "item_id": item_id, "x": x, "z": z, "rot": rot, "paid": paid,
-		"bought": sim.clock.date.to_iso(), "lot": "", "on": false, "cool": 0.0, "net": false, "down": "", "setup": ""}
+		"bought": sim.clock.date.to_iso(), "lot": "", "on": false, "cool": 0.0, "net": false, "down": ""}
 
 
 ## Muda de lugar, no mesmo prédio ou em outro. É grátis.
@@ -495,14 +483,14 @@ static func _cooler_spot(sim: Simulation, dc: Dictionary, cooler: String, target
 
 ## Compra `qty` racks já montados, com a refrigeração. Ou todos, ou nenhum.
 static func buy_mounted(sim: Simulation, gpu_id: String, qty: int) -> String:
-	var ready := ready_dcs(sim)
-	if ready.is_empty():
-		return "Nenhum datacenter pronto."
+	var built := sim.state.datacenters
+	if built.is_empty():
+		return "O lab ainda não tem um datacenter."
 	var saved := _snapshot(sim)
 	var add := func(dc, id, x, z, rot): _buy(sim, dc, id, x, z, rot)
 	var fits := func(dc, id, x, z, rot): return placement_error(sim, dc, id, x, z, rot) == ""
 	for n in qty:
-		if not ready.any(func(dc): return _auto_rack(sim, dc, gpu_id, add, fits)):
+		if not built.any(func(dc): return _auto_rack(sim, dc, gpu_id, add, fits)):
 			_restore(sim, saved)
 			return "Não cabe: falta espaço ou energia para %d unidades." % qty if n == 0 or qty == 1 \
 				else "Só cabem %d: falta espaço ou energia para o resto." % n
@@ -530,8 +518,8 @@ static func _restore(sim: Simulation, saved: Dictionary) -> void:
 ## que já existe e compra a refrigeração que faltar.
 static func tidy(sim: Simulation, dc_id: String) -> String:
 	var dc := dc_by_id(sim, dc_id)
-	if dc.is_empty() or not InfraSystem.is_ready(sim, dc):
-		return "O prédio ainda não está pronto."
+	if dc.is_empty():
+		return "Datacenter não encontrado."
 	if racks(sim, dc).is_empty():
 		return "Compre racks antes: não há o que montar."
 	var saved := _snapshot(sim)
@@ -626,12 +614,10 @@ static func ensure_state(sim: Simulation) -> void:
 		if not dc.has("items"):
 			dc["items"] = []
 			dc["out"] = {}
-			if InfraSystem.is_ready(sim, dc):
-				loose = _rebuild(sim, dc, loose, true)
+			loose = _rebuild(sim, dc, loose, true)
 	while not loose.is_empty():
-		var today := sim.clock.date.to_iso()
 		var tier := sim.data.get_item("datacenter", "datacenter_pequeno")
-		var dc := {"id": sim.state.new_id("dc"), "tier": tier.id, "name": tier.name, "started": today, "ready": today, "announced": true, "items": [], "out": {}, "blackout": {}}
+		var dc := {"id": sim.state.new_id("dc"), "tier": tier.id, "name": tier.name, "items": [], "out": {}, "blackout": {}}
 		sim.state.datacenters.append(dc)
 		loose = _rebuild(sim, dc, loose, true)
 	refresh(sim)

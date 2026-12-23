@@ -453,7 +453,7 @@ func _check_salas(sim: Simulation) -> void:
 
 ## Compra e move uma peça do datacenter com o mouse, quando já há prédio pronto.
 func _check_datacenter(sim: Simulation) -> void:
-	var prontos := RackSystem.ready_dcs(sim)
+	var prontos := sim.state.datacenters
 	if prontos.is_empty():
 		return
 	var campus: Node3D = _main.campus

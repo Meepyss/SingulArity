@@ -1,28 +1,8 @@
 class_name Obras
 extends RefCounted
-## Cartões e linhas de obra, aluguel, terreno, falha e conserto. Cada função recebe a
+## Cartões e linhas de aluguel, terreno, falha e conserto. Cada função recebe a
 ## Simulation e devolve o controle pronto (ou enche a caixa recebida), para
 ## Construir e Compute mostrarem a mesma coisa.
-
-
-# --- Qualquer obra ----------------------------------------------------------------
-
-## Etapa, barra, prazo e o botão de turno extra.
-static func andamento(sim: Simulation, obra: Dictionary) -> Control:
-	var c := UIKit.vbox(4)
-	c.add_child(Glossary.label("%s · etapa %d de %d" % [WorksSystem.stage_name(sim, obra), WorksSystem.stage(sim, obra) + 1, WorksSystem.STAGES.size()],
-		"obra_etapas", 13, UIKit.TEXT))
-	c.add_child(UIKit.progress(WorksSystem.progress(sim, obra), 1.0))
-	c.add_child(UIKit.wrap("Pronto em %s" % UIKit.date_br(obra.ready), 12))
-	if bool(obra.get("rushed", false)):
-		c.add_child(UIKit.wrap("Em turno extra", 12))
-		return c
-	var id: String = obra.id
-	var b := UIKit.button("Acelerar por %s" % UIKit.money_short(WorksSystem.rush_cost(sim, obra)), func(): UIKit.act(GameState.sim.rush_work(id)),
-		"Turno extra: termina %d dias antes. Uma vez por obra." % WorksSystem.rush_days(sim, obra))
-	_travar(b, WorksSystem.rush_error(sim, obra))
-	c.add_child(b)
-	return c
 
 
 static func _travar(b: Button, motivo: String) -> void:
@@ -74,18 +54,10 @@ static func _mapa(sim: Simulation, o: Dictionary, no_terreno: bool) -> Control:
 			botao.text = "+"
 			botao.tooltip_text = "%s por %s · mais %s/mês" % ["Construir" if SpaceSystem.is_own(o) else "Alugar", UIKit.money(o.block.price), UIKit.money(o.block.monthly_cost)]
 			_travar(botao, motivo)
-		elif WorksSystem.is_done(sim, tem):
+		else:
 			botao.text = "✓"
 			botao.disabled = SpaceSystem.is_own(o)
 			botao.tooltip_text = "Aberto" if SpaceSystem.is_own(o) else "Alugado. Clique para devolver."
-		elif SpaceSystem.is_own(o):
-			botao.text = "%s%%" % roundi(100.0 * WorksSystem.progress(sim, tem))
-			botao.tooltip_text = "%s até %s. Clique para acelerar." % [WorksSystem.stage_name(sim, tem), UIKit.date_br(tem.ready)]
-			_travar(botao, WorksSystem.rush_error(sim, tem))
-		else:
-			botao.text = "…"
-			botao.disabled = true
-			botao.tooltip_text = "O contrato começa em %s" % UIKit.date_br(tem.ready)
 		g.add_child(botao)
 	c.add_child(g)
 	var hall := UIKit.label("Recepção", 12, UIKit.MUTED)
@@ -100,10 +72,6 @@ static func _tocar(bloco: int, no_terreno: bool) -> void:
 	if tem.is_empty():
 		UIKit.act(sim.add_office_block(bloco, no_terreno))
 		return
-	if not WorksSystem.is_done(sim, tem):
-		UIKit.confirm("Acelerar este bloco?", "Turno extra por %s: termina %d dias antes." % [UIKit.money(WorksSystem.rush_cost(sim, tem)), WorksSystem.rush_days(sim, tem)], "Acelerar",
-			func(): UIKit.act(GameState.sim.rush_work(tem.id)))
-		return
 	var motivo := SpaceSystem.return_error(sim, bloco)
 	if motivo != "":
 		UIKit.act(motivo)
@@ -116,19 +84,14 @@ static func _contas_do_bloco(sim: Simulation, o: Dictionary, tem: Array, c: Cont
 	var proprio := SpaceSystem.is_own(o)
 	c.add_child(UIKit.wrap("%d de %d espaços · cada um %d x %d m" % [tem.size(), SpaceSystem.total(o), int(o.block.width), int(o.block.depth)], 12, UIKit.TEXT))
 	if tem.size() < SpaceSystem.total(o):
-		c.add_child(UIKit.wrap("%s: %s, em %s, e mais %s/mês" % ["Construir um" if proprio else "Alugar mais um", UIKit.money(o.block.price),
-			_meses(int(o.block.months)) if proprio else "%d dias" % int(o.block.days), UIKit.money(o.block.monthly_cost)], 12))
-	var em_obra := tem.filter(func(b): return proprio and not WorksSystem.is_done(sim, b))
-	em_obra.sort_custom(func(a, b): return a.ready < b.ready)
-	if not em_obra.is_empty():
-		c.add_child(Glossary.label("Em obra: %d · o próximo abre em %s" % [em_obra.size(), UIKit.date_br(em_obra[0].ready)], "obra_etapas", 12, UIKit.TEXT))
+		c.add_child(UIKit.wrap("%s: %s, e mais %s/mês" % ["Construir um" if proprio else "Alugar mais um", UIKit.money(o.block.price), UIKit.money(o.block.monthly_cost)], 12))
 
 
 static func _terreno(sim: Simulation) -> Control:
 	var o := SpaceSystem.plot_office(sim)
 	var t := SpaceSystem.plot(sim)
 	var c := UIKit.card(o.name)
-	if not WorksSystem.is_done(sim, t):
+	if not SpaceSystem.has_deed(sim):
 		c.add_child(Glossary.label("Pago. A escritura sai em %s." % UIKit.date_br(t.ready), "terreno_proprio", 12, UIKit.TEXT))
 		return c.get_parent()
 	c.add_child(Glossary.label("✓ É do lab", "terreno_proprio", 12, UIKit.GOOD))
@@ -182,7 +145,7 @@ static func _a_venda(sim: Simulation, o: Dictionary) -> Control:
 	var id: String = o.id
 	for negociar in [false, true]:
 		var preco := SpaceSystem.land_price(sim, o, negociar)
-		var meses := int(sim.cfg.works.haggle_months if negociar else sim.cfg.works.deed_months)
+		var meses := int(sim.cfg.land.haggle_months if negociar else sim.cfg.land.deed_months)
 		var b := UIKit.button("%s · %s · %s" % ["Negociar" if negociar else "Pagar o pedido", UIKit.money_short(preco), _meses(meses)],
 			func(): UIKit.act(GameState.sim.buy_land(id, negociar)), "Prazo da escritura. O lab continua onde está até você mudar.")
 		_travar(b, SpaceSystem.land_error(sim, id, negociar))
@@ -200,9 +163,6 @@ static func _meses(n: int) -> String:
 static func falhas(sim: Simulation, dc: Dictionary, onde: Control) -> void:
 	if FaultSystem.in_blackout(dc):
 		onde.add_child(Glossary.label("▲ Sem energia da rede até %s" % UIKit.date_br(dc.blackout.until), "queda_energia", 12, UIKit.BAD))
-	var instalando: int = dc.items.filter(FaultSystem.in_setup).size()
-	if instalando > 0:
-		onde.add_child(UIKit.wrap("Em instalação: %d" % instalando, 12))
 	var quebradas := FaultSystem.broken(dc)
 	if quebradas.is_empty():
 		return
@@ -216,9 +176,6 @@ static func falhas(sim: Simulation, dc: Dictionary, onde: Control) -> void:
 
 ## Situação de uma peça parada; devolve false se ela está funcionando.
 static func peca_parada(sim: Simulation, dc: Dictionary, it: Dictionary, onde: Control) -> bool:
-	if FaultSystem.in_setup(it):
-		onde.add_child(Glossary.label("Em instalação até %s" % UIKit.date_br(it.setup), "obra_etapas", 13, UIKit.TEXT))
-		return true
 	if not FaultSystem.is_down(it):
 		return false
 	onde.add_child(Glossary.label("▲ Quebrada: volta em %s" % UIKit.date_br(it.down), "falhas_datacenter", 13, UIKit.WARN))

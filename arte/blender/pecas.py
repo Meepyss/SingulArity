@@ -1795,79 +1795,7 @@ def ruido_alto():
     _ondas("celula_ruim", 2)
 
 
-# --- Obra em etapas ---------------------------------------------------------------
-
-def obra_tapume():
-    """1 m de cerca de obra, com a faixa inclinada: lê "não entre" de longe."""
-    for x in (-0.46, 0.46):
-        caixa((0.07, 0.07, 0.8), (x, 0, 0.4), "metal", sem=("z-",))
-        caixa((0.24, 0.34, 0.06), (x, 0, 0.03), "equipamento", sem=("z-",))
-    for z in (0.32, 0.66):
-        caixa((1.0, 0.05, 0.2), (0, 0, z), "parede_topo", sem=("x-", "x+"))
-        for lado in (-1, 1):
-            for x in (-0.36, 0.0, 0.36):
-                pts = [(x - 0.09, -0.1), (x + 0.03, -0.1), (x + 0.09, 0.1), (x - 0.03, 0.1)]
-                malha([(px, lado * 0.028, z + pz) for px, pz in pts], [(0, 1, 2, 3) if lado < 0 else (3, 2, 1, 0)], "obra", False)
-
-
-def obra_laje():
-    """1 m² de fundação: forma de madeira, concreto e a espera de ferro no meio."""
-    caixa((0.98, 0.98, 0.1), (0, 0, 0.05), "piso_dc", sem=("z-",))
-    for i in (-1, 1):
-        caixa((1.0, 0.05, 0.14), (0, i * 0.475, 0.07), "madeira", sem=("z-", "x-", "x+"))
-    for x in (-0.14, 0.14):
-        for y in (-0.14, 0.14):
-            caixa((0.035, 0.035, 0.5), (x, y, 0.35), "vaso", sem=("z-",))
-    for z in (0.28, 0.46):
-        for i in (-0.14, 0.14):
-            caixa((0.3, 0.025, 0.025), (0, i, z), "vaso", sem=("x-", "x+"))
-
-
-def obra_portico():
-    """2 m de estrutura metálica: pilares, viga e o contraventamento em X."""
-    for x in (-0.95, 0.95):
-        for y in (-0.08, 0.08):
-            caixa((0.18, 0.03, 2.3), (x, y, 1.15), "obra", sem=("z-",))
-        caixa((0.05, 0.14, 2.3), (x, 0, 1.15), "obra", sem=("z-", "z+"))
-        caixa((0.34, 0.34, 0.05), (x, 0, 0.025), "metal", sem=("z-",))
-    for z in (1.18, 2.3):
-        for dz in (-0.07, 0.07):
-            caixa((2.0, 0.18, 0.03), (0, 0, z + dz), "obra")
-        caixa((2.0, 0.05, 0.12), (0, 0, z), "obra", sem=("z-", "z+"))
-    for s in (-1, 1):
-        tubo([((-0.86 * s, 0, 0.1), 0.022), ((0.86 * s, 0, 1.08), 0.022)], "metal", 5)
-
-
-def obra_andaime():
-    """Andaime de 2 m por 1 m, com dois pisos de tábua e a escada."""
-    for x in (-0.94, 0.94):
-        for y in (-0.38, 0.38):
-            caixa((0.05, 0.05, 2.5), (x, y, 1.25), "metal", sem=("z-",))
-        for z in (0.5, 1.4, 2.3):
-            caixa((0.04, 0.76, 0.04), (x, 0, z), "metal", sem=("y-", "y+"))
-    for z in (0.95, 1.85):
-        for y in (-0.24, 0.0, 0.24):
-            caixa((1.96, 0.21, 0.04), (0, y, z), "madeira")
-        caixa((1.88, 0.04, 0.04), (0, -0.38, z + 0.4), "obra", sem=("x-", "x+"))
-    tubo([((-0.92, 0.38, 0.1), 0.02), ((0.92, 0.38, 0.95), 0.02)], "metal", 4)
-    for x in (0.42, 0.68):
-        caixa((0.035, 0.035, 1.9), (x, -0.42, 0.95), "madeira", sem=("z-",))
-    for i in range(6):
-        caixa((0.24, 0.03, 0.03), (0.55, -0.42, 0.25 + i * 0.3), "madeira", sem=("x-", "x+"))
-
-
-def obra_material():
-    """Palete de blocos, vigas e um balde: o canteiro tem gente trabalhando."""
-    for y in (-0.3, 0, 0.3):
-        caixa((0.95, 0.12, 0.08), (-0.45, y, 0.04), "tronco", sem=("z-",))
-    for i, (n, z) in enumerate(((3, 0.2), (3, 0.42), (2, 0.64))):
-        for k in range(n):
-            caixa((0.28, 0.7, 0.2), (-0.75 + k * 0.3 + (i == 2) * 0.12, 0, z), "piso_dc" if (i + k) % 2 else "piso_dc_linha", sem=("z-",))
-    for k in range(3):
-        caixa((0.14, 1.5, 0.1), (0.42 + k * 0.2, 0, 0.06), "obra", 0.01, sem=("z-",))
-    for k in range(2):
-        caixa((0.14, 1.5, 0.1), (0.52 + k * 0.2, 0.05, 0.17), "obra", 0.01)
-
+# --- Espaço que o lab não alugou ---------------------------------------------------
 
 def piso_apagado():
     """Espaço do prédio que o lab não alugou: chão escuro, sem luz."""
@@ -1985,7 +1913,7 @@ PECAS = [mesa, cadeira, rack, avatar_em_pe, avatar_sentado,
          cabelo_curto, cabelo_coque, cabelo_longo, cabelo_raspado, cabelo_cacheado, cabelo_rabo, cabelo_topete, cabelo_franja, roupa_blazer, roupa_moletom, roupa_colete, barba,
          acess_oculos, acess_fone, acess_cachecol, refeicao, caneca, planta, arvore,
          parede, parede_baixa, parede_janela, coluna, coluna_baixa, quadro, piso_escritorio, piso_datacenter,
-         chao_gramado, chao_caminho, chao_obra, antena, guindaste, placa_terreno, obra_tapume, obra_laje, obra_portico, obra_andaime, obra_material, piso_apagado, parede_apagada, divisa_apagada, placa_aluga,
+         chao_gramado, chao_caminho, chao_obra, antena, guindaste, placa_terreno, piso_apagado, parede_apagada, divisa_apagada, placa_aluga,
          aviso_grave, aviso_atencao, insignia_lider,
          mesa_dupla, estacao_pesquisa, estacao_agentes, mesa_supervisao, luminaria, sofa, copa, pebolim, aquario, quadro_pe, estante, mesa_reuniao,
          tapete, piso_carpete, celula_ok, celula_ruim, trofeu_equipe, trofeu_modelo, trofeu_receita, trofeu_gpu, trofeu_produto,

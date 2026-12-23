@@ -1,5 +1,5 @@
 extends TestCase
-## Espaços alugados, terreno próprio, obra em etapas, quebras, queda de energia,
+## Espaços alugados, terreno próprio, quebras, queda de energia,
 ## reserva e manutenção.
 
 var data: DataRegistry
@@ -22,21 +22,10 @@ func _terreno(id: String = "terreno_bairro") -> void:
 	sim.state.campus.plot.ready = sim.clock.date.to_iso()
 
 
-func _pronto(blocos: Array) -> void:
-	for b in blocos:
-		b.ready = sim.clock.date.to_iso()
-
-
-func _open() -> void:
-	dc.ready = sim.clock.date.to_iso()
-	dc.announced = true
-
-
 func _put(item_id: String, x: int, z: int, rot: int = 0) -> Dictionary:
 	assert_eq(sim.place_rack_item(dc.id, item_id, x, z, rot), "", "%s em %d,%d" % [item_id, x, z])
 	for lot in sim.state.owned_gpus:
 		lot.arrives = sim.clock.date.to_iso()
-	dc.items.back().setup = ""
 	RackSystem.refresh(sim)
 	return dc.items.back()
 
@@ -58,31 +47,6 @@ func _dark(days: int) -> void:
 	RackSystem.refresh(sim)
 
 
-# --- Obra -------------------------------------------------------------------------
-
-func test_obra_passa_pelas_etapas() -> void:
-	assert_eq(WorksSystem.stage(sim, dc), 0)
-	_days(30)
-	assert_eq(WorksSystem.stage(sim, dc), 1, "metade do prazo de dois meses")
-	_days(20)
-	assert_eq(WorksSystem.stage(sim, dc), 2)
-	_days(12)
-	assert_true(InfraSystem.is_ready(sim, dc) and dc.announced)
-
-
-func test_acelerar_corta_metade_do_que_falta() -> void:
-	var left := WorksSystem.days_left(sim, dc)
-	assert_eq(sim.rush_work(dc.id), "")
-	assert_eq(WorksSystem.days_left(sim, dc), left - int(left * 0.5))
-	assert_eq(InfraSystem.committed(sim), 300000 + 150000, "metade do preço, com o prazo inteiro pela frente")
-	assert_ne(sim.rush_work(dc.id), "", "uma vez por obra")
-
-
-func test_acelerar_no_meio_custa_menos() -> void:
-	_days(30)
-	assert_true(WorksSystem.rush_cost(sim, dc) < 80000)
-
-
 # --- Alugar -----------------------------------------------------------------------
 
 func test_comeca_com_meia_garagem_e_o_resto_apagado() -> void:
@@ -91,9 +55,6 @@ func test_comeca_com_meia_garagem_e_o_resto_apagado() -> void:
 	assert_ne(sim.buy_item("mesa_simples", 5, 0), "", "espaço apagado")
 	assert_false(RoomSystem._inside(sim, Vector3i(4, 0, 0)), "a divisa conta como parede de fora")
 	assert_eq(sim.add_office_block(1), "")
-	assert_ne(sim.buy_item("mesa_simples", 5, 0), "", "contrato ainda não começou")
-	assert_eq(CampusSystem.monthly_cost(sim), 8000)
-	_days(3)
 	assert_eq(sim.buy_item("mesa_simples", 5, 0), "")
 	assert_eq(CampusSystem.monthly_cost(sim), 12000)
 	assert_eq(SpaceSystem.next_block(sim), -1, "a garagem acabou")
@@ -121,8 +82,6 @@ func test_nao_devolve_espaco_com_movel() -> void:
 
 ## No andar inteiro, uma sala no canto com a porta na parede da direita.
 func _sala_com_porta_para_o_lado(largura: int) -> void:
-	sim.cfg.works.room_days = 0
-	sim.cfg.works.room_days_per_cell = 0
 	assert_eq(sim.move_office("andar"), "")
 	SpaceSystem.open_all(sim)
 	assert_eq(sim.build_room("copa", 0, 0, largura, 5), "")
@@ -179,9 +138,7 @@ func test_construir_e_mudar_para_o_terreno() -> void:
 	assert_ne(sim.move_office("terreno_bairro"), "", "nada construído")
 	assert_eq(sim.build_missing_blocks(), "")
 	assert_eq(SpaceSystem.plot(sim).blocks.size(), 2, "o canto do fundo e o caminho até a recepção")
-	assert_ne(sim.move_office("terreno_bairro"), "", "em obra")
-	assert_eq(CampusSystem.monthly_cost(sim), aluguel, "obra não paga conta de prédio")
-	_days(93)
+	assert_eq(CampusSystem.monthly_cost(sim), aluguel + 2 * 3000, "bloco de pé já paga conta")
 	var moveis: Array = sim.state.campus.items.map(func(i): return [i.id, i.x, i.z])
 	var investido := SpaceSystem.invested(sim)
 	assert_eq(sim.move_office("terreno_bairro"), "")
@@ -191,14 +148,12 @@ func test_construir_e_mudar_para_o_terreno() -> void:
 	assert_true(SpaceSystem.plot(sim).is_empty())
 	# Construir mais, já morando lá.
 	assert_eq(sim.add_office_block(5), "")
-	assert_true(RoomSystem.noise_sources(sim).any(func(f): return f.value == 1.5), "a obra incomoda")
 	assert_ne(sim.return_office_block(4), "", "é próprio")
 
 
 func test_sair_do_terreno_devolve_parte() -> void:
 	_terreno()
 	sim.build_missing_blocks()
-	_pronto(SpaceSystem.plot(sim).blocks)
 	assert_eq(sim.move_office("terreno_bairro"), "")
 	var q := SpaceSystem.move_quote(sim, "andar")
 	assert_eq(int(q.volta), 720000 + 260000, "80% do terreno e metade da obra")
@@ -211,7 +166,6 @@ func test_planta_grande_nao_cabe_em_lugar_menor() -> void:
 	sim.state.campus.plot.blocks = []
 	for b in range(SpaceSystem.total(SpaceSystem.plot_office(sim)) - 1, -1, -1):
 		assert_eq(sim.add_office_block(b, true), "")
-	_pronto(SpaceSystem.plot(sim).blocks)
 	assert_eq(sim.move_office("terreno_avenida"), "")
 	assert_eq(sim.buy_item("mesa_simples", 30, 0), "")
 	assert_ne(sim.move_office("andar"), "")
@@ -229,55 +183,19 @@ func test_campus_mostra_o_apagado_e_o_terreno() -> void:
 	assert_true(p.pecas.has("piso_apagado") and p.pecas.has("divisa_apagada") and p.pecas.has("placa_aluga"))
 	assert_true(p.grade.is_point_solid(Vector2i(5, 1)), "ninguém anda no escuro")
 	_terreno()
-	sim.build_missing_blocks()
-	for etapa in 4:
+	for id in ["espaco", "lote"]:
 		p = PlantaCampus.montar(sim)
-		for id in ["espaco", "lote"]:
-			assert_eq(p.zonas.filter(func(z): return z.id == id and z.painel == "Construir").size(), 1, id)
-			assert_true(Etiquetas.conteudo(sim, id).valor != "", id)
-		assert_eq(p.pecas.has("obra_laje"), etapa == 0)
-		assert_eq(p.pecas.has("obra_portico"), etapa == 1)
-		assert_eq(p.pecas.has("obra_andaime"), etapa == 2)
-		_days(32)
-
-
-# --- Salas em obra ----------------------------------------------------------------
-
-func test_sala_em_obra_nao_isola_e_faz_barulho() -> void:
-	SpaceSystem.open_all(sim)
-	assert_eq(sim.build_room("reuniao", 5, 0, 3, 4), "")
-	var r: Dictionary = RoomSystem.rooms(sim)[0]
-	assert_false(WorksSystem.is_done(sim, r))
-	assert_eq(RoomSystem.closed_room_at(sim, Vector2i(6, 1)), "")
-	assert_true(RoomSystem.noise_sources(sim).any(func(f): return f.value == 1.5))
-	assert_ne(sim.set_room_kind(r.id, "simples"), "", "ainda em obra")
-	_days(16)
-	assert_eq(RoomSystem.closed_room_at(sim, Vector2i(6, 1)), r.id)
-	assert_false(RoomSystem.noise_sources(sim).any(func(f): return f.value == 1.5))
-	assert_eq(sim.set_room_kind(r.id, "simples"), "")
-	assert_eq(WorksSystem.days_left(sim, r), 8, "a reforma leva metade")
-	assert_eq(sim.rush_work(r.id), "")
-	assert_eq(WorksSystem.days_left(sim, r), 4)
-
-
-func test_refrigeracao_leva_dias_para_funcionar() -> void:
-	_quiet()
-	_open()
-	var rack := _put("k1", 0, 0)
-	assert_eq(sim.place_rack_item(dc.id, "ar", 1, 0), "")
-	assert_almost_eq(rack.cool, 0.0, 0.001, "em instalação")
-	assert_true(PlantaCampus.montar(sim).pecas.has("dc_caixote"))
-	assert_eq(str(data.get_item("dc_item", "ar").piece), "dc_ar", "desenhar não muda o catálogo")
-	assert_eq(FaultSystem.broken(dc).size(), 0, "não está quebrada")
-	_days(10)
-	assert_almost_eq(rack.cool, 1.0, 0.001)
+		assert_eq(p.zonas.filter(func(z): return z.id == id and z.painel == "Construir").size(), 1, id)
+		assert_true(Etiquetas.conteudo(sim, id).valor != "", id)
+	var antes: int = p.pecas.parede_janela.onde.size()
+	assert_eq(sim.build_missing_blocks(), "")
+	assert_true(PlantaCampus.montar(sim).pecas.parede_janela.onde.size() > antes, "o bloco aparece no terreno")
 
 
 # --- Quebras ----------------------------------------------------------------------
 
 func test_peca_quebrada_para_e_volta_no_prazo() -> void:
 	_quiet()
-	_open()
 	var rack := _put("k1", 0, 0)
 	_put("ar", 1, 0)
 	var inteiro := float(dc.out.pflops)
@@ -292,7 +210,6 @@ func test_peca_quebrada_para_e_volta_no_prazo() -> void:
 
 
 func test_conserto_expresso() -> void:
-	_open()
 	var rack := _put("k1", 0, 0)
 	FaultSystem._break(sim, rack)
 	assert_eq(sim.repair_now(dc.id, rack.id), "")
@@ -301,7 +218,6 @@ func test_conserto_expresso() -> void:
 
 
 func test_refrigerador_e_switch_quebrados_afetam_os_vizinhos() -> void:
-	_open()
 	var rack := _put("k1", 0, 0)
 	var ar := _put("ar", 1, 0)
 	var sw := _put("switch", 2, 0)
@@ -315,7 +231,6 @@ func test_refrigerador_e_switch_quebrados_afetam_os_vizinhos() -> void:
 
 func test_vazamento_da_liquida_para_os_encostados() -> void:
 	sim.clock.date.year = 2023
-	_open()
 	var perto := _put("k1", 1, 0)
 	var longe := _put("k1", 5, 0)
 	_put("liquida", 0, 0)
@@ -326,7 +241,6 @@ func test_vazamento_da_liquida_para_os_encostados() -> void:
 
 
 func test_calor_idade_e_plano_mudam_a_chance() -> void:
-	_open()
 	var rack := _put("k1", 0, 0)
 	var quente := FaultSystem.failure_chance(sim, rack)
 	_put("ar", 1, 0)
@@ -340,7 +254,6 @@ func test_calor_idade_e_plano_mudam_a_chance() -> void:
 
 
 func test_transformador_quebrado_desliga_o_que_nao_cabe() -> void:
-	_open()
 	_put("transformador", 0, 0)
 	sim.clock.date.year = 2028
 	var racks := [_put("r6", 2, 0), _put("r6", 3, 0)]
@@ -358,7 +271,6 @@ func test_transformador_quebrado_desliga_o_que_nao_cabe() -> void:
 
 func test_queda_desliga_tudo_sem_reserva() -> void:
 	_quiet()
-	_open()
 	_put("k1", 0, 0)
 	_dark(2)
 	assert_almost_eq(float(dc.out.pflops), 0.0, 0.0001)
@@ -370,7 +282,6 @@ func test_queda_desliga_tudo_sem_reserva() -> void:
 
 func test_bateria_segura_um_dia_e_gerador_ate_o_fim() -> void:
 	_quiet()
-	_open()
 	var rack := _put("k1", 0, 0)
 	_put("baterias", 7, 5)
 	_dark(3)
@@ -384,7 +295,6 @@ func test_bateria_segura_um_dia_e_gerador_ate_o_fim() -> void:
 
 
 func test_queda_sorteada_avisa_e_nao_cancela_treino() -> void:
-	_open()
 	_put("k1", 0, 0)
 	sim.state.training = {"id": "t"}
 	sim.cfg.infra.outage_chance = 1.0
@@ -405,8 +315,7 @@ func test_clientes_recebem_de_volta_so_o_que_faltou() -> void:
 
 # --- Saves ------------------------------------------------------------------------
 
-func test_save_guarda_obra_falha_e_plano() -> void:
-	_open()
+func test_save_guarda_espacos_falha_e_plano() -> void:
 	var rack := _put("k1", 0, 0)
 	FaultSystem._break(sim, rack)
 	_dark(2)
@@ -423,7 +332,6 @@ func test_save_guarda_obra_falha_e_plano() -> void:
 
 
 func test_save_28_ganha_os_campos_novos() -> void:
-	_open()
 	_put("k1", 0, 0)
 	var d: Dictionary = JSON.parse_string(SaveSystem.to_text(sim))
 	d.save_version = 28
@@ -432,10 +340,9 @@ func test_save_28_ganha_os_campos_novos() -> void:
 		d.sim.state.campus.erase(k)
 	d.sim.state.datacenters[0].erase("blackout")
 	d.sim.state.datacenters[0].items[0].erase("down")
-	d.sim.state.datacenters[0].items[0].erase("setup")
 	var lido: Simulation = SaveSystem.load_from_text(JSON.stringify(d), data).sim
 	assert_eq(lido.state.upkeep.plan, "padrao")
-	assert_eq(SpaceSystem.open_blocks(lido).size(), 2, "o prédio inteiro, para nenhum móvel ficar fora")
+	assert_eq(SpaceSystem.blocks(lido).size(), 2, "o prédio inteiro, para nenhum móvel ficar fora")
 	assert_eq(lido.state.campus.plot, {})
 	assert_eq(lido.state.datacenters[0].items[0].down, "")
 	assert_true(float(lido.state.datacenters[0].out.pflops) > 0.0)

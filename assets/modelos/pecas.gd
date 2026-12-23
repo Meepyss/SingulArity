@@ -31,7 +31,7 @@ const LIMITES := {
 	"letreiro": 400, "base_escultura": 100, "celula_ok": 2, "celula_ruim": 2,
 	"dc_ar": 400, "dc_liquida": 500, "dc_switch": 450, "dc_transformador": 500, "dc_caixote": 200,
 	"dc_gerador": 400, "dc_baterias": 500, "aviso_conserto": 120, "aviso_energia": 100, "poca": 30,
-	"obra_tapume": 120, "obra_laje": 100, "obra_portico": 200, "piso_apagado": 6, "parede_apagada": 50, "divisa_apagada": 50, "placa_aluga": 250, "obra_andaime": 260, "obra_material": 450,
+	"piso_apagado": 6, "parede_apagada": 50, "divisa_apagada": 50, "placa_aluga": 250,
 	"calor_frio": 20, "calor_morno": 20, "calor_quente": 20, "rede_ligada": 50,
 	"divisoria": 50, "divisoria_poste": 50, "divisoria_porta": 250,
 	"placa_simples": 100, "placa_pesquisa": 100, "placa_treino": 100, "placa_produto": 100, "placa_seguranca": 100, "placa_reuniao": 100, "placa_copa": 100,

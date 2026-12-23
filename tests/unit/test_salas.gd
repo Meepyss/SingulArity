@@ -9,9 +9,6 @@ func before_each() -> void:
 	data = DataRegistry.new()
 	data.load_dir("res://data")
 	sim = Simulation.create_new(data, 4)
-	# Obra na hora: aqui interessa a planta (o prazo é do test_obra_e_falhas).
-	sim.cfg.works.room_days = 0
-	sim.cfg.works.room_days_per_cell = 0
 	sim.state.cash = 100000000
 	assert_eq(sim.move_office("predio"), "")  # 20 x 14 de área útil
 	SpaceSystem.open_all(sim)

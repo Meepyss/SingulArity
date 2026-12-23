@@ -48,7 +48,6 @@ const SCHEMAS := {
 		"description": TYPE_STRING,
 		"unlock_year": TYPE_FLOAT,
 		"build_cost": TYPE_FLOAT,
-		"build_months": TYPE_FLOAT,
 		"power_kw": TYPE_FLOAT,
 		"width": TYPE_FLOAT,
 		"depth": TYPE_FLOAT,
@@ -456,7 +455,7 @@ const OPTIONAL := {
 	"gpu": {"power_kw": TYPE_FLOAT},
 	"dc_item": {"cooling_kw": TYPE_FLOAT, "cooling_kind": TYPE_STRING, "reach": TYPE_FLOAT, "ports": TYPE_FLOAT,
 		"power_share": TYPE_FLOAT, "max_per_building": TYPE_FLOAT, "failure": TYPE_FLOAT, "leak_reach": TYPE_FLOAT,
-		"install_days": TYPE_FLOAT, "backup_share": TYPE_FLOAT, "backup_days": TYPE_FLOAT, "monthly_cost": TYPE_FLOAT},
+		"backup_share": TYPE_FLOAT, "backup_days": TYPE_FLOAT, "monthly_cost": TYPE_FLOAT},
 	"campus_item": {"unlock_year": TYPE_FLOAT, "seat": TYPE_BOOL, "walkable": TYPE_BOOL, "productivity": TYPE_FLOAT,
 		"comfort": TYPE_FLOAT, "serves": TYPE_FLOAT, "noise": TYPE_FLOAT,
 		"review": TYPE_FLOAT, "agents": TYPE_FLOAT, "tech": TYPE_STRING},
@@ -686,7 +685,7 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 				errors.append("%s: \"start\" deve ser AAAA-MM" % source)
 		"office":
 			_check_value(item.mode, [SpaceSystem.RENT, SpaceSystem.OWN], source, "mode")
-			for field in ["width", "depth", "price", "monthly_cost", "months" if item.mode == SpaceSystem.OWN else "days"]:
+			for field in ["width", "depth", "price", "monthly_cost"]:
 				if typeof(item.block.get(field)) != TYPE_FLOAT:
 					errors.append("%s: bloco de \"%s\" precisa do número \"%s\"" % [source, item.id, field])
 					return false

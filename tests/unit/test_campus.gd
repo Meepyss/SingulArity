@@ -111,11 +111,7 @@ func test_campus_mostra_a_montagem_do_datacenter() -> void:
 	assert_true(PlantaCampus.montar(sim).pecas.has("placa_terreno"))
 	sim.state.cash = 100000000
 	assert_eq(sim.build_datacenter("sala_servidores"), "")
-	var obra := PlantaCampus.montar(sim)
-	assert_true(obra.pecas.has("guindaste") and not obra.pecas.has("rack"))
-	assert_true(obra.predios.is_empty(), "em obra não recebe peça")
 	var dc: Dictionary = sim.state.datacenters[0]
-	dc.ready = sim.clock.date.to_iso()
 	assert_false(PlantaCampus.montar(sim).pecas.has("rack"), "sem hardware, prédio vazio")
 	assert_eq(sim.place_rack_item(dc.id, "k1", 0, 0, 0), "")
 	assert_eq(sim.place_rack_item(dc.id, "transformador", 6, 4, 0), "")

@@ -73,9 +73,6 @@ static func _escritorio(sim: Simulation, p: Dictionary, giro: float) -> void:
 	for peca in divisorias:
 		for onde in divisorias[peca]:
 			_por_em(p, peca, onde)
-	for r in RoomSystem.rooms(sim):
-		if not WorksSystem.is_done(sim, r):
-			_sala_em_obra(p, RoomSystem.rect_of(r), WorksSystem.stage(sim, r), giro)
 	p.vagas = []
 	for it in sim.state.campus.items:
 		_movel(sim, p, it)
@@ -218,7 +215,7 @@ static func _na_linha(e: Vector3i) -> Transform3D:
 ## sala que o jogador está marcando, para ele ver o efeito antes de pagar.
 static func camada_de_ruido(sim: Simulation, nova: Rect2i = Rect2i()) -> Dictionary:
 	var r := {}
-	var sala := func(ponto: Vector2) -> String: return "nova" if nova.has_point(Vector2i(ponto.floor())) else RoomSystem.closed_room_at(sim, Vector2i(ponto.floor()))
+	var sala := func(ponto: Vector2) -> String: return "nova" if nova.has_point(Vector2i(ponto.floor())) else RoomSystem.room_at(sim, Vector2i(ponto.floor()))
 	var fontes := RoomSystem.noise_sources(sim)
 	for f in fontes:
 		f.room = sala.call(f.at)
@@ -304,7 +301,7 @@ static func aviso_de(sim: Simulation, e: Dictionary) -> String:
 	return "insignia_lider" if TeamSystem.is_leader(sim, e) else ""
 
 
-# --- Obra -------------------------------------------------------------------------
+# --- Espaços ----------------------------------------------------------------------
 
 ## O terreno em que o lab ainda não mora fica ao lado do escritório de hoje, com a
 ## frente na mesma rua. `p.lote` é onde ele acaba: os vizinhos vêm depois.
@@ -321,12 +318,10 @@ static func _terreno_do_lab(sim: Simulation, p: Dictionary, giro: float) -> void
 	_chao(p, "chao_obra", area, 0.002)
 	var abertas := {}
 	for b in terreno.blocks:
-		if WorksSystem.is_done(sim, b):
-			_celulas(abertas, SpaceSystem.block_rect(o, int(b.block)))
+		_celulas(abertas, SpaceSystem.block_rect(o, int(b.block)))
 	if not abertas.is_empty():
 		_celulas(abertas, _recepcao_de(o))
 		_paredes_em_volta(p, abertas, area.position, CampusSystem.style_of(sim, "floor").piece, giro, int(o.width) - 2)
-	_blocos_em_obra(sim, p, o, terreno.blocks, area.position, giro)
 	if terreno.blocks.is_empty():
 		_por(p, "placa_terreno", Vector3(area.get_center().x, 0, area.end.y - 2.0), giro)
 	p.zonas.append(_zona("lote", "Construir", area, Vector3(area.get_center().x, 2.6, area.position.y if not terreno.blocks.is_empty() else area.end.y - 2.0)))
@@ -342,16 +337,8 @@ static func _celulas(em: Dictionary, area: Rect2i) -> void:
 			em[Vector2i(x, z)] = true
 
 
-static func _blocos_em_obra(sim: Simulation, p: Dictionary, o: Dictionary, blocos: Array, origem: Vector2, giro: float) -> void:
-	for b in blocos:
-		if not WorksSystem.is_done(sim, b):
-			var area := Rect2(SpaceSystem.block_rect(o, int(b.block)))
-			area.position += origem
-			_obra(p, area, WorksSystem.stage(sim, b), CampusSystem.style_of(sim, "floor").piece, giro)
-
-
 ## O escritório de hoje: o que é do lab fica aceso. No prédio alugado o resto fica
-## apagado, atrás de uma lona; no terreno próprio é chão batido ou obra.
+## apagado, atrás de uma lona; no terreno próprio é chão batido.
 static func _espacos(sim: Simulation, p: Dictionary, giro: float) -> void:
 	var o := CampusSystem.office(sim)
 	var piso: String = CampusSystem.style_of(sim, "floor").piece
@@ -365,7 +352,6 @@ static func _espacos(sim: Simulation, p: Dictionary, giro: float) -> void:
 	if SpaceSystem.is_own(o):
 		_chao(p, "chao_obra", p.escritorio, 0.002)
 		_paredes_em_volta(p, abertas, Vector2.ZERO, piso, giro, porta)
-		_blocos_em_obra(sim, p, o, SpaceSystem.blocks(sim), Vector2.ZERO, giro)
 	else:
 		var tudo := {}
 		_celulas(tudo, Rect2i(0, 0, int(o.width), int(o.depth)))
@@ -412,68 +398,6 @@ static func _paredes_em_volta(p: Dictionary, celulas: Dictionary, origem: Vector
 			_por(p, "coluna" if alta else "coluna_baixa", Vector3(quina.x, 0, quina.y))
 
 
-## Sala em obra: andaime encostado nas duas paredes do fundo. Só enfeite, não
-## tapa o caminho nem os móveis.
-static func _sala_em_obra(p: Dictionary, sala: Rect2i, etapa: int, giro: float) -> void:
-	var area := Rect2(sala)
-	for lado in [[Vector2(0, 1), Vector2(area.position.x, area.position.y), Vector2(1, 0), sala.size.x, 180.0], [Vector2(0, -1), Vector2(area.position.x, area.end.y), Vector2(1, 0), sala.size.x, 0.0],
-			[Vector2(1, 0), Vector2(area.position.x, area.position.y), Vector2(0, 1), sala.size.y, -90.0], [Vector2(-1, 0), Vector2(area.end.x, area.position.y), Vector2(0, 1), sala.size.y, 90.0]]:
-		if not _na_frente(lado[0], giro):
-			continue
-		for i in int(lado[3]) / 2:
-			var c: Vector2 = lado[1] + lado[2] * (i * 2 + 1.0) + lado[0] * 0.45
-			if etapa > 0 or i == 0:
-				_por(p, "obra_andaime", Vector3(c.x, 0.01, c.y), lado[4])
-
-
-## Canteiro nas três etapas de WorksSystem.STAGES: laje, estrutura metálica e
-## paredes subindo atrás dos andaimes.
-static func _obra(p: Dictionary, area: Rect2, etapa: int, piso: String, giro: float) -> void:
-	var larg := int(area.size.x)
-	var prof := int(area.size.y)
-	var o := area.position
-	var f := area.end
-	_chao(p, "chao_obra", area.grow(0.4), 0.005)
-	for x in larg:
-		for z in prof:
-			var onde := Vector3(o.x + x + 0.5, 0.01, o.y + z + 0.5)
-			if etapa == 2:
-				_por(p, piso, onde)
-			elif etapa == 1:
-				_por(p, "piso_datacenter", onde)
-			elif z < ceili(prof * 0.6):
-				_por(p, "obra_laje", onde)
-	# Dentro do canteiro, na frente: material e grua.
-	_por(p, "obra_material", Vector3(o.x + larg * 0.35, 0.01, f.y - 1.3), 20.0)
-	if etapa < 2:
-		_por(p, "guindaste", Vector3(area.get_center().x, 0, o.y + prof * 0.75), 25.0)
-	# Os dois lados do fundo, vistos da câmera, recebem a estrutura e as paredes.
-	for lado in [[Vector2(0, 1), Vector2(o.x, o.y), Vector2(1, 0), larg, 0.0], [Vector2(0, -1), Vector2(o.x, f.y), Vector2(1, 0), larg, 180.0],
-			[Vector2(1, 0), Vector2(o.x, o.y), Vector2(0, 1), prof, 90.0], [Vector2(-1, 0), Vector2(f.x, o.y), Vector2(0, 1), prof, -90.0]]:
-		var alta := _na_frente(lado[0], giro)
-		for i in int(lado[3]):
-			var c: Vector2 = lado[1] + lado[2] * (i + 0.5)
-			if not alta:
-				_por(p, "obra_tapume", Vector3(c.x - lado[0].x * 0.25, 0, c.y - lado[0].y * 0.25), lado[4])
-			elif etapa == 2 and i < ceili(int(lado[3]) * 0.6):
-				_por(p, "parede", Vector3(c.x, 0, c.y), lado[4])
-			elif etapa == 0:
-				_por(p, "obra_tapume", Vector3(c.x - lado[0].x * 0.25, 0, c.y - lado[0].y * 0.25), lado[4])
-		if etapa == 0 or not alta:
-			continue
-		for i in int(lado[3]) / 2:
-			var c: Vector2 = lado[1] + lado[2] * (i * 2 + 1.0)
-			if etapa == 1:
-				_por(p, "obra_portico", Vector3(c.x, 0, c.y), lado[4])
-			elif i % 2 == 1:
-				_por(p, "obra_andaime", Vector3(c.x + lado[0].x * 0.7, 0, c.y + lado[0].y * 0.7), lado[4] + 180.0)
-	# A estrutura do meio, para o canteiro não parecer uma parede solta.
-	if etapa == 1:
-		for z in range(3, prof - 2, 4):
-			for i in (larg / 2) - 1:
-				_por(p, "obra_portico", Vector3(o.x + i * 2 + 1.0, 0, o.y + z))
-
-
 # --- Compute ----------------------------------------------------------------------
 
 ## GPU alugada não mora no campus: aparece como o enlace que leva até ela.
@@ -494,15 +418,12 @@ static func _datacenters(sim: Simulation, p: Dictionary, giro: float) -> void:
 		var area := Rect2(x, minf(0.0, p.escritorio.end.y - int(tier.depth)), int(tier.width), int(tier.depth))
 		fundo = minf(fundo, area.position.y)
 		var centro := Vector3(area.get_center().x, 0, area.get_center().y)
-		if InfraSystem.is_ready(sim, dc):
-			_sala(p, area, "piso_datacenter", giro, -1, false)
-			p.predios.append({"id": dc.id, "area": area})
-			for it in dc.items:
-				_peca_datacenter(sim, p, area.position, dc, it)
-			if FaultSystem.in_blackout(dc):
-				_por_em(p, "aviso_energia", Transform3D(Basis.from_scale(Vector3.ONE * 1.8), centro + Vector3(0, 3.4, 0)))
-		else:
-			_obra(p, area, WorksSystem.stage(sim, dc), "piso_datacenter", giro)
+		_sala(p, area, "piso_datacenter", giro, -1, false)
+		p.predios.append({"id": dc.id, "area": area})
+		for it in dc.items:
+			_peca_datacenter(sim, p, area.position, dc, it)
+		if FaultSystem.in_blackout(dc):
+			_por_em(p, "aviso_energia", Transform3D(Basis.from_scale(Vector3.ONE * 1.8), centro + Vector3(0, 3.4, 0)))
 		p.zonas.append(_zona("dc_" + str(dc.id), "Compute", area, Vector3(centro.x, 2.6, area.position.y)))
 		x = area.end.x + 2.0
 	if sim.state.datacenters.is_empty():
@@ -517,7 +438,7 @@ static func _datacenters(sim: Simulation, p: Dictionary, giro: float) -> void:
 static func _peca_datacenter(sim: Simulation, p: Dictionary, origem: Vector2, dc: Dictionary, it: Dictionary) -> void:
 	var def := RackSystem.def_of(sim, it.item_id)
 	var luz := Pecas.Luz.LIGADA
-	if (it.lot != "" and not RackSystem.has_arrived(sim, RackSystem.lot_of(sim, it))) or FaultSystem.in_setup(it):
+	if it.lot != "" and not RackSystem.has_arrived(sim, RackSystem.lot_of(sim, it)):
 		def = def.merged({"piece": "dc_caixote"}, true)  # cópia: a definição é do catálogo
 	elif FaultSystem.is_down(it):
 		luz = Pecas.Luz.APAGADA

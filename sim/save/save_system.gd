@@ -320,7 +320,8 @@ static func _migrate_step(from_version: int, d: Dictionary) -> Dictionary:
 			if not campus.is_empty():
 				campus["rooms"] = []
 		28:
-			# Obra e falhas: tudo funcionando e manutenção padrão. Peças e
+			# Falhas: tudo funcionando e manutenção padrão. Datacenter que estava
+			# em obra já abre, porque construir passou a ser na hora. Peças e
 			# prédios entram no FaultSystem.ensure_state. O CampusSystem.ensure_state
 			# abre todos os espaços do prédio de hoje, para nenhum móvel ficar fora.
 			var st28: Dictionary = d.get("sim", {}).get("state", {})

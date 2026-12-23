@@ -262,16 +262,11 @@
 			"chance_max": 0.95
 		},
 
-		"works": {
-			"rush_time_share": 0.5,
-			"rush_cost_share": 0.5,
+		"land": {
 			"deed_months": 1,
 			"haggle_months": 3,
 			"haggle_discount": 0.15,
-			"land_resale": 0.8,
-			"room_days": 10,
-			"room_days_per_cell": 0.5,
-			"noise": 1.5
+			"resale": 0.8
 		},
 
 		"infra": {

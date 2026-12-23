@@ -96,7 +96,7 @@ static func _campus(sim: Simulation, out: Array) -> void:
 	if sem > 0:
 		_add(out, ATENCAO, CONSTRUIR, "1 pessoa sem mesa" if sem == 1 else "%d pessoas sem mesa" % sem, "Rende menos e perde moral. Compre uma mesa ou aumente o espaço na aba Prédio.")
 	var terreno := SpaceSystem.plot(sim)
-	if not terreno.is_empty() and WorksSystem.is_done(sim, terreno) and terreno.blocks.is_empty():
+	if SpaceSystem.has_deed(sim) and terreno.blocks.is_empty():
 		_add(out, SUGESTAO, CONSTRUIR, "Terreno parado", "A escritura já saiu. Construa os blocos na aba Prédio ou venda.")
 	for r in RoomSystem.rooms(sim):
 		var falta := RoomSystem.missing(sim, r)

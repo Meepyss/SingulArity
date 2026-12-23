@@ -87,21 +87,17 @@ func _meus_predios() -> Control:
 	var card := UIKit.card("Prédios do lab")
 	var rows := []
 	for dc in sim.state.datacenters:
-		var pronto := InfraSystem.is_ready(sim, dc)
 		rows.append([dc.name, _situacao(dc),
-			str(RackSystem.racks(sim, dc).size()) if pronto else "-", UIKit.num(dc.out.pflops) if pronto else "-"])
+			str(RackSystem.racks(sim, dc).size()), UIKit.num(dc.out.pflops)])
 	card.add_child(UIKit.table(["Prédio", "Situação", "Racks", Glossary.label("PFLOPS", "pflops", 13)], rows))
 	return card.get_parent()
 
 
 func _situacao(dc: Dictionary) -> String:
-	var sim := painel.sim
-	if not InfraSystem.is_ready(sim, dc):
-		return "%s, até %s" % [WorksSystem.stage_name(sim, dc).to_lower(), UIKit.date_br(dc.ready)]
 	if FaultSystem.in_blackout(dc):
 		return "▲ sem energia até %s" % UIKit.date_br(dc.blackout.until)
 	var n := FaultSystem.broken(dc).size()
-	return "pronto" if n == 0 else "▲ %d em conserto" % n
+	return "funcionando" if n == 0 else "▲ %d em conserto" % n
 
 
 func _obras() -> Control:
@@ -113,9 +109,9 @@ func _obras() -> Control:
 		var liberado := int(t.unlock_year) <= sim.clock.date.year
 		var b := UIKit.button("Construir", func(): UIKit.act(sim.build_datacenter(id)))
 		b.disabled = not liberado
-		rows.append([t.name, UIKit.money_short(int(t.build_cost)), "%d meses" % int(t.build_months), "%d x %d m" % [int(t.width), int(t.depth)],
+		rows.append([t.name, UIKit.money_short(int(t.build_cost)), "%d x %d m" % [int(t.width), int(t.depth)],
 			"%s kW" % UIKit.num(float(t.power_kw), 0), UIKit.money(int(t.monthly_fixed)), "agora" if liberado else str(int(t.unlock_year)), b])
-	card.add_child(UIKit.table(["Tipo", "Obra", "Prazo", "Tamanho", "Energia", "Fixo/mês", "Disponível", ""], rows))
+	card.add_child(UIKit.table(["Tipo", "Obra", "Tamanho", "Energia", "Fixo/mês", "Disponível", ""], rows))
 	return card.get_parent()
 
 

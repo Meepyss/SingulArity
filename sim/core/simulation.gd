@@ -97,6 +97,7 @@ func _connect_clock() -> void:
 func _on_day_passed(date: SimDate) -> void:
 	if state.is_game_over():
 		return
+	SpaceSystem.tick_day(self)
 	RackSystem.tick_day(self)
 	FinanceSystem.accrue_day(self, date)
 	AutomationSystem.tick_day(self)
@@ -432,9 +433,6 @@ func build_missing_blocks() -> String:
 	return _done(_blocked() if _blocked() != "" else SpaceSystem.build_missing(self))
 
 ## Turno extra numa obra: `id` é de um datacenter, uma sala ou um bloco.
-func rush_work(id: String) -> String:
-	return _done(_blocked() if _blocked() != "" else WorksSystem.rush(self, id))
-
 ## Conserto na hora: uma peça, ou todas do prédio com `uid` vazio.
 func repair_now(dc_id: String, uid: String = "") -> String:
 	return _done(_blocked() if _blocked() != "" else FaultSystem.repair_now(self, dc_id, uid))

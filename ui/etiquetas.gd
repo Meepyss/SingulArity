@@ -118,24 +118,15 @@ static func _seguranca(sim: Simulation) -> Dictionary:
 
 static func _lote(sim: Simulation) -> Dictionary:
 	var terreno := SpaceSystem.plot(sim)
-	if not WorksSystem.is_done(sim, terreno):
-		return _placa("Terreno do lab", "Escritura", "sai em %s" % UIKit.date_br(terreno.ready), WorksSystem.progress(sim, terreno))
-	for b in terreno.blocks:
-		if not WorksSystem.is_done(sim, b):
-			return _obra(sim, "Terreno do lab", b)
+	if not SpaceSystem.has_deed(sim):
+		return _placa("Terreno do lab", "Escritura", "sai em %s" % UIKit.date_br(terreno.ready), SpaceSystem.deed_progress(sim))
 	return _placa("Terreno do lab", "Construir", "%d de %d blocos" % [terreno.blocks.size(), SpaceSystem.total(SpaceSystem.plot_office(sim))])
-
-
-static func _obra(sim: Simulation, nome: String, obra: Dictionary) -> Dictionary:
-	return _placa(nome, WorksSystem.stage_name(sim, obra), "pronto em %s" % UIKit.date_br(obra.ready), WorksSystem.progress(sim, obra))
 
 
 static func _datacenter(sim: Simulation, id: String) -> Dictionary:
 	var dc := sim.state.find_by_id(sim.state.datacenters, id)
 	if dc.is_empty():
 		return _placa("Datacenter", "")
-	if not InfraSystem.is_ready(sim, dc):
-		return _obra(sim, dc.name, dc)
 	if FaultSystem.in_blackout(dc):
 		return _placa(dc.name, "%s PFLOPS" % UIKit.num(dc.out.pflops), "▲ sem energia até %s" % UIKit.date_br(dc.blackout.until))
 	var quebradas := FaultSystem.broken(dc).size()

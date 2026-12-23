@@ -261,16 +261,9 @@ func _conforto(sim: Simulation, lista: VBoxContainer) -> void:
 # --- Datacenter -------------------------------------------------------------------
 
 func _datacenter(sim: Simulation, lista: VBoxContainer) -> void:
-	var prontos := RackSystem.ready_dcs(sim)
-	if prontos.is_empty():
-		var obras: Array = sim.state.datacenters
-		if obras.is_empty():
-			lista.add_child(UIKit.wrap("Nenhum datacenter ainda. A obra começa na aba Compute.", 13, UIKit.TEXT))
-	for dc in sim.state.datacenters.filter(func(d): return not InfraSystem.is_ready(sim, d)):
-		var obra := UIKit.card(dc.name)
-		obra.add_child(Obras.andamento(sim, dc))
-		lista.add_child(obra.get_parent())
-	for dc in prontos:
+	if sim.state.datacenters.is_empty():
+		lista.add_child(UIKit.wrap("Nenhum datacenter ainda. Construa um na aba Compute.", 13, UIKit.TEXT))
+	for dc in sim.state.datacenters:
 		lista.add_child(_resumo_datacenter(sim, dc))
 	var pecas := ComputeSystem.available_offers(sim).slice(-3)
 	pecas.reverse()
@@ -431,8 +424,6 @@ func _ficha_sala(sim: Simulation) -> void:
 	titulo.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(titulo)
 	add_child(UIKit.wrap("%d x %d m · %d pessoas" % [int(r.w), int(r.d), RoomSystem.people_in(sim, r).size()], 13, UIKit.TEXT))
-	if not WorksSystem.is_done(sim, r):
-		add_child(Obras.andamento(sim, r))
 	var falta := RoomSystem.missing(sim, r)
 	if falta != "":
 		add_child(Glossary.label("▲ Falta: %s" % falta, "funcao_sala", 13, UIKit.WARN))
