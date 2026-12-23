@@ -192,9 +192,10 @@ static func _com_icone(b: Button, icone: String) -> Button:
 
 
 ## Foto de um item. A mesma volta à tela quando a barra se refaz; muda só quando
-## a marca do lab, que pinta as peças, muda.
+## a marca do lab, que pinta as peças, muda. A peça entra na chave porque a sala
+## e o móvel "copa" têm o mesmo id.
 func _foto(sim: Simulation, def: Dictionary, lado: int = FOTO) -> Miniatura:
-	var chave := "%s %d %d" % [def.id, lado, hash([sim.state.campus.get("style", {}), LogoSystem.logo_of(sim, "player"), sim.state.company_name.left(1)])]
+	var chave := "%s %s %d %d" % [def.id, def.piece, lado, hash([sim.state.campus.get("style", {}), LogoSystem.logo_of(sim, "player"), sim.state.company_name.left(1)])]
 	if not _fotos.has(chave) or _fotos[chave].get_parent() != null:
 		_fotos[chave] = Miniatura.new(sim, def, lado)
 	return _fotos[chave]

@@ -397,6 +397,8 @@ func _check_construir(sim: Simulation) -> void:
 	card.desfazer()
 	if sim.state.campus.items.size() != antes:
 		_fail("Desfazer não devolveu a compra")
+	if card._foto(sim, sim.data.get_item("campus_item", "copa")) == card._foto_da_funcao(sim, sim.data.get_item("room_kind", "copa")):
+		_fail("A sala Copa mostra a foto do móvel Copa no catálogo")
 	_check_mover(sim)
 	_check_salas(sim)
 	_check_datacenter(sim)
