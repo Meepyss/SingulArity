@@ -10,6 +10,7 @@ extends Control
 signal carregar(slot: String)
 signal comecar(rascunho: Dictionary, slot: String)
 signal escala_mudou(valor: float)
+signal volume_mudou(canal: String, valor: int)
 
 const LARGURA_MENU := 400.0
 const LARGURA_LADO := 700.0
@@ -115,7 +116,7 @@ func abrir(tela: String) -> void:
 			_conquistas(caixa)
 		"config":
 			caixa.add_child(UIKit.heading("Configurações", 20))
-			ajustes(caixa, func(v): escala_mudou.emit(v))
+			ajustes(caixa, escala_mudou.emit, volume_mudou.emit)
 
 
 func _montar_principal() -> void:
@@ -301,7 +302,7 @@ func _conquistas(caixa: VBoxContainer) -> void:
 
 
 ## Ajustes que valem para o jogador, não para a partida. Também usados no menu do jogo.
-static func ajustes(caixa: VBoxContainer, ao_mudar_escala: Callable) -> void:
+static func ajustes(caixa: VBoxContainer, ao_mudar_escala: Callable, ao_mudar_volume: Callable) -> void:
 	var tamanho := UIKit.hbox(8)
 	tamanho.add_child(UIKit.label("Tamanho da interface"))
 	tamanho.add_child(UIKit.spacer())
@@ -319,22 +320,8 @@ static func ajustes(caixa: VBoxContainer, ao_mudar_escala: Callable) -> void:
 		Preferencias.aplicar_tela())
 	tela.add_child(cheia)
 	caixa.add_child(tela)
-	var som := UIKit.hbox(8)
-	som.add_child(UIKit.label("Volume"))
-	som.add_child(UIKit.spacer())
-	var volume := HSlider.new()
-	volume.focus_mode = FOCUS_NONE
-	volume.custom_minimum_size.x = 160
-	volume.size_flags_vertical = SIZE_SHRINK_CENTER
-	volume.max_value = 1.0
-	volume.step = 0.1
-	volume.set_value_no_signal(Preferencias.volume())
-	volume.value_changed.connect(func(v):
-		Preferencias.gravar("volume", v)
-		Preferencias.aplicar_som())
-	volume.drag_ended.connect(func(_mudou): Sons.tocar("nota"))
-	som.add_child(volume)
-	caixa.add_child(som)
+	caixa.add_child(_volume("Música", "musica", ao_mudar_volume))
+	caixa.add_child(_volume("Efeitos sonoros", "efeitos", ao_mudar_volume))
 	var cena := UIKit.hbox(8)
 	cena.add_child(UIKit.label("Cena do dia do lançamento"))
 	cena.add_child(UIKit.spacer())
@@ -344,3 +331,33 @@ static func ajustes(caixa: VBoxContainer, ao_mudar_escala: Callable) -> void:
 	ligada.toggled.connect(func(v): Preferencias.gravar("cena_lancamento", v))
 	cena.add_child(ligada)
 	caixa.add_child(cena)
+
+
+static func _volume(title: String, channel: String, apply: Callable) -> HBoxContainer:
+	var row := UIKit.hbox(12)
+	var caption := UIKit.label(title)
+	caption.custom_minimum_size.x = LARGURA_ROTULO
+	row.add_child(caption)
+	var slider := HSlider.new()
+	slider.size_flags_horizontal = SIZE_EXPAND_FILL
+	slider.value = Preferencias.volume(channel)
+	slider.tooltip_text = title
+	row.add_child(slider)
+	var value := UIKit.label("%d%%" % slider.value)
+	value.custom_minimum_size.x = 48
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(value)
+	# Durante o arrasto, muda o som ao vivo e só grava no disco ao soltar.
+	slider.drag_started.connect(func(): slider.set_meta("dragging", true))
+	slider.value_changed.connect(func(v):
+		value.text = "%d%%" % v
+		apply.call(channel, int(v))
+		if not slider.get_meta("dragging", false):
+			Preferencias.gravar(channel, int(v)))
+	slider.drag_ended.connect(func(changed):
+		slider.set_meta("dragging", false)
+		if changed:
+			Preferencias.gravar(channel, int(slider.value))
+			if channel == "efeitos" and UIKit.button_sound.is_valid():
+				UIKit.button_sound.call())
+	return row

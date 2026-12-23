@@ -9,12 +9,16 @@ const GRUPO := "sons"
 const ESCADA := [0, 2, 4, 7, 9, 12]
 
 
+static var volume := 0.7
+
+
 static func tocar(nome: String, tom: float = 1.0) -> void:
-	if Preferencias.volume() <= 0.0 or DisplayServer.get_name() == "headless":
+	if volume <= 0.0 or DisplayServer.get_name() == "headless":
 		return
 	var p := AudioStreamPlayer.new()
 	p.stream = load(PASTA + nome + ".wav")
 	p.pitch_scale = tom
+	p.volume_linear = volume
 	p.add_to_group(GRUPO)
 	p.finished.connect(p.queue_free)
 	(Engine.get_main_loop() as SceneTree).root.add_child(p)

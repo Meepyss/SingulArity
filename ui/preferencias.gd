@@ -36,17 +36,6 @@ static func tela_cheia() -> bool:
 	return ler("tela_cheia", false) == true
 
 
-## Volume dos efeitos, de 0 (mudo) a 1.
-static func volume() -> float:
-	var v: Variant = ler("volume", 0.7)
-	return clampf(float(v), 0.0, 1.0) if v is float or v is int else 0.7
-
-
-static func aplicar_som() -> void:
-	AudioServer.set_bus_volume_db(0, linear_to_db(volume()))
-	AudioServer.set_bus_mute(0, volume() <= 0.0)
-
-
 ## Mostrar a cena do dia do lançamento? Sem ela, sai só um aviso na tela.
 static func cena_lancamento() -> bool:
 	return ler("cena_lancamento", true) != false
@@ -59,3 +48,14 @@ static func aplicar_tela() -> void:
 	# Sem isto, sair da tela cheia desfaria uma janela maximizada pelo jogador.
 	if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != tela_cheia():
 		DisplayServer.window_set_mode(modo)
+
+
+## Preserva o volume antigo dos efeitos e respeita quem já tinha silenciado o jogo.
+static func volume(canal: String) -> int:
+	var padrao := 45 if canal == "musica" else 70
+	var antigo: Variant = ler("volume", 0.7)
+	if antigo is float or antigo is int:
+		if canal == "efeitos" or antigo <= 0:
+			padrao = roundi(clampf(float(antigo), 0.0, 1.0) * 100)
+	var v: Variant = ler(canal, padrao)
+	return clampi(v, 0, 100) if v is int else padrao

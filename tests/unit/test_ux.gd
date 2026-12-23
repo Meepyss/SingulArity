@@ -211,3 +211,28 @@ func test_mini_linha_sobe_quando_a_serie_sobe() -> void:
 	m.valores = [3.0]
 	assert_true(m.pontos(Vector2(100, 20)).is_empty(), "um mês só não tem tendência")
 	m.free()
+
+
+func test_volume_persistente_com_limites_e_padrao() -> void:
+	Preferencias.path = temp_dir().path_join("interface.cfg")
+	assert_eq(Preferencias.volume("musica"), 45)
+	assert_eq(Preferencias.volume("efeitos"), 70)
+	Preferencias.gravar("musica", 0)
+	Preferencias.gravar("efeitos", 120)
+	assert_eq(Preferencias.volume("musica"), 0)
+	assert_eq(Preferencias.volume("efeitos"), 100)
+	Preferencias.gravar("musica", -1)
+	Preferencias.gravar("efeitos", "invalido")
+	assert_eq(Preferencias.volume("musica"), 0)
+	assert_eq(Preferencias.volume("efeitos"), 70)
+
+
+func test_audio_preserva_volume_antigo_e_silencio() -> void:
+	Preferencias.path = temp_dir().path_join("interface.cfg")
+	Preferencias.gravar("volume", 0.3)
+	assert_eq(Preferencias.volume("efeitos"), 30)
+	Preferencias.gravar("volume", 0.0)
+	assert_eq(Preferencias.volume("musica"), 0)
+	assert_eq(Preferencias.volume("efeitos"), 0)
+	Preferencias.gravar("musica", 40)
+	assert_eq(Preferencias.volume("musica"), 40)
