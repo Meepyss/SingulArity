@@ -246,7 +246,7 @@ Cinco empresas fictícias vendem compute, armazenamento e processamento de dados
 - **Crises de oferta** (`crises.json`) encarecem o avulso e cortam cotas. Quem tem contrato não sente.
 - **Tecnologia:** a data e o desempenho de cada geração, por fornecedora, são sorteados no começo da partida. Armazenamento e processamento melhoram todo janeiro.
 - **Armazenamento:** os primeiros 100 bi de tokens comprados cabem no lab. O excedente é cobrado sozinho no avulso da Tapajós.
-- **Processamento:** a cada mês leva o volume contratado até a qualidade da fornecedora, da pior fonte para a melhor.
+- **Processamento:** a cada mês leva o volume contratado até a qualidade da fornecedora, da pior fonte para a melhor. Conta por dia, como a cobrança.
 - **Relação (0 a 100):** cliente, conta-chave (35), parceiro (60) e estratégico (85) dão desconto, cota e visão dos lançamentos. Parceiro com contrato ativo recebe o benefício próprio dela. Ações: reunião, negociar, caso de sucesso e desenvolver a próxima geração juntos.
 - **Contabilidade:** GPU fica na linha de compute; dados, reuniões e multas, na linha "Fornecedoras".
 

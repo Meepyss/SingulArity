@@ -413,6 +413,8 @@ static func release(sim: Simulation, row_id: String, qty: int = 0, accept_fee: b
 	var n := int(row.qty) if qty <= 0 else mini(qty, int(row.qty))
 	var share := float(n) / float(row.qty)
 	var id := str(row.get("supplier_id", ""))
+	if service_of(row) == PROCESSING:
+		_deliver(sim, row)
 	row.qty = int(row.qty) - n
 	if int(row.qty) <= 0:
 		sim.state.clusters.erase(row)
@@ -452,20 +454,27 @@ static func monthly_cost(sim: Simulation) -> int:
 	return sim.state.supply_contracts.reduce(func(acc, c): return acc + int(c.monthly_cost), 0) + overflow_cost(sim)
 
 
-## Melhora o estoque: cada contrato gasta o volume dele na pior fonte que ainda
-## consegue melhorar. Volume que não acha o que tratar é pago e se perde.
-static func _process_data(sim: Simulation) -> void:
+## Trabalho do dia: a mesma fração do mês que a conta cobra. Fica guardado na
+## linha e entra no estoque no fechamento, ou quando o contrato é encerrado.
+static func accrue_day(sim: Simulation, days_in_month: int) -> void:
 	for c in rows(sim, PROCESSING):
-		var target := processing_quality(sim, c.supplier_id)
-		var left := float(c.qty)
-		var stock: Array = sim.state.data_stock.values().filter(func(st): return float(st.btokens) > 0.0 and float(st.quality) < target)
-		stock.sort_custom(func(a, b): return a.quality < b.quality)
-		for st in stock:
-			var n := minf(left, float(st.btokens))
-			st.quality = float(st.quality) + n / float(st.btokens) * (target - float(st.quality))
-			left -= n
-			if left <= 0.0:
-				break
+		c["worked"] = float(c.get("worked", 0.0)) + float(c.qty) / days_in_month
+
+
+## Leva o volume já trabalhado até a qualidade da fornecedora, da pior fonte que
+## ela consegue melhorar para a melhor. O que não acha o que tratar se perde.
+static func _deliver(sim: Simulation, c: Dictionary) -> void:
+	var target := processing_quality(sim, c.supplier_id)
+	var left := float(c.get("worked", 0.0))
+	c["worked"] = 0.0
+	var stock: Array = sim.state.data_stock.values().filter(func(st): return float(st.btokens) > 0.0 and float(st.quality) < target)
+	stock.sort_custom(func(a, b): return a.quality < b.quality)
+	for st in stock:
+		if left <= 0.0:
+			break
+		var n := minf(left, float(st.btokens))
+		st.quality = float(st.quality) + n / float(st.btokens) * (target - float(st.quality))
+		left -= n
 
 
 ## Bi de tokens que os contratos de processamento ainda conseguem melhorar.
@@ -604,7 +613,8 @@ static func maxi_iso(a: String, b: String) -> String:
 
 ## `date` é o primeiro dia do mês novo. Roda depois do fechamento da DRE.
 static func tick_month(sim: Simulation, date: SimDate) -> void:
-	_process_data(sim)
+	for c in rows(sim, PROCESSING):
+		_deliver(sim, c)
 	_tick_relations(sim)
 	_expire(sim, date)
 	if date.month == 1:

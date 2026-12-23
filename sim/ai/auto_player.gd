@@ -481,7 +481,7 @@ func _manage_infra(sim: Simulation, best: Dictionary) -> int:
 	var reserve := FinanceSystem.run_rate(sim) * int(icfg.bot_reserve_months)
 	var rented := 0
 	for c in sim.state.clusters:
-		if c.gpu_id == best.id:
+		if c.gpu_id == best.id and not SupplierSystem.is_term(c):
 			rented += int(c.qty)
 	if sim.state.datacenters.is_empty() and not tier.is_empty() and int(tier.unlock_year) <= sim.clock.date.year:
 		var first_lot := InfraSystem.unit_price(sim, best) * int(icfg.bot_first_lot)
@@ -499,8 +499,7 @@ func _manage_infra(sim: Simulation, best: Dictionary) -> int:
 			break
 		bought += 1
 		for c in sim.state.clusters:
-			if c.gpu_id == best.id:
-				sim.release_compute(c.id, 1)
+			if c.gpu_id == best.id and sim.release_compute(c.id, 1) == "":
 				rented -= 1
 				break
 	return bought

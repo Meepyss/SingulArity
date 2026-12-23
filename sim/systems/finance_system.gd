@@ -42,6 +42,7 @@ static func accrue_day(sim: Simulation, date: SimDate) -> void:
 	sim.state.month_acc.compute += float(ComputeSystem.monthly_cost(sim)) / days
 	sim.state.month_acc["infra"] = float(sim.state.month_acc.get("infra", 0.0)) + float(InfraSystem.monthly_operating(sim)) / days
 	sim.state.month_acc["suppliers"] = float(sim.state.month_acc.get("suppliers", 0.0)) + float(SupplierSystem.monthly_cost(sim)) / days
+	SupplierSystem.accrue_day(sim, days)
 	sim.state.monthly_fixed_costs = run_rate(sim)
 
 

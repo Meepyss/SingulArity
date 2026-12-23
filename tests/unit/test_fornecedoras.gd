@@ -191,6 +191,34 @@ func test_processamento_melhora_ate_o_nivel_da_fornecedora() -> void:
 	assert_almost_eq(float(sim.state.data_stock.coleta_web.quality), 0.9, 0.0001, "não piora dado bom")
 
 
+func test_processamento_entrega_so_os_dias_pagos() -> void:
+	_dados(100, 0.4)
+	for i in 30:
+		sim.clock.advance_day()
+	sim.sign_supply("prisma", "processing", "", 100, "avulso")
+	sim.release_compute(sim.state.supply_contracts[0].id)
+	assert_eq(float(sim.state.data_stock.coleta_web.quality), 0.4, "nenhum dia, nenhum tratamento")
+	sim.sign_supply("prisma", "processing", "", 100, "avulso")
+	var alvo := SupplierSystem.processing_quality(sim, "prisma")
+	sim.clock.advance_day()
+	assert_almost_eq(float(sim.state.data_stock.coleta_web.quality), 0.4 + (alvo - 0.4) / 31.0, 0.0001, "um dia de janeiro")
+	for i in 14:
+		sim.clock.advance_day()
+	var antes := float(sim.state.data_stock.coleta_web.quality)
+	sim.release_compute(sim.state.supply_contracts[0].id)
+	assert_almost_eq(float(sim.state.data_stock.coleta_web.quality), antes + 14.0 / 28.0 * (alvo - antes), 0.0001, "encerrar entrega o que foi pago")
+
+
+func test_bot_so_troca_por_hardware_o_que_pode_devolver() -> void:
+	sim.sign_supply("tapajos", "compute", "k1", 4, "anual")
+	sim.state.datacenters.append({"id": "dc", "tier": "sala_servidores", "name": "Sala", "started": "2017-01-01", "ready": "2017-01-01", "announced": true})
+	var bot := AutoPlayer.new("equilibrado")
+	assert_eq(bot._manage_infra(sim, data.get_item("gpu", "k1")), 0, "contrato com prazo não é substituível")
+	sim.rent_compute("k1", 2)
+	assert_eq(bot._manage_infra(sim, data.get_item("gpu", "k1")), 2)
+	assert_eq(sim.state.clusters.map(func(c): return int(c.qty)), [4])
+
+
 func test_tecnologia_melhora_com_os_anos() -> void:
 	var antes: Dictionary = sim.state.suppliers.duplicate(true)
 	_ate(2022)
