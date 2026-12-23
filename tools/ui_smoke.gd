@@ -93,6 +93,15 @@ func _process(_delta: float) -> bool:
 		gs.sim.clock._accumulator = gs.sim.clock.fraction_at(11.0) / gs.sim.clock.visible_days * 31.0
 		_main.campus.reiniciar()
 		_main._close_overlay()
+	if _frames == 23:
+		_main._show_menu()
+		_check_volume()
+	if _frames == 25:
+		# A altura dos atalhos depende da largura depois do layout.
+		var center: Control = _main._overlay.get_child(0)
+		if center.get_combined_minimum_size().y > 900.0 / float(Preferencias.ESCALAS.max()):
+			_fail("Menu de pausa não cabe com a interface maior: %s" % center.get_combined_minimum_size())
+		_main._on_escape()
 	if _frames == 30:  # antes dos cliques: a janela fechada segura o mouse até o fim do quadro
 		_check_pausa(gs.sim)
 	if _frames == 32:
@@ -161,9 +170,29 @@ func _check_menu_inicial(gs: Node) -> void:
 		_fail("O menu inicial deixou a interface da partida à vista")
 	for tela in ["mundo", "logo", "carregar", "conquistas", "config"]:
 		_main._overlay.abrir(tela)
+	_check_volume()
 	_main._on_escape()
 	if _main._overlay == null or _main._overlay._lado.visible or not gs.sim.clock.paused:
 		_fail("Esc no menu inicial deveria só fechar a janela do lado")
+
+
+## Os ajustes do menu inicial e da pausa precisam comandar os mesmos canais.
+func _check_volume() -> void:
+	var sliders: Array = _main._overlay.find_children("*", "HSlider", true, false)
+	if sliders.size() != 2:
+		_fail("O menu precisa dos controles de música e efeitos")
+		return
+	for i in 2:
+		var channel: String = ["musica", "efeitos"][i]
+		var player: AudioStreamPlayer = [_main._audio._music, _main._audio._action][i]
+		var initial := Preferencias.volume(channel)
+		sliders[i].value = 37
+		if Preferencias.volume(channel) != 37 or not is_equal_approx(player.volume_linear, 0.37):
+			_fail("Volume de %s não foi aplicado e salvo" % channel)
+		sliders[i].value = 0
+		if not is_zero_approx(player.volume_linear):
+			_fail("Volume zero não silenciou %s" % channel)
+		sliders[i].value = initial
 
 
 ## Mundo, ida ao fundador, volta sem perder nada e fundador de novo.

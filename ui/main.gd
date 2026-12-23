@@ -45,6 +45,7 @@ const LOG_MAX := 60
 const PEND_MAX := 5
 
 var campus: Campus
+var _audio := Sonorizacao.new()
 
 var _panels: Array[GamePanel] = []
 var _dirty: Dictionary = {}  # nome da janela -> precisa refazer
@@ -94,6 +95,8 @@ var _arrumar_pendente := true
 
 func _ready() -> void:
 	theme = UIKit.build_theme()
+	add_child(_audio)
+	UIKit.button_sound = _audio.cue.bind(Sonorizacao.Cue.TAP)
 	_build_ui()
 	Glossary.opener = open_glossary
 	GamePanel.abridor = abrir
@@ -102,10 +105,10 @@ func _ready() -> void:
 	EditorLogo.abridor = _show_logo_editor
 	get_window().content_scale_factor = Preferencias.escala()
 	Preferencias.aplicar_tela()
-	Preferencias.aplicar_som()
 	get_viewport().size_changed.connect(func(): _arrumar_pendente = true)
 	EventBus.day_passed.connect(func(_d): _on_day())
-	EventBus.paused_changed.connect(func(_p):
+	EventBus.paused_changed.connect(func(paused):
+		_audio.set_running(not paused)
 		_retomar_obra = false  # o jogador mexeu na pausa durante a obra: vale a escolha dele
 		_refresh_top()
 		_tutorial.conferir())
@@ -116,7 +119,9 @@ func _ready() -> void:
 	EventBus.sim_notification.connect(_on_sim_notification)
 	EventBus.achieved.connect(_on_achieved)
 	EventBus.launched.connect(_on_launched)
-	EventBus.game_over.connect(func(_i): _show_game_over())
+	EventBus.game_over.connect(func(_i):
+		_audio.cue(Sonorizacao.Cue.END)
+		_show_game_over())
 	EventBus.notify.connect(_show_toast)
 	EventBus.game_saved.connect(func(path, ok, msg): _show_toast(("Salvo em " + path) if ok else ("Erro ao salvar: " + msg), "info" if ok else "error"))
 	EventBus.game_loaded.connect(func(path, ok, msg): _show_toast(("Carregado de " + path) if ok else ("Erro ao carregar: " + msg), "info" if ok else "error"))
@@ -136,6 +141,7 @@ func _exit_tree() -> void:
 	Glossary.opener = Callable()
 	GamePanel.abridor = Callable()
 	UIKit.confirmer = Callable()
+	UIKit.button_sound = Callable()
 	CriacaoFundador.abridor = Callable()
 	EditorLogo.abridor = Callable()
 	Icones.limpar()
@@ -295,7 +301,12 @@ func _colocar(tela: Vector2) -> void:
 	var feito := _construir.colocar()
 	if feito.erro != "":
 		_show_toast(feito.erro, "warning")
-	elif feito.preco > 0:
+		return
+	_audio.cue(Sonorizacao.Cue.PLACE)
+	var pulse := Centelha.new()
+	pulse.position = tela
+	add_child(pulse)
+	if feito.preco > 0:
 		_etiquetas.flutuar("-%s" % UIKit.money(feito.preco), UIKit.ACCENT, tela)
 
 
@@ -324,6 +335,7 @@ func _build_ui() -> void:
 	add_child(_dock)
 	_abas.add_child(_dock.tira)
 	_aviso = AvisoConquista.new()
+	_aviso.exibida.connect(_audio.cue.bind(Sonorizacao.Cue.AWARD))
 	_aviso.clicado.connect(func():
 		if _overlay == null:
 			abrir("Conquistas"))
@@ -526,6 +538,8 @@ func alternar(nome: String) -> void:
 ## Abre uma aba ou um card. Aba é uma por vez, e abrir um card volta ao campus.
 func abrir(nome: String) -> void:
 	var antes := _painel_aberto()
+	if not _janelas[nome].visible:
+		_audio.cue(Sonorizacao.Cue.OPEN)
 	for p in PANELS:
 		_janelas[p[0]].visible = false
 	if nome != CONSTRUIR and (_eh_painel(nome) or nome == PESSOA) and _janelas[CONSTRUIR].visible:
@@ -550,6 +564,7 @@ func abrir(nome: String) -> void:
 
 
 func _ao_fechar(nome: String) -> void:
+	_audio.cue(Sonorizacao.Cue.CLOSE)
 	if nome == PESSOA:
 		_pessoa_id = ""
 		campus.selecionada = ""
@@ -611,6 +626,7 @@ func _abrir_menu_inicial(tela: String = "") -> void:
 	_resume_after = false
 	var menu := MenuInicial.new(GameState.data, _novo.get("mundo", {}), _novo.get("slot", ""), tela)
 	menu.carregar.connect(_carregar)
+	menu.volume_mudou.connect(_audio.set_volume)
 	menu.comecar.connect(_comecar_partida)
 	menu.escala_mudou.connect(func(v):
 		_set_ui_scale(v)
@@ -677,6 +693,7 @@ func _on_escape() -> void:
 
 
 func _on_game_started(_loaded: bool) -> void:
+	_audio.set_running(not GameClock.is_paused())
 	_close_overlay()
 	_retomar_obra = false
 	if _com_tutorial:
@@ -686,7 +703,8 @@ func _on_game_started(_loaded: bool) -> void:
 	_dock.esquecer()
 	for p in PANELS:
 		_janelas[p[0]].visible = false
-	_janelas[PESSOA].fechar()
+	if _janelas[PESSOA].visible:
+		_janelas[PESSOA].fechar()
 	if _janelas[CONSTRUIR].visible:
 		_janelas[CONSTRUIR].fechar()
 	_marcar_dock()
@@ -779,6 +797,10 @@ func _on_launched(relatorio: Dictionary) -> void:
 
 
 func _on_sim_notification(entry: Dictionary) -> void:
+	if entry.level == "success":
+		_audio.cue(Sonorizacao.Cue.SUCCESS)
+	elif entry.level == "error" or (entry.level == "warning" and entry.get("pause", false)):
+		_audio.cue(Sonorizacao.Cue.ALERT)
 	_add_notification(entry)
 	_refresh_pending()
 	# Diz por que o relógio parou: sem isso a pausa automática parece travamento.
@@ -927,6 +949,8 @@ func _atualizar_hora() -> void:
 
 
 func _show_toast(message: String, level: String, seconds: float = 4.0) -> void:
+	if level in ["warning", "error"]:
+		_audio.cue(Sonorizacao.Cue.ALERT)
 	# O símbolo diz o nível para quem não distingue a cor da borda.
 	var symbol: String = UIKit.LEVEL_SYMBOLS.get(level, "")
 	_toast.text = message if level == "info" or symbol == "" else "%s %s" % [symbol, message]
@@ -1043,7 +1067,7 @@ func _show_menu() -> void:
 	box.add_child(HSeparator.new())
 	MenuInicial.ajustes(box, func(v):
 		_set_ui_scale(v)
-		_show_menu())
+		_show_menu(), _audio.set_volume)
 	box.add_child(HSeparator.new())
 	box.add_child(UIKit.wrap("B constrói · Espaço pausa · 1, 2 e 3 mudam a velocidade · F1 a F12 abrem as abas · L abre o log · Esc fecha a janela aberta ou abre este menu", 13))
 	box.add_child(UIKit.wrap("Câmera: arraste ou use WASD para andar, a roda aproxima, Q e E giram, C mostra o campus inteiro", 13))

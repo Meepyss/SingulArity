@@ -318,7 +318,7 @@ Esta fase transforma o jogo em algo que se joga várias vezes e dá para lançar
 - [ ] Dispensar sugestões e escolher o que pausa o jogo, por tipo de aviso
 - [ ] Teste de usabilidade com 3 a 5 pessoas que nunca viram o jogo, nos primeiros 20 minutos
 - [x] Ícones da interface
-- [ ] Áudio: efeitos e música (os efeitos do dia do lançamento já existem; faltam os do resto do jogo e a música)
+- [x] Áudio: efeitos e música
 - [ ] Localização em português e inglês
 - [ ] Build e publicação (itch.io para testes, Steam depois)
 
