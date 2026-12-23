@@ -87,9 +87,9 @@ func test_catalogo_mostra_a_logo_com_outro_emblema_em_uso() -> void:
 func test_moveis_viram_obstaculo_menos_o_tapete() -> void:
 	sim.buy_item("copa", 0, 5)
 	sim.buy_item("tapete", 5, 3)
-	var grade: AStarGrid2D = PlantaCampus.montar(sim).grade
-	assert_true(grade.is_point_solid(Vector2i(1, 5)))
-	assert_false(grade.is_point_solid(Vector2i(5, 3)))
+	var caminhos: Caminhos = PlantaCampus.montar(sim).caminhos
+	assert_false(caminhos.livre(Vector3(1, 0, 5.5)))
+	assert_true(caminhos.livre(Vector3(6, 0, 4)))
 
 
 func test_montar_nao_muda_a_partida() -> void:

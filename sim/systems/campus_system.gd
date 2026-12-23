@@ -26,6 +26,7 @@ const STYLE_KEYS := ["color", "emblem", "floor", "wall"]
 const DESK := "mesa"
 const AWARD := "conquista"
 const STATION := "estacao_agentes"
+const PASSAGE_TRIES := 60   # lugares testados atrás de um que não feche a passagem
 
 
 static func cfg(sim: Simulation) -> Dictionary:
@@ -159,8 +160,8 @@ static func placement_error(sim: Simulation, item_id: String, x: int, z: int, ro
 	return ""
 
 
-## Lugar livre para um item, ou {}. Mesas vão em pares com corredor entre eles;
-## o resto encosta nas bordas primeiro.
+## Lugar livre para um item, ou {}, de preferência sem fechar a passagem de ninguém.
+## Mesas vão em pares com corredor entre eles; o resto encosta nas bordas primeiro.
 static func find_spot(sim: Simulation, item_id: String) -> Dictionary:
 	var def := sim.data.get_item("campus_item", item_id)
 	var area := build_area(sim)
@@ -178,10 +179,20 @@ static func find_spot(sim: Simulation, item_id: String) -> Dictionary:
 	for z in area.size.y:
 		for x in area.size.x:
 			cells.append(Vector2i(x, z))
+	var first := {}
+	var tries := 0
 	for c in cells:
-		if placement_error(sim, item_id, c.x, c.y, 0) == "":
-			return {"x": c.x, "z": c.y, "rot": 0}
-	return {}
+		if placement_error(sim, item_id, c.x, c.y, 0) != "":
+			continue
+		var spot := {"x": c.x, "z": c.y, "rot": 0}
+		if not RoomSystem.closes_passage(sim, def, c.x, c.y, 0):
+			return spot
+		if first.is_empty():
+			first = spot
+		tries += 1
+		if tries >= PASSAGE_TRIES:
+			break
+	return first
 
 
 # --- Itens ------------------------------------------------------------------------

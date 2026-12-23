@@ -18,7 +18,7 @@ const PASSADA := 1.25              # metros por ciclo de duas pernas
 const PASSADA_MAX := 6.0           # m/s a partir dos quais as pernas não aceleram mais
 const SAIDAS := 0.5                # horas em que as saídas de casa se espalham quando não há tempo de sobra
 const VOLTA := 1.25                # caminho de verdade sobre a linha reta, para saber a que horas sair de casa
-const DESVIO := 0.22               # metros que cada um anda fora do meio da célula
+const DESVIO := 0.22               # metros que cada um anda fora da linha dos outros
 const SENTAR := 0.35               # segundos para sentar ou levantar
 const ACENO := 1.3
 const ALCANCE_ACENO := 7.0         # a que distância da porta alguém responde ao bom-dia
@@ -323,7 +323,7 @@ func _alvo(g: Dictionary) -> Dictionary:
 	for outro in _gente.values():
 		if outro != g and outro.alvo.has("prato"):
 			ocupadas[outro.alvo.lugar] = true
-	var livres: Array = planta.vagas.filter(func(v): return (v.come or not comer) and not ocupadas.has(v.lugar))
+	var livres: Array = planta.vagas.filter(func(v): return (v.come or not comer) and not ocupadas.has(v.lugar) and planta.caminhos.chega(v.lugar))
 	if not livres.is_empty():
 		return livres[h / 100 % livres.size()]
 	# Sem onde comer no campus, almoça fora, ou na mesa se não der tempo. Sem o que fazer na pausa, fica na mesa.
@@ -344,7 +344,7 @@ func _mesa_de_colega(g: Dictionary, h: int) -> Dictionary:
 	for lado in [Vector3(0.85, 0, -0.1), Vector3(-0.85, 0, -0.1)]:
 		var onde: Vector3 = o.info.lugar + Basis(Vector3.UP, deg_to_rad(o.info.giro)) * lado
 		var visita := _gente.values().any(func(v): return v != g and v.alvo.get("lugar") == onde)
-		if PlantaCampus.livre_em(planta, onde) and not planta.grade.separa(_celula(onde), _celula(o.info.lugar)) and not visita:
+		if planta.caminhos.livre(onde) and PlantaCampus.sala_em(planta, onde) == PlantaCampus.sala_em(planta, o.info.lugar) and not visita:
 			var d: Vector3 = o.info.lugar - onde
 			return {"lugar": onde, "giro": rad_to_deg(atan2(d.x, d.z)), "sentado": false, "gesto": Pecas.Gesto.CONVERSAR, "colega": o.id}
 	return {}
@@ -431,39 +431,23 @@ func fazendo(id: String) -> String:
 func _rota(de: Vector3, ate: Vector3, id: String) -> Array:
 	var dentro_de := _dentro(de)
 	var dentro_ate := _dentro(ate)
-	# Cada um anda um pouco fora do meio da célula: a equipe não vira fila indiana.
-	var desvio := Vector3(Rotina._parte(id, 20) - 0.5, 0, Rotina._parte(id, 21) - 0.5) * 2.0 * DESVIO
-	if dentro_de and dentro_ate:
-		return _pelo_grid(de, ate, desvio)
-	if dentro_ate:
-		return [planta.porta] + _pelo_grid(planta.porta, ate, desvio)
-	if dentro_de:
-		return _pelo_grid(de, planta.porta, desvio) + [ate]
-	return [ate]
+	if not dentro_de and not dentro_ate:
+		return [ate]
+	var r := _desviando(de if dentro_de else planta.porta, ate if dentro_ate else planta.porta, id)
+	if not dentro_de:
+		r.push_front(planta.porta)
+	if not dentro_ate:
+		r.append(ate)
+	return r
 
 
 func _dentro(p: Vector3) -> bool:
 	return planta.escritorio.has_point(Vector2(p.x, p.z))
 
 
-## Desvia dos móveis. Se o jogador fechou a passagem, a pessoa vai até onde dá e
-## segue reto: ninguém fica preso.
-func _pelo_grid(de: Vector3, ate: Vector3, desvio: Vector3 = Vector3.ZERO) -> Array:
-	var grade: GradeCampus = planta.grade
-	var r := []
-	for c in grade.get_id_path(_celula(de), _celula(ate), true):
-		r.append(Vector3(c.x + 0.5, 0.01, c.y + 0.5) + desvio)
-	if not r.is_empty() and _dentro(de):
-		r.pop_front()
-	if not r.is_empty() and _dentro(ate):
-		r.pop_back()
-	r.append(ate)
-	return r
-
-
-func _celula(p: Vector3) -> Vector2i:
-	var fim: Vector2i = planta.grade.region.size - Vector2i.ONE
-	return Vector2i(floori(p.x), floori(p.z)).clamp(Vector2i.ZERO, fim)
+## Cada um anda um pouco fora da linha dos outros: a equipe não vira fila indiana.
+func _desviando(de: Vector3, ate: Vector3, id: String) -> Array:
+	return planta.caminhos.rota(de, ate, Vector3(Rotina._parte(id, 20) - 0.5, 0, Rotina._parte(id, 21) - 0.5) * 2.0 * DESVIO)
 
 
 # --- Pessoas ----------------------------------------------------------------------

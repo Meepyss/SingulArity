@@ -159,8 +159,27 @@ static func door_options(sim: Simulation, rect: Rect2i, ignore: String = "") -> 
 	return out.slice(best) + out.slice(0, best)
 
 
-## Células a que se chega andando da recepção, sem atravessar `blocked`.
-static func _reachable(sim: Simulation, blocked: Dictionary) -> Dictionary:
+## Este móvel, posto aqui, cortaria a passagem entre a recepção e outra parte do prédio?
+static func closes_passage(sim: Simulation, def: Dictionary, x: int, z: int, rot: int) -> bool:
+	if bool(def.get("walkable", false)):
+		return false
+	var closed := {}
+	var all_walls := walls(sim)
+	for e in all_walls:
+		if all_walls[e]:
+			closed[e] = true
+	var solid := solid_cells(sim, sim.state.campus.items)
+	var before := _reachable(sim, closed, solid)
+	var taken := 0
+	for c in _solid_of(def, x, z, rot):
+		taken += int(before.has(c))
+		solid[c] = true
+	return _reachable(sim, closed, solid).size() < before.size() - taken
+
+
+## Células a que se chega andando da recepção, sem atravessar as paredes `blocked`
+## nem as células `solid`.
+static func _reachable(sim: Simulation, blocked: Dictionary, solid: Dictionary = {}) -> Dictionary:
 	var o := CampusSystem.office(sim)
 	var all := Rect2i(0, 0, int(o.width), int(o.depth))
 	var seen := {Vector2i(0, all.end.y - 1): true}
@@ -170,7 +189,7 @@ static func _reachable(sim: Simulation, blocked: Dictionary) -> Dictionary:
 		for step in [[Vector2i(1, 0), Vector3i(c.x + 1, c.y, 0)], [Vector2i(-1, 0), Vector3i(c.x, c.y, 0)],
 				[Vector2i(0, 1), Vector3i(c.x, c.y + 1, 1)], [Vector2i(0, -1), Vector3i(c.x, c.y, 1)]]:
 			var n: Vector2i = c + step[0]
-			if all.has_point(n) and not seen.has(n) and not blocked.has(step[1]):
+			if all.has_point(n) and not seen.has(n) and not blocked.has(step[1]) and not solid.has(n):
 				seen[n] = true
 				queue.append(n)
 	return seen
