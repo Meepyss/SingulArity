@@ -65,8 +65,8 @@ static func product_bonus(sim: Simulation) -> float:
 
 ## Milhões de tokens por mês que o compute de inferência consegue servir.
 ## A equipe de produto otimiza o serving e aumenta a capacidade.
-static func player_capacity(sim: Simulation, model: Dictionary) -> float:
-	return ComputeSystem.inference_pflops(sim) * capacity_per_pflops(sim, model)
+static func player_capacity(sim: Simulation, model: Dictionary, pflops: float = -1.0) -> float:
+	return (ComputeSystem.inference_pflops(sim) if pflops < 0.0 else pflops) * capacity_per_pflops(sim, model)
 
 
 static func capacity_per_pflops(sim: Simulation, model: Dictionary) -> float:

@@ -493,21 +493,41 @@ static func _cooler_spot(sim: Simulation, dc: Dictionary, cooler: String, target
 
 ## Compra `qty` racks já montados, com a refrigeração. Ou todos, ou nenhum.
 static func buy_mounted(sim: Simulation, gpu_id: String, qty: int, site_id: String = "") -> String:
+	var saved := _snapshot(sim)
+	var err := _mount(sim, gpu_id, qty, site_id)
+	var cost: int = InfraSystem.committed(sim) - int(saved.capex)
+	if err == "" and cost > sim.state.cash - int(saved.capex):
+		err = "Caixa insuficiente: %d unidades custam %s com a refrigeração." % [qty, FinanceSystem.format_money(cost)]
+	if err != "":
+		_restore(sim, saved)
+	return err
+
+
+## O que `buy_mounted` cobraria agora, com a refrigeração: {erro, custo, kw}.
+## `erro` é só o de lugar: o caixa quem compara é quem mostra. `kw` é a energia
+## que a compra soma. Não muda nada.
+static func mounted_quote(sim: Simulation, gpu_id: String, qty: int, site_id: String = "") -> Dictionary:
+	var saved := _snapshot(sim)
+	var total := func() -> float: return sim.state.datacenters.reduce(func(a, dc): return a + used_kw(sim, dc), 0.0)
+	var before: float = total.call()
+	var err := _mount(sim, gpu_id, qty, site_id)
+	var out := {"erro": err, "custo": InfraSystem.committed(sim) - int(saved.capex), "kw": total.call() - before}
+	_restore(sim, saved)
+	return out
+
+
+## Coloca os racks e a refrigeração, sem olhar o caixa. Se faltar lugar, para no
+## meio: quem chama desfaz com `_restore`.
+static func _mount(sim: Simulation, gpu_id: String, qty: int, site_id: String) -> String:
 	var built := sim.state.datacenters if site_id == "" else SiteSystem.buildings(sim, site_id)
 	if built.is_empty():
 		return "O lab ainda não tem um datacenter." if site_id == "" else "O lab não tem datacenter neste lugar."
-	var saved := _snapshot(sim)
 	var add := func(dc, id, x, z, rot): _buy(sim, dc, id, x, z, rot)
 	var fits := func(dc, id, x, z, rot): return placement_error(sim, dc, id, x, z, rot) == ""
 	for n in qty:
 		if not built.any(func(dc): return _auto_rack(sim, dc, gpu_id, add, fits)):
-			_restore(sim, saved)
 			return "Não cabe: falta espaço ou energia para %d unidades." % qty if n == 0 or qty == 1 \
 				else "Só cabem %d: falta espaço ou energia para o resto." % n
-	var cost: int = InfraSystem.committed(sim) - int(saved.capex)
-	if cost > sim.state.cash - int(saved.capex):
-		_restore(sim, saved)
-		return "Caixa insuficiente: %d unidades custam %s com a refrigeração." % [qty, FinanceSystem.format_money(cost)]
 	return ""
 
 
