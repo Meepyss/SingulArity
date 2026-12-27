@@ -1,0 +1,35 @@
+{
+	"type": "service_level",
+	"items": [
+		{
+			"id": "enxuto",
+			"name": "Enxuto",
+			"order": 1,
+			"gains": "Sobra mais dinheiro de cada venda.",
+			"pays": "Clientes saem rápido quando aparece coisa melhor, e os rivais levam mais deles.",
+			"cost_mult": 0.75,
+			"leave_mult": 1.35,
+			"steal_mult": 1.8
+		},
+		{
+			"id": "padrao",
+			"name": "Padrão",
+			"order": 2,
+			"gains": "Equilíbrio entre custo e clientela.",
+			"pays": "Um rival bem à frente ainda leva parte dos clientes.",
+			"cost_mult": 1.0,
+			"leave_mult": 1.0,
+			"steal_mult": 1.0
+		},
+		{
+			"id": "dedicado",
+			"name": "Dedicado",
+			"order": 3,
+			"gains": "Clientes demoram a sair, e os rivais levam metade.",
+			"pays": "Come boa parte da receita, todo mês.",
+			"cost_mult": 1.25,
+			"leave_mult": 0.6,
+			"steal_mult": 0.5
+		}
+	]
+}

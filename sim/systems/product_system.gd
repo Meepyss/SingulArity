@@ -155,7 +155,7 @@ static func chat_target(sim: Simulation, date: SimDate, price: float) -> float:
 		+ float(c.chat_spotlight_weight) * SpotlightSystem.value(sim) \
 		+ float(focus_of(sim, m).chat_appeal) \
 		- float(c.chat_price_elasticity) * log(maxf(price, 0.01) / float(c.chat_reference_price))
-	return potential_users(sim, date) * float(c.chat_max_share) / (1.0 + exp(-u))
+	return potential_users(sim, date) * float(c.chat_max_share) / (1.0 + exp(-u)) * (1.0 - CustomerSystem.gone_share(sim))
 
 
 static func _tick_chat(sim: Simulation, closed: SimDate, served: float) -> void:

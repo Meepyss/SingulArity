@@ -1,10 +1,11 @@
 extends GamePanel
-## Mercado, em quatro sub-abas: API (preço, previsão e último mês), Rivais,
+## Mercado, em cinco sub-abas: API (preço, previsão e último mês), Clientes, Rivais,
 ## Ranking (leaderboard) e Holofote. Os outros produtos ficam na aba Produtos.
 ## É a primeira aba no formato "essencial primeiro": números, ações, explicação.
 
 const RANKING_CURTO := 15
 
+var _clientes := MercadoClientes.new(self)
 var _ranking_inteiro := false
 var _price_edit: SpinBox
 var _preview: VBoxContainer
@@ -15,7 +16,7 @@ var _price_sim: Simulation  # rascunho de uma partida não vale na outra
 
 
 func subabas() -> Array:
-	return [["api", "API"], ["rivais", "Rivais"], ["ranking", "Ranking"], ["holofote", "Holofote"]]
+	return [["api", "API"], ["clientes", "Clientes"], ["rivais", "Rivais"], ["ranking", "Ranking"], ["holofote", "Holofote"]]
 
 
 func rebuild() -> void:
@@ -33,6 +34,8 @@ func rebuild() -> void:
 			content.add_child(_price_card().get_parent())
 			if not sim.state.last_market.get("served", {}).is_empty():
 				content.add_child(_last_month_card().get_parent())
+		"clientes":
+			_clientes.montar()
 		"rivais":
 			content.add_child(_rivals_card().get_parent())
 			content.add_child(_intel_card().get_parent())

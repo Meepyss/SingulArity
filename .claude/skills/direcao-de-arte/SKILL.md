@@ -4,7 +4,7 @@ description: >
   Direção de arte do SingulArity: estilo Campus diurno, paleta e regras das peças 3D feitas no
   Blender. Use ao criar ou mudar qualquer coisa que se vê no jogo (móvel, prédio, pessoa, aviso,
   emblema, luz, cor, ícone, cor de tela), ao propor um visual novo e ao revisar uma imagem do jogo.
-  Para layout e uso das telas, junte `game-ui-ux`; para nós `Control` do Godot, `godot-ui-control`.
+  Para layout e uso das telas, junte `interface-do-jogo`; para nós `Control` do Godot, `godot-ui-control`.
 ---
 
 # Direção de arte do SingulArity

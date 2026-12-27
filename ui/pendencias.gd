@@ -42,6 +42,7 @@ static func listar(sim: Simulation) -> Array:
 	_automacao(sim, out)
 	_laco(sim, out)
 	_objetivos(sim, out)
+	_aposta(sim, out)
 	var ordenada := []
 	for nivel in ORDEM:
 		ordenada.append_array(out.filter(func(p): return p.nivel == nivel))
@@ -77,6 +78,16 @@ static func _objetivos(sim: Simulation, out: Array) -> void:
 	for def in EndingSystem.list(sim):
 		if EndingSystem.block_reason(sim, def.id) == "":
 			_add(out, SUGESTAO, "Estratégia", "Final aberto: %s" % def.name, "Você pode encerrar a partida assim quando quiser.", "finais")
+
+
+## Aposta no fim e com a meta ainda longe.
+static func _aposta(sim: Simulation, out: Array) -> void:
+	var b := BetSystem.active(sim)
+	if b.is_empty() or int(b.months_left) > int(BetSystem.cfg(sim).warn_months) or BetSystem.def_of(sim, b.bet_id).kind == "research":
+		return
+	var p := BetSystem.progress(sim)
+	if not p.done:
+		_add(out, ATENCAO, "Finanças", "%s perto do fim" % BetSystem.def_of(sim, b.bet_id).name, "%s. %s." % [p.text, "Falta 1 mês" if int(b.months_left) == 1 else "Faltam %d meses" % int(b.months_left)], "apostas")
 
 
 ## Projeto sem gente não anda; produto pronto não rende nada até sair.
@@ -149,6 +160,8 @@ static func _respostas(sim: Simulation, out: Array) -> void:
 		_add(out, ATENCAO, "Mundo", "História: %s" % StorySystem.def_of(sim, p.story_id).name, "Decida até %s." % UIKit.date_br(p.deadline))
 	for o in s.poach_offers:
 		_add(out, URGENTE, "Pessoas", "%s quer levar %s" % [o.rival_name, o.name], "Cubra ou libere até %s." % UIKit.date_br(o.deadline))
+	for r in s.customers.raids:
+		_add(out, URGENTE, "Mercado", "%s quer os seus clientes" % sim.data.get_item("rival", r.rival_id).name, "%s deles têm proposta na mão. Responda até %s." % [UIKit.pct(float(r.slice), 0), UIKit.date_br(r.deadline)], "clientes")
 	for p in s.pending_events:
 		_add(out, ATENCAO, "Mundo", sim.data.get_item("world_event", p.event_id).get("name", p.event_id), "Decisão do calendário em aberto.")
 	if not s.round_offers.is_empty():

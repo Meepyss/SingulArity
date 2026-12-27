@@ -418,7 +418,7 @@ func test_fundador_com_maioria_nao_e_afastado() -> void:
 
 func test_ipo_tem_requisitos_e_cobra_trimestre() -> void:
 	assert_false(InvestorSystem.ipo_errors(sim).is_empty())
-	_fake_revenue(sim, 15000000, 3)
+	_fake_revenue(sim, 18000000, 3)
 	assert_eq(InvestorSystem.ipo_errors(sim), [])
 	var cash := sim.state.cash
 	assert_eq(sim.go_public(), "")
@@ -430,14 +430,14 @@ func test_ipo_tem_requisitos_e_cobra_trimestre() -> void:
 	assert_true(sim.accept_round_offer(0).contains("capital aberto"), "proposta privada não vale depois do IPO")
 	var val := sim.state.valuation
 	sim.state.ipo.date = "2016-10-01"
-	_fake_revenue(sim, 10000000, 3)
+	_fake_revenue(sim, 12000000, 3)
 	InvestorSystem.tick_month(sim, sim.clock.date)
 	assert_true(sim.state.valuation < val, "trimestre ruim derruba o valor de mercado")
 	assert_true(sim.state.board_pressure > 0.0)
 
 
 func test_ipo_exige_governo() -> void:
-	_fake_revenue(sim, 15000000)
+	_fake_revenue(sim, 18000000)
 	ReputationSystem.apply(sim, {"government": -30})
 	assert_true(InvestorSystem.ipo_errors(sim)[0].contains("regulador"))
 

@@ -43,6 +43,9 @@ static func _company(sim: Simulation, out: Array) -> void:
 			50 if i in [0, s.funding_rounds.size() - 1] else 30)
 	if not s.ipo.is_empty():
 		_add(out, str(s.ipo.date), "dinheiro", "Abertura de capital", 85)
+	for b in s.bets.get("log", []):
+		var won: bool = b.result == BetSystem.WON
+		_add(out, str(b.date), "dinheiro" if won else "crise", "Aposta %s: %s" % ["ganha" if won else "perdida", BetSystem.def_of(sim, b.bet_id).get("name", b.bet_id)], 44)
 	for p in s.philosophy_history:
 		_add(out, str(p.date), "rumo", "Filosofia: %s" % sim.data.get_item("philosophy", p.id).get("name", p.id), 40)
 	var products := s.products.filter(func(p): return str(p.launched) != "")

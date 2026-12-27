@@ -85,6 +85,8 @@ static func create_new(p_data: DataRegistry, p_seed: int, p_overrides: Dictionar
 	TeamSystem.ensure_state(sim)
 	LogoSystem.ensure_state(sim)
 	StorySystem.ensure_state(sim)
+	BetSystem.ensure_state(sim)
+	CustomerSystem.ensure_state(sim)
 	sim.state.monthly_fixed_costs = FinanceSystem.run_rate(sim)
 	sim._update_summary()
 	sim._connect_clock()
@@ -128,6 +130,7 @@ func _on_month_passed(date: SimDate) -> void:
 	ProductSystem.tick_month(self, closed, date)
 	SpotlightSystem.tick_month(self, closed)
 	DataSystem.tick_month(self, closed)
+	BetSystem.charge(self)
 	FinanceSystem.close_month(self, closed, revenue)
 	TeamSystem.tick_month(self)
 	PeopleSystem.tick_month(self)
@@ -135,6 +138,8 @@ func _on_month_passed(date: SimDate) -> void:
 	StorySystem.tick_month(self)
 	FounderSystem.tick_month(self)
 	RivalSystem.tick_month(self, date)
+	CustomerSystem.tick_month(self)
+	BetSystem.tick_month(self)
 	IntelSystem.tick_month(self)
 	ReputationSystem.tick_month(self)
 	OpennessSystem.tick_month(self, date)
@@ -544,6 +549,20 @@ func claim_ending(id: String) -> String:
 func leave_pact() -> String:
 	return _done(_blocked() if _blocked() != "" else LoopSystem.leave_pact(self))
 
+# Apostas grandes e clientes.
+
+func start_bet(bet_id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else BetSystem.start(self, bet_id))
+
+func quit_bet() -> String:
+	return _done(_blocked() if _blocked() != "" else BetSystem.quit(self))
+
+func set_service_level(id: String) -> String:
+	return _done(_blocked() if _blocked() != "" else CustomerSystem.set_level(self, id))
+
+func respond_raid(key: String, choice: String) -> String:
+	return _done(_blocked() if _blocked() != "" else CustomerSystem.respond(self, key, choice))
+
 # Projetos e produtos.
 
 func start_project(spec: Dictionary) -> String:
@@ -714,6 +733,8 @@ static func from_dict(d: Dictionary, p_data: DataRegistry) -> Simulation:
 	TeamSystem.ensure_state(sim)
 	LogoSystem.ensure_state(sim)
 	StorySystem.ensure_state(sim)
+	BetSystem.ensure_state(sim)
+	CustomerSystem.ensure_state(sim)
 	if not d.get("state", {}).has("achievements"):
 		AchievementSystem.init_silent(sim)
 	if not d.get("state", {}).has("thresholds_active"):

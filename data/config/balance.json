@@ -493,6 +493,52 @@
 			"bot_train_cash_share": 0.25
 		},
 
+		"bets": {
+			"price_mult": 1.0,
+			"price_step": 10000,
+			"upfront_share": 0.25,
+			"quit_share": 0.2,
+			"rest_months": 4,
+			"warn_months": 3,
+			"broke_public": 4,
+			"share_target_max": 0.9,
+			"research_base": 0.35,
+			"research_per_level": 0.08,
+			"research_max": 0.85,
+			"research_fail_keep": 0.4
+		},
+
+		"customers": {
+			"cost_min": 0.15,
+			"cost_max": 0.5,
+			"cost_from": 100000,
+			"cost_to": 300000000,
+			"service_lock_months": 3,
+			"leave_rate": 0.65,
+			"unserved_to_rivals": 0.6,
+			"gone_max": 0.6,
+			"gone_months": 12,
+			"raid_base": 0.06,
+			"raid_per_share": 0.25,
+			"raid_per_edge": 0.25,
+			"raid_hostile": 0.08,
+			"raid_min_share": 0.03,
+			"raid_min_income": 50000,
+			"raid_gap_months": 3,
+			"edge_full": 40,
+			"slice_base": 0.1,
+			"slice_per_edge": 0.15,
+			"slice_per_share": 0.2,
+			"slice_spread": 0.2,
+			"slice_min": 0.02,
+			"slice_max": 0.4,
+			"cover_months": 3,
+			"cut_share": 0.15,
+			"cut_leak": 0.33,
+			"cap_months": 6,
+			"log_size": 20
+		},
+
 		"bankruptcy": {
 			"grace_months": 2,
 			"low_runway_months": 3

@@ -124,6 +124,8 @@ Layout escolhido pelo Rodrigo em 21/12/2026 entre três (console acoplado, janel
 
 ![A aba Compute: origens, divisão e destinos](img/compute-fluxo.png)
 
+- **Apostas: quatro cartões e um gráfico.** O cartão escolhido leva contorno âmbar, o gráfico mostra o caixa mês a mês com e sem a aposta, e o painel ao lado tem a meta, a conta e o único botão em âmbar cheio. Ganha: vê-se quanto o caixa afunda antes de assinar. Paga: a previsão repete o último mês e erra se a receita mudar.
+- **Clientela numa barra só** (`BarraClientela`): cada trecho tem a cor de quem atende. Listrado é cliente seu com proposta de um rival. Cada resposta à investida repete a barra já com o resultado. O padrão listrado e a legenda dispensam a cor. Ganha: as três respostas se comparam de relance. Paga: durante a investida, o histórico delas sai da tela para tudo caber sem rolar.
 - **Marcas das fornecedoras** são a terceira família: `assets/fornecedoras/<id>.svg`, editável no [Figma](https://www.figma.com/design/2cu8ieWG5A5Z5Q7as1ERLK) (página "Marcas e história"). Grade de 48, formas cheias em tons médios, sem fundo, e as cores são da empresa: não mudam com o tema. Servem só para identificar a empresa, ao lado do nome; verde e vinho ali não são estado, e a silhueta distingue cada uma sem depender da cor. Ganha: a tabela de ofertas se lê pela marca. Paga: cinco paletas a mais na tela, por isso a marca nunca passa de 36 px.
 
 ### Como o campus é montado

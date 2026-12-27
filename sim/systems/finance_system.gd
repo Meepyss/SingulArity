@@ -38,7 +38,7 @@ static func office_cost(sim: Simulation) -> int:
 
 
 static func run_rate(sim: Simulation) -> int:
-	return PeopleSystem.total_salaries(sim) + ComputeSystem.monthly_cost(sim) + office_cost(sim) + InfraSystem.monthly_operating(sim) + ProductSystem.monthly_fixed(sim) + SupplierSystem.monthly_cost(sim)
+	return PeopleSystem.total_salaries(sim) + ComputeSystem.monthly_cost(sim) + office_cost(sim) + InfraSystem.monthly_operating(sim) + ProductSystem.monthly_fixed(sim) + SupplierSystem.monthly_cost(sim) + CustomerSystem.monthly_cost(sim) + BetSystem.monthly_cost(sim)
 
 
 static func accrue_day(sim: Simulation, date: SimDate) -> void:
@@ -80,17 +80,21 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 	var talent := int(acc.get("talent", 0))
 	# Armazenamento, processamento, reuniões e multas. As GPUs ficam no compute.
 	var suppliers := int(roundf(float(acc.get("suppliers", 0.0))))
-	var total := salaries + compute + office + severance + data_cost + legal + events + intel + incidents + infra + depreciation + products + talent + suppliers
-	# Receita total = API + chat + contratos enterprise; as partes ficam na DRE.
+	var bets := int(acc.get("bets", 0))
+	var bet_income := int(acc.get("bet_income", 0))
 	var api_revenue := revenue
 	var chat_revenue := int(acc.get("chat_revenue", 0))
 	var enterprise_revenue := int(acc.get("enterprise_revenue", 0))
 	var software_revenue := int(acc.get("software_revenue", 0))
+	# Receita total = API + chat + contratos enterprise; as partes ficam na DRE.
 	revenue = api_revenue + chat_revenue + enterprise_revenue + software_revenue
+	CustomerSystem.charge(sim, revenue)
+	var service := int(acc.service)
+	var total := salaries + compute + office + severance + data_cost + legal + events + intel + incidents + infra + depreciation + products + talent + suppliers + bets + service
 	var grants := int(acc.get("grants", 0))
 	var awards := int(acc.get("awards", 0))
 	var contracts := ThresholdSystem.monthly_contracts(sim)
-	var net := revenue + grants + awards + contracts - total
+	var net := revenue + grants + awards + contracts + bet_income - total
 	s.cash += net + depreciation - capex
 	var row := {
 		"month": closed.to_year_month(),
@@ -102,6 +106,9 @@ static func close_month(sim: Simulation, closed: SimDate, revenue: int) -> Dicti
 		"grants": grants,
 		"awards": awards,
 		"contracts": contracts,
+		"bet_income": bet_income,
+		"bets": bets,
+		"service": service,
 		"salaries": salaries,
 		"compute": compute,
 		"compute_credit_used": credit_used,
@@ -159,7 +166,7 @@ static func runway_months(sim: Simulation) -> float:
 	if not s.statements.is_empty():
 		# Bolsas de pesquisa também são entrada recorrente (decaem devagar com
 		# o holofote), então entram no cálculo como a receita.
-		burn -= int(s.statements.back().revenue) + int(s.statements.back().get("grants", 0))
+		burn -= int(s.statements.back().revenue) + int(s.statements.back().get("grants", 0)) + int(s.statements.back().get("bet_income", 0))
 	if burn <= 0:
 		return -1.0
 	# Obras e hardware comprados no mês só saem do caixa no fechamento, mas o

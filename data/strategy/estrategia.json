@@ -63,7 +63,7 @@
 			"synthetic_quality_per_capability": 0.008
 		},
 		"investors": {
-			"revenue_multiple": 6,
+			"revenue_multiple": 5,
 			"value_per_capability": 100000,
 			"min_valuation": 8000000,
 			"offers_per_round": 3,
@@ -138,7 +138,7 @@
 			},
 			"grant_pool": 2500000,
 			"grant_fade_power": 1.5,
-			"value_per_point": 600000,
+			"value_per_point": 400000,
 			"value_late_mult": 0.3,
 			"talent_bonus": 0.6
 		},

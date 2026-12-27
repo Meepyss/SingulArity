@@ -1,5 +1,7 @@
 extends GamePanel
-## Finanças: DRE dos últimos meses, no formato de demonstrativo de resultado.
+## Finanças, em duas sub-abas: Resultado (DRE dos últimos meses) e Apostas.
+
+var _apostas := FinancasApostas.new(self)
 
 const LINES := [
 	["revenue", "Receita (API e produtos)", false],
@@ -9,9 +11,11 @@ const LINES := [
 	["grants", "Bolsas e contratos de pesquisa", false],
 	["awards", "Prêmios de metas da era", false],
 	["contracts", "Contratos com o governo", false],
+	["bet_income", "Retorno de apostas", false],
 	["salaries", "Salários", true],
 	["compute", "Compute (nuvem)", true],
 	["office", "Escritório e administrativo", true],
+	["service", "Atendimento e vendas", true],
 	["severance", "Rescisões", true],
 	["data", "Dados de treino", true],
 	["suppliers", "Fornecedoras (dados, reuniões e multas)", true],
@@ -21,6 +25,7 @@ const LINES := [
 	["incidents", "Respostas a incidentes", true],
 	["talent", "Headhunter", true],
 	["products", "Produtos (chat, multas de contrato)", true],
+	["bets", "Apostas", true],
 	["infra", "Datacenter próprio (energia, manutenção)", true],
 	["depreciation", "Depreciação do hardware", true],
 	["total_costs", "Custos totais", true],
@@ -35,9 +40,17 @@ const LINES := [
 const TOTAIS := ["total_costs", "net_income", "cash_end"]
 
 
+func subabas() -> Array:
+	return [["resultado", "Resultado"], ["apostas", "Apostas"]]
+
+
 func rebuild() -> void:
 	UIKit.clear(content)
 	if sim == null:
+		return
+	_add_subabas()
+	if sub == "apostas":
+		_apostas.montar()
 		return
 	var s := sim.state
 	var head := Glossary.title(UIKit.card("Demonstrativo de resultado (DRE)"), "dre")

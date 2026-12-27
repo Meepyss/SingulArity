@@ -25,7 +25,7 @@
 			"icon": "fim_dominio",
 			"action": "Declarar o domínio",
 			"conditions": [
-				{"metric": "market_share", "min": 0.7, "months": 24, "format": "pct", "label": "70% do mercado ou mais"}
+				{"metric": "market_share", "min": 0.6, "months": 12, "format": "pct", "label": "60% do mercado ou mais"}
 			],
 			"trust": {"axes": ["public", "government"], "safe": 50},
 			"win": {"reason": "dominio", "title": "Padrão do mundo",

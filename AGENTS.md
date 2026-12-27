@@ -54,7 +54,7 @@ São os mesmos passos da CI (`.github/workflows/tests.yml`). Mudança de balance
   - Mostre o jogo rodando com a feature em uso, não um mockup nem só o render do Blender. Print basta para tela parada; se o que importa é movimento (animação, transição, pessoas andando), grave um vídeo curto.
   - Anexe os arquivos na conversa, junto com o aviso de que a feature ficou pronta, e diga em uma linha o que cada um mostra. Citar só o caminho do arquivo não conta.
   - Abra e confira cada imagem ou vídeo antes de enviar. Se não der para capturar, diga o motivo em vez de omitir.
-  - Para prints das abas: `xvfb-run godot -s tools/ui_smoke.gd -- --screenshots=/tmp/telas`. Não commite as capturas, a não ser as que ilustram o `README.md`, em `docs/img/`.
+  - Para prints das abas: `xvfb-run godot -s tools/ui_smoke.gd -- --screenshots=/tmp/telas`; para uma só, sem tutorial por cima, `tools/foto_aba.gd`. Não commite as capturas, a não ser as que ilustram o `README.md`, em `docs/img/`.
 - Um PR por épico ou item do plano, na ordem de [`docs/plano-ritmo-fase2.md`](docs/plano-ritmo-fase2.md) (seção "Trade-offs e ordem de entrega").
 - Toda decisão nova para o jogador deve ter um "ganha" e um "paga" explícitos, como na tabela "Como se joga (Fase 2)" do `README.md`.
 - Ao concluir um item do backlog, marque o `- [x]` correspondente em `docs/backlog.md` no mesmo PR.

@@ -37,7 +37,7 @@
 			"icon": "cenario_inverno",
 			"until": "2024-12",
 			"conditions": [
-				{"metric": "net_income", "min": 1, "months": 24, "format": "money", "label": "Lucro todo mês"},
+				{"metric": "net_income", "min": 1, "months": 9, "format": "money", "label": "Lucro todo mês"},
 				{"metric": "cash", "min": 50000000, "format": "money", "label": "$50 milhões em caixa"}
 			],
 			"multiply": {"funding.seed_mult": 0.6, "market.growth_per_year": 0.85, "people.salary_per_skill_point": 0.8,
@@ -68,8 +68,8 @@
 			"icon": "cenario_virada",
 			"until": "2023-12",
 			"conditions": [
-				{"metric": "net_income", "min": 1, "months": 12, "format": "money", "label": "Lucro todo mês"},
-				{"metric": "rep_public", "min": 20, "label": "Reputação com o público em 20"},
+				{"metric": "net_income", "min": 1, "months": 6, "format": "money", "label": "Lucro todo mês"},
+				{"metric": "rep_public", "min": 15, "label": "Reputação com o público em 15"},
 				{"metric": "board_pressure", "max": 30, "label": "Pressão do board em 30 ou menos"}
 			],
 			"setup": {"from": "2021-01", "bot": "agressivo", "cash": 15000000, "reputation": {"public": 15, "government": 25},

@@ -122,6 +122,31 @@ const SCHEMAS := {
 		"depth": TYPE_FLOAT,
 		"price": TYPE_FLOAT,
 	},
+	"bet": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"order": TYPE_FLOAT,
+		"from_year": TYPE_FLOAT,
+		"kind": TYPE_STRING,
+		"description": TYPE_STRING,
+		"goal": TYPE_STRING,
+		"gains": TYPE_STRING,
+		"pays": TYPE_STRING,
+		"months": TYPE_FLOAT,
+		"valuation_share": TYPE_FLOAT,
+		"during": TYPE_DICTIONARY,
+		"reward": TYPE_DICTIONARY,
+	},
+	"service_level": {
+		"id": TYPE_STRING,
+		"name": TYPE_STRING,
+		"order": TYPE_FLOAT,
+		"gains": TYPE_STRING,
+		"pays": TYPE_STRING,
+		"cost_mult": TYPE_FLOAT,
+		"leave_mult": TYPE_FLOAT,
+		"steal_mult": TYPE_FLOAT,
+	},
 	"scenario": {
 		"id": TYPE_STRING,
 		"name": TYPE_STRING,
@@ -514,6 +539,7 @@ const OPTIONAL := {
 		"comfort": TYPE_FLOAT, "serves": TYPE_FLOAT, "noise": TYPE_FLOAT,
 		"review": TYPE_FLOAT, "agents": TYPE_FLOAT, "tech": TYPE_STRING},
 	"room_kind": {"team": TYPE_STRING, "productivity": TYPE_FLOAT, "boost": TYPE_FLOAT, "desks": TYPE_FLOAT, "needs": TYPE_ARRAY},
+	"bet": {"target_mult": TYPE_FLOAT, "min_safety": TYPE_FLOAT, "min_government": TYPE_FLOAT},
 	"scenario": {"until": TYPE_STRING, "overrides": TYPE_DICTIONARY, "multiply": TYPE_DICTIONARY, "setup": TYPE_DICTIONARY},
 	"ending": {"tab": TYPE_STRING, "action": TYPE_STRING, "trust": TYPE_DICTIONARY, "win": TYPE_DICTIONARY, "lose": TYPE_DICTIONARY},
 	"achievement": {"item": TYPE_STRING, "secret": TYPE_BOOL, "streak": TYPE_FLOAT},
@@ -572,6 +598,9 @@ const HEADLINE_KINDS := ["launch", "record", "paper", "open_weights", "milestone
 	"event_fail", "threshold_gain", "threshold_loss", "rival_bankrupt", "philosophy", "rival_launch",
 	"rival_record", "rival_paper", "partnership", "incident", "rival_incident"]
 const CAMPUS_CATEGORIES := ["mesa", "convivio", "trabalho", "marca", "conquista"]
+## Campos que cada tipo de aposta exige além do esquema.
+const BET_KINDS := {"record": [], "share": ["target_mult"], "research": [], "contract": ["min_safety", "min_government"]}
+const BET_EFFECTS := ["capability_mult", "appeal", "loyalty", "spotlight", "income_mult", "months"]
 const COOLING_KINDS := ["ar", "liquida"]
 const ACHIEVEMENT_CATEGORIES := ["modelos", "pesquisa", "negocio", "pessoas", "infra", "seguranca", "desafios", "finais"]
 ## O que uma fornecedora vende, com os campos de cada serviço, e o benefício de parceira.
@@ -773,6 +802,13 @@ func _check_strategy_item(type: String, item: Dictionary, source: String) -> boo
 				errors.append("%s: item \"%s\" com efeito precisa de \"serves\"" % [source, item.id])
 		"achievement":
 			_check_achievement(item, source)
+		"bet":
+			_check_value(item.kind, BET_KINDS.keys(), source, "kind")
+			_check_keys(item.during, BET_EFFECTS, source, "efeito")
+			_check_keys(item.reward, BET_EFFECTS, source, "prêmio")
+			for field in BET_KINDS.get(item.kind, []):
+				if not item.has(field):
+					errors.append("%s: aposta \"%s\" precisa de \"%s\"" % [source, item.id, field])
 		"scenario":
 			_check_goals(item, source)
 			_check_keys(item.get("setup", {}), SCENARIO_SETUP, source, "começo")
